@@ -393,7 +393,7 @@ class _AnalysisPageState extends ConsumerState<AnalysisPage> {
                                   Text(
                                     selectedAnalysis == null
                                         ? 'Motor ciktisi bekleniyor.'
-                                        : 'Depth ${selectedAnalysis.depth} • Best ${selectedAnalysis.bestMove ?? '--'}',
+                                        : 'Depth ${selectedAnalysis.depth} • Best ${_formatEngineBestMove(selectedAnalysis)}',
                                   ),
                                   const SizedBox(height: 8),
                                   if (state.isAnalyzing) ...<Widget>[
@@ -707,6 +707,22 @@ List<_VariationRow> _buildVariationRows({
     return rows;
   } catch (_) {
     return const <_VariationRow>[];
+  }
+}
+
+String _formatEngineBestMove(PositionAnalysis analysis) {
+  final bestMove = analysis.bestMove;
+  if (bestMove == null || bestMove.isEmpty) {
+    return '--';
+  }
+
+  try {
+    final position = Chess.fromSetup(Setup.parseFen(analysis.fen));
+    final move = NormalMove.fromUci(bestMove);
+    final (_, san) = position.makeSan(move);
+    return '$san ($bestMove)';
+  } catch (_) {
+    return bestMove;
   }
 }
 
