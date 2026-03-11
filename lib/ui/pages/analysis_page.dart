@@ -1,5 +1,6 @@
 import 'package:chessground/chessground.dart';
-import 'package:dartchess/dartchess.dart' show Side;
+import 'package:dartchess/dartchess.dart'
+    show Chess, NormalMove, Position, Setup, Side;
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/material.dart';
@@ -194,14 +195,59 @@ class _AnalysisPageState extends ConsumerState<AnalysisPage> {
                               child: Column(
                                 children: (selectedAnalysis?.lines ?? const <EngineLine>[])
                                     .map(
-                                      (line) => ListTile(
-                                        contentPadding: EdgeInsets.zero,
-                                        title: Text(
-                                          '#${line.multiPv} ${line.score.label}',
-                                          style: const TextStyle(fontWeight: FontWeight.w700),
-                                        ),
-                                        subtitle: Text(line.principalVariation.join(' ')),
-                                      ),
+                                      (line) {
+                                        final variationRows = _buildVariationRows(
+                                          fen: selectedAnalysis?.fen ?? state.currentFen,
+                                          principalVariation: line.principalVariation,
+                                        );
+                                        return ListTile(
+                                          contentPadding: EdgeInsets.zero,
+                                          title: Text(
+                                            '#${line.multiPv} ${line.score.label}',
+                                            style: const TextStyle(fontWeight: FontWeight.w700),
+                                          ),
+                                          subtitle: variationRows.isEmpty
+                                              ? Text(line.principalVariation.join(' '))
+                                              : Padding(
+                                                  padding: const EdgeInsets.only(top: 6),
+                                                  child: Column(
+                                                    crossAxisAlignment:
+                                                        CrossAxisAlignment.start,
+                                                    children: variationRows
+                                                        .map(
+                                                          (row) => Padding(
+                                                            padding:
+                                                                const EdgeInsets.only(bottom: 4),
+                                                            child: RichText(
+                                                              text: TextSpan(
+                                                                style: Theme.of(context)
+                                                                    .textTheme
+                                                                    .bodyMedium,
+                                                                children: <InlineSpan>[
+                                                                  TextSpan(
+                                                                    text: '${row.moveNumber}. ',
+                                                                    style: const TextStyle(
+                                                                      fontWeight: FontWeight.w700,
+                                                                    ),
+                                                                  ),
+                                                                  TextSpan(
+                                                                    text: row.whiteSan ?? '...',
+                                                                  ),
+                                                                  if (row.blackSan != null)
+                                                                    TextSpan(
+                                                                      text:
+                                                                          ' ${row.blackSan!}',
+                                                                    ),
+                                                                ],
+                                                              ),
+                                                            ),
+                                                          ),
+                                                        )
+                                                        .toList(),
+                                                  ),
+                                                ),
+                                        );
+                                      },
                                     )
                                     .toList(),
                               ),
@@ -597,6 +643,72 @@ class _MoveRow {
   final ParsedMove? black;
   final MoveAnnotation? whiteAnnotation;
   final MoveAnnotation? blackAnnotation;
+}
+
+List<_VariationRow> _buildVariationRows({
+  required String fen,
+  required List<String> principalVariation,
+}) {
+  if (principalVariation.isEmpty) {
+    return const <_VariationRow>[];
+  }
+
+  try {
+    Position position = Chess.fromSetup(Setup.parseFen(fen));
+    final rows = <_VariationRow>[];
+
+    for (final uci in principalVariation) {
+      final move = NormalMove.fromUci(uci);
+      final moveNumber = position.fullmoves;
+      final whiteToMove = position.turn == Side.white;
+      final (nextPosition, san) = position.makeSan(move);
+
+      if (whiteToMove) {
+        rows.add(
+          _VariationRow(
+            moveNumber: moveNumber,
+            whiteSan: san,
+            blackSan: null,
+          ),
+        );
+      } else if (rows.isNotEmpty && rows.last.moveNumber == moveNumber) {
+        final last = rows.removeLast();
+        rows.add(
+          _VariationRow(
+            moveNumber: last.moveNumber,
+            whiteSan: last.whiteSan,
+            blackSan: san,
+          ),
+        );
+      } else {
+        rows.add(
+          _VariationRow(
+            moveNumber: moveNumber,
+            whiteSan: '...',
+            blackSan: san,
+          ),
+        );
+      }
+
+      position = nextPosition;
+    }
+
+    return rows;
+  } catch (_) {
+    return const <_VariationRow>[];
+  }
+}
+
+class _VariationRow {
+  const _VariationRow({
+    required this.moveNumber,
+    required this.whiteSan,
+    required this.blackSan,
+  });
+
+  final int moveNumber;
+  final String? whiteSan;
+  final String? blackSan;
 }
 
 class _MoveCell extends StatelessWidget {
