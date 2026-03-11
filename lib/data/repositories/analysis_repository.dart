@@ -4,8 +4,15 @@ import 'package:chesscoach/domain/models/analysis_models.dart';
 abstract class AnalysisRepository {
   Future<void> init();
   Future<int> saveGame(StoredGame game);
-  Future<void> saveSummary({required int gameId, required GameAnalysisSummary summary});
+  Future<void> saveAnalysisBundle({
+    required int gameId,
+    required List<ParsedMove> moves,
+    required List<PositionAnalysis> analyses,
+    required List<MoveAnnotation> annotations,
+    required GameAnalysisSummary summary,
+  });
   Future<List<StoredGame>> recentGames();
+  Future<StoredAnalysisBundle?> loadGameBundle(int gameId);
 }
 
 class DriftAnalysisRepository implements AnalysisRepository {
@@ -23,11 +30,24 @@ class DriftAnalysisRepository implements AnalysisRepository {
   Future<int> saveGame(StoredGame game) => _database.insertGame(game);
 
   @override
-  Future<void> saveSummary({
+  Future<void> saveAnalysisBundle({
     required int gameId,
+    required List<ParsedMove> moves,
+    required List<PositionAnalysis> analyses,
+    required List<MoveAnnotation> annotations,
     required GameAnalysisSummary summary,
   }) {
-    return _database.updateSummary(gameId: gameId, summary: summary);
+    return _database.saveAnalysisBundle(
+      gameId: gameId,
+      moves: moves,
+      analyses: analyses,
+      annotations: annotations,
+      summary: summary,
+    );
+  }
+
+  @override
+  Future<StoredAnalysisBundle?> loadGameBundle(int gameId) {
+    return _database.loadGameBundle(gameId);
   }
 }
-

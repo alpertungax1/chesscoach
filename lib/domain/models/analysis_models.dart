@@ -377,6 +377,19 @@ class StoredGame {
       );
 }
 
+class StoredAnalysisBundle {
+  const StoredAnalysisBundle({
+    required this.game,
+    required this.analyses,
+    required this.annotations,
+    this.summary,
+  });
+
+  final StoredGame game;
+  final List<PositionAnalysis> analyses;
+  final List<MoveAnnotation> annotations;
+  final GameAnalysisSummary? summary;
+}
+
 const String kStartFen =
     'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
-

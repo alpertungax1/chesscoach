@@ -58,21 +58,36 @@ class AnalysisController extends StateNotifier<AnalysisState> {
   }
 
   Future<void> loadGame(StoredGame storedGame) async {
-    final game = storedGame.moves.isEmpty
-        ? pgnImportService.importSingleGame(storedGame.pgn).copyWith(
-              id: storedGame.id,
-              opening: storedGame.opening,
-              summary: storedGame.summary,
-              createdAt: storedGame.createdAt,
-            )
-        : storedGame;
+    StoredGame game = storedGame;
+    List<PositionAnalysis> analyses = const <PositionAnalysis>[];
+    List<MoveAnnotation> annotations = const <MoveAnnotation>[];
+    GameAnalysisSummary? summary = storedGame.summary;
+
+    if (storedGame.id != null) {
+      final bundle = await repository.loadGameBundle(storedGame.id!);
+      if (bundle != null) {
+        game = bundle.game;
+        analyses = bundle.analyses;
+        annotations = bundle.annotations;
+        summary = bundle.summary;
+      }
+    }
+
+    if (game.moves.isEmpty) {
+      game = pgnImportService.importSingleGame(storedGame.pgn).copyWith(
+            id: storedGame.id,
+            opening: storedGame.opening,
+            summary: summary ?? storedGame.summary,
+            createdAt: storedGame.createdAt,
+          );
+    }
 
     state = state.copyWith(
       game: game,
       currentPly: 0,
-      analyses: const <PositionAnalysis>[],
-      annotations: const <MoveAnnotation>[],
-      summary: game.summary,
+      analyses: analyses,
+      annotations: annotations,
+      summary: summary ?? game.summary,
       clearError: true,
     );
   }
@@ -102,7 +117,13 @@ class AnalysisController extends StateNotifier<AnalysisState> {
       );
 
       if (game.id != null) {
-        await repository.saveSummary(gameId: game.id!, summary: summary);
+        await repository.saveAnalysisBundle(
+          gameId: game.id!,
+          moves: game.moves,
+          analyses: analyses,
+          annotations: annotations,
+          summary: summary,
+        );
       }
 
       state = state.copyWith(
@@ -193,4 +214,3 @@ class AnalysisController extends StateNotifier<AnalysisState> {
     };
   }
 }
-
