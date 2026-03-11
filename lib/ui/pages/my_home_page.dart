@@ -247,6 +247,10 @@ class MyHomePage extends ConsumerWidget {
                 Expanded(
                   child: recentGames.when(
                     data: (games) {
+                      final analyzedGames = games.where((game) => game.summary != null).length;
+                      final openingCount =
+                          games.where((game) => game.opening != null).map((game) => game.opening!.eco).toSet().length;
+
                       if (games.isEmpty) {
                         return Center(
                           child: ConstrainedBox(
@@ -313,109 +317,142 @@ class MyHomePage extends ConsumerWidget {
                           ),
                         );
                       }
-                      return ListView.separated(
-                        itemCount: games.length,
-                        separatorBuilder: (_, __) => const SizedBox(height: 12),
-                        itemBuilder: (context, index) {
-                          final game = games[index];
-                          final summary = game.summary;
-                          final analyzed = summary != null;
-                          return Card(
-                            child: InkWell(
-                              borderRadius: BorderRadius.circular(20),
-                              onTap: () async {
-                                await controller.loadGame(game);
-                                if (context.mounted) {
-                                  await Navigator.of(context).push(
-                                    MaterialPageRoute<void>(
-                                      builder: (_) => const AnalysisPage(),
-                                    ),
-                                  );
-                                }
-                              },
-                              child: Padding(
-                                padding: const EdgeInsets.all(16),
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: <Widget>[
-                                    Row(
-                                      children: <Widget>[
-                                        Expanded(
-                                          child: Text(
-                                            game.title,
-                                            style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                                                  fontWeight: FontWeight.w700,
-                                            ),
-                                          ),
-                                        ),
-                                        _MetricPill(
-                                          label: analyzed ? 'Durum' : 'Bekliyor',
-                                          value: analyzed ? 'Analiz hazir' : 'Sadece PGN',
-                                          tone: analyzed
-                                              ? const Color(0xFF1B5E20)
-                                              : const Color(0xFFB26A00),
-                                        ),
-                                        const SizedBox(width: 8),
-                                        const Icon(Icons.arrow_forward_rounded),
-                                      ],
-                                    ),
-                                    const SizedBox(height: 6),
-                                    Text(
-                                      [
-                                        if (game.opening != null) game.opening!.displayName,
-                                        if (game.result != null) 'Sonuc: ${game.result}',
-                                      ].join(' • '),
-                                    ),
-                                    if (game.createdAt != null) ...<Widget>[
-                                      const SizedBox(height: 6),
-                                      Text(
-                                        _formatTimestamp(game.createdAt!),
-                                        style: Theme.of(context).textTheme.bodySmall,
-                                      ),
-                                    ],
-                                    if (summary != null) ...<Widget>[
-                                      const SizedBox(height: 12),
-                                      Wrap(
-                                        spacing: 8,
-                                        runSpacing: 8,
-                                        children: <Widget>[
-                                          _MetricPill(
-                                            label: 'Icgorü',
-                                            value: '${summary.insights.length}',
-                                            tone: const Color(0xFF1B4332),
-                                          ),
-                                          _MetricPill(
-                                            label: 'Kural',
-                                            value: '${summary.nextGameRules.length}',
-                                            tone: const Color(0xFF9C6644),
-                                          ),
-                                          _MetricPill(
-                                            label: 'Odak',
-                                            value: '${summary.trainingFocus.length}',
-                                            tone: const Color(0xFF5F0F40),
-                                          ),
-                                        ],
-                                      ),
-                                      const SizedBox(height: 10),
-                                      Text(
-                                        summary.summary,
-                                        maxLines: 2,
-                                        overflow: TextOverflow.ellipsis,
-                                      ),
-                                      const SizedBox(height: 8),
-                                      Text(
-                                        summary.confidenceNote,
-                                        maxLines: 2,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: Theme.of(context).textTheme.bodySmall,
-                                      ),
-                                    ],
-                                  ],
-                                ),
+                      return Column(
+                        children: <Widget>[
+                          Card(
+                            child: Padding(
+                              padding: const EdgeInsets.all(16),
+                              child: Wrap(
+                                spacing: 10,
+                                runSpacing: 10,
+                                children: <Widget>[
+                                  _MetricPill(
+                                    label: 'Toplam oyun',
+                                    value: '${games.length}',
+                                    tone: const Color(0xFF1B4332),
+                                  ),
+                                  _MetricPill(
+                                    label: 'Analizli',
+                                    value: '$analyzedGames',
+                                    tone: const Color(0xFF1B5E20),
+                                  ),
+                                  _MetricPill(
+                                    label: 'Acilis',
+                                    value: '$openingCount',
+                                    tone: const Color(0xFF9C6644),
+                                  ),
+                                ],
                               ),
                             ),
-                          );
-                        },
+                          ),
+                          const SizedBox(height: 12),
+                          Expanded(
+                            child: ListView.separated(
+                              itemCount: games.length,
+                              separatorBuilder: (_, __) => const SizedBox(height: 12),
+                              itemBuilder: (context, index) {
+                                final game = games[index];
+                                final summary = game.summary;
+                                final analyzed = summary != null;
+                                return Card(
+                                  child: InkWell(
+                                    borderRadius: BorderRadius.circular(20),
+                                    onTap: () async {
+                                      await controller.loadGame(game);
+                                      if (context.mounted) {
+                                        await Navigator.of(context).push(
+                                          MaterialPageRoute<void>(
+                                            builder: (_) => const AnalysisPage(),
+                                          ),
+                                        );
+                                      }
+                                    },
+                                    child: Padding(
+                                      padding: const EdgeInsets.all(16),
+                                      child: Column(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        children: <Widget>[
+                                          Row(
+                                            children: <Widget>[
+                                              Expanded(
+                                                child: Text(
+                                                  game.title,
+                                                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                                                        fontWeight: FontWeight.w700,
+                                                  ),
+                                                ),
+                                              ),
+                                              _MetricPill(
+                                                label: analyzed ? 'Durum' : 'Bekliyor',
+                                                value: analyzed ? 'Analiz hazir' : 'Sadece PGN',
+                                                tone: analyzed
+                                                    ? const Color(0xFF1B5E20)
+                                                    : const Color(0xFFB26A00),
+                                              ),
+                                              const SizedBox(width: 8),
+                                              const Icon(Icons.arrow_forward_rounded),
+                                            ],
+                                          ),
+                                          const SizedBox(height: 6),
+                                          Text(
+                                            [
+                                              if (game.opening != null) game.opening!.displayName,
+                                              if (game.result != null) 'Sonuc: ${game.result}',
+                                            ].join(' • '),
+                                          ),
+                                          if (game.createdAt != null) ...<Widget>[
+                                            const SizedBox(height: 6),
+                                            Text(
+                                              _formatTimestamp(game.createdAt!),
+                                              style: Theme.of(context).textTheme.bodySmall,
+                                            ),
+                                          ],
+                                          if (summary != null) ...<Widget>[
+                                            const SizedBox(height: 12),
+                                            Wrap(
+                                              spacing: 8,
+                                              runSpacing: 8,
+                                              children: <Widget>[
+                                                _MetricPill(
+                                                  label: 'Icgorü',
+                                                  value: '${summary.insights.length}',
+                                                  tone: const Color(0xFF1B4332),
+                                                ),
+                                                _MetricPill(
+                                                  label: 'Kural',
+                                                  value: '${summary.nextGameRules.length}',
+                                                  tone: const Color(0xFF9C6644),
+                                                ),
+                                                _MetricPill(
+                                                  label: 'Odak',
+                                                  value: '${summary.trainingFocus.length}',
+                                                  tone: const Color(0xFF5F0F40),
+                                                ),
+                                              ],
+                                            ),
+                                            const SizedBox(height: 10),
+                                            Text(
+                                              summary.summary,
+                                              maxLines: 2,
+                                              overflow: TextOverflow.ellipsis,
+                                            ),
+                                            const SizedBox(height: 8),
+                                            Text(
+                                              summary.confidenceNote,
+                                              maxLines: 2,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: Theme.of(context).textTheme.bodySmall,
+                                            ),
+                                          ],
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                );
+                              },
+                            ),
+                          ),
+                        ],
                       );
                     },
                     error: (error, _) => Center(child: Text(error.toString())),
