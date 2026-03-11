@@ -1,0 +1,33 @@
+name: chesscoach
+description: Offline Flutter satranc kocu MVP
+publish_to: 'none'
+version: 0.1.0+1
+
+environment:
+  sdk: '>=3.4.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_riverpod: ^2.6.1
+  chessground: ^8.2.1
+  dartchess: ^0.12.2
+  drift: ^2.28.1
+  drift_flutter: ^0.2.8
+  sqlite3_flutter_libs: ^0.5.39
+  fl_chart: ^1.1.1
+  file_picker: ^10.3.3
+  fast_immutable_collections: ^11.1.0
+  collection: ^1.19.1
+  stockfish: ^1.8.1
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/openings/basic_openings.json
+

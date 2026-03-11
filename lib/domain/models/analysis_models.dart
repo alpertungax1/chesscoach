@@ -1,0 +1,382 @@
+import 'dart:convert';
+
+enum AnnotationSeverity { good, inaccuracy, mistake, blunder }
+
+enum GamePhase { opening, middlegame, endgame }
+
+class AnalysisRequest {
+  const AnalysisRequest({
+    required this.fen,
+    this.depth = 18,
+    this.multiPv = 3,
+  });
+
+  final String fen;
+  final int depth;
+  final int multiPv;
+}
+
+class EngineScore {
+  const EngineScore({
+    this.centipawns,
+    this.mate,
+  });
+
+  final int? centipawns;
+  final int? mate;
+
+  String get label {
+    if (mate != null) {
+      return '#$mate';
+    }
+    final value = (centipawns ?? 0) / 100;
+    return value >= 0 ? '+${value.toStringAsFixed(2)}' : value.toStringAsFixed(2);
+  }
+
+  int toWhitePerspective(bool whiteToMove) {
+    if (mate != null) {
+      final sign = mate!.isNegative ? -1 : 1;
+      return whiteToMove ? sign * 100000 : -sign * 100000;
+    }
+    return whiteToMove ? (centipawns ?? 0) : -(centipawns ?? 0);
+  }
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        'centipawns': centipawns,
+        'mate': mate,
+      };
+
+  factory EngineScore.fromJson(Map<String, dynamic> json) => EngineScore(
+        centipawns: json['centipawns'] as int?,
+        mate: json['mate'] as int?,
+      );
+}
+
+class EngineLine {
+  const EngineLine({
+    required this.multiPv,
+    required this.depth,
+    required this.score,
+    required this.principalVariation,
+  });
+
+  final int multiPv;
+  final int depth;
+  final EngineScore score;
+  final List<String> principalVariation;
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        'multiPv': multiPv,
+        'depth': depth,
+        'score': score.toJson(),
+        'principalVariation': principalVariation,
+      };
+
+  factory EngineLine.fromJson(Map<String, dynamic> json) => EngineLine(
+        multiPv: json['multiPv'] as int,
+        depth: json['depth'] as int,
+        score: EngineScore.fromJson(
+          Map<String, dynamic>.from(json['score'] as Map),
+        ),
+        principalVariation: List<String>.from(
+          json['principalVariation'] as List<dynamic>,
+        ),
+      );
+}
+
+class PositionAnalysis {
+  const PositionAnalysis({
+    required this.fen,
+    required this.depth,
+    required this.lines,
+    this.bestMove,
+  });
+
+  final String fen;
+  final int depth;
+  final List<EngineLine> lines;
+  final String? bestMove;
+
+  EngineLine? get primaryLine => lines.isEmpty ? null : lines.first;
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        'fen': fen,
+        'depth': depth,
+        'bestMove': bestMove,
+        'lines': lines.map((item) => item.toJson()).toList(),
+      };
+
+  factory PositionAnalysis.fromJson(Map<String, dynamic> json) => PositionAnalysis(
+        fen: json['fen'] as String,
+        depth: json['depth'] as int,
+        bestMove: json['bestMove'] as String?,
+        lines: (json['lines'] as List<dynamic>)
+            .map((item) => EngineLine.fromJson(Map<String, dynamic>.from(item as Map)))
+            .toList(),
+      );
+}
+
+class ParsedMove {
+  const ParsedMove({
+    required this.ply,
+    required this.san,
+    required this.uci,
+    required this.fenBefore,
+    required this.fenAfter,
+    required this.whiteMove,
+  });
+
+  final int ply;
+  final String san;
+  final String uci;
+  final String fenBefore;
+  final String fenAfter;
+  final bool whiteMove;
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        'ply': ply,
+        'san': san,
+        'uci': uci,
+        'fenBefore': fenBefore,
+        'fenAfter': fenAfter,
+        'whiteMove': whiteMove,
+      };
+
+  factory ParsedMove.fromJson(Map<String, dynamic> json) => ParsedMove(
+        ply: json['ply'] as int,
+        san: json['san'] as String,
+        uci: json['uci'] as String,
+        fenBefore: json['fenBefore'] as String,
+        fenAfter: json['fenAfter'] as String,
+        whiteMove: json['whiteMove'] as bool,
+      );
+}
+
+class MoveAnnotation {
+  const MoveAnnotation({
+    required this.ply,
+    required this.san,
+    required this.uci,
+    required this.phase,
+    required this.severity,
+    required this.evalBefore,
+    required this.evalAfter,
+    required this.centipawnLoss,
+    required this.note,
+  });
+
+  final int ply;
+  final String san;
+  final String uci;
+  final GamePhase phase;
+  final AnnotationSeverity severity;
+  final int evalBefore;
+  final int evalAfter;
+  final int centipawnLoss;
+  final String note;
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        'ply': ply,
+        'san': san,
+        'uci': uci,
+        'phase': phase.name,
+        'severity': severity.name,
+        'evalBefore': evalBefore,
+        'evalAfter': evalAfter,
+        'centipawnLoss': centipawnLoss,
+        'note': note,
+      };
+
+  factory MoveAnnotation.fromJson(Map<String, dynamic> json) => MoveAnnotation(
+        ply: json['ply'] as int,
+        san: json['san'] as String,
+        uci: json['uci'] as String,
+        phase: GamePhase.values.byName(json['phase'] as String),
+        severity: AnnotationSeverity.values.byName(json['severity'] as String),
+        evalBefore: json['evalBefore'] as int,
+        evalAfter: json['evalAfter'] as int,
+        centipawnLoss: json['centipawnLoss'] as int,
+        note: json['note'] as String,
+      );
+}
+
+class CoachingInsight {
+  const CoachingInsight({
+    required this.title,
+    required this.body,
+    required this.priority,
+  });
+
+  final String title;
+  final String body;
+  final int priority;
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        'title': title,
+        'body': body,
+        'priority': priority,
+      };
+
+  factory CoachingInsight.fromJson(Map<String, dynamic> json) => CoachingInsight(
+        title: json['title'] as String,
+        body: json['body'] as String,
+        priority: json['priority'] as int,
+      );
+}
+
+class GameAnalysisSummary {
+  const GameAnalysisSummary({
+    required this.summary,
+    required this.insights,
+    required this.nextGameRules,
+    required this.trainingFocus,
+    required this.confidenceNote,
+  });
+
+  final String summary;
+  final List<CoachingInsight> insights;
+  final List<String> nextGameRules;
+  final List<String> trainingFocus;
+  final String confidenceNote;
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        'summary': summary,
+        'insights': insights.map((item) => item.toJson()).toList(),
+        'nextGameRules': nextGameRules,
+        'trainingFocus': trainingFocus,
+        'confidenceNote': confidenceNote,
+      };
+
+  factory GameAnalysisSummary.fromJson(Map<String, dynamic> json) =>
+      GameAnalysisSummary(
+        summary: json['summary'] as String,
+        insights: (json['insights'] as List<dynamic>)
+            .map((item) => CoachingInsight.fromJson(Map<String, dynamic>.from(item as Map)))
+            .toList(),
+        nextGameRules: List<String>.from(json['nextGameRules'] as List<dynamic>),
+        trainingFocus: List<String>.from(json['trainingFocus'] as List<dynamic>),
+        confidenceNote: json['confidenceNote'] as String,
+      );
+}
+
+class OpeningMatch {
+  const OpeningMatch({
+    required this.name,
+    required this.variation,
+    required this.eco,
+    required this.moveDepth,
+  });
+
+  final String name;
+  final String variation;
+  final String eco;
+  final int moveDepth;
+
+  String get displayName => variation.isEmpty ? name : '$name, $variation';
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        'name': name,
+        'variation': variation,
+        'eco': eco,
+        'moveDepth': moveDepth,
+      };
+
+  factory OpeningMatch.fromJson(Map<String, dynamic> json) => OpeningMatch(
+        name: json['name'] as String,
+        variation: json['variation'] as String? ?? '',
+        eco: json['eco'] as String,
+        moveDepth: json['moveDepth'] as int,
+      );
+}
+
+class StoredGame {
+  const StoredGame({
+    required this.id,
+    required this.title,
+    required this.pgn,
+    required this.moves,
+    required this.headers,
+    this.result,
+    this.opening,
+    this.summary,
+    this.createdAt,
+  });
+
+  final int? id;
+  final String title;
+  final String pgn;
+  final List<ParsedMove> moves;
+  final Map<String, String> headers;
+  final String? result;
+  final OpeningMatch? opening;
+  final GameAnalysisSummary? summary;
+  final DateTime? createdAt;
+
+  String get initialFen => moves.isEmpty ? kStartFen : moves.first.fenBefore;
+
+  StoredGame copyWith({
+    int? id,
+    String? title,
+    String? pgn,
+    List<ParsedMove>? moves,
+    Map<String, String>? headers,
+    String? result,
+    OpeningMatch? opening,
+    bool clearOpening = false,
+    GameAnalysisSummary? summary,
+    bool clearSummary = false,
+    DateTime? createdAt,
+  }) {
+    return StoredGame(
+      id: id ?? this.id,
+      title: title ?? this.title,
+      pgn: pgn ?? this.pgn,
+      moves: moves ?? this.moves,
+      headers: headers ?? this.headers,
+      result: result ?? this.result,
+      opening: clearOpening ? null : opening ?? this.opening,
+      summary: clearSummary ? null : summary ?? this.summary,
+      createdAt: createdAt ?? this.createdAt,
+    );
+  }
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        'id': id,
+        'title': title,
+        'pgn': pgn,
+        'moves': moves.map((item) => item.toJson()).toList(),
+        'headers': headers,
+        'result': result,
+        'opening': opening?.toJson(),
+        'summary': summary?.toJson(),
+        'createdAt': createdAt?.toIso8601String(),
+      };
+
+  String encode() => jsonEncode(toJson());
+
+  factory StoredGame.fromJson(Map<String, dynamic> json) => StoredGame(
+        id: json['id'] as int?,
+        title: json['title'] as String,
+        pgn: json['pgn'] as String,
+        moves: (json['moves'] as List<dynamic>)
+            .map((item) => ParsedMove.fromJson(Map<String, dynamic>.from(item as Map)))
+            .toList(),
+        headers: Map<String, String>.from(json['headers'] as Map),
+        result: json['result'] as String?,
+        opening: json['opening'] == null
+            ? null
+            : OpeningMatch.fromJson(Map<String, dynamic>.from(json['opening'] as Map)),
+        summary: json['summary'] == null
+            ? null
+            : GameAnalysisSummary.fromJson(
+                Map<String, dynamic>.from(json['summary'] as Map),
+              ),
+        createdAt: json['createdAt'] == null
+            ? null
+            : DateTime.tryParse(json['createdAt'] as String),
+      );
+}
+
+const String kStartFen =
+    'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
+

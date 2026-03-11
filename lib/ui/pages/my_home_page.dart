@@ -1,0 +1,178 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import 'package:chesscoach/application/providers.dart';
+import 'package:chesscoach/ui/pages/analysis_page.dart';
+
+class MyHomePage extends ConsumerWidget {
+  const MyHomePage({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final controller = ref.read(analysisProvider.notifier);
+    final recentGames = ref.watch(recentGamesProvider);
+
+    return Scaffold(
+      body: Container(
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: <Color>[Color(0xFFF4DFC8), Color(0xFFDDE5D0)],
+          ),
+        ),
+        child: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text(
+                  'ChessCoach',
+                  style: Theme.of(context).textTheme.displaySmall?.copyWith(
+                        fontWeight: FontWeight.w800,
+                        color: const Color(0xFF1B4332),
+                      ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  'Offline satranc koçu. PGN yukle, analiz et, tekrar eden karar kayiplarini gor.',
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+                const SizedBox(height: 24),
+                Wrap(
+                  spacing: 16,
+                  runSpacing: 16,
+                  children: <Widget>[
+                    _ActionCard(
+                      title: 'Yeni analiz',
+                      subtitle: 'PGN dosyasi sec ve oyunu analiz ekranina tasi.',
+                      actionLabel: 'PGN sec',
+                      onPressed: () async {
+                        await controller.pickAndImportPgn();
+                        if (context.mounted && ref.read(analysisProvider).game != null) {
+                          await Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) => const AnalysisPage(),
+                            ),
+                          );
+                        }
+                      },
+                    ),
+                    _ActionCard(
+                      title: 'Motor testi',
+                      subtitle: 'Baslangic pozisyonunda depth 18 hizli analiz calistir.',
+                      actionLabel: 'Test et',
+                      onPressed: () async {
+                        await controller.analyzeStartPosition();
+                        if (context.mounted) {
+                          await Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) => const AnalysisPage(),
+                            ),
+                          );
+                        }
+                      },
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 28),
+                Text(
+                  'Son analizler',
+                  style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                ),
+                const SizedBox(height: 12),
+                Expanded(
+                  child: recentGames.when(
+                    data: (games) {
+                      if (games.isEmpty) {
+                        return const Center(child: Text('Henuz kayitli analiz yok.'));
+                      }
+                      return ListView.separated(
+                        itemCount: games.length,
+                        separatorBuilder: (_, __) => const SizedBox(height: 12),
+                        itemBuilder: (context, index) {
+                          final game = games[index];
+                          return Card(
+                            child: ListTile(
+                              title: Text(game.title),
+                              subtitle: Text(
+                                [
+                                  if (game.opening != null) game.opening!.displayName,
+                                  if (game.result != null) 'Sonuc: ${game.result}',
+                                ].join(' • '),
+                              ),
+                              trailing: const Icon(Icons.arrow_forward_rounded),
+                              onTap: () async {
+                                await controller.loadGame(game);
+                                if (context.mounted) {
+                                  await Navigator.of(context).push(
+                                    MaterialPageRoute<void>(
+                                      builder: (_) => const AnalysisPage(),
+                                    ),
+                                  );
+                                }
+                              },
+                            ),
+                          );
+                        },
+                      );
+                    },
+                    error: (error, _) => Center(child: Text(error.toString())),
+                    loading: () => const Center(child: CircularProgressIndicator()),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ActionCard extends StatelessWidget {
+  const _ActionCard({
+    required this.title,
+    required this.subtitle,
+    required this.actionLabel,
+    required this.onPressed,
+  });
+
+  final String title;
+  final String subtitle;
+  final String actionLabel;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: 320,
+      child: Card(
+        child: Padding(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Text(
+                title,
+                style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+              ),
+              const SizedBox(height: 8),
+              Text(subtitle),
+              const SizedBox(height: 20),
+              FilledButton.tonal(
+                onPressed: onPressed,
+                child: Text(actionLabel),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
