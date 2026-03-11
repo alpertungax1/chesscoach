@@ -248,7 +248,70 @@ class MyHomePage extends ConsumerWidget {
                   child: recentGames.when(
                     data: (games) {
                       if (games.isEmpty) {
-                        return const Center(child: Text('Henuz kayitli analiz yok.'));
+                        return Center(
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 520),
+                            child: Card(
+                              child: Padding(
+                                padding: const EdgeInsets.all(24),
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: <Widget>[
+                                    Text(
+                                      'Henuz kayitli analiz yok',
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .titleLarge
+                                          ?.copyWith(fontWeight: FontWeight.w700),
+                                    ),
+                                    const SizedBox(height: 10),
+                                    const Text(
+                                      'Ilk oyunuzu eklemek icin demo akisini deneyin veya kendi PGN dosyanizi secin.',
+                                    ),
+                                    const SizedBox(height: 16),
+                                    Wrap(
+                                      spacing: 10,
+                                      runSpacing: 10,
+                                      children: <Widget>[
+                                        FilledButton.tonalIcon(
+                                          onPressed: () async {
+                                            await controller.loadDemoGame();
+                                            if (context.mounted &&
+                                                ref.read(analysisProvider).game != null) {
+                                              await Navigator.of(context).push(
+                                                MaterialPageRoute<void>(
+                                                  builder: (_) => const AnalysisPage(),
+                                                ),
+                                              );
+                                            }
+                                          },
+                                          icon: const Icon(Icons.play_circle_outline_rounded),
+                                          label: const Text('Demo oyunu ac'),
+                                        ),
+                                        OutlinedButton.icon(
+                                          onPressed: () async {
+                                            await controller.pickAndImportPgn();
+                                            if (context.mounted &&
+                                                ref.read(analysisProvider).game != null) {
+                                              await Navigator.of(context).push(
+                                                MaterialPageRoute<void>(
+                                                  builder: (_) => const AnalysisPage(),
+                                                ),
+                                              );
+                                            }
+                                          },
+                                          icon: const Icon(Icons.upload_file_outlined),
+                                          label: const Text('PGN sec'),
+                                        ),
+                                      ],
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                        );
                       }
                       return ListView.separated(
                         itemCount: games.length,
