@@ -18,8 +18,8 @@ final analysisRepositoryProvider = Provider<AnalysisRepository>((ref) {
   return DriftAnalysisRepository(ref.watch(appDatabaseProvider));
 });
 
-final openingBookProvider = FutureProvider<OpeningBook>((ref) async {
-  return OpeningBook.loadFromAssets();
+final openingBookProvider = Provider<OpeningBook>((ref) {
+  return OpeningBook.builtIn;
 });
 
 final chessEngineProvider = Provider<ChessEngine>((ref) {
@@ -37,11 +37,7 @@ final coachServiceProvider = Provider<CoachService>((ref) {
 });
 
 final openingProvider = Provider<OpeningService>((ref) {
-  final openingBook = ref.watch(openingBookProvider).valueOrNull;
-  if (openingBook == null) {
-    throw StateError('Opening book henuz yuklenmedi.');
-  }
-  return OpeningService(openingBook);
+  return OpeningService(ref.watch(openingBookProvider));
 });
 
 final analysisProvider = StateNotifierProvider<AnalysisController, AnalysisState>((ref) {
