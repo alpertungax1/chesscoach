@@ -1,6 +1,7 @@
 import 'package:chessground/chessground.dart';
 import 'package:dartchess/dartchess.dart' show Side;
 import 'package:fl_chart/fl_chart.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -50,6 +51,34 @@ class _AnalysisPageState extends ConsumerState<AnalysisPage> {
       appBar: AppBar(
         title: Text(game?.title ?? 'Pozisyon Analizi'),
         actions: <Widget>[
+          IconButton(
+            tooltip: 'PGN kopyala',
+            onPressed: game == null
+                ? null
+                : () async {
+                    await Clipboard.setData(ClipboardData(text: game.pgn));
+                    if (!context.mounted) {
+                      return;
+                    }
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text('PGN panoya kopyalandi.')),
+                    );
+                  },
+            icon: const Icon(Icons.content_copy_rounded),
+          ),
+          IconButton(
+            tooltip: 'FEN kopyala',
+            onPressed: () async {
+              await Clipboard.setData(ClipboardData(text: state.currentFen));
+              if (!context.mounted) {
+                return;
+              }
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text('FEN panoya kopyalandi.')),
+              );
+            },
+            icon: const Icon(Icons.grid_4x4_rounded),
+          ),
           FilledButton.tonalIcon(
             onPressed: state.isAnalyzing || game == null ? null : controller.analyzeCurrentGame,
             icon: const Icon(Icons.psychology_alt_outlined),
