@@ -135,16 +135,10 @@ class MyHomePage extends ConsumerWidget {
                         separatorBuilder: (_, __) => const SizedBox(height: 12),
                         itemBuilder: (context, index) {
                           final game = games[index];
+                          final summary = game.summary;
                           return Card(
-                            child: ListTile(
-                              title: Text(game.title),
-                              subtitle: Text(
-                                [
-                                  if (game.opening != null) game.opening!.displayName,
-                                  if (game.result != null) 'Sonuc: ${game.result}',
-                                ].join(' • '),
-                              ),
-                              trailing: const Icon(Icons.arrow_forward_rounded),
+                            child: InkWell(
+                              borderRadius: BorderRadius.circular(20),
                               onTap: () async {
                                 await controller.loadGame(game);
                                 if (context.mounted) {
@@ -155,6 +149,65 @@ class MyHomePage extends ConsumerWidget {
                                   );
                                 }
                               },
+                              child: Padding(
+                                padding: const EdgeInsets.all(16),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: <Widget>[
+                                    Row(
+                                      children: <Widget>[
+                                        Expanded(
+                                          child: Text(
+                                            game.title,
+                                            style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                                                  fontWeight: FontWeight.w700,
+                                                ),
+                                          ),
+                                        ),
+                                        const Icon(Icons.arrow_forward_rounded),
+                                      ],
+                                    ),
+                                    const SizedBox(height: 6),
+                                    Text(
+                                      [
+                                        if (game.opening != null) game.opening!.displayName,
+                                        if (game.result != null) 'Sonuc: ${game.result}',
+                                      ].join(' • '),
+                                    ),
+                                    if (summary != null) ...<Widget>[
+                                      const SizedBox(height: 12),
+                                      Wrap(
+                                        spacing: 8,
+                                        runSpacing: 8,
+                                        children: <Widget>[
+                                          _MetricPill(
+                                            label: 'Icgorü',
+                                            value: '${summary.insights.length}',
+                                            tone: const Color(0xFF1B4332),
+                                          ),
+                                          _MetricPill(
+                                            label: 'Kural',
+                                            value: '${summary.nextGameRules.length}',
+                                            tone: const Color(0xFF9C6644),
+                                          ),
+                                          _MetricPill(
+                                            label: 'Odak',
+                                            value: '${summary.trainingFocus.length}',
+                                            tone: const Color(0xFF5F0F40),
+                                          ),
+                                        ],
+                                      ),
+                                      const SizedBox(height: 10),
+                                      Text(
+                                        summary.confidenceNote,
+                                        maxLines: 2,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: Theme.of(context).textTheme.bodySmall,
+                                      ),
+                                    ],
+                                  ],
+                                ),
+                              ),
                             ),
                           );
                         },
@@ -210,6 +263,38 @@ class _ActionCard extends StatelessWidget {
                 child: Text(actionLabel),
               ),
             ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _MetricPill extends StatelessWidget {
+  const _MetricPill({
+    required this.label,
+    required this.value,
+    required this.tone,
+  });
+
+  final String label;
+  final String value;
+  final Color tone;
+
+  @override
+  Widget build(BuildContext context) {
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: tone.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        child: Text(
+          '$label: $value',
+          style: TextStyle(
+            color: tone,
+            fontWeight: FontWeight.w600,
           ),
         ),
       ),

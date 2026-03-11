@@ -42,6 +42,8 @@ class _AnalysisPageState extends ConsumerState<AnalysisPage> {
           .where((item) => item.severity == AnnotationSeverity.inaccuracy)
           .toList(),
     };
+    final topMistakes = [...state.annotations]
+      ..sort((a, b) => b.centipawnLoss.compareTo(a.centipawnLoss));
 
     return Scaffold(
       appBar: AppBar(
@@ -104,26 +106,36 @@ class _AnalysisPageState extends ConsumerState<AnalysisPage> {
                           children: <Widget>[
                             _SectionCard(
                               title: 'OpeningHeader',
-                              child: Row(
-                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
                                 children: <Widget>[
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
-                                      children: <Widget>[
-                                        Text(
-                                          game?.opening?.displayName ?? 'Acilis tespit edilmedi',
-                                          style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                                                fontWeight: FontWeight.w700,
-                                              ),
+                                  Row(
+                                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                    children: <Widget>[
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment: CrossAxisAlignment.start,
+                                          children: <Widget>[
+                                            Text(
+                                              game?.opening?.displayName ?? 'Acilis tespit edilmedi',
+                                              style: Theme.of(context)
+                                                  .textTheme
+                                                  .titleLarge
+                                                  ?.copyWith(fontWeight: FontWeight.w700),
+                                            ),
+                                            Text(game?.opening?.eco ?? 'Offline match'),
+                                          ],
                                         ),
-                                        Text(game?.opening?.eco ?? 'Offline match'),
-                                      ],
-                                    ),
+                                      ),
+                                      _EvalBadge(
+                                        label: selectedAnalysis?.primaryLine?.score.label ?? '--',
+                                      ),
+                                    ],
                                   ),
-                                  _EvalBadge(
-                                    label: selectedAnalysis?.primaryLine?.score.label ?? '--',
-                                  ),
+                                  if (state.summary != null) ...<Widget>[
+                                    const SizedBox(height: 12),
+                                    Text(state.summary!.summary),
+                                  ],
                                 ],
                               ),
                             ),
@@ -298,6 +310,51 @@ class _AnalysisPageState extends ConsumerState<AnalysisPage> {
                             ),
                             const SizedBox(height: 16),
                             _SectionCard(
+                              title: 'Kritik Anlar',
+                              child: topMistakes.isEmpty
+                                  ? const Text('Analiz sonrasinda kritik hata kartlari burada gorunecek.')
+                                  : Column(
+                                      children: topMistakes.take(3).map((annotation) {
+                                        final tone = _severityColor(annotation.severity);
+                                        return Container(
+                                          margin: const EdgeInsets.only(bottom: 10),
+                                          padding: const EdgeInsets.all(12),
+                                          decoration: BoxDecoration(
+                                            color: tone.withValues(alpha: 0.10),
+                                            borderRadius: BorderRadius.circular(16),
+                                            border: Border.all(color: tone.withValues(alpha: 0.25)),
+                                          ),
+                                          child: Row(
+                                            crossAxisAlignment: CrossAxisAlignment.start,
+                                            children: <Widget>[
+                                              Icon(Icons.flag_rounded, color: tone),
+                                              const SizedBox(width: 12),
+                                              Expanded(
+                                                child: Column(
+                                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                                  children: <Widget>[
+                                                    Text(
+                                                      '${annotation.ply}. ${annotation.san} • ${annotation.severity.name}',
+                                                      style: TextStyle(
+                                                        fontWeight: FontWeight.w700,
+                                                        color: tone,
+                                                      ),
+                                                    ),
+                                                    const SizedBox(height: 4),
+                                                    Text('CPL kaybi: ${annotation.centipawnLoss}'),
+                                                    const SizedBox(height: 4),
+                                                    Text(annotation.note),
+                                                  ],
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        );
+                                      }).toList(),
+                                    ),
+                            ),
+                            const SizedBox(height: 16),
+                            _SectionCard(
                               title: 'Koçluk Özeti',
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -362,6 +419,19 @@ class _AnalysisPageState extends ConsumerState<AnalysisPage> {
               },
             ),
     );
+  }
+}
+
+Color _severityColor(AnnotationSeverity severity) {
+  switch (severity) {
+    case AnnotationSeverity.good:
+      return const Color(0xFF1B5E20);
+    case AnnotationSeverity.inaccuracy:
+      return const Color(0xFF9C6644);
+    case AnnotationSeverity.mistake:
+      return const Color(0xFFB26A00);
+    case AnnotationSeverity.blunder:
+      return const Color(0xFF9D0208);
   }
 }
 
