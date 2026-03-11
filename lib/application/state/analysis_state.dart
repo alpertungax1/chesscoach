@@ -5,6 +5,9 @@ class AnalysisState {
     this.isLoading = false,
     this.isAnalyzing = false,
     this.error,
+    this.analysisStepLabel,
+    this.analysisCurrentStep = 0,
+    this.analysisTotalSteps = 0,
     this.game,
     this.currentPly = 0,
     this.analyses = const <PositionAnalysis>[],
@@ -15,6 +18,9 @@ class AnalysisState {
   final bool isLoading;
   final bool isAnalyzing;
   final String? error;
+  final String? analysisStepLabel;
+  final int analysisCurrentStep;
+  final int analysisTotalSteps;
   final StoredGame? game;
   final int currentPly;
   final List<PositionAnalysis> analyses;
@@ -26,6 +32,10 @@ class AnalysisState {
     bool? isAnalyzing,
     String? error,
     bool clearError = false,
+    String? analysisStepLabel,
+    int? analysisCurrentStep,
+    int? analysisTotalSteps,
+    bool clearAnalysisProgress = false,
     StoredGame? game,
     int? currentPly,
     List<PositionAnalysis>? analyses,
@@ -36,6 +46,12 @@ class AnalysisState {
       isLoading: isLoading ?? this.isLoading,
       isAnalyzing: isAnalyzing ?? this.isAnalyzing,
       error: clearError ? null : error ?? this.error,
+      analysisStepLabel:
+          clearAnalysisProgress ? null : analysisStepLabel ?? this.analysisStepLabel,
+      analysisCurrentStep:
+          clearAnalysisProgress ? 0 : analysisCurrentStep ?? this.analysisCurrentStep,
+      analysisTotalSteps:
+          clearAnalysisProgress ? 0 : analysisTotalSteps ?? this.analysisTotalSteps,
       game: game ?? this.game,
       currentPly: currentPly ?? this.currentPly,
       analyses: analyses ?? this.analyses,
@@ -62,5 +78,18 @@ class AnalysisState {
     }
     return selectedMove!.fenAfter;
   }
-}
 
+  double? get analysisProgress {
+    if (analysisTotalSteps <= 0) {
+      return null;
+    }
+    final progress = analysisCurrentStep / analysisTotalSteps;
+    if (progress < 0) {
+      return 0;
+    }
+    if (progress > 1) {
+      return 1;
+    }
+    return progress;
+  }
+}

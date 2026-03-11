@@ -51,6 +51,7 @@ class AnalysisController extends StateNotifier<AnalysisState> {
         analyses: const <PositionAnalysis>[],
         annotations: const <MoveAnnotation>[],
         summary: null,
+        clearAnalysisProgress: true,
       );
     } catch (error) {
       state = state.copyWith(isLoading: false, error: error.toString());
@@ -71,6 +72,7 @@ class AnalysisController extends StateNotifier<AnalysisState> {
         analyses: const <PositionAnalysis>[],
         annotations: const <MoveAnnotation>[],
         summary: null,
+        clearAnalysisProgress: true,
       );
     } catch (error) {
       state = state.copyWith(isLoading: false, error: error.toString());
@@ -109,6 +111,7 @@ class AnalysisController extends StateNotifier<AnalysisState> {
       annotations: annotations,
       summary: summary ?? game.summary,
       clearError: true,
+      clearAnalysisProgress: true,
     );
   }
 
@@ -118,17 +121,34 @@ class AnalysisController extends StateNotifier<AnalysisState> {
       return;
     }
 
-    state = state.copyWith(isAnalyzing: true, clearError: true);
+    state = state.copyWith(
+      isAnalyzing: true,
+      clearError: true,
+      analysisStepLabel: 'Motor hazirlaniyor',
+      analysisCurrentStep: 0,
+      analysisTotalSteps: game.moves.length,
+    );
     try {
       await engine.start();
       await engine.newGame();
 
       final analyses = <PositionAnalysis>[];
-      for (final move in game.moves) {
+      for (var index = 0; index < game.moves.length; index++) {
+        final move = game.moves[index];
+        state = state.copyWith(
+          analysisStepLabel: '${move.ply}. ply analiz ediliyor',
+          analysisCurrentStep: index,
+          analysisTotalSteps: game.moves.length,
+        );
         await engine.setPosition(fen: move.fenBefore);
         analyses.add(await engine.analyze(depth: depth, multiPv: multiPv));
+        state = state.copyWith(
+          analysisCurrentStep: index + 1,
+          analysisTotalSteps: game.moves.length,
+        );
       }
 
+      state = state.copyWith(analysisStepLabel: 'Koçluk ozeti hazirlaniyor');
       final annotations = _buildAnnotations(game.moves, analyses);
       final summary = coachService.buildSummary(
         game: game,
@@ -152,14 +172,25 @@ class AnalysisController extends StateNotifier<AnalysisState> {
         annotations: annotations,
         summary: summary,
         game: game.copyWith(summary: summary),
+        clearAnalysisProgress: true,
       );
     } catch (error) {
-      state = state.copyWith(isAnalyzing: false, error: error.toString());
+      state = state.copyWith(
+        isAnalyzing: false,
+        error: error.toString(),
+        clearAnalysisProgress: true,
+      );
     }
   }
 
   Future<void> analyzeStartPosition() async {
-    state = state.copyWith(isAnalyzing: true, clearError: true);
+    state = state.copyWith(
+      isAnalyzing: true,
+      clearError: true,
+      analysisStepLabel: 'Baslangic pozisyonu analiz ediliyor',
+      analysisCurrentStep: 0,
+      analysisTotalSteps: 1,
+    );
     try {
       await engine.start();
       await engine.setPosition(fen: Chess.initial.fen);
@@ -169,9 +200,16 @@ class AnalysisController extends StateNotifier<AnalysisState> {
         analyses: <PositionAnalysis>[analysis],
         annotations: const <MoveAnnotation>[],
         currentPly: 0,
+        analysisCurrentStep: 1,
+        analysisTotalSteps: 1,
+        clearAnalysisProgress: true,
       );
     } catch (error) {
-      state = state.copyWith(isAnalyzing: false, error: error.toString());
+      state = state.copyWith(
+        isAnalyzing: false,
+        error: error.toString(),
+        clearAnalysisProgress: true,
+      );
     }
   }
 

@@ -56,7 +56,39 @@ class _AnalysisPageState extends ConsumerState<AnalysisPage> {
         ],
       ),
       body: state.error != null
-          ? Center(child: Text(state.error!))
+          ? Center(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 560),
+                  child: Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(20),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          Text(
+                            'Analiz hatasi',
+                            style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                                  fontWeight: FontWeight.w700,
+                                ),
+                          ),
+                          const SizedBox(height: 12),
+                          Text(state.error!),
+                          const SizedBox(height: 16),
+                          FilledButton.tonalIcon(
+                            onPressed: game == null ? null : controller.analyzeCurrentGame,
+                            icon: const Icon(Icons.refresh_rounded),
+                            label: const Text('Tekrar dene'),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            )
           : LayoutBuilder(
               builder: (context, constraints) {
                 final boardSize = constraints.maxWidth > 1200 ? 520.0 : 420.0;
@@ -239,7 +271,19 @@ class _AnalysisPageState extends ConsumerState<AnalysisPage> {
                                         : 'Depth ${selectedAnalysis.depth} • Best ${selectedAnalysis.bestMove ?? '--'}',
                                   ),
                                   const SizedBox(height: 8),
-                                  if (state.isAnalyzing) const LinearProgressIndicator(),
+                                  if (state.isAnalyzing) ...<Widget>[
+                                    LinearProgressIndicator(value: state.analysisProgress),
+                                    const SizedBox(height: 8),
+                                    Text(
+                                      state.analysisStepLabel ?? 'Analiz suruyor',
+                                      style: Theme.of(context).textTheme.bodyMedium,
+                                    ),
+                                    if (state.analysisTotalSteps > 0)
+                                      Text(
+                                        '${state.analysisCurrentStep}/${state.analysisTotalSteps} adim',
+                                        style: Theme.of(context).textTheme.bodySmall,
+                                      ),
+                                  ],
                                   const SizedBox(height: 12),
                                   ...state.annotations.take(4).map(
                                         (annotation) => Padding(
