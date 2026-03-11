@@ -11,6 +11,7 @@ class MyHomePage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final controller = ref.read(analysisProvider.notifier);
+    final analysisState = ref.watch(analysisProvider);
     final recentGames = ref.watch(recentGamesProvider);
     final stockfishLocation = StockfishLocator.locate();
 
@@ -137,6 +138,62 @@ class MyHomePage extends ConsumerWidget {
                     ),
                   ),
                 ),
+                if (analysisState.isAnalyzing || analysisState.isLoading || analysisState.game != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 16),
+                    child: Card(
+                      child: Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: <Widget>[
+                            Text(
+                              'Aktif oturum',
+                              style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                            ),
+                            const SizedBox(height: 10),
+                            Text(
+                              analysisState.game?.title ?? 'Hazirlanan analiz',
+                            ),
+                            if (analysisState.isAnalyzing) ...<Widget>[
+                              const SizedBox(height: 10),
+                              LinearProgressIndicator(value: analysisState.analysisProgress),
+                              const SizedBox(height: 8),
+                              Text(analysisState.analysisStepLabel ?? 'Analiz suruyor'),
+                            ] else if (analysisState.isLoading) ...<Widget>[
+                              const SizedBox(height: 10),
+                              const LinearProgressIndicator(),
+                              const SizedBox(height: 8),
+                              const Text('PGN ice aktariliyor'),
+                            ] else ...<Widget>[
+                              const SizedBox(height: 8),
+                              Text(
+                                analysisState.summary != null
+                                    ? 'Analiz tamamlandi, sonuclar hazir.'
+                                    : 'Oyun yuklendi, analiz baslatilmayi bekliyor.',
+                              ),
+                            ],
+                            const SizedBox(height: 12),
+                            FilledButton.tonalIcon(
+                              onPressed: analysisState.game == null
+                                  ? null
+                                  : () async {
+                                      await Navigator.of(context).push(
+                                        MaterialPageRoute<void>(
+                                          builder: (_) => const AnalysisPage(),
+                                        ),
+                                      );
+                                    },
+                              icon: const Icon(Icons.open_in_new_rounded),
+                              label: const Text('Analize don'),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
                 const SizedBox(height: 28),
                 Text(
                   'Son analizler',
