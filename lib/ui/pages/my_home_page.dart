@@ -66,6 +66,7 @@ class MyHomePage extends ConsumerWidget {
                       title: 'Motor testi',
                       subtitle: 'Baslangic pozisyonunda depth 18 hizli analiz calistir.',
                       actionLabel: 'Test et',
+                      enabled: stockfishLocation.exists,
                       onPressed: () async {
                         await controller.analyzeStartPosition();
                         if (context.mounted) {
@@ -94,6 +95,20 @@ class MyHomePage extends ConsumerWidget {
                     ),
                   ],
                 ),
+                if (analysisState.error != null) ...<Widget>[
+                  const SizedBox(height: 16),
+                  Card(
+                    color: const Color(0xFFFFF4E5),
+                    child: ListTile(
+                      leading: const Icon(
+                        Icons.error_outline_rounded,
+                        color: Color(0xFFB26A00),
+                      ),
+                      title: const Text('Son islem tamamlanamadi'),
+                      subtitle: Text(analysisState.error!),
+                    ),
+                  ),
+                ],
                 const SizedBox(height: 16),
                 Card(
                   child: ListTile(
@@ -115,6 +130,15 @@ class MyHomePage extends ConsumerWidget {
                           ? 'Bulunan yol: ${stockfishLocation.resolvedPath}'
                           : 'Aranan goreli yol: ${stockfishLocation.expectedRelativePath}',
                     ),
+                    trailing: stockfishLocation.exists
+                        ? null
+                        : const SizedBox(
+                            width: 280,
+                            child: Text(
+                              'Binary dosyasini bu adla koyup uygulamayi yeniden acin.',
+                              textAlign: TextAlign.right,
+                            ),
+                          ),
                   ),
                 ),
                 const SizedBox(height: 16),
@@ -134,6 +158,12 @@ class MyHomePage extends ConsumerWidget {
                         const Text('1. `Demo oyun` ile akisi hemen test et.'),
                         const Text('2. Kendi PGN dosyanizi yukleyip analizi baslatin.'),
                         const Text('3. Kritik anlar ve koçluk kartlarindan calisma plani çıkarın.'),
+                        if (!stockfishLocation.exists) ...<Widget>[
+                          const SizedBox(height: 12),
+                          const Text(
+                            'Not: Motor testi ve tam analiz icin Stockfish binary yolunun dogru olmasi gerekir.',
+                          ),
+                        ],
                       ],
                     ),
                   ),
@@ -189,6 +219,18 @@ class MyHomePage extends ConsumerWidget {
                               icon: const Icon(Icons.open_in_new_rounded),
                               label: const Text('Analize don'),
                             ),
+                            if (analysisState.game != null &&
+                                !analysisState.isAnalyzing &&
+                                analysisState.summary == null) ...<Widget>[
+                              const SizedBox(height: 8),
+                              FilledButton.icon(
+                                onPressed: stockfishLocation.exists
+                                    ? controller.analyzeCurrentGame
+                                    : null,
+                                icon: const Icon(Icons.psychology_alt_outlined),
+                                label: const Text('Analizi baslat'),
+                              ),
+                            ],
                           ],
                         ),
                       ),
@@ -340,12 +382,14 @@ class _ActionCard extends StatelessWidget {
     required this.subtitle,
     required this.actionLabel,
     required this.onPressed,
+    this.enabled = true,
   });
 
   final String title;
   final String subtitle;
   final String actionLabel;
   final VoidCallback onPressed;
+  final bool enabled;
 
   @override
   Widget build(BuildContext context) {
@@ -367,7 +411,7 @@ class _ActionCard extends StatelessWidget {
               Text(subtitle),
               const SizedBox(height: 20),
               FilledButton.tonal(
-                onPressed: onPressed,
+                onPressed: enabled ? onPressed : null,
                 child: Text(actionLabel),
               ),
             ],
