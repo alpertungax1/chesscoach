@@ -2,6 +2,15 @@ import 'package:dartchess/dartchess.dart';
 
 import 'package:chesscoach/domain/models/analysis_models.dart';
 
+class PgnImportException implements Exception {
+  const PgnImportException(this.message);
+
+  final String message;
+
+  @override
+  String toString() => message;
+}
+
 class PgnImportService {
   const PgnImportService();
 
@@ -27,6 +36,17 @@ cxb4 46. Ka5 b3 47. Kb4 b2 48. Nd2 Ne4 49. Nxe4+ Kxg4 50. Nxf2+ 1-0
 ''';
 
   StoredGame importSingleGame(String rawPgn) {
+    final normalized = rawPgn.trim();
+    if (normalized.isEmpty) {
+      throw const PgnImportException('PGN dosyasi bos görünüyor.');
+    }
+
+    if (!normalized.contains('1.')) {
+      throw const PgnImportException(
+        'PGN içinde hamle dizisi bulunamadi. Lütfen hamleleri de içeren bir PGN yükleyin.',
+      );
+    }
+
     final game = PgnGame.parsePgn(rawPgn);
     var position = PgnGame.startingPosition(game.headers);
     final moves = <ParsedMove>[];
@@ -35,7 +55,9 @@ cxb4 46. Ka5 b3 47. Kb4 b2 48. Nd2 Ne4 49. Nxe4+ Kxg4 50. Nxf2+ 1-0
     for (final node in game.moves.mainline()) {
       final move = position.parseSan(node.san);
       if (move == null) {
-        throw FormatException('Gecersiz SAN hamlesi: ${node.san}');
+        throw PgnImportException(
+          'PGN ayrıştırılamadi. `${node.san}` hamlesi gecersiz veya eksik görünüyor.',
+        );
       }
 
       final fenBefore = position.fen;
@@ -60,6 +82,12 @@ cxb4 46. Ka5 b3 47. Kb4 b2 48. Nd2 Ne4 49. Nxe4+ Kxg4 50. Nxf2+ 1-0
     }
 
     final title = '${headers['White'] ?? 'White'} vs ${headers['Black'] ?? 'Black'}';
+
+    if (moves.isEmpty) {
+      throw const PgnImportException(
+        'PGN okundu ama oynanmış hamle bulunamadi. Analiz için en az bir hamle gerekli.',
+      );
+    }
 
     return StoredGame(
       id: null,

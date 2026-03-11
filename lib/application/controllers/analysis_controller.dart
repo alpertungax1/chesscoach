@@ -54,7 +54,10 @@ class AnalysisController extends StateNotifier<AnalysisState> {
         clearAnalysisProgress: true,
       );
     } catch (error) {
-      state = state.copyWith(isLoading: false, error: error.toString());
+      state = state.copyWith(
+        isLoading: false,
+        error: _friendlyError(error),
+      );
     }
   }
 
@@ -75,7 +78,10 @@ class AnalysisController extends StateNotifier<AnalysisState> {
         clearAnalysisProgress: true,
       );
     } catch (error) {
-      state = state.copyWith(isLoading: false, error: error.toString());
+      state = state.copyWith(
+        isLoading: false,
+        error: _friendlyError(error),
+      );
     }
   }
 
@@ -177,7 +183,7 @@ class AnalysisController extends StateNotifier<AnalysisState> {
     } catch (error) {
       state = state.copyWith(
         isAnalyzing: false,
-        error: error.toString(),
+        error: _friendlyError(error),
         clearAnalysisProgress: true,
       );
     }
@@ -207,7 +213,7 @@ class AnalysisController extends StateNotifier<AnalysisState> {
     } catch (error) {
       state = state.copyWith(
         isAnalyzing: false,
-        error: error.toString(),
+        error: _friendlyError(error),
         clearAnalysisProgress: true,
       );
     }
@@ -270,5 +276,12 @@ class AnalysisController extends StateNotifier<AnalysisState> {
       AnnotationSeverity.mistake => '$side burada somut eval kaybi verdi.',
       AnnotationSeverity.blunder => '$side kritik bir taktik veya savunma fikrini atladi.',
     };
+  }
+
+  String _friendlyError(Object error) {
+    if (error is PgnImportException) {
+      return error.message;
+    }
+    return error.toString();
   }
 }

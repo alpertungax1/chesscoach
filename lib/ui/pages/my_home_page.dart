@@ -116,6 +116,27 @@ class MyHomePage extends ConsumerWidget {
                     ),
                   ),
                 ),
+                const SizedBox(height: 16),
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        Text(
+                          'Hizli baslangic',
+                          style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                                fontWeight: FontWeight.w700,
+                              ),
+                        ),
+                        const SizedBox(height: 10),
+                        const Text('1. `Demo oyun` ile akisi hemen test et.'),
+                        const Text('2. Kendi PGN dosyanizi yukleyip analizi baslatin.'),
+                        const Text('3. Kritik anlar ve koçluk kartlarindan calisma plani çıkarın.'),
+                      ],
+                    ),
+                  ),
+                ),
                 const SizedBox(height: 28),
                 Text(
                   'Son analizler',
