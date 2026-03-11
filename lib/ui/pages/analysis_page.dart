@@ -178,15 +178,26 @@ class _AnalysisPageState extends ConsumerState<AnalysisPage> {
                             const SizedBox(height: 16),
                             _SectionCard(
                               title: 'Tahta',
-                              child: Center(
-                                child: Chessboard.fixed(
-                                  size: boardSize - 32,
-                                  fen: boardFen,
-                                  orientation: Side.white,
-                                  settings: const ChessboardSettings(
-                                    colorScheme: ChessboardColorScheme.brown,
+                              child: Column(
+                                children: <Widget>[
+                                  Center(
+                                    child: Chessboard.fixed(
+                                      size: boardSize - 32,
+                                      fen: boardFen,
+                                      orientation: Side.white,
+                                      settings: const ChessboardSettings(
+                                        colorScheme: ChessboardColorScheme.brown,
+                                      ),
+                                    ),
                                   ),
-                                ),
+                                  const SizedBox(height: 16),
+                                  _BoardNavigator(
+                                    currentPly: state.currentPly,
+                                    maxPly: game?.moves.length ?? 0,
+                                    selectedMove: state.selectedMove,
+                                    onJump: controller.jumpToPly,
+                                  ),
+                                ],
                               ),
                             ),
                             const SizedBox(height: 16),
@@ -736,6 +747,70 @@ class _VariationRow {
   final int moveNumber;
   final String? whiteSan;
   final String? blackSan;
+}
+
+class _BoardNavigator extends StatelessWidget {
+  const _BoardNavigator({
+    required this.currentPly,
+    required this.maxPly,
+    required this.selectedMove,
+    required this.onJump,
+  });
+
+  final int currentPly;
+  final int maxPly;
+  final ParsedMove? selectedMove;
+  final ValueChanged<int> onJump;
+
+  @override
+  Widget build(BuildContext context) {
+    final canGoBack = currentPly > 0;
+    final canGoForward = currentPly < maxPly;
+    final moveLabel = selectedMove == null
+        ? 'Baslangic pozisyonu'
+        : '${((selectedMove!.ply + 1) ~/ 2)}. ${selectedMove!.san}';
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        Text(
+          'Secili konum',
+          style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                fontWeight: FontWeight.w700,
+              ),
+        ),
+        const SizedBox(height: 6),
+        Text(moveLabel),
+        const SizedBox(height: 12),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: <Widget>[
+            OutlinedButton.icon(
+              onPressed: canGoBack ? () => onJump(0) : null,
+              icon: const Icon(Icons.first_page_rounded),
+              label: const Text('Basa don'),
+            ),
+            OutlinedButton.icon(
+              onPressed: canGoBack ? () => onJump(currentPly - 1) : null,
+              icon: const Icon(Icons.chevron_left_rounded),
+              label: const Text('Onceki'),
+            ),
+            OutlinedButton.icon(
+              onPressed: canGoForward ? () => onJump(currentPly + 1) : null,
+              icon: const Icon(Icons.chevron_right_rounded),
+              label: const Text('Sonraki'),
+            ),
+            OutlinedButton.icon(
+              onPressed: canGoForward ? () => onJump(maxPly) : null,
+              icon: const Icon(Icons.last_page_rounded),
+              label: const Text('Sona git'),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
 }
 
 class _MoveCell extends StatelessWidget {
