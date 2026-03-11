@@ -30,18 +30,6 @@ class _AnalysisPageState extends ConsumerState<AnalysisPage> {
             ? state.analyses.first
             : null;
     final boardFen = state.currentFen.split(' ').first;
-    final filteredAnnotations = switch (_filter) {
-      _SeverityFilter.all => state.annotations,
-      _SeverityFilter.blunder => state.annotations
-          .where((item) => item.severity == AnnotationSeverity.blunder)
-          .toList(),
-      _SeverityFilter.mistake => state.annotations
-          .where((item) => item.severity == AnnotationSeverity.mistake)
-          .toList(),
-      _SeverityFilter.inaccuracy => state.annotations
-          .where((item) => item.severity == AnnotationSeverity.inaccuracy)
-          .toList(),
-    };
     final topMistakes = [...state.annotations]
       ..sort((a, b) => b.centipawnLoss.compareTo(a.centipawnLoss));
     final severityCounts = <AnnotationSeverity, int>{
@@ -52,6 +40,11 @@ class _AnalysisPageState extends ConsumerState<AnalysisPage> {
       for (final phase in GamePhase.values)
         phase: state.annotations.where((item) => item.phase == phase).length,
     };
+    final moveRows = _buildMoveRows(
+      moves: game?.moves ?? const <ParsedMove>[],
+      annotations: state.annotations,
+      filter: _filter,
+    );
 
     return Scaffold(
       appBar: AppBar(
@@ -227,29 +220,44 @@ class _AnalysisPageState extends ConsumerState<AnalysisPage> {
                                     child: game == null || game.moves.isEmpty
                                         ? const Center(child: Text('Hamle listesi bulunmuyor.'))
                                         : ListView.builder(
-                                            itemCount: _filter == _SeverityFilter.all
-                                                ? game.moves.length
-                                                : filteredAnnotations.length,
+                                            itemCount: moveRows.length,
                                             itemBuilder: (context, index) {
-                                              final annotation = _filter == _SeverityFilter.all
-                                                  ? (index < state.annotations.length
-                                                      ? state.annotations[index]
-                                                      : null)
-                                                  : filteredAnnotations[index];
-                                              final move = annotation == null
-                                                  ? game.moves[index]
-                                                  : game.moves[annotation.ply - 1];
+                                              final row = moveRows[index];
+                                              final selected = row.white?.ply == state.currentPly ||
+                                                  row.black?.ply == state.currentPly;
                                               return ListTile(
                                                 dense: true,
-                                                selected: state.currentPly == move.ply,
-                                                leading: Text('${move.ply}.'),
-                                                title: Text(move.san),
-                                                subtitle: annotation == null
-                                                    ? null
-                                                    : Text(
-                                                        '${annotation.severity.name} • CPL ${annotation.centipawnLoss}',
+                                                selected: selected,
+                                                leading: Text('${row.moveNumber}.'),
+                                                title: Row(
+                                                  children: <Widget>[
+                                                    Expanded(
+                                                      child: _MoveCell(
+                                                        move: row.white,
+                                                        annotation: row.whiteAnnotation,
+                                                        selected: row.white?.ply == state.currentPly,
+                                                        onTap: row.white == null
+                                                            ? null
+                                                            : () => controller.jumpToPly(
+                                                                  row.white!.ply,
+                                                                ),
                                                       ),
-                                                onTap: () => controller.jumpToPly(move.ply),
+                                                    ),
+                                                    const SizedBox(width: 8),
+                                                    Expanded(
+                                                      child: _MoveCell(
+                                                        move: row.black,
+                                                        annotation: row.blackAnnotation,
+                                                        selected: row.black?.ply == state.currentPly,
+                                                        onTap: row.black == null
+                                                            ? null
+                                                            : () => controller.jumpToPly(
+                                                                  row.black!.ply,
+                                                                ),
+                                                      ),
+                                                    ),
+                                                  ],
+                                                ),
                                               );
                                             },
                                           ),
@@ -499,6 +507,120 @@ class _AnalysisPageState extends ConsumerState<AnalysisPage> {
                 );
               },
             ),
+    );
+  }
+}
+
+List<_MoveRow> _buildMoveRows({
+  required List<ParsedMove> moves,
+  required List<MoveAnnotation> annotations,
+  required _SeverityFilter filter,
+}) {
+  final annotationByPly = <int, MoveAnnotation>{
+    for (final annotation in annotations) annotation.ply: annotation,
+  };
+
+  final rows = <_MoveRow>[];
+  for (var i = 0; i < moves.length; i += 2) {
+    final white = moves[i];
+    final black = i + 1 < moves.length ? moves[i + 1] : null;
+    final row = _MoveRow(
+      moveNumber: ((white.ply + 1) ~/ 2),
+      white: white,
+      black: black,
+      whiteAnnotation: annotationByPly[white.ply],
+      blackAnnotation: black == null ? null : annotationByPly[black.ply],
+    );
+    rows.add(row);
+  }
+
+  if (filter == _SeverityFilter.all) {
+    return rows;
+  }
+
+  return rows.where((row) {
+    final annotationsForRow = <MoveAnnotation?>[row.whiteAnnotation, row.blackAnnotation];
+    return annotationsForRow.any((annotation) {
+      if (annotation == null) {
+        return false;
+      }
+      return switch (filter) {
+        _SeverityFilter.blunder => annotation.severity == AnnotationSeverity.blunder,
+        _SeverityFilter.mistake => annotation.severity == AnnotationSeverity.mistake,
+        _SeverityFilter.inaccuracy => annotation.severity == AnnotationSeverity.inaccuracy,
+        _SeverityFilter.all => true,
+      };
+    });
+  }).toList();
+}
+
+class _MoveRow {
+  const _MoveRow({
+    required this.moveNumber,
+    required this.white,
+    required this.black,
+    required this.whiteAnnotation,
+    required this.blackAnnotation,
+  });
+
+  final int moveNumber;
+  final ParsedMove? white;
+  final ParsedMove? black;
+  final MoveAnnotation? whiteAnnotation;
+  final MoveAnnotation? blackAnnotation;
+}
+
+class _MoveCell extends StatelessWidget {
+  const _MoveCell({
+    required this.move,
+    required this.annotation,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final ParsedMove? move;
+  final MoveAnnotation? annotation;
+  final bool selected;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    if (move == null) {
+      return const SizedBox.shrink();
+    }
+
+    final color = annotation == null ? null : _severityColor(annotation?.severity ?? AnnotationSeverity.good);
+    return InkWell(
+      borderRadius: BorderRadius.circular(10),
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+        decoration: BoxDecoration(
+          color: selected
+              ? const Color(0x221B4332)
+              : color?.withValues(alpha: 0.08),
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(
+            color: selected
+                ? const Color(0xFF1B4332)
+                : color?.withValues(alpha: 0.18) ?? Colors.transparent,
+          ),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Text(
+              move!.san,
+              style: const TextStyle(fontWeight: FontWeight.w700),
+            ),
+            if (annotation != null)
+              Text(
+                'CPL ${annotation!.centipawnLoss}',
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+          ],
+        ),
+      ),
     );
   }
 }
