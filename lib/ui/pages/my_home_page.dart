@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:fl_chart/fl_chart.dart';
 
 import 'package:chesscoach/application/providers.dart';
+import 'package:chesscoach/domain/models/analysis_models.dart';
 import 'package:chesscoach/engine/stockfish_locator.dart';
 import 'package:chesscoach/ui/pages/analysis_page.dart';
 
@@ -22,6 +24,8 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
     final controller = ref.read(analysisProvider.notifier);
     final analysisState = ref.watch(analysisProvider);
     final recentGames = ref.watch(recentGamesProvider);
+    final selectedPeriod = ref.watch(selectedProgressPeriodProvider);
+    final progressSnapshot = ref.watch(progressSnapshotProvider);
     final stockfishLocation = StockfishLocator.locate();
 
     return Scaffold(
@@ -30,7 +34,11 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: <Color>[Color(0xFFF6E8D3), Color(0xFFE7E6D5), Color(0xFFD7E3D2)],
+            colors: <Color>[
+              Color(0xFFF6E8D3),
+              Color(0xFFE7E6D5),
+              Color(0xFFD7E3D2),
+            ],
           ),
         ),
         child: SafeArea(
@@ -54,8 +62,7 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
               ),
               Padding(
                 padding: const EdgeInsets.all(24),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                child: ListView(
                   children: <Widget>[
                     Container(
                       width: double.infinity,
@@ -65,7 +72,11 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                         gradient: const LinearGradient(
                           begin: Alignment.topLeft,
                           end: Alignment.bottomRight,
-                          colors: <Color>[Color(0xFFF7EFDF), Color(0xFFF1E6D4), Color(0xFFE2E9DB)],
+                          colors: <Color>[
+                            Color(0xFFF7EFDF),
+                            Color(0xFFF1E6D4),
+                            Color(0xFFE2E9DB),
+                          ],
                         ),
                         border: Border.all(color: const Color(0x12FFFFFF)),
                       ),
@@ -80,7 +91,10 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                           const SizedBox(height: 18),
                           Text(
                             'ChessCoach',
-                            style: Theme.of(context).textTheme.displayMedium?.copyWith(
+                            style: Theme.of(context)
+                                .textTheme
+                                .displayMedium
+                                ?.copyWith(
                                   fontWeight: FontWeight.w900,
                                   color: const Color(0xFF183A2D),
                                   letterSpacing: -1.4,
@@ -91,7 +105,10 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                             constraints: const BoxConstraints(maxWidth: 720),
                             child: Text(
                               'Offline satranc koçu. PGN yukle, analiz et, kritik karar kayiplarini bul ve oyun sonrasi calisma planini tek ekranda gor.',
-                              style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .titleMedium
+                                  ?.copyWith(
                                     height: 1.45,
                                     color: const Color(0xFF3D4B45),
                                   ),
@@ -126,13 +143,15 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                       children: <Widget>[
                         _ActionCard(
                           title: 'Yeni analiz',
-                          subtitle: 'PGN dosyasi sec ve oyunu analiz ekranina tasi.',
+                          subtitle:
+                              'PGN dosyasi sec ve oyunu analiz ekranina tasi.',
                           actionLabel: 'PGN sec',
                           icon: Icons.upload_file_rounded,
                           accent: const Color(0xFF224536),
                           onPressed: () async {
                             await controller.pickAndImportPgn();
-                            if (context.mounted && ref.read(analysisProvider).game != null) {
+                            if (context.mounted &&
+                                ref.read(analysisProvider).game != null) {
                               await Navigator.of(context).push(
                                 MaterialPageRoute<void>(
                                   builder: (_) => const AnalysisPage(),
@@ -143,7 +162,8 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                         ),
                         _ActionCard(
                           title: 'Motor testi',
-                          subtitle: 'Baslangic pozisyonunda depth 18 hizli analiz calistir.',
+                          subtitle:
+                              'Baslangic pozisyonunda depth 18 hizli analiz calistir.',
                           actionLabel: 'Test et',
                           icon: Icons.memory_rounded,
                           accent: const Color(0xFF86623B),
@@ -161,13 +181,15 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                         ),
                         _ActionCard(
                           title: 'Demo oyun',
-                          subtitle: 'Hazir bir PGN yukle ve analiz akisini dosya secmeden dene.',
+                          subtitle:
+                              'Hazir bir PGN yukle ve analiz akisini dosya secmeden dene.',
                           actionLabel: 'Demo ac',
                           icon: Icons.sports_esports_rounded,
                           accent: const Color(0xFF8A5A44),
                           onPressed: () async {
                             await controller.loadDemoGame();
-                            if (context.mounted && ref.read(analysisProvider).game != null) {
+                            if (context.mounted &&
+                                ref.read(analysisProvider).game != null) {
                               await Navigator.of(context).push(
                                 MaterialPageRoute<void>(
                                   builder: (_) => const AnalysisPage(),
@@ -178,223 +200,532 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                         ),
                       ],
                     ),
-                if (analysisState.error != null) ...<Widget>[
-                  const SizedBox(height: 16),
-                  Card(
-                    color: const Color(0xFFFFF4E5),
-                    child: ListTile(
-                      leading: const Icon(
-                        Icons.error_outline_rounded,
-                        color: Color(0xFFB26A00),
-                      ),
-                      title: const Text('Son islem tamamlanamadi'),
-                      subtitle: Text(analysisState.error!),
-                    ),
-                  ),
-                ],
-                const SizedBox(height: 16),
-                Card(
-                  child: ListTile(
-                    leading: Icon(
-                      stockfishLocation.exists
-                          ? Icons.memory_rounded
-                          : Icons.warning_amber_rounded,
-                      color: stockfishLocation.exists
-                          ? const Color(0xFF1B5E20)
-                          : const Color(0xFFB26A00),
-                    ),
-                    title: Text(
-                      stockfishLocation.exists
-                          ? 'Stockfish binary bulundu'
-                          : 'Stockfish binary eksik',
-                    ),
-                    subtitle: Text(
-                      stockfishLocation.exists
-                          ? 'Bulunan yol: ${stockfishLocation.resolvedPath}'
-                          : 'Aranan goreli yol: ${stockfishLocation.expectedRelativePath}',
-                    ),
-                    trailing: stockfishLocation.exists
-                        ? null
-                        : const SizedBox(
-                            width: 280,
-                            child: Text(
-                              'Binary dosyasini bu adla koyup uygulamayi yeniden acin.',
-                              textAlign: TextAlign.right,
-                            ),
+                    if (analysisState.error != null) ...<Widget>[
+                      const SizedBox(height: 16),
+                      Card(
+                        color: const Color(0xFFFFF4E5),
+                        child: ListTile(
+                          leading: const Icon(
+                            Icons.error_outline_rounded,
+                            color: Color(0xFFB26A00),
                           ),
-                  ),
-                ),
-                const SizedBox(height: 16),
-                Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: <Widget>[
-                        Text(
-                          'Hizli baslangic',
-                          style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                                fontWeight: FontWeight.w700,
-                              ),
+                          title: const Text('Son islem tamamlanamadi'),
+                          subtitle: Text(analysisState.error!),
                         ),
-                        const SizedBox(height: 10),
-                        const Text('1. `Demo oyun` ile akisi hemen test et.'),
-                        const Text('2. Kendi PGN dosyanizi yukleyip analizi baslatin.'),
-                        const Text('3. Kritik anlar ve koçluk kartlarindan calisma plani çıkarın.'),
-                        if (!stockfishLocation.exists) ...<Widget>[
-                          const SizedBox(height: 12),
-                          const Text(
-                            'Not: Motor testi ve tam analiz icin Stockfish binary yolunun dogru olmasi gerekir.',
-                          ),
-                        ],
-                      ],
+                      ),
+                    ],
+                    const SizedBox(height: 16),
+                    Card(
+                      child: ListTile(
+                        leading: Icon(
+                          stockfishLocation.exists
+                              ? Icons.memory_rounded
+                              : Icons.warning_amber_rounded,
+                          color: stockfishLocation.exists
+                              ? const Color(0xFF1B5E20)
+                              : const Color(0xFFB26A00),
+                        ),
+                        title: Text(
+                          stockfishLocation.exists
+                              ? 'Stockfish binary bulundu'
+                              : 'Stockfish binary eksik',
+                        ),
+                        subtitle: Text(
+                          stockfishLocation.exists
+                              ? 'Bulunan yol: ${stockfishLocation.resolvedPath}'
+                              : 'Aranan goreli yol: ${stockfishLocation.expectedRelativePath}',
+                        ),
+                        trailing: stockfishLocation.exists
+                            ? null
+                            : const SizedBox(
+                                width: 280,
+                                child: Text(
+                                  'Binary dosyasini bu adla koyup uygulamayi yeniden acin.',
+                                  textAlign: TextAlign.right,
+                                ),
+                              ),
+                      ),
                     ),
-                  ),
-                ),
-                if (analysisState.isAnalyzing || analysisState.isLoading || analysisState.game != null)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 16),
-                    child: Card(
+                    const SizedBox(height: 16),
+                    Card(
                       child: Padding(
                         padding: const EdgeInsets.all(16),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: <Widget>[
                             Text(
-                              'Aktif oturum',
-                              style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                                    fontWeight: FontWeight.w700,
-                                  ),
+                              'Hizli baslangic',
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .titleMedium
+                                  ?.copyWith(fontWeight: FontWeight.w700),
                             ),
                             const SizedBox(height: 10),
-                            Text(
-                              analysisState.game?.title ?? 'Hazirlanan analiz',
+                            const Text(
+                              '1. `Demo oyun` ile akisi hemen test et.',
                             ),
-                            if (analysisState.isAnalyzing) ...<Widget>[
-                              const SizedBox(height: 10),
-                              LinearProgressIndicator(value: analysisState.analysisProgress),
-                              const SizedBox(height: 8),
-                              Text(analysisState.analysisStepLabel ?? 'Analiz suruyor'),
-                            ] else if (analysisState.isLoading) ...<Widget>[
-                              const SizedBox(height: 10),
-                              const LinearProgressIndicator(),
-                              const SizedBox(height: 8),
-                              const Text('PGN ice aktariliyor'),
-                            ] else ...<Widget>[
-                              const SizedBox(height: 8),
-                              Text(
-                                analysisState.summary != null
-                                    ? 'Analiz tamamlandi, sonuclar hazir.'
-                                    : 'Oyun yuklendi, analiz baslatilmayi bekliyor.',
-                              ),
-                            ],
-                            const SizedBox(height: 12),
-                            FilledButton.tonalIcon(
-                              onPressed: analysisState.game == null
-                                  ? null
-                                  : () async {
-                                      await Navigator.of(context).push(
-                                        MaterialPageRoute<void>(
-                                          builder: (_) => const AnalysisPage(),
-                                        ),
-                                      );
-                                    },
-                              icon: const Icon(Icons.open_in_new_rounded),
-                              label: const Text('Analize don'),
+                            const Text(
+                              '2. Kendi PGN dosyanizi yukleyip analizi baslatin.',
                             ),
-                            if (analysisState.game != null &&
-                                !analysisState.isAnalyzing &&
-                                analysisState.summary == null) ...<Widget>[
-                              const SizedBox(height: 8),
-                              FilledButton.icon(
-                                onPressed: stockfishLocation.exists
-                                    ? controller.analyzeCurrentGame
-                                    : null,
-                                icon: const Icon(Icons.psychology_alt_outlined),
-                                label: const Text('Analizi baslat'),
+                            const Text(
+                              '3. Kritik anlar ve koçluk kartlarindan calisma plani çıkarın.',
+                            ),
+                            if (!stockfishLocation.exists) ...<Widget>[
+                              const SizedBox(height: 12),
+                              const Text(
+                                'Not: Motor testi ve tam analiz icin Stockfish binary yolunun dogru olmasi gerekir.',
                               ),
                             ],
                           ],
                         ),
                       ),
                     ),
-                  ),
-                const SizedBox(height: 28),
-                Text(
-                  'Son analizler',
-                  style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                        fontWeight: FontWeight.w700,
+                    const SizedBox(height: 16),
+                    Card(
+                      child: Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: ProgressPeriod.values
+                              .map(
+                                (period) => _RecentFilterChip(
+                                  label: period.label,
+                                  selected: selectedPeriod == period,
+                                  onTap: () => ref
+                                      .read(
+                                        selectedProgressPeriodProvider.notifier,
+                                      )
+                                      .state = period,
+                                ),
+                              )
+                              .toList(),
+                        ),
                       ),
-                ),
-                const SizedBox(height: 12),
-                Expanded(
-                  child: recentGames.when(
-                    data: (games) {
-                      final analyzedGames = games.where((game) => game.summary != null).length;
-                      final openingCount =
-                          games.where((game) => game.opening != null).map((game) => game.opening!.eco).toSet().length;
-                      final filteredGames = switch (_recentFilter) {
-                        _RecentFilter.all => games,
-                        _RecentFilter.analyzed => games.where((game) => game.summary != null).toList(),
-                        _RecentFilter.pending => games.where((game) => game.summary == null).toList(),
-                      };
+                    ),
+                    const SizedBox(height: 16),
+                    progressSnapshot.when(
+                      data: (snapshot) {
+                        if (snapshot == null) {
+                          return Card(
+                            child: Padding(
+                              padding: const EdgeInsets.all(18),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: <Widget>[
+                                  Text(
+                                    'Gelisim ozeti',
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .titleMedium
+                                        ?.copyWith(fontWeight: FontWeight.w700),
+                                  ),
+                                  const SizedBox(height: 8),
+                                  Text(
+                                    '${selectedPeriod.label} icin yeterli analizli oyun yok. Once birkac oyunu tam analizden gecirip tabloyu dolduralim.',
+                                  ),
+                                ],
+                              ),
+                            ),
+                          );
+                        }
+                        return Card(
+                          child: Padding(
+                            padding: const EdgeInsets.all(18),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: <Widget>[
+                                Text(
+                                  'Gelisim ozeti',
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .titleMedium
+                                      ?.copyWith(fontWeight: FontWeight.w700),
+                                ),
+                                const SizedBox(height: 8),
+                                Text(
+                                  snapshot.periodLabel,
+                                  style: Theme.of(context).textTheme.bodySmall,
+                                ),
+                                const SizedBox(height: 4),
+                                Text(snapshot.headline),
+                                const SizedBox(height: 14),
+                                Wrap(
+                                  spacing: 10,
+                                  runSpacing: 10,
+                                  children: <Widget>[
+                                    _MetricPill(
+                                      label: 'Analiz',
+                                      value: '${snapshot.analyzedGames} oyun',
+                                      tone: const Color(0xFF1B4332),
+                                    ),
+                                    _MetricPill(
+                                      label: 'Ort. CPL',
+                                      value: snapshot.averageCentipawnLoss
+                                          .toStringAsFixed(0),
+                                      tone: const Color(0xFF9C6644),
+                                    ),
+                                    _MetricPill(
+                                      label: 'Blunder',
+                                      value:
+                                          '%${(snapshot.blunderRate * 100).toStringAsFixed(0)}',
+                                      tone: const Color(0xFF9D0208),
+                                    ),
+                                    _MetricPill(
+                                      label: 'Acilis',
+                                      value: '${snapshot.distinctOpenings} ECO',
+                                      tone: const Color(0xFF5F0F40),
+                                    ),
+                                    _MetricPill(
+                                      label: 'Blunder trend',
+                                      value: _formatTrendPercent(
+                                        snapshot.blunderTrendDelta,
+                                      ),
+                                      tone: snapshot.blunderTrendDelta >= 0
+                                          ? const Color(0xFF1B5E20)
+                                          : const Color(0xFF9D0208),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 14),
+                                _ProgressTrendChart(snapshot: snapshot),
+                                const SizedBox(height: 14),
+                                Text(
+                                  'Faz dengesi',
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .titleSmall
+                                      ?.copyWith(fontWeight: FontWeight.w700),
+                                ),
+                                const SizedBox(height: 8),
+                                Wrap(
+                                  spacing: 10,
+                                  runSpacing: 10,
+                                  children: <Widget>[
+                                    _MetricPill(
+                                      label: 'Guclu',
+                                      value: _phaseLabel(
+                                        snapshot.strongestPhase,
+                                      ),
+                                      tone: const Color(0xFF1B5E20),
+                                    ),
+                                    _MetricPill(
+                                      label: 'Kirilgan',
+                                      value: _phaseLabel(snapshot.weakestPhase),
+                                      tone: const Color(0xFFB26A00),
+                                    ),
+                                    if (snapshot.hasTrend)
+                                      _MetricPill(
+                                        label: 'Trend',
+                                        value: snapshot.isImproving
+                                            ? '+${snapshot.trendDelta.toStringAsFixed(0)} CPL'
+                                            : '${snapshot.trendDelta.toStringAsFixed(0)} CPL',
+                                        tone: snapshot.isImproving
+                                            ? const Color(0xFF1B5E20)
+                                            : const Color(0xFF9D0208),
+                                      ),
+                                  ],
+                                ),
+                                const SizedBox(height: 14),
+                                Text(
+                                  'Bir sonraki odak',
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .titleSmall
+                                      ?.copyWith(fontWeight: FontWeight.w700),
+                                ),
+                                const SizedBox(height: 8),
+                                ...snapshot.recommendations.map(
+                                  (item) => Padding(
+                                    padding: const EdgeInsets.only(bottom: 6),
+                                    child: Text('• $item'),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        );
+                      },
+                      loading: () => const Card(
+                        child: Padding(
+                          padding: EdgeInsets.all(16),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: <Widget>[
+                              Text(
+                                'Gelisim ozeti hazirlaniyor',
+                                style: TextStyle(fontWeight: FontWeight.w700),
+                              ),
+                              SizedBox(height: 12),
+                              LinearProgressIndicator(),
+                            ],
+                          ),
+                        ),
+                      ),
+                      error: (_, __) => const SizedBox.shrink(),
+                    ),
+                    if (analysisState.isAnalyzing ||
+                        analysisState.isLoading ||
+                        analysisState.game != null)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 16),
+                        child: Card(
+                          child: Padding(
+                            padding: const EdgeInsets.all(16),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: <Widget>[
+                                Text(
+                                  'Aktif oturum',
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .titleMedium
+                                      ?.copyWith(fontWeight: FontWeight.w700),
+                                ),
+                                const SizedBox(height: 10),
+                                Text(
+                                  analysisState.game?.title ??
+                                      'Hazirlanan analiz',
+                                ),
+                                if (analysisState.isAnalyzing) ...<Widget>[
+                                  const SizedBox(height: 10),
+                                  LinearProgressIndicator(
+                                    value: analysisState.analysisProgress,
+                                  ),
+                                  const SizedBox(height: 8),
+                                  Text(
+                                    analysisState.analysisStepLabel ??
+                                        'Analiz suruyor',
+                                  ),
+                                ] else if (analysisState.isLoading) ...<Widget>[
+                                  const SizedBox(height: 10),
+                                  const LinearProgressIndicator(),
+                                  const SizedBox(height: 8),
+                                  const Text('PGN ice aktariliyor'),
+                                ] else ...<Widget>[
+                                  const SizedBox(height: 8),
+                                  Text(
+                                    analysisState.summary != null
+                                        ? 'Analiz tamamlandi, sonuclar hazir.'
+                                        : 'Oyun yuklendi, analiz baslatilmayi bekliyor.',
+                                  ),
+                                ],
+                                const SizedBox(height: 12),
+                                FilledButton.tonalIcon(
+                                  onPressed: analysisState.game == null
+                                      ? null
+                                      : () async {
+                                          await Navigator.of(context).push(
+                                            MaterialPageRoute<void>(
+                                              builder: (_) =>
+                                                  const AnalysisPage(),
+                                            ),
+                                          );
+                                        },
+                                  icon: const Icon(Icons.open_in_new_rounded),
+                                  label: const Text('Analize don'),
+                                ),
+                                if (analysisState.game != null &&
+                                    !analysisState.isAnalyzing &&
+                                    analysisState.summary == null) ...<Widget>[
+                                  const SizedBox(height: 8),
+                                  FilledButton.icon(
+                                    onPressed: stockfishLocation.exists
+                                        ? controller.analyzeCurrentGame
+                                        : null,
+                                    icon: const Icon(
+                                      Icons.psychology_alt_outlined,
+                                    ),
+                                    label: const Text('Analizi baslat'),
+                                  ),
+                                ],
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    const SizedBox(height: 28),
+                    Text(
+                      'Son analizler',
+                      style: Theme.of(context)
+                          .textTheme
+                          .headlineSmall
+                          ?.copyWith(fontWeight: FontWeight.w700),
+                    ),
+                    const SizedBox(height: 12),
+                    recentGames.when(
+                      data: (games) {
+                        final analyzedGames =
+                            games.where((game) => game.summary != null).length;
+                        final openingCount = games
+                            .where((game) => game.opening != null)
+                            .map((game) => game.opening!.eco)
+                            .toSet()
+                            .length;
+                        final filteredGames = switch (_recentFilter) {
+                          _RecentFilter.all => games,
+                          _RecentFilter.analyzed => games
+                              .where((game) => game.summary != null)
+                              .toList(),
+                          _RecentFilter.pending => games
+                              .where((game) => game.summary == null)
+                              .toList(),
+                        };
 
-                      if (games.isEmpty) {
-                        return Center(
-                          child: ConstrainedBox(
-                            constraints: const BoxConstraints(maxWidth: 520),
-                            child: Card(
+                        if (games.isEmpty) {
+                          return Center(
+                            child: ConstrainedBox(
+                              constraints: const BoxConstraints(
+                                maxWidth: 520,
+                              ),
+                              child: Card(
+                                child: Padding(
+                                  padding: const EdgeInsets.all(24),
+                                  child: Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: <Widget>[
+                                      Text(
+                                        'Henuz kayitli analiz yok',
+                                        style: Theme.of(context)
+                                            .textTheme
+                                            .titleLarge
+                                            ?.copyWith(
+                                              fontWeight: FontWeight.w700,
+                                            ),
+                                      ),
+                                      const SizedBox(height: 10),
+                                      const Text(
+                                        'Ilk oyunuzu eklemek icin demo akisini deneyin veya kendi PGN dosyanizi secin.',
+                                      ),
+                                      const SizedBox(height: 16),
+                                      Wrap(
+                                        spacing: 10,
+                                        runSpacing: 10,
+                                        children: <Widget>[
+                                          FilledButton.tonalIcon(
+                                            onPressed: () async {
+                                              await controller.loadDemoGame();
+                                              if (context.mounted &&
+                                                  ref
+                                                          .read(
+                                                            analysisProvider,
+                                                          )
+                                                          .game !=
+                                                      null) {
+                                                await Navigator.of(
+                                                  context,
+                                                ).push(
+                                                  MaterialPageRoute<void>(
+                                                    builder: (_) =>
+                                                        const AnalysisPage(),
+                                                  ),
+                                                );
+                                              }
+                                            },
+                                            icon: const Icon(
+                                              Icons.play_circle_outline_rounded,
+                                            ),
+                                            label: const Text(
+                                              'Demo oyunu ac',
+                                            ),
+                                          ),
+                                          OutlinedButton.icon(
+                                            onPressed: () async {
+                                              await controller
+                                                  .pickAndImportPgn();
+                                              if (context.mounted &&
+                                                  ref
+                                                          .read(
+                                                            analysisProvider,
+                                                          )
+                                                          .game !=
+                                                      null) {
+                                                await Navigator.of(
+                                                  context,
+                                                ).push(
+                                                  MaterialPageRoute<void>(
+                                                    builder: (_) =>
+                                                        const AnalysisPage(),
+                                                  ),
+                                                );
+                                              }
+                                            },
+                                            icon: const Icon(
+                                              Icons.upload_file_outlined,
+                                            ),
+                                            label: const Text('PGN sec'),
+                                          ),
+                                        ],
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
+                          );
+                        }
+                        return Column(
+                          children: <Widget>[
+                            Card(
                               child: Padding(
-                                padding: const EdgeInsets.all(24),
+                                padding: const EdgeInsets.all(16),
                                 child: Column(
-                                  mainAxisSize: MainAxisSize.min,
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: <Widget>[
-                                    Text(
-                                      'Henuz kayitli analiz yok',
-                                      style: Theme.of(context)
-                                          .textTheme
-                                          .titleLarge
-                                          ?.copyWith(fontWeight: FontWeight.w700),
-                                    ),
-                                    const SizedBox(height: 10),
-                                    const Text(
-                                      'Ilk oyunuzu eklemek icin demo akisini deneyin veya kendi PGN dosyanizi secin.',
-                                    ),
-                                    const SizedBox(height: 16),
                                     Wrap(
                                       spacing: 10,
                                       runSpacing: 10,
                                       children: <Widget>[
-                                        FilledButton.tonalIcon(
-                                          onPressed: () async {
-                                            await controller.loadDemoGame();
-                                            if (context.mounted &&
-                                                ref.read(analysisProvider).game != null) {
-                                              await Navigator.of(context).push(
-                                                MaterialPageRoute<void>(
-                                                  builder: (_) => const AnalysisPage(),
-                                                ),
-                                              );
-                                            }
-                                          },
-                                          icon: const Icon(Icons.play_circle_outline_rounded),
-                                          label: const Text('Demo oyunu ac'),
+                                        _MetricPill(
+                                          label: 'Toplam oyun',
+                                          value: '${games.length}',
+                                          tone: const Color(0xFF1B4332),
                                         ),
-                                        OutlinedButton.icon(
-                                          onPressed: () async {
-                                            await controller.pickAndImportPgn();
-                                            if (context.mounted &&
-                                                ref.read(analysisProvider).game != null) {
-                                              await Navigator.of(context).push(
-                                                MaterialPageRoute<void>(
-                                                  builder: (_) => const AnalysisPage(),
-                                                ),
-                                              );
-                                            }
-                                          },
-                                          icon: const Icon(Icons.upload_file_outlined),
-                                          label: const Text('PGN sec'),
+                                        _MetricPill(
+                                          label: 'Analizli',
+                                          value: '$analyzedGames',
+                                          tone: const Color(0xFF1B5E20),
+                                        ),
+                                        _MetricPill(
+                                          label: 'Acilis',
+                                          value: '$openingCount',
+                                          tone: const Color(0xFF9C6644),
+                                        ),
+                                      ],
+                                    ),
+                                    const SizedBox(height: 14),
+                                    Wrap(
+                                      spacing: 8,
+                                      runSpacing: 8,
+                                      children: <Widget>[
+                                        _RecentFilterChip(
+                                          label: 'Tum',
+                                          selected: _recentFilter ==
+                                              _RecentFilter.all,
+                                          onTap: () => setState(
+                                            () => _recentFilter =
+                                                _RecentFilter.all,
+                                          ),
+                                        ),
+                                        _RecentFilterChip(
+                                          label: 'Analizli',
+                                          selected: _recentFilter ==
+                                              _RecentFilter.analyzed,
+                                          onTap: () => setState(
+                                            () => _recentFilter =
+                                                _RecentFilter.analyzed,
+                                          ),
+                                        ),
+                                        _RecentFilterChip(
+                                          label: 'Bekleyen',
+                                          selected: _recentFilter ==
+                                              _RecentFilter.pending,
+                                          onTap: () => setState(
+                                            () => _recentFilter =
+                                                _RecentFilter.pending,
+                                          ),
                                         ),
                                       ],
                                     ),
@@ -402,71 +733,13 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                                 ),
                               ),
                             ),
-                          ),
-                        );
-                      }
-                      return Column(
-                        children: <Widget>[
-                          Card(
-                            child: Padding(
-                              padding: const EdgeInsets.all(16),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: <Widget>[
-                                  Wrap(
-                                    spacing: 10,
-                                    runSpacing: 10,
-                                    children: <Widget>[
-                                      _MetricPill(
-                                        label: 'Toplam oyun',
-                                        value: '${games.length}',
-                                        tone: const Color(0xFF1B4332),
-                                      ),
-                                      _MetricPill(
-                                        label: 'Analizli',
-                                        value: '$analyzedGames',
-                                        tone: const Color(0xFF1B5E20),
-                                      ),
-                                      _MetricPill(
-                                        label: 'Acilis',
-                                        value: '$openingCount',
-                                        tone: const Color(0xFF9C6644),
-                                      ),
-                                    ],
-                                  ),
-                                  const SizedBox(height: 14),
-                                  Wrap(
-                                    spacing: 8,
-                                    runSpacing: 8,
-                                    children: <Widget>[
-                                      _RecentFilterChip(
-                                        label: 'Tum',
-                                        selected: _recentFilter == _RecentFilter.all,
-                                        onTap: () => setState(() => _recentFilter = _RecentFilter.all),
-                                      ),
-                                      _RecentFilterChip(
-                                        label: 'Analizli',
-                                        selected: _recentFilter == _RecentFilter.analyzed,
-                                        onTap: () =>
-                                            setState(() => _recentFilter = _RecentFilter.analyzed),
-                                      ),
-                                      _RecentFilterChip(
-                                        label: 'Bekleyen',
-                                        selected: _recentFilter == _RecentFilter.pending,
-                                        onTap: () =>
-                                            setState(() => _recentFilter = _RecentFilter.pending),
-                                      ),
-                                    ],
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 12),
-                          Expanded(
-                            child: ListView.separated(
+                            const SizedBox(height: 12),
+                            ListView.separated(
                               itemCount: filteredGames.length,
-                              separatorBuilder: (_, __) => const SizedBox(height: 12),
+                              shrinkWrap: true,
+                              physics: const NeverScrollableScrollPhysics(),
+                              separatorBuilder: (_, __) =>
+                                  const SizedBox(height: 12),
                               itemBuilder: (context, index) {
                                 final game = filteredGames[index];
                                 final summary = game.summary;
@@ -479,7 +752,8 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                                       if (context.mounted) {
                                         await Navigator.of(context).push(
                                           MaterialPageRoute<void>(
-                                            builder: (_) => const AnalysisPage(),
+                                            builder: (_) =>
+                                                const AnalysisPage(),
                                           ),
                                         );
                                       }
@@ -487,41 +761,63 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                                     child: Padding(
                                       padding: const EdgeInsets.all(16),
                                       child: Column(
-                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
                                         children: <Widget>[
                                           Row(
                                             children: <Widget>[
                                               Expanded(
                                                 child: Text(
                                                   game.title,
-                                                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                                                        fontWeight: FontWeight.w700,
-                                                  ),
+                                                  style: Theme.of(context)
+                                                      .textTheme
+                                                      .titleMedium
+                                                      ?.copyWith(
+                                                        fontWeight:
+                                                            FontWeight.w700,
+                                                      ),
                                                 ),
                                               ),
                                               _MetricPill(
-                                                label: analyzed ? 'Durum' : 'Bekliyor',
-                                                value: analyzed ? 'Analiz hazir' : 'Sadece PGN',
+                                                label: analyzed
+                                                    ? 'Durum'
+                                                    : 'Bekliyor',
+                                                value: analyzed
+                                                    ? 'Analiz hazir'
+                                                    : 'Sadece PGN',
                                                 tone: analyzed
-                                                    ? const Color(0xFF1B5E20)
-                                                    : const Color(0xFFB26A00),
+                                                    ? const Color(
+                                                        0xFF1B5E20,
+                                                      )
+                                                    : const Color(
+                                                        0xFFB26A00,
+                                                      ),
                                               ),
                                               const SizedBox(width: 8),
-                                              const Icon(Icons.arrow_forward_rounded),
+                                              const Icon(
+                                                Icons.arrow_forward_rounded,
+                                              ),
                                             ],
                                           ),
                                           const SizedBox(height: 6),
                                           Text(
                                             [
-                                              if (game.opening != null) game.opening!.displayName,
-                                              if (game.result != null) 'Sonuc: ${game.result}',
+                                              if (game.opening != null)
+                                                game.opening!.displayName,
+                                              if (game.result != null)
+                                                'Sonuc: ${game.result}',
                                             ].join(' • '),
                                           ),
-                                          if (game.createdAt != null) ...<Widget>[
+                                          if (game.createdAt !=
+                                              null) ...<Widget>[
                                             const SizedBox(height: 6),
                                             Text(
-                                              _formatTimestamp(game.createdAt!),
-                                              style: Theme.of(context).textTheme.bodySmall,
+                                              _formatTimestamp(
+                                                game.createdAt!,
+                                              ),
+                                              style: Theme.of(
+                                                context,
+                                              ).textTheme.bodySmall,
                                             ),
                                           ],
                                           if (summary != null) ...<Widget>[
@@ -532,18 +828,27 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                                               children: <Widget>[
                                                 _MetricPill(
                                                   label: 'Icgorü',
-                                                  value: '${summary.insights.length}',
-                                                  tone: const Color(0xFF1B4332),
+                                                  value:
+                                                      '${summary.insights.length}',
+                                                  tone: const Color(
+                                                    0xFF1B4332,
+                                                  ),
                                                 ),
                                                 _MetricPill(
                                                   label: 'Kural',
-                                                  value: '${summary.nextGameRules.length}',
-                                                  tone: const Color(0xFF9C6644),
+                                                  value:
+                                                      '${summary.nextGameRules.length}',
+                                                  tone: const Color(
+                                                    0xFF9C6644,
+                                                  ),
                                                 ),
                                                 _MetricPill(
                                                   label: 'Odak',
-                                                  value: '${summary.trainingFocus.length}',
-                                                  tone: const Color(0xFF5F0F40),
+                                                  value:
+                                                      '${summary.trainingFocus.length}',
+                                                  tone: const Color(
+                                                    0xFF5F0F40,
+                                                  ),
                                                 ),
                                               ],
                                             ),
@@ -558,7 +863,9 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                                               summary.confidenceNote,
                                               maxLines: 2,
                                               overflow: TextOverflow.ellipsis,
-                                              style: Theme.of(context).textTheme.bodySmall,
+                                              style: Theme.of(
+                                                context,
+                                              ).textTheme.bodySmall,
                                             ),
                                           ],
                                         ],
@@ -568,14 +875,14 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                                 );
                               },
                             ),
-                          ),
-                        ],
-                      );
-                    },
-                    error: (error, _) => Center(child: Text(error.toString())),
-                    loading: () => const Center(child: CircularProgressIndicator()),
-                  ),
-                ),
+                          ],
+                        );
+                      },
+                      error: (error, _) =>
+                          Center(child: Text(error.toString())),
+                      loading: () =>
+                          const Center(child: CircularProgressIndicator()),
+                    ),
                   ],
                 ),
               ),
@@ -585,6 +892,11 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
       ),
     );
   }
+}
+
+String _formatTrendPercent(double delta) {
+  final sign = delta >= 0 ? '+' : '';
+  return '$sign${(delta * 100).toStringAsFixed(1)} puan';
 }
 
 class _RecentFilterChip extends StatelessWidget {
@@ -608,12 +920,196 @@ class _RecentFilterChip extends StatelessWidget {
   }
 }
 
+class _ProgressTrendChart extends StatelessWidget {
+  const _ProgressTrendChart({required this.snapshot});
+
+  final ProgressSnapshot snapshot;
+
+  @override
+  Widget build(BuildContext context) {
+    if (snapshot.trendPoints.length < 2) {
+      return Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: const Color(0xFFF6F2EA),
+          borderRadius: BorderRadius.circular(18),
+        ),
+        child: const Text(
+          'Trend grafigi icin en az iki analizli oyun gerekiyor.',
+        ),
+      );
+    }
+
+    final cplSpots = <FlSpot>[];
+    final blunderSpots = <FlSpot>[];
+    for (var i = 0; i < snapshot.trendPoints.length; i++) {
+      final point = snapshot.trendPoints[i];
+      cplSpots.add(FlSpot(i.toDouble(), point.averageCentipawnLoss));
+      blunderSpots.add(FlSpot(i.toDouble(), point.blunderRate * 100));
+    }
+
+    final cplMax = snapshot.trendPoints
+        .map((point) => point.averageCentipawnLoss)
+        .reduce((a, b) => a > b ? a : b);
+    final blunderMax = snapshot.trendPoints
+        .map((point) => point.blunderRate * 100)
+        .reduce((a, b) => a > b ? a : b);
+    final maxY = ((cplMax > blunderMax ? cplMax : blunderMax) + 10)
+        .clamp(20, 400)
+        .toDouble();
+
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF9F5EE),
+        borderRadius: BorderRadius.circular(22),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Text(
+            'CPL ve blunder degisimi',
+            style: Theme.of(
+              context,
+            ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            'Cizgi ne kadar asagi inerse o kadar iyi. Blunder serisi yuzde puan olarak gosterilir.',
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+          const SizedBox(height: 14),
+          SizedBox(
+            height: 220,
+            child: LineChart(
+              LineChartData(
+                minY: 0,
+                maxY: maxY,
+                gridData: FlGridData(
+                  show: true,
+                  horizontalInterval: maxY / 4,
+                  drawVerticalLine: false,
+                ),
+                titlesData: FlTitlesData(
+                  topTitles: const AxisTitles(
+                    sideTitles: SideTitles(showTitles: false),
+                  ),
+                  rightTitles: const AxisTitles(
+                    sideTitles: SideTitles(showTitles: false),
+                  ),
+                  leftTitles: AxisTitles(
+                    sideTitles: SideTitles(
+                      showTitles: true,
+                      reservedSize: 40,
+                      interval: maxY / 4,
+                    ),
+                  ),
+                  bottomTitles: AxisTitles(
+                    sideTitles: SideTitles(
+                      showTitles: true,
+                      interval: 1,
+                      getTitlesWidget: (value, meta) {
+                        final index = value.toInt();
+                        if (index < 0 || index >= snapshot.trendPoints.length) {
+                          return const SizedBox.shrink();
+                        }
+                        return Padding(
+                          padding: const EdgeInsets.only(top: 8),
+                          child: Text(
+                            snapshot.trendPoints[index].label,
+                            style: Theme.of(context).textTheme.bodySmall,
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                ),
+                borderData: FlBorderData(show: false),
+                lineBarsData: <LineChartBarData>[
+                  LineChartBarData(
+                    spots: cplSpots,
+                    isCurved: true,
+                    barWidth: 3,
+                    color: const Color(0xFF8A5A44),
+                    dotData: const FlDotData(show: true),
+                  ),
+                  LineChartBarData(
+                    spots: blunderSpots,
+                    isCurved: true,
+                    barWidth: 3,
+                    color: const Color(0xFF2D6A4F),
+                    dotData: const FlDotData(show: true),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: const <Widget>[
+              _ChartLegend(
+                color: Color(0xFF8A5A44),
+                label: 'Ort. CPL',
+              ),
+              _ChartLegend(
+                color: Color(0xFF2D6A4F),
+                label: 'Blunder %',
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ChartLegend extends StatelessWidget {
+  const _ChartLegend({required this.color, required this.label});
+
+  final Color color;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: Colors.white.withOpacity(0.75),
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          Container(
+            width: 10,
+            height: 10,
+            decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+          ),
+          const SizedBox(width: 6),
+          Text(label),
+        ],
+      ),
+    );
+  }
+}
+
 String _formatTimestamp(DateTime value) {
   final twoDigitMonth = value.month.toString().padLeft(2, '0');
   final twoDigitDay = value.day.toString().padLeft(2, '0');
   final twoDigitHour = value.hour.toString().padLeft(2, '0');
   final twoDigitMinute = value.minute.toString().padLeft(2, '0');
   return '$twoDigitDay.$twoDigitMonth.${value.year} • $twoDigitHour:$twoDigitMinute';
+}
+
+String _phaseLabel(GamePhase phase) {
+  return switch (phase) {
+    GamePhase.opening => 'Acilis',
+    GamePhase.middlegame => 'Orta oyun',
+    GamePhase.endgame => 'Oyun sonu',
+  };
 }
 
 class _ActionCard extends StatelessWidget {
@@ -670,9 +1166,9 @@ class _ActionCard extends StatelessWidget {
                 const SizedBox(height: 18),
                 Text(
                   title,
-                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                        fontWeight: FontWeight.w800,
-                      ),
+                  style: Theme.of(
+                    context,
+                  ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
                 ),
                 const SizedBox(height: 8),
                 Text(
@@ -727,10 +1223,7 @@ class _HeroBadge extends StatelessWidget {
 }
 
 class _HeroMetric extends StatelessWidget {
-  const _HeroMetric({
-    required this.label,
-    required this.value,
-  });
+  const _HeroMetric({required this.label, required this.value});
 
   final String label;
   final String value;
@@ -762,10 +1255,7 @@ class _HeroMetric extends StatelessWidget {
 }
 
 class _BackdropOrb extends StatelessWidget {
-  const _BackdropOrb({
-    required this.size,
-    required this.colors,
-  });
+  const _BackdropOrb({required this.size, required this.colors});
 
   final double size;
   final List<Color> colors;
@@ -807,10 +1297,7 @@ class _MetricPill extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
         child: Text(
           '$label: $value',
-          style: TextStyle(
-            color: tone,
-            fontWeight: FontWeight.w600,
-          ),
+          style: TextStyle(color: tone, fontWeight: FontWeight.w600),
         ),
       ),
     );

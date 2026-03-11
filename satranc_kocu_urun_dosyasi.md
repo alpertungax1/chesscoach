@@ -2574,3 +2574,137 @@ Bu prompttan özellikle şu dosyalar ürettirilmelidir:
 
 Bu bölüm, Flutter tabanlı satranç analiz uygulamasında en kritik teknik darboğaz için ayrılmış özel çözüm istemidir.
 
+---
+
+## 89. Mevcut Repo İçin Gelişim Zekâsı Uygulama Dilimi
+
+Bu projede belgeyi kodla hizalamak için ilk uygulanabilir dilim:
+
+- mevcut analiz geçmişinden veri çekmek
+- son analizleri özetleyen bir `ProgressSnapshot` üretmek
+- ana ekranda kısa gelişim kartları göstermek
+- kullanıcıya bir sonraki çalışma odağını önermek
+
+Bu dilim tam bir grafik sistemi değildir.
+
+Ama ürün vizyonundaki şu hedeflerin ilk çalışan karşılığıdır:
+
+- gelişim takibi
+- hata yoğunluğu özeti
+- faz bazlı zayıflık tespiti
+- bir sonraki antrenman odağı
+
+---
+
+## 90. Progress Dashboard V1 İçin Hesaplanacak Metrikler
+
+İlk sürümde aşağıdaki metrikler yeterlidir:
+
+- analiz edilen oyun sayısı
+- toplam etiketlenmiş hamle sayısı
+- ortalama centipawn kaybı
+- blunder oranı
+- mistake oranı
+- farklı açılış sayısı
+- en güçlü oyun fazı
+- en kırılgan oyun fazı
+- son oyunlarda kalite trendi
+
+Trend mantığı basit tutulabilir:
+
+- son yarıdaki analizler
+- bir önceki yarıdaki analizler
+- ortalama CPL karşılaştırması
+
+Eğer son grup daha düşük CPL üretiyorsa gelişim var kabul edilir.
+
+---
+
+## 91. Ana Ekran Yerleşimi
+
+Dashboard ana sayfada şu sırayla gösterilebilir:
+
+1. hızlı başlangıç kartları
+2. motor durumu
+3. gelişim özeti kartı
+4. aktif analiz oturumu
+5. son analizler listesi
+
+Gelişim özeti kartı içinde şu alanlar bulunmalıdır:
+
+- kısa bir koç başlığı
+- 4 temel metrik pill bileşeni
+- güçlü faz ve kırılgan faz
+- varsa trend bilgisi
+- 2 veya 3 maddelik çalışma önerisi
+
+Bu yaklaşım kullanıcıya tek bakışta "şu an nerede olduğunu" gösterir.
+
+---
+
+## 92. Sonraki Teknik Adımlar
+
+Progress Dashboard V1 tamamlandıktan sonra sıradaki işler:
+
+- haftalık ve 30 günlük ayrı filtreler eklemek
+- zaman serisi grafikleri üretmek
+- puzzle verisini de gelişim hesabına katmak
+- açılış bazlı başarı yüzdesi çıkarmak
+- otomatik haftalık rapor metni üretmek
+- gelişim verisini ayrı tabloda cachelemek
+
+İleride yeni tablo önerisi:
+
+```text
+progress_snapshots
+
+id
+period_type
+period_start
+period_end
+games_count
+avg_cpl
+blunder_rate
+mistake_rate
+weakest_phase
+strongest_phase
+distinct_openings
+headline
+recommendations_json
+created_at
+```
+
+Bu tablo, pahalı hesaplamaları her açılışta tekrar yapmamak için yararlıdır.
+
+---
+
+## 93. Bu Repo İçin Sonraki Geliştirici Promptu
+
+```text
+Bu Flutter projesinde mevcut analiz veritabanisindan ilerleme ozeti uretiliyor.
+Simdi bu sistemi bir ust seviyeye cikar.
+
+Hedef:
+- son 7 gun
+- son 30 gun
+- tum zamanlar
+
+icin ayri gelisim ozetleri uret.
+
+Beklenenler:
+1. drift veritabanina gerekli alanlari ekle veya sorgulari yaz
+2. ProgressSnapshot modelini zaman filtresini destekleyecek sekilde gelistir
+3. ana ekranda filtre secici ekle
+4. fl_chart ile rating benzeri trend grafigi ekle
+5. blunder ve CPL degisimini ayni bolumde goster
+6. kodu offline-first mantiginda tut
+7. mevcut UI stilini bozma
+
+Kod kurallari:
+- eksik dosya birakma
+- Riverpod yapisini koru
+- tekrar eden hesaplari service katmaninda topla
+- UI tarafinda agir is mantigi yazma
+- hata durumunda bos ekran yerine anlamli fallback goster
+```
+

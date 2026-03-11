@@ -130,10 +130,7 @@ class AppDatabase {
     await _replaceMoves(gameId: gameId, moves: moves);
     await _executor.runUpdate(
       'UPDATE games SET summary_json = ? WHERE id = ?',
-      <Object?>[
-        jsonEncode(summary.toJson()),
-        gameId,
-      ],
+      <Object?>[jsonEncode(summary.toJson()), gameId],
     );
 
     await _executor.runDelete(
@@ -164,10 +161,7 @@ class AppDatabase {
       VALUES (?, ?, CURRENT_TIMESTAMP)
       ON CONFLICT(game_id) DO UPDATE SET report_json = excluded.report_json, created_at = CURRENT_TIMESTAMP
       ''',
-      <Object?>[
-        gameId,
-        jsonEncode(summary.toJson()),
-      ],
+      <Object?>[gameId, jsonEncode(summary.toJson())],
     );
   }
 
@@ -179,6 +173,42 @@ class AppDatabase {
     );
 
     return rows.map(_mapGameRow).toList();
+  }
+
+  Future<List<StoredAnalysisBundle>> recentAnalysisBundles({
+    int limit = 12,
+    DateTime? since,
+  }) async {
+    await init();
+    final queryBuffer = StringBuffer('''
+      SELECT id
+      FROM games
+      WHERE summary_json IS NOT NULL
+    ''');
+    final params = <Object?>[];
+    if (since != null) {
+      queryBuffer.write(' AND datetime(created_at) >= datetime(?)');
+      params.add(since.toUtc().toIso8601String());
+    }
+    queryBuffer.write(' ORDER BY datetime(created_at) DESC LIMIT ?');
+    params.add(limit);
+    final rows = await _executor.runSelect(
+      queryBuffer.toString(),
+      params,
+    );
+
+    final bundles = <StoredAnalysisBundle>[];
+    for (final row in rows) {
+      final gameId = row['id'] as int?;
+      if (gameId == null) {
+        continue;
+      }
+      final bundle = await loadGameBundle(gameId);
+      if (bundle != null) {
+        bundles.add(bundle);
+      }
+    }
+    return bundles;
   }
 
   Future<StoredAnalysisBundle?> loadGameBundle(int gameId) async {
@@ -259,10 +289,9 @@ class AppDatabase {
     required int gameId,
     required List<ParsedMove> moves,
   }) async {
-    await _executor.runDelete(
-      'DELETE FROM moves WHERE game_id = ?',
-      <Object?>[gameId],
-    );
+    await _executor.runDelete('DELETE FROM moves WHERE game_id = ?', <Object?>[
+      gameId,
+    ]);
 
     for (final move in moves) {
       await _executor.runInsert(
@@ -319,5 +348,8 @@ class _DbUser implements QueryExecutorUser {
   int get schemaVersion => 1;
 
   @override
-  Future<void> beforeOpen(QueryExecutor executor, OpeningDetails details) async {}
+  Future<void> beforeOpen(
+    QueryExecutor executor,
+    OpeningDetails details,
+  ) async {}
 }
