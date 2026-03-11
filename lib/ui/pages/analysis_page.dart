@@ -47,6 +47,9 @@ class _AnalysisPageState extends ConsumerState<AnalysisPage> {
       annotations: state.annotations,
       filter: _filter,
     );
+    final selectedAnnotation = state.currentPly > 0
+        ? _annotationForPly(state.annotations, state.currentPly)
+        : null;
 
     return Scaffold(
       appBar: AppBar(
@@ -353,6 +356,55 @@ class _AnalysisPageState extends ConsumerState<AnalysisPage> {
                             ),
                             const SizedBox(height: 16),
                             _SectionCard(
+                              title: 'Secili hamle',
+                              child: selectedAnnotation == null
+                                  ? const Text(
+                                      'Bir hamle sectiginizde burada o hamlenin kayip, faz ve koçluk notu gorunur.',
+                                    )
+                                  : Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: <Widget>[
+                                        Wrap(
+                                          spacing: 8,
+                                          runSpacing: 8,
+                                          children: <Widget>[
+                                            _SummaryPill(
+                                              label: 'Hamle',
+                                              value: selectedAnnotation.san,
+                                              color: _severityColor(selectedAnnotation.severity),
+                                            ),
+                                            _SummaryPill(
+                                              label: 'Faz',
+                                              value: selectedAnnotation.phase.name,
+                                              color: const Color(0xFF1B4332),
+                                            ),
+                                            _SummaryPill(
+                                              label: 'CPL',
+                                              value: '${selectedAnnotation.centipawnLoss}',
+                                              color: _severityColor(selectedAnnotation.severity),
+                                            ),
+                                          ],
+                                        ),
+                                        const SizedBox(height: 12),
+                                        Text(
+                                          selectedAnnotation.severity.name,
+                                          style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                                                fontWeight: FontWeight.w700,
+                                                color: _severityColor(selectedAnnotation.severity),
+                                              ),
+                                        ),
+                                        const SizedBox(height: 6),
+                                        Text(selectedAnnotation.note),
+                                        const SizedBox(height: 8),
+                                        Text(
+                                          'Eval: ${selectedAnnotation.evalBefore / 100} -> ${selectedAnnotation.evalAfter / 100}',
+                                          style: Theme.of(context).textTheme.bodySmall,
+                                        ),
+                                      ],
+                                    ),
+                            ),
+                            const SizedBox(height: 16),
+                            _SectionCard(
                               title: 'Degerlendirme grafigi',
                               child: SizedBox(
                                 height: 220,
@@ -651,6 +703,15 @@ List<_MoveRow> _buildMoveRows({
   }).toList();
 }
 
+MoveAnnotation? _annotationForPly(List<MoveAnnotation> annotations, int ply) {
+  for (final annotation in annotations) {
+    if (annotation.ply == ply) {
+      return annotation;
+    }
+  }
+  return null;
+}
+
 class _MoveRow {
   const _MoveRow({
     required this.moveNumber,
@@ -842,7 +903,7 @@ class _MoveCell extends StatelessWidget {
           color: selected
               ? const Color(0x221B4332)
               : color?.withValues(alpha: 0.08),
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(14),
           border: Border.all(
             color: selected
                 ? const Color(0xFF1B4332)
@@ -946,15 +1007,33 @@ class _SectionCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Card(
+      clipBehavior: Clip.antiAlias,
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
             Text(
-              title,
-              style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w700,
+              'ANALIZ PANELI',
+              style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                    color: const Color(0xFF6D7C73),
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 1.2,
+                  ),
+            ),
+            const SizedBox(height: 6),
+            Container(
+              padding: const EdgeInsets.only(bottom: 12),
+              decoration: const BoxDecoration(
+                border: Border(
+                  bottom: BorderSide(color: Color(0x14000000)),
+                ),
+              ),
+              child: Text(
+                title,
+                style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w800,
+                    ),
                   ),
             ),
             const SizedBox(height: 12),
@@ -975,7 +1054,11 @@ class _EvalBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: const Color(0xFF1B4332),
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: <Color>[Color(0xFF1B4332), Color(0xFF315A47)],
+        ),
         borderRadius: BorderRadius.circular(999),
       ),
       child: Padding(

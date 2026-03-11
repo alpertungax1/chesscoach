@@ -21,80 +21,154 @@ class MyHomePage extends ConsumerWidget {
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: <Color>[Color(0xFFF4DFC8), Color(0xFFDDE5D0)],
+            colors: <Color>[Color(0xFFF6E8D3), Color(0xFFE7E6D5), Color(0xFFD7E3D2)],
           ),
         ),
         child: SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Text(
-                  'ChessCoach',
-                  style: Theme.of(context).textTheme.displaySmall?.copyWith(
-                        fontWeight: FontWeight.w800,
-                        color: const Color(0xFF1B4332),
-                      ),
+          child: Stack(
+            children: <Widget>[
+              Positioned(
+                top: -80,
+                right: -60,
+                child: _BackdropOrb(
+                  size: 220,
+                  colors: const <Color>[Color(0x66C2D3B5), Color(0x00C2D3B5)],
                 ),
-                const SizedBox(height: 8),
-                Text(
-                  'Offline satranc koçu. PGN yukle, analiz et, tekrar eden karar kayiplarini gor.',
-                  style: Theme.of(context).textTheme.titleMedium,
+              ),
+              Positioned(
+                top: 110,
+                left: -40,
+                child: _BackdropOrb(
+                  size: 180,
+                  colors: const <Color>[Color(0x55EAB98C), Color(0x00EAB98C)],
                 ),
-                const SizedBox(height: 24),
-                Wrap(
-                  spacing: 16,
-                  runSpacing: 16,
+              ),
+              Padding(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
-                    _ActionCard(
-                      title: 'Yeni analiz',
-                      subtitle: 'PGN dosyasi sec ve oyunu analiz ekranina tasi.',
-                      actionLabel: 'PGN sec',
-                      onPressed: () async {
-                        await controller.pickAndImportPgn();
-                        if (context.mounted && ref.read(analysisProvider).game != null) {
-                          await Navigator.of(context).push(
-                            MaterialPageRoute<void>(
-                              builder: (_) => const AnalysisPage(),
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(28),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(32),
+                        gradient: const LinearGradient(
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                          colors: <Color>[Color(0xFFF7EFDF), Color(0xFFF1E6D4), Color(0xFFE2E9DB)],
+                        ),
+                        border: Border.all(color: const Color(0x12FFFFFF)),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          _HeroBadge(
+                            label: stockfishLocation.exists
+                                ? 'Motor hazir'
+                                : 'Motor baglantisi kontrol edilmeli',
+                          ),
+                          const SizedBox(height: 18),
+                          Text(
+                            'ChessCoach',
+                            style: Theme.of(context).textTheme.displayMedium?.copyWith(
+                                  fontWeight: FontWeight.w900,
+                                  color: const Color(0xFF183A2D),
+                                  letterSpacing: -1.4,
+                                ),
+                          ),
+                          const SizedBox(height: 10),
+                          ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 720),
+                            child: Text(
+                              'Offline satranc koçu. PGN yukle, analiz et, kritik karar kayiplarini bul ve oyun sonrasi calisma planini tek ekranda gor.',
+                              style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                                    height: 1.45,
+                                    color: const Color(0xFF3D4B45),
+                                  ),
                             ),
-                          );
-                        }
-                      },
+                          ),
+                          const SizedBox(height: 18),
+                          Wrap(
+                            spacing: 10,
+                            runSpacing: 10,
+                            children: <Widget>[
+                              _HeroMetric(
+                                label: 'Hazir akıs',
+                                value: 'Demo + PGN',
+                              ),
+                              _HeroMetric(
+                                label: 'Analiz',
+                                value: 'Stockfish + MultiPV',
+                              ),
+                              _HeroMetric(
+                                label: 'Cikti',
+                                value: 'Koçluk özeti',
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
                     ),
-                    _ActionCard(
-                      title: 'Motor testi',
-                      subtitle: 'Baslangic pozisyonunda depth 18 hizli analiz calistir.',
-                      actionLabel: 'Test et',
-                      enabled: stockfishLocation.exists,
-                      onPressed: () async {
-                        await controller.analyzeStartPosition();
-                        if (context.mounted) {
-                          await Navigator.of(context).push(
-                            MaterialPageRoute<void>(
-                              builder: (_) => const AnalysisPage(),
-                            ),
-                          );
-                        }
-                      },
+                    const SizedBox(height: 24),
+                    Wrap(
+                      spacing: 16,
+                      runSpacing: 16,
+                      children: <Widget>[
+                        _ActionCard(
+                          title: 'Yeni analiz',
+                          subtitle: 'PGN dosyasi sec ve oyunu analiz ekranina tasi.',
+                          actionLabel: 'PGN sec',
+                          icon: Icons.upload_file_rounded,
+                          accent: const Color(0xFF224536),
+                          onPressed: () async {
+                            await controller.pickAndImportPgn();
+                            if (context.mounted && ref.read(analysisProvider).game != null) {
+                              await Navigator.of(context).push(
+                                MaterialPageRoute<void>(
+                                  builder: (_) => const AnalysisPage(),
+                                ),
+                              );
+                            }
+                          },
+                        ),
+                        _ActionCard(
+                          title: 'Motor testi',
+                          subtitle: 'Baslangic pozisyonunda depth 18 hizli analiz calistir.',
+                          actionLabel: 'Test et',
+                          icon: Icons.memory_rounded,
+                          accent: const Color(0xFF86623B),
+                          enabled: stockfishLocation.exists,
+                          onPressed: () async {
+                            await controller.analyzeStartPosition();
+                            if (context.mounted) {
+                              await Navigator.of(context).push(
+                                MaterialPageRoute<void>(
+                                  builder: (_) => const AnalysisPage(),
+                                ),
+                              );
+                            }
+                          },
+                        ),
+                        _ActionCard(
+                          title: 'Demo oyun',
+                          subtitle: 'Hazir bir PGN yukle ve analiz akisini dosya secmeden dene.',
+                          actionLabel: 'Demo ac',
+                          icon: Icons.sports_esports_rounded,
+                          accent: const Color(0xFF8A5A44),
+                          onPressed: () async {
+                            await controller.loadDemoGame();
+                            if (context.mounted && ref.read(analysisProvider).game != null) {
+                              await Navigator.of(context).push(
+                                MaterialPageRoute<void>(
+                                  builder: (_) => const AnalysisPage(),
+                                ),
+                              );
+                            }
+                          },
+                        ),
+                      ],
                     ),
-                    _ActionCard(
-                      title: 'Demo oyun',
-                      subtitle: 'Hazir bir PGN yukle ve analiz akisini dosya secmeden dene.',
-                      actionLabel: 'Demo ac',
-                      onPressed: () async {
-                        await controller.loadDemoGame();
-                        if (context.mounted && ref.read(analysisProvider).game != null) {
-                          await Navigator.of(context).push(
-                            MaterialPageRoute<void>(
-                              builder: (_) => const AnalysisPage(),
-                            ),
-                          );
-                        }
-                      },
-                    ),
-                  ],
-                ),
                 if (analysisState.error != null) ...<Widget>[
                   const SizedBox(height: 16),
                   Card(
@@ -459,8 +533,10 @@ class MyHomePage extends ConsumerWidget {
                     loading: () => const Center(child: CircularProgressIndicator()),
                   ),
                 ),
-              ],
-            ),
+                  ],
+                ),
+              ),
+            ],
           ),
         ),
       ),
@@ -482,6 +558,8 @@ class _ActionCard extends StatelessWidget {
     required this.subtitle,
     required this.actionLabel,
     required this.onPressed,
+    required this.icon,
+    required this.accent,
     this.enabled = true,
   });
 
@@ -489,6 +567,8 @@ class _ActionCard extends StatelessWidget {
   final String subtitle;
   final String actionLabel;
   final VoidCallback onPressed;
+  final IconData icon;
+  final Color accent;
   final bool enabled;
 
   @override
@@ -496,26 +576,145 @@ class _ActionCard extends StatelessWidget {
     return SizedBox(
       width: 320,
       child: Card(
-        child: Padding(
-          padding: const EdgeInsets.all(20),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              Text(
-                title,
-                style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                      fontWeight: FontWeight.w700,
-                    ),
+        clipBehavior: Clip.antiAlias,
+        child: Container(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: <Color>[
+                Colors.white.withValues(alpha: 0.92),
+                accent.withValues(alpha: 0.07),
+              ],
+            ),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: accent.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: Icon(icon, color: accent),
+                  ),
+                ),
+                const SizedBox(height: 18),
+                Text(
+                  title,
+                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                        fontWeight: FontWeight.w800,
+                      ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  subtitle,
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                        height: 1.45,
+                        color: const Color(0xFF4C5A54),
+                      ),
+                ),
+                const SizedBox(height: 20),
+                FilledButton.tonal(
+                  onPressed: enabled ? onPressed : null,
+                  style: FilledButton.styleFrom(
+                    backgroundColor: accent.withValues(alpha: 0.12),
+                    foregroundColor: accent,
+                  ),
+                  child: Text(actionLabel),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _HeroBadge extends StatelessWidget {
+  const _HeroBadge({required this.label});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: const Color(0xFF244230),
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        child: Text(
+          label,
+          style: const TextStyle(
+            color: Colors.white,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _HeroMetric extends StatelessWidget {
+  const _HeroMetric({
+    required this.label,
+    required this.value,
+  });
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.55),
+        borderRadius: BorderRadius.circular(18),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        child: RichText(
+          text: TextSpan(
+            style: Theme.of(context).textTheme.bodyMedium,
+            children: <InlineSpan>[
+              TextSpan(
+                text: '$label: ',
+                style: const TextStyle(fontWeight: FontWeight.w700),
               ),
-              const SizedBox(height: 8),
-              Text(subtitle),
-              const SizedBox(height: 20),
-              FilledButton.tonal(
-                onPressed: enabled ? onPressed : null,
-                child: Text(actionLabel),
-              ),
+              TextSpan(text: value),
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+class _BackdropOrb extends StatelessWidget {
+  const _BackdropOrb({
+    required this.size,
+    required this.colors,
+  });
+
+  final double size;
+  final List<Color> colors;
+
+  @override
+  Widget build(BuildContext context) {
+    return IgnorePointer(
+      child: Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          gradient: RadialGradient(colors: colors),
         ),
       ),
     );
