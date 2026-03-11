@@ -266,6 +266,13 @@ class _AnalysisPageState extends ConsumerState<AnalysisPage> {
                                       LineChartBarData(
                                         color: const Color(0xFF1B4332),
                                         isCurved: true,
+                                        dotData: FlDotData(
+                                          show: true,
+                                          checkToShowDot: (spot, barData) {
+                                            return state.currentPly > 0 &&
+                                                spot.x.toInt() == state.currentPly - 1;
+                                          },
+                                        ),
                                         spots: <FlSpot>[
                                           for (var i = 0; i < state.annotations.length; i++)
                                             FlSpot(
@@ -275,6 +282,16 @@ class _AnalysisPageState extends ConsumerState<AnalysisPage> {
                                         ],
                                       ),
                                     ],
+                                    lineTouchData: LineTouchData(
+                                      handleBuiltInTouches: true,
+                                      touchCallback: (event, response) {
+                                        final spots = response?.lineBarSpots;
+                                        final spot = spots != null && spots.isNotEmpty ? spots.first : null;
+                                        if (spot != null) {
+                                          controller.jumpToPly(spot.x.toInt() + 1);
+                                        }
+                                      },
+                                    ),
                                   ),
                                 ),
                               ),
@@ -370,38 +387,43 @@ class _AnalysisPageState extends ConsumerState<AnalysisPage> {
                                   : Column(
                                       children: topMistakes.take(3).map((annotation) {
                                         final tone = _severityColor(annotation.severity);
-                                        return Container(
-                                          margin: const EdgeInsets.only(bottom: 10),
-                                          padding: const EdgeInsets.all(12),
-                                          decoration: BoxDecoration(
-                                            color: tone.withValues(alpha: 0.10),
-                                            borderRadius: BorderRadius.circular(16),
-                                            border: Border.all(color: tone.withValues(alpha: 0.25)),
-                                          ),
-                                          child: Row(
-                                            crossAxisAlignment: CrossAxisAlignment.start,
-                                            children: <Widget>[
-                                              Icon(Icons.flag_rounded, color: tone),
-                                              const SizedBox(width: 12),
-                                              Expanded(
-                                                child: Column(
-                                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                                  children: <Widget>[
-                                                    Text(
-                                                      '${annotation.ply}. ${annotation.san} • ${annotation.severity.name}',
-                                                      style: TextStyle(
-                                                        fontWeight: FontWeight.w700,
-                                                        color: tone,
+                                        return InkWell(
+                                          borderRadius: BorderRadius.circular(16),
+                                          onTap: () => controller.jumpToPly(annotation.ply),
+                                          child: Container(
+                                            margin: const EdgeInsets.only(bottom: 10),
+                                            padding: const EdgeInsets.all(12),
+                                            decoration: BoxDecoration(
+                                              color: tone.withValues(alpha: 0.10),
+                                              borderRadius: BorderRadius.circular(16),
+                                              border:
+                                                  Border.all(color: tone.withValues(alpha: 0.25)),
+                                            ),
+                                            child: Row(
+                                              crossAxisAlignment: CrossAxisAlignment.start,
+                                              children: <Widget>[
+                                                Icon(Icons.flag_rounded, color: tone),
+                                                const SizedBox(width: 12),
+                                                Expanded(
+                                                  child: Column(
+                                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                                    children: <Widget>[
+                                                      Text(
+                                                        '${annotation.ply}. ${annotation.san} • ${annotation.severity.name}',
+                                                        style: TextStyle(
+                                                          fontWeight: FontWeight.w700,
+                                                          color: tone,
+                                                        ),
                                                       ),
-                                                    ),
-                                                    const SizedBox(height: 4),
-                                                    Text('CPL kaybi: ${annotation.centipawnLoss}'),
-                                                    const SizedBox(height: 4),
-                                                    Text(annotation.note),
-                                                  ],
+                                                      const SizedBox(height: 4),
+                                                      Text('CPL kaybi: ${annotation.centipawnLoss}'),
+                                                      const SizedBox(height: 4),
+                                                      Text(annotation.note),
+                                                    ],
+                                                  ),
                                                 ),
-                                              ),
-                                            ],
+                                              ],
+                                            ),
                                           ),
                                         );
                                       }).toList(),
