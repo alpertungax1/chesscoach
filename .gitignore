@@ -16,3 +16,5 @@ windows/flutter/ephemeral/
 *.log
 .idea/
 stockfish/*.exe
+stockfish/*
+!stockfish/README.md
