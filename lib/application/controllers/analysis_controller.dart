@@ -17,6 +17,7 @@ class AnalysisController extends StateNotifier<AnalysisState> {
     required this.pgnImportService,
     required this.openingService,
     required this.coachService,
+    required this.onLibraryChanged,
   }) : super(const AnalysisState());
 
   final AnalysisRepository repository;
@@ -24,6 +25,7 @@ class AnalysisController extends StateNotifier<AnalysisState> {
   final PgnImportService pgnImportService;
   final OpeningService openingService;
   final CoachService coachService;
+  final Future<void> Function() onLibraryChanged;
 
   Future<void> pickAndImportPgn() async {
     state = state.copyWith(isLoading: true, clearError: true);
@@ -43,6 +45,7 @@ class AnalysisController extends StateNotifier<AnalysisState> {
       final opening = openingService.detect(imported.moves.map((move) => move.uci).toList());
       final enriched = imported.copyWith(opening: opening);
       final id = await repository.saveGame(enriched);
+      await onLibraryChanged();
 
       state = state.copyWith(
         isLoading: false,
@@ -68,6 +71,7 @@ class AnalysisController extends StateNotifier<AnalysisState> {
       final opening = openingService.detect(imported.moves.map((move) => move.uci).toList());
       final enriched = imported.copyWith(opening: opening);
       final id = await repository.saveGame(enriched);
+      await onLibraryChanged();
       state = state.copyWith(
         isLoading: false,
         game: enriched.copyWith(id: id),
@@ -170,6 +174,7 @@ class AnalysisController extends StateNotifier<AnalysisState> {
           annotations: annotations,
           summary: summary,
         );
+        await onLibraryChanged();
       }
 
       state = state.copyWith(

@@ -49,6 +49,9 @@ final analysisProvider = StateNotifierProvider<AnalysisController, AnalysisState
     pgnImportService: ref.watch(pgnImportProvider),
     openingService: ref.watch(openingProvider),
     coachService: ref.watch(coachServiceProvider),
+    onLibraryChanged: () async {
+      ref.invalidate(recentGamesProvider);
+    },
   );
 });
 
