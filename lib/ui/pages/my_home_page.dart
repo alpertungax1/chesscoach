@@ -174,6 +174,13 @@ class MyHomePage extends ConsumerWidget {
                                         if (game.result != null) 'Sonuc: ${game.result}',
                                       ].join(' • '),
                                     ),
+                                    if (game.createdAt != null) ...<Widget>[
+                                      const SizedBox(height: 6),
+                                      Text(
+                                        _formatTimestamp(game.createdAt!),
+                                        style: Theme.of(context).textTheme.bodySmall,
+                                      ),
+                                    ],
                                     if (summary != null) ...<Widget>[
                                       const SizedBox(height: 12),
                                       Wrap(
@@ -198,6 +205,12 @@ class MyHomePage extends ConsumerWidget {
                                         ],
                                       ),
                                       const SizedBox(height: 10),
+                                      Text(
+                                        summary.summary,
+                                        maxLines: 2,
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                      const SizedBox(height: 8),
                                       Text(
                                         summary.confidenceNote,
                                         maxLines: 2,
@@ -224,6 +237,14 @@ class MyHomePage extends ConsumerWidget {
       ),
     );
   }
+}
+
+String _formatTimestamp(DateTime value) {
+  final twoDigitMonth = value.month.toString().padLeft(2, '0');
+  final twoDigitDay = value.day.toString().padLeft(2, '0');
+  final twoDigitHour = value.hour.toString().padLeft(2, '0');
+  final twoDigitMinute = value.minute.toString().padLeft(2, '0');
+  return '$twoDigitDay.$twoDigitMonth.${value.year} • $twoDigitHour:$twoDigitMinute';
 }
 
 class _ActionCard extends StatelessWidget {

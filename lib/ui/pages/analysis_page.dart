@@ -44,6 +44,14 @@ class _AnalysisPageState extends ConsumerState<AnalysisPage> {
     };
     final topMistakes = [...state.annotations]
       ..sort((a, b) => b.centipawnLoss.compareTo(a.centipawnLoss));
+    final severityCounts = <AnnotationSeverity, int>{
+      for (final severity in AnnotationSeverity.values)
+        severity: state.annotations.where((item) => item.severity == severity).length,
+    };
+    final phaseCounts = <GamePhase, int>{
+      for (final phase in GamePhase.values)
+        phase: state.annotations.where((item) => item.phase == phase).length,
+    };
 
     return Scaffold(
       appBar: AppBar(
@@ -310,6 +318,52 @@ class _AnalysisPageState extends ConsumerState<AnalysisPage> {
                             ),
                             const SizedBox(height: 16),
                             _SectionCard(
+                              title: 'Analiz Ozeti',
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: <Widget>[
+                                  Text(
+                                    'Hata Siddeti',
+                                    style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                  ),
+                                  const SizedBox(height: 8),
+                                  Wrap(
+                                    spacing: 8,
+                                    runSpacing: 8,
+                                    children: AnnotationSeverity.values.map((severity) {
+                                      return _SummaryPill(
+                                        label: severity.name,
+                                        value: '${severityCounts[severity] ?? 0}',
+                                        color: _severityColor(severity),
+                                      );
+                                    }).toList(),
+                                  ),
+                                  const SizedBox(height: 16),
+                                  Text(
+                                    'Oyun Fazlari',
+                                    style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                  ),
+                                  const SizedBox(height: 8),
+                                  Wrap(
+                                    spacing: 8,
+                                    runSpacing: 8,
+                                    children: GamePhase.values.map((phase) {
+                                      return _SummaryPill(
+                                        label: phase.name,
+                                        value: '${phaseCounts[phase] ?? 0}',
+                                        color: const Color(0xFF1B4332),
+                                      );
+                                    }).toList(),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(height: 16),
+                            _SectionCard(
                               title: 'Kritik Anlar',
                               child: topMistakes.isEmpty
                                   ? const Text('Analiz sonrasinda kritik hata kartlari burada gorunecek.')
@@ -452,6 +506,38 @@ class _FilterChip extends StatelessWidget {
       label: Text(label),
       selected: selected,
       onSelected: (_) => onTap(),
+    );
+  }
+}
+
+class _SummaryPill extends StatelessWidget {
+  const _SummaryPill({
+    required this.label,
+    required this.value,
+    required this.color,
+  });
+
+  final String label;
+  final String value;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.10),
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        child: Text(
+          '$label: $value',
+          style: TextStyle(
+            color: color,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      ),
     );
   }
 }
