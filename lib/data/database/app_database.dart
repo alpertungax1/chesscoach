@@ -76,6 +76,30 @@ class AppDatabase {
   Future<int> insertGame(StoredGame game) async {
     await init();
 
+    final existing = await _executor.runSelect(
+      'SELECT id FROM games WHERE pgn = ? LIMIT 1',
+      <Object?>[game.pgn],
+    );
+    if (existing.isNotEmpty) {
+      final gameId = existing.first['id'] as int;
+      await _executor.runUpdate(
+        '''
+        UPDATE games
+        SET title = ?, headers_json = ?, result = ?, opening_json = ?
+        WHERE id = ?
+        ''',
+        <Object?>[
+          game.title,
+          jsonEncode(game.headers),
+          game.result,
+          game.opening == null ? null : jsonEncode(game.opening!.toJson()),
+          gameId,
+        ],
+      );
+      await _replaceMoves(gameId: gameId, moves: game.moves);
+      return gameId;
+    }
+
     final gameId = await _executor.runInsert(
       '''
       INSERT INTO games (title, pgn, headers_json, result, opening_json, summary_json)
