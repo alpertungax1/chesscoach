@@ -15,3 +15,4 @@ windows/flutter/ephemeral/
 *.iml
 *.log
 .idea/
+stockfish/*.exe

@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -76,6 +78,23 @@ class MyHomePage extends ConsumerWidget {
                     ),
                   ],
                 ),
+                const SizedBox(height: 16),
+                Card(
+                  child: ListTile(
+                    leading: Icon(
+                      _hasWindowsBinary ? Icons.memory_rounded : Icons.warning_amber_rounded,
+                      color: _hasWindowsBinary ? const Color(0xFF1B5E20) : const Color(0xFFB26A00),
+                    ),
+                    title: Text(
+                      _hasWindowsBinary
+                          ? 'Stockfish binary bulundu'
+                          : 'Stockfish binary eksik',
+                    ),
+                    subtitle: const Text(
+                      'Beklenen yol: stockfish/stockfish-windows-x86-64-avx2.exe',
+                    ),
+                  ),
+                ),
                 const SizedBox(height: 28),
                 Text(
                   'Son analizler',
@@ -132,6 +151,9 @@ class MyHomePage extends ConsumerWidget {
     );
   }
 }
+
+final bool _hasWindowsBinary =
+    File('stockfish/stockfish-windows-x86-64-avx2.exe').existsSync();
 
 class _ActionCard extends StatelessWidget {
   const _ActionCard({
