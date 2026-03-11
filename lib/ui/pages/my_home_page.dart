@@ -76,6 +76,21 @@ class MyHomePage extends ConsumerWidget {
                         }
                       },
                     ),
+                    _ActionCard(
+                      title: 'Demo oyun',
+                      subtitle: 'Hazir bir PGN yukle ve analiz akisini dosya secmeden dene.',
+                      actionLabel: 'Demo ac',
+                      onPressed: () async {
+                        await controller.loadDemoGame();
+                        if (context.mounted && ref.read(analysisProvider).game != null) {
+                          await Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) => const AnalysisPage(),
+                            ),
+                          );
+                        }
+                      },
+                    ),
                   ],
                 ),
                 const SizedBox(height: 16),

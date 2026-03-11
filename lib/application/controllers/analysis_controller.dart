@@ -57,6 +57,26 @@ class AnalysisController extends StateNotifier<AnalysisState> {
     }
   }
 
+  Future<void> loadDemoGame() async {
+    state = state.copyWith(isLoading: true, clearError: true);
+    try {
+      final imported = pgnImportService.importSingleGame(PgnImportService.samplePgn);
+      final opening = openingService.detect(imported.moves.map((move) => move.uci).toList());
+      final enriched = imported.copyWith(opening: opening);
+      final id = await repository.saveGame(enriched);
+      state = state.copyWith(
+        isLoading: false,
+        game: enriched.copyWith(id: id),
+        currentPly: 0,
+        analyses: const <PositionAnalysis>[],
+        annotations: const <MoveAnnotation>[],
+        summary: null,
+      );
+    } catch (error) {
+      state = state.copyWith(isLoading: false, error: error.toString());
+    }
+  }
+
   Future<void> loadGame(StoredGame storedGame) async {
     StoredGame game = storedGame;
     List<PositionAnalysis> analyses = const <PositionAnalysis>[];

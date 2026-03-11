@@ -7,11 +7,20 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:chesscoach/application/providers.dart';
 import 'package:chesscoach/domain/models/analysis_models.dart';
 
-class AnalysisPage extends ConsumerWidget {
+enum _SeverityFilter { all, blunder, mistake, inaccuracy }
+
+class AnalysisPage extends ConsumerStatefulWidget {
   const AnalysisPage({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<AnalysisPage> createState() => _AnalysisPageState();
+}
+
+class _AnalysisPageState extends ConsumerState<AnalysisPage> {
+  _SeverityFilter _filter = _SeverityFilter.all;
+
+  @override
+  Widget build(BuildContext context) {
     final state = ref.watch(analysisProvider);
     final controller = ref.read(analysisProvider.notifier);
     final game = state.game;
@@ -21,6 +30,18 @@ class AnalysisPage extends ConsumerWidget {
             ? state.analyses.first
             : null;
     final boardFen = state.currentFen.split(' ').first;
+    final filteredAnnotations = switch (_filter) {
+      _SeverityFilter.all => state.annotations,
+      _SeverityFilter.blunder => state.annotations
+          .where((item) => item.severity == AnnotationSeverity.blunder)
+          .toList(),
+      _SeverityFilter.mistake => state.annotations
+          .where((item) => item.severity == AnnotationSeverity.mistake)
+          .toList(),
+      _SeverityFilter.inaccuracy => state.annotations
+          .where((item) => item.severity == AnnotationSeverity.inaccuracy)
+          .toList(),
+    };
 
     return Scaffold(
       appBar: AppBar(
@@ -115,31 +136,68 @@ class AnalysisPage extends ConsumerWidget {
                           children: <Widget>[
                             _SectionCard(
                               title: 'MoveList',
-                              child: SizedBox(
-                                height: 260,
-                                child: game == null || game.moves.isEmpty
-                                    ? const Center(child: Text('Hamle listesi bulunmuyor.'))
-                                    : ListView.builder(
-                                        itemCount: game.moves.length,
-                                        itemBuilder: (context, index) {
-                                          final move = game.moves[index];
-                                          final annotation = index < state.annotations.length
-                                              ? state.annotations[index]
-                                              : null;
-                                          return ListTile(
-                                            dense: true,
-                                            selected: state.currentPly == index + 1,
-                                            leading: Text('${move.ply}.'),
-                                            title: Text(move.san),
-                                            subtitle: annotation == null
-                                                ? null
-                                                : Text(
-                                                    '${annotation.severity.name} • CPL ${annotation.centipawnLoss}',
-                                                  ),
-                                            onTap: () => controller.jumpToPly(index + 1),
-                                          );
-                                        },
+                              child: Column(
+                                children: <Widget>[
+                                  Wrap(
+                                    spacing: 8,
+                                    runSpacing: 8,
+                                    children: <Widget>[
+                                      _FilterChip(
+                                        label: 'Tum',
+                                        selected: _filter == _SeverityFilter.all,
+                                        onTap: () => setState(() => _filter = _SeverityFilter.all),
                                       ),
+                                      _FilterChip(
+                                        label: 'Blunder',
+                                        selected: _filter == _SeverityFilter.blunder,
+                                        onTap: () => setState(() => _filter = _SeverityFilter.blunder),
+                                      ),
+                                      _FilterChip(
+                                        label: 'Mistake',
+                                        selected: _filter == _SeverityFilter.mistake,
+                                        onTap: () => setState(() => _filter = _SeverityFilter.mistake),
+                                      ),
+                                      _FilterChip(
+                                        label: 'Inaccuracy',
+                                        selected: _filter == _SeverityFilter.inaccuracy,
+                                        onTap: () => setState(() => _filter = _SeverityFilter.inaccuracy),
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 12),
+                                  SizedBox(
+                                    height: 220,
+                                    child: game == null || game.moves.isEmpty
+                                        ? const Center(child: Text('Hamle listesi bulunmuyor.'))
+                                        : ListView.builder(
+                                            itemCount: _filter == _SeverityFilter.all
+                                                ? game.moves.length
+                                                : filteredAnnotations.length,
+                                            itemBuilder: (context, index) {
+                                              final annotation = _filter == _SeverityFilter.all
+                                                  ? (index < state.annotations.length
+                                                      ? state.annotations[index]
+                                                      : null)
+                                                  : filteredAnnotations[index];
+                                              final move = annotation == null
+                                                  ? game.moves[index]
+                                                  : game.moves[annotation.ply - 1];
+                                              return ListTile(
+                                                dense: true,
+                                                selected: state.currentPly == move.ply,
+                                                leading: Text('${move.ply}.'),
+                                                title: Text(move.san),
+                                                subtitle: annotation == null
+                                                    ? null
+                                                    : Text(
+                                                        '${annotation.severity.name} • CPL ${annotation.centipawnLoss}',
+                                                      ),
+                                                onTap: () => controller.jumpToPly(move.ply),
+                                              );
+                                            },
+                                          ),
+                                  ),
+                                ],
                               ),
                             ),
                             const SizedBox(height: 16),
@@ -218,6 +276,36 @@ class AnalysisPage extends ConsumerWidget {
                                         ),
                                       ),
                                     ),
+                                  if (state.summary != null) ...<Widget>[
+                                    const SizedBox(height: 8),
+                                    Text(
+                                      'Sonraki oyun kurallari',
+                                      style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                    ),
+                                    const SizedBox(height: 8),
+                                    ...state.summary!.nextGameRules.map(
+                                      (rule) => Padding(
+                                        padding: const EdgeInsets.only(bottom: 6),
+                                        child: Text('• $rule'),
+                                      ),
+                                    ),
+                                    const SizedBox(height: 8),
+                                    Text(
+                                      'Antrenman odagi',
+                                      style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                    ),
+                                    const SizedBox(height: 8),
+                                    ...state.summary!.trainingFocus.map(
+                                      (focus) => Padding(
+                                        padding: const EdgeInsets.only(bottom: 6),
+                                        child: Text('• $focus'),
+                                      ),
+                                    ),
+                                  ],
                                 ],
                               ),
                             ),
@@ -229,6 +317,27 @@ class AnalysisPage extends ConsumerWidget {
                 );
               },
             ),
+    );
+  }
+}
+
+class _FilterChip extends StatelessWidget {
+  const _FilterChip({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return ChoiceChip(
+      label: Text(label),
+      selected: selected,
+      onSelected: (_) => onTap(),
     );
   }
 }
