@@ -1,9 +1,8 @@
-import 'dart:io';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:chesscoach/application/providers.dart';
+import 'package:chesscoach/engine/stockfish_locator.dart';
 import 'package:chesscoach/ui/pages/analysis_page.dart';
 
 class MyHomePage extends ConsumerWidget {
@@ -13,6 +12,7 @@ class MyHomePage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final controller = ref.read(analysisProvider.notifier);
     final recentGames = ref.watch(recentGamesProvider);
+    final stockfishLocation = StockfishLocator.locate();
 
     return Scaffold(
       body: Container(
@@ -97,16 +97,22 @@ class MyHomePage extends ConsumerWidget {
                 Card(
                   child: ListTile(
                     leading: Icon(
-                      _hasWindowsBinary ? Icons.memory_rounded : Icons.warning_amber_rounded,
-                      color: _hasWindowsBinary ? const Color(0xFF1B5E20) : const Color(0xFFB26A00),
+                      stockfishLocation.exists
+                          ? Icons.memory_rounded
+                          : Icons.warning_amber_rounded,
+                      color: stockfishLocation.exists
+                          ? const Color(0xFF1B5E20)
+                          : const Color(0xFFB26A00),
                     ),
                     title: Text(
-                      _hasWindowsBinary
+                      stockfishLocation.exists
                           ? 'Stockfish binary bulundu'
                           : 'Stockfish binary eksik',
                     ),
-                    subtitle: const Text(
-                      'Beklenen yol: stockfish/stockfish-windows-x86-64-avx2.exe',
+                    subtitle: Text(
+                      stockfishLocation.exists
+                          ? 'Bulunan yol: ${stockfishLocation.resolvedPath}'
+                          : 'Aranan goreli yol: ${stockfishLocation.expectedRelativePath}',
                     ),
                   ),
                 ),
@@ -166,9 +172,6 @@ class MyHomePage extends ConsumerWidget {
     );
   }
 }
-
-final bool _hasWindowsBinary =
-    File('stockfish/stockfish-windows-x86-64-avx2.exe').existsSync();
 
 class _ActionCard extends StatelessWidget {
   const _ActionCard({

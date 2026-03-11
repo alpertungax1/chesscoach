@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:chesscoach/engine/chess_engine.dart';
 import 'package:chesscoach/engine/desktop_stockfish.dart';
 import 'package:chesscoach/engine/mobile_stockfish.dart';
+import 'package:chesscoach/engine/stockfish_locator.dart';
 
 class EngineFactory {
   static ChessEngine create() {
@@ -14,20 +15,26 @@ class EngineFactory {
     }
 
     if (Platform.isWindows) {
+      final location = StockfishLocator.locate();
       return DesktopStockfish(
-        enginePath: 'stockfish/stockfish-windows-x86-64-avx2.exe',
+        enginePath: location.resolvedPath ?? location.expectedRelativePath,
       );
     }
 
     if (Platform.isLinux) {
-      return DesktopStockfish(enginePath: 'stockfish/stockfish-linux-x86-64');
+      final location = StockfishLocator.locate();
+      return DesktopStockfish(
+        enginePath: location.resolvedPath ?? location.expectedRelativePath,
+      );
     }
 
     if (Platform.isMacOS) {
-      return DesktopStockfish(enginePath: 'stockfish/stockfish-macos');
+      final location = StockfishLocator.locate();
+      return DesktopStockfish(
+        enginePath: location.resolvedPath ?? location.expectedRelativePath,
+      );
     }
 
     throw UnsupportedError('Bu platform desteklenmiyor.');
   }
 }
-
