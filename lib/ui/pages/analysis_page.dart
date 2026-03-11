@@ -143,6 +143,11 @@ class _AnalysisPageState extends ConsumerState<AnalysisPage> {
                                   if (state.summary != null) ...<Widget>[
                                     const SizedBox(height: 12),
                                     Text(state.summary!.summary),
+                                  ] else ...<Widget>[
+                                    const SizedBox(height: 12),
+                                    const Text(
+                                      'Bu oyun icin henuz tam analiz kaydi yok. "Oyunu analiz et" ile motor ve koçluk ciktilarini uretebilirsiniz.',
+                                    ),
                                   ],
                                 ],
                               ),

@@ -157,6 +157,7 @@ class MyHomePage extends ConsumerWidget {
                         itemBuilder: (context, index) {
                           final game = games[index];
                           final summary = game.summary;
+                          final analyzed = summary != null;
                           return Card(
                             child: InkWell(
                               borderRadius: BorderRadius.circular(20),
@@ -182,9 +183,17 @@ class MyHomePage extends ConsumerWidget {
                                             game.title,
                                             style: Theme.of(context).textTheme.titleMedium?.copyWith(
                                                   fontWeight: FontWeight.w700,
-                                                ),
+                                            ),
                                           ),
                                         ),
+                                        _MetricPill(
+                                          label: analyzed ? 'Durum' : 'Bekliyor',
+                                          value: analyzed ? 'Analiz hazir' : 'Sadece PGN',
+                                          tone: analyzed
+                                              ? const Color(0xFF1B5E20)
+                                              : const Color(0xFFB26A00),
+                                        ),
+                                        const SizedBox(width: 8),
                                         const Icon(Icons.arrow_forward_rounded),
                                       ],
                                     ),
