@@ -136,7 +136,7 @@ class _AnalysisPageState extends ConsumerState<AnalysisPage> {
                         child: Column(
                           children: <Widget>[
                             _SectionCard(
-                              title: 'OpeningHeader',
+                              title: 'Acilis',
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: <Widget>[
@@ -177,7 +177,7 @@ class _AnalysisPageState extends ConsumerState<AnalysisPage> {
                             ),
                             const SizedBox(height: 16),
                             _SectionCard(
-                              title: 'BoardSection',
+                              title: 'Tahta',
                               child: Center(
                                 child: Chessboard.fixed(
                                   size: boardSize - 32,
@@ -191,7 +191,7 @@ class _AnalysisPageState extends ConsumerState<AnalysisPage> {
                             ),
                             const SizedBox(height: 16),
                             _SectionCard(
-                              title: 'VariationList',
+                              title: 'Motor varyantlari',
                               child: Column(
                                 children: (selectedAnalysis?.lines ?? const <EngineLine>[])
                                     .map(
@@ -260,7 +260,7 @@ class _AnalysisPageState extends ConsumerState<AnalysisPage> {
                         child: Column(
                           children: <Widget>[
                             _SectionCard(
-                              title: 'MoveList',
+                              title: 'Hamle listesi',
                               child: Column(
                                 children: <Widget>[
                                   Wrap(
@@ -342,7 +342,7 @@ class _AnalysisPageState extends ConsumerState<AnalysisPage> {
                             ),
                             const SizedBox(height: 16),
                             _SectionCard(
-                              title: 'EvalGraph',
+                              title: 'Degerlendirme grafigi',
                               child: SizedBox(
                                 height: 220,
                                 child: LineChart(
@@ -386,7 +386,7 @@ class _AnalysisPageState extends ConsumerState<AnalysisPage> {
                             ),
                             const SizedBox(height: 16),
                             _SectionCard(
-                              title: 'EnginePanel',
+                              title: 'Motor paneli',
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: <Widget>[
@@ -541,6 +541,17 @@ class _AnalysisPageState extends ConsumerState<AnalysisPage> {
                                         ),
                                       ),
                                     ),
+                                  if (state.summary != null) ...<Widget>[
+                                    const SizedBox(height: 8),
+                                    Text(
+                                      'Guven notu',
+                                      style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                    ),
+                                    const SizedBox(height: 8),
+                                    Text(state.summary!.confidenceNote),
+                                  ],
                                   if (state.summary != null) ...<Widget>[
                                     const SizedBox(height: 8),
                                     Text(
