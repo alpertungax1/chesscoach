@@ -5,11 +5,20 @@ import 'package:chesscoach/application/providers.dart';
 import 'package:chesscoach/engine/stockfish_locator.dart';
 import 'package:chesscoach/ui/pages/analysis_page.dart';
 
-class MyHomePage extends ConsumerWidget {
+enum _RecentFilter { all, analyzed, pending }
+
+class MyHomePage extends ConsumerStatefulWidget {
   const MyHomePage({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<MyHomePage> createState() => _MyHomePageState();
+}
+
+class _MyHomePageState extends ConsumerState<MyHomePage> {
+  _RecentFilter _recentFilter = _RecentFilter.all;
+
+  @override
+  Widget build(BuildContext context) {
     final controller = ref.read(analysisProvider.notifier);
     final analysisState = ref.watch(analysisProvider);
     final recentGames = ref.watch(recentGamesProvider);
@@ -324,6 +333,11 @@ class MyHomePage extends ConsumerWidget {
                       final analyzedGames = games.where((game) => game.summary != null).length;
                       final openingCount =
                           games.where((game) => game.opening != null).map((game) => game.opening!.eco).toSet().length;
+                      final filteredGames = switch (_recentFilter) {
+                        _RecentFilter.all => games,
+                        _RecentFilter.analyzed => games.where((game) => game.summary != null).toList(),
+                        _RecentFilter.pending => games.where((game) => game.summary == null).toList(),
+                      };
 
                       if (games.isEmpty) {
                         return Center(
@@ -396,24 +410,53 @@ class MyHomePage extends ConsumerWidget {
                           Card(
                             child: Padding(
                               padding: const EdgeInsets.all(16),
-                              child: Wrap(
-                                spacing: 10,
-                                runSpacing: 10,
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
                                 children: <Widget>[
-                                  _MetricPill(
-                                    label: 'Toplam oyun',
-                                    value: '${games.length}',
-                                    tone: const Color(0xFF1B4332),
+                                  Wrap(
+                                    spacing: 10,
+                                    runSpacing: 10,
+                                    children: <Widget>[
+                                      _MetricPill(
+                                        label: 'Toplam oyun',
+                                        value: '${games.length}',
+                                        tone: const Color(0xFF1B4332),
+                                      ),
+                                      _MetricPill(
+                                        label: 'Analizli',
+                                        value: '$analyzedGames',
+                                        tone: const Color(0xFF1B5E20),
+                                      ),
+                                      _MetricPill(
+                                        label: 'Acilis',
+                                        value: '$openingCount',
+                                        tone: const Color(0xFF9C6644),
+                                      ),
+                                    ],
                                   ),
-                                  _MetricPill(
-                                    label: 'Analizli',
-                                    value: '$analyzedGames',
-                                    tone: const Color(0xFF1B5E20),
-                                  ),
-                                  _MetricPill(
-                                    label: 'Acilis',
-                                    value: '$openingCount',
-                                    tone: const Color(0xFF9C6644),
+                                  const SizedBox(height: 14),
+                                  Wrap(
+                                    spacing: 8,
+                                    runSpacing: 8,
+                                    children: <Widget>[
+                                      _RecentFilterChip(
+                                        label: 'Tum',
+                                        selected: _recentFilter == _RecentFilter.all,
+                                        onTap: () => setState(() => _recentFilter = _RecentFilter.all),
+                                      ),
+                                      _RecentFilterChip(
+                                        label: 'Analizli',
+                                        selected: _recentFilter == _RecentFilter.analyzed,
+                                        onTap: () =>
+                                            setState(() => _recentFilter = _RecentFilter.analyzed),
+                                      ),
+                                      _RecentFilterChip(
+                                        label: 'Bekleyen',
+                                        selected: _recentFilter == _RecentFilter.pending,
+                                        onTap: () =>
+                                            setState(() => _recentFilter = _RecentFilter.pending),
+                                      ),
+                                    ],
                                   ),
                                 ],
                               ),
@@ -422,10 +465,10 @@ class MyHomePage extends ConsumerWidget {
                           const SizedBox(height: 12),
                           Expanded(
                             child: ListView.separated(
-                              itemCount: games.length,
+                              itemCount: filteredGames.length,
                               separatorBuilder: (_, __) => const SizedBox(height: 12),
                               itemBuilder: (context, index) {
-                                final game = games[index];
+                                final game = filteredGames[index];
                                 final summary = game.summary;
                                 final analyzed = summary != null;
                                 return Card(
@@ -540,6 +583,27 @@ class MyHomePage extends ConsumerWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+class _RecentFilterChip extends StatelessWidget {
+  const _RecentFilterChip({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return ChoiceChip(
+      label: Text(label),
+      selected: selected,
+      onSelected: (_) => onTap(),
     );
   }
 }
