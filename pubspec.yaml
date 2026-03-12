@@ -21,6 +21,10 @@ dependencies:
   collection: ^1.19.1
   stockfish: ^1.8.1
 
+dependency_overrides:
+  chessground:
+    path: third_party/chessground
+
 dev_dependencies:
   flutter_test:
     sdk: flutter

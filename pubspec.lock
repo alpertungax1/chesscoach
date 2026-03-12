@@ -36,10 +36,9 @@ packages:
   chessground:
     dependency: "direct main"
     description:
-      name: chessground
-      sha256: f297ef59e535f05f90ddfc1de612da7ea1b58ef84a2b7807df72cc8c43d812d4
-      url: "https://pub.dev"
-    source: hosted
+      path: "third_party/chessground"
+      relative: true
+    source: path
     version: "8.2.1"
   clock:
     dependency: transitive
