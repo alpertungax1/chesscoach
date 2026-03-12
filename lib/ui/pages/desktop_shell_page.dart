@@ -810,205 +810,331 @@ class _AnalysisWorkspace extends StatelessWidget {
   Widget build(BuildContext context) {
     final annotations = analysisState.annotations.take(10).toList();
     final topNotes = analysisState.summary?.trainingFocus ?? const <String>[];
+    final quickStats = <({String label, String value})>[
+      (
+        label: 'Oyun',
+        value: analysisState.game?.title ?? 'Acik oyun yok',
+      ),
+      (
+        label: 'Secili hamle',
+        value: analysisState.selectedMove?.san ?? 'Baslangic pozisyonu',
+      ),
+      (
+        label: 'Ply',
+        value: '${analysisState.currentPly}',
+      ),
+      (
+        label: 'Durum',
+        value: analysisState.isAnalyzing ? 'Analiz calisiyor' : 'Hazir',
+      ),
+    ];
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: <Widget>[
-        const _WorkspaceHeader(
-          title: 'Analiz masasi',
-          subtitle: 'Oyun ozeti, motor notlari ve sonraki adimlar tek kabukta.',
-        ),
-        const SizedBox(height: 14),
-        Expanded(
-          child: Row(
-            children: <Widget>[
-              Expanded(
-                flex: 5,
-                child: Column(
-                  children: <Widget>[
-                    Expanded(
-                      flex: 3,
-                      child: _PanelCard(
-                        title: 'Gecerli pozisyon',
-                        child: ListView(
-                          physics: const ClampingScrollPhysics(),
-                          children: <Widget>[
-                            _SummaryLine(
-                              label: 'Oyun',
-                              value:
-                                  analysisState.game?.title ?? 'Acik oyun yok',
-                            ),
-                            _SummaryLine(
-                              label: 'Secili hamle',
-                              value: analysisState.selectedMove?.san ??
-                                  'Baslangic pozisyonu',
-                            ),
-                            _SummaryLine(
-                              label: 'Ply',
-                              value: '${analysisState.currentPly}',
-                            ),
-                            _SummaryLine(
-                              label: 'Durum',
-                              value: analysisState.isAnalyzing
-                                  ? 'Analiz calisiyor'
-                                  : 'Hazir',
-                            ),
-                            const SizedBox(height: 10),
-                            Container(
-                              width: double.infinity,
-                              padding: const EdgeInsets.all(16),
-                              decoration: BoxDecoration(
-                                color: const Color(0xFFF7F4EC),
-                                borderRadius: BorderRadius.circular(14),
-                                border: Border.all(
-                                  color: const Color(0x16000000),
-                                ),
-                              ),
-                              child: Text(
-                                analysisState.summary?.summary ??
-                                    'Bir oyun secildiginde analiz ozeti ve koçluk notlari burada sabit panel olarak gorunecek.',
-                                style: Theme.of(context)
-                                    .textTheme
-                                    .bodyMedium
-                                    ?.copyWith(height: 1.45),
-                              ),
-                            ),
-                            const SizedBox(height: 12),
-                            Wrap(
-                              spacing: 10,
-                              runSpacing: 10,
+    return DefaultTabController(
+      length: 3,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          const _WorkspaceHeader(
+            title: 'Analiz masasi',
+            subtitle:
+                'Oyun ozeti, motor notlari ve sonraki adimlar tek kabukta.',
+          ),
+          const SizedBox(height: 14),
+          Expanded(
+            child: Row(
+              children: <Widget>[
+                Expanded(
+                  flex: 6,
+                  child: _PanelCard(
+                    title: 'Gecerli pozisyon',
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        Expanded(
+                          child: SingleChildScrollView(
+                            physics: const ClampingScrollPhysics(),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
                               children: <Widget>[
-                                FilledButton.icon(
-                                  onPressed: onOpenAnalysis,
-                                  style: FilledButton.styleFrom(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 14,
-                                      vertical: 12,
+                                ...quickStats.map(
+                                  (item) => _SummaryLine(
+                                    label: item.label,
+                                    value: item.value,
+                                  ),
+                                ),
+                                const SizedBox(height: 10),
+                                Container(
+                                  width: double.infinity,
+                                  padding: const EdgeInsets.all(16),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFFF7F4EC),
+                                    borderRadius: BorderRadius.circular(14),
+                                    border: Border.all(
+                                      color: const Color(0x16000000),
                                     ),
                                   ),
-                                  icon: const Icon(Icons.open_in_new_rounded),
-                                  label: const Text('Analizi ac'),
-                                ),
-                                OutlinedButton.icon(
-                                  onPressed: analysisState.game == null ||
-                                          analysisState.isAnalyzing
-                                      ? null
-                                      : onAnalyze,
-                                  style: OutlinedButton.styleFrom(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 14,
-                                      vertical: 12,
-                                    ),
-                                  ),
-                                  icon: const Icon(
-                                    Icons.psychology_alt_rounded,
-                                  ),
-                                  label: const Text('Tekrar analiz'),
-                                ),
-                              ],
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    Expanded(
-                      flex: 2,
-                      child: _PanelCard(
-                        title: 'Antrenman odagi',
-                        child: topNotes.isEmpty
-                            ? const Center(
-                                child: Text(
-                                  'Analiz sonrasi odak maddeleri burada listelenecek.',
-                                ),
-                              )
-                            : ListView.separated(
-                                physics: const ClampingScrollPhysics(),
-                                itemCount: topNotes.length,
-                                separatorBuilder: (_, __) =>
-                                    const SizedBox(height: 10),
-                                itemBuilder: (context, index) {
-                                  return Container(
-                                    padding: const EdgeInsets.all(12),
-                                    decoration: BoxDecoration(
-                                      color: const Color(0xFFF7F4EC),
-                                      borderRadius: BorderRadius.circular(14),
-                                      border: Border.all(
-                                        color: const Color(0x16000000),
-                                      ),
-                                    ),
-                                    child: Text(topNotes[index]),
-                                  );
-                                },
-                              ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                flex: 3,
-                child: _PanelCard(
-                  title: 'Motor ve notlar',
-                  child: annotations.isEmpty
-                      ? const Center(child: Text('Henuz analiz notu yok.'))
-                      : ListView.separated(
-                          physics: const ClampingScrollPhysics(),
-                          itemCount: annotations.length,
-                          separatorBuilder: (_, __) =>
-                              const SizedBox(height: 8),
-                          itemBuilder: (context, index) {
-                            final annotation = annotations[index];
-                            return Container(
-                              padding: const EdgeInsets.all(12),
-                              decoration: BoxDecoration(
-                                color: Colors.white,
-                                borderRadius: BorderRadius.circular(14),
-                                border: Border.all(
-                                  color: const Color(0x16000000),
-                                ),
-                              ),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: <Widget>[
-                                  Text(
-                                    '${annotation.ply}. ${annotation.san}',
+                                  child: Text(
+                                    analysisState.summary?.summary ??
+                                        'Bir oyun secildiginde analiz ozeti ve koçluk notlari burada sabit panel olarak gorunecek.',
                                     style: Theme.of(context)
                                         .textTheme
                                         .bodyMedium
-                                        ?.copyWith(
-                                          fontWeight: FontWeight.w800,
-                                        ),
+                                        ?.copyWith(height: 1.45),
                                   ),
-                                  const SizedBox(height: 4),
-                                  Text(
-                                    annotation.note,
-                                    maxLines: 3,
-                                    overflow: TextOverflow.ellipsis,
+                                ),
+                                const SizedBox(height: 16),
+                                Text(
+                                  'Hizli bakis',
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .titleMedium
+                                      ?.copyWith(
+                                        fontWeight: FontWeight.w800,
+                                      ),
+                                ),
+                                const SizedBox(height: 10),
+                                Wrap(
+                                  spacing: 10,
+                                  runSpacing: 10,
+                                  children: <Widget>[
+                                    _DesktopInsightPill(
+                                      label: 'Not',
+                                      value:
+                                          '${analysisState.annotations.length} motor kaydi',
+                                    ),
+                                    _DesktopInsightPill(
+                                      label: 'Odak',
+                                      value: topNotes.isEmpty
+                                          ? 'Hazirlaniyor'
+                                          : '${topNotes.length} madde',
+                                    ),
+                                    _DesktopInsightPill(
+                                      label: 'Detay',
+                                      value: analysisState.game == null
+                                          ? 'Oyun bekleniyor'
+                                          : 'Tam ekran analiz hazir',
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 14),
+                        Wrap(
+                          spacing: 10,
+                          runSpacing: 10,
+                          children: <Widget>[
+                            FilledButton.icon(
+                              onPressed: onOpenAnalysis,
+                              style: FilledButton.styleFrom(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 14,
+                                  vertical: 12,
+                                ),
+                              ),
+                              icon: const Icon(Icons.open_in_new_rounded),
+                              label: const Text('Analizi ac'),
+                            ),
+                            OutlinedButton.icon(
+                              onPressed: analysisState.game == null ||
+                                      analysisState.isAnalyzing
+                                  ? null
+                                  : onAnalyze,
+                              style: OutlinedButton.styleFrom(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 14,
+                                  vertical: 12,
+                                ),
+                              ),
+                              icon: const Icon(Icons.psychology_alt_rounded),
+                              label: const Text('Tekrar analiz'),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  flex: 4,
+                  child: _PanelCard(
+                    title: 'Calisma paneli',
+                    child: Column(
+                      children: <Widget>[
+                        Container(
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFF1EEE6),
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(color: const Color(0x16000000)),
+                          ),
+                          child: const TabBar(
+                            dividerColor: Colors.transparent,
+                            indicatorSize: TabBarIndicatorSize.tab,
+                            labelColor: Color(0xFF173328),
+                            unselectedLabelColor: Color(0xFF667085),
+                            tabs: <Widget>[
+                              Tab(text: 'Notlar'),
+                              Tab(text: 'Odak'),
+                              Tab(text: 'Akis'),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        Expanded(
+                          child: TabBarView(
+                            children: <Widget>[
+                              annotations.isEmpty
+                                  ? const Center(
+                                      child: Text('Henuz analiz notu yok.'),
+                                    )
+                                  : ListView.separated(
+                                      physics: const ClampingScrollPhysics(),
+                                      itemCount: annotations.length,
+                                      separatorBuilder: (_, __) =>
+                                          const SizedBox(height: 8),
+                                      itemBuilder: (context, index) {
+                                        final annotation = annotations[index];
+                                        return Container(
+                                          padding: const EdgeInsets.all(12),
+                                          decoration: BoxDecoration(
+                                            color: Colors.white,
+                                            borderRadius:
+                                                BorderRadius.circular(14),
+                                            border: Border.all(
+                                              color: const Color(0x16000000),
+                                            ),
+                                          ),
+                                          child: Column(
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.start,
+                                            children: <Widget>[
+                                              Text(
+                                                '${annotation.ply}. ${annotation.san}',
+                                                style: Theme.of(context)
+                                                    .textTheme
+                                                    .bodyMedium
+                                                    ?.copyWith(
+                                                      fontWeight:
+                                                          FontWeight.w800,
+                                                    ),
+                                              ),
+                                              const SizedBox(height: 4),
+                                              Text(
+                                                annotation.note,
+                                                maxLines: 3,
+                                                overflow: TextOverflow.ellipsis,
+                                              ),
+                                              const SizedBox(height: 6),
+                                              Text(
+                                                'CPL ${annotation.centipawnLoss}',
+                                                style: Theme.of(context)
+                                                    .textTheme
+                                                    .labelSmall
+                                                    ?.copyWith(
+                                                      color: const Color(
+                                                        0xFF61706A,
+                                                      ),
+                                                      fontWeight:
+                                                          FontWeight.w700,
+                                                    ),
+                                              ),
+                                            ],
+                                          ),
+                                        );
+                                      },
+                                    ),
+                              topNotes.isEmpty
+                                  ? const Center(
+                                      child: Text(
+                                        'Analiz sonrasi odak maddeleri burada listelenecek.',
+                                      ),
+                                    )
+                                  : ListView.separated(
+                                      physics: const ClampingScrollPhysics(),
+                                      itemCount: topNotes.length,
+                                      separatorBuilder: (_, __) =>
+                                          const SizedBox(height: 10),
+                                      itemBuilder: (context, index) {
+                                        return Container(
+                                          padding: const EdgeInsets.all(12),
+                                          decoration: BoxDecoration(
+                                            color: const Color(0xFFF7F4EC),
+                                            borderRadius:
+                                                BorderRadius.circular(14),
+                                            border: Border.all(
+                                              color: const Color(0x16000000),
+                                            ),
+                                          ),
+                                          child: Text(topNotes[index]),
+                                        );
+                                      },
+                                    ),
+                              ListView(
+                                physics: const ClampingScrollPhysics(),
+                                children: <Widget>[
+                                  const _NoteRow(
+                                    title: '1. Oyunu ac',
+                                    body:
+                                        'PGN veya demo oyun yukledikten sonra detay analiz ekranina gec.',
                                   ),
-                                  const SizedBox(height: 6),
-                                  Text(
-                                    'CPL ${annotation.centipawnLoss}',
-                                    style: Theme.of(context)
-                                        .textTheme
-                                        .labelSmall
-                                        ?.copyWith(
-                                          color: const Color(0xFF61706A),
-                                          fontWeight: FontWeight.w700,
-                                        ),
+                                  const _NoteRow(
+                                    title: '2. Detay analizi kullan',
+                                    body:
+                                        'Buyuk tahta, varyantlar ve koçluk kartlari icin "Analizi ac" eylemini kullan.',
+                                  ),
+                                  _NoteRow(
+                                    title: '3. Tekrar analiz',
+                                    body: analysisState.game == null
+                                        ? 'Yeni bir oyun secildiginde bu aksiyon aktif olur.'
+                                        : 'Motor ciktilarini guncelleyip notlari yeniden uretir.',
                                   ),
                                 ],
                               ),
-                            );
-                          },
+                            ],
+                          ),
                         ),
+                      ],
+                    ),
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+class _DesktopInsightPill extends StatelessWidget {
+  const _DesktopInsightPill({
+    required this.label,
+    required this.value,
+  });
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: const Color(0xFFF1EEE6),
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: const Color(0x16000000)),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+        child: Text(
+          '$label: $value',
+          style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                color: const Color(0xFF29443A),
+                fontWeight: FontWeight.w800,
+              ),
         ),
-      ],
+      ),
     );
   }
 }
