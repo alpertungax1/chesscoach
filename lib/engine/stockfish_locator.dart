@@ -16,6 +16,24 @@ class StockfishLocation {
 
 class StockfishLocator {
   static StockfishLocation locate() {
+    try {
+      final customPathFile = File(
+        _join(Directory.current.absolute.path, 'engine_path.txt'),
+      );
+      if (customPathFile.existsSync()) {
+        final customPath = customPathFile.readAsStringSync().trim();
+        if (customPath.isNotEmpty && File(customPath).existsSync()) {
+          return StockfishLocation(
+            expectedRelativePath: '(Ozel Secim) $customPath',
+            candidates: [customPath],
+            resolvedPath: customPath,
+          );
+        }
+      }
+    } catch (_) {
+      // Ignore read errors
+    }
+
     final relativePath = _relativePathForPlatform();
     final candidates = _candidateRoots()
         .map((root) => _join(root, relativePath))

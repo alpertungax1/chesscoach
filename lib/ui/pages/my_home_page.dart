@@ -29,64 +29,30 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
     final stockfishLocation = StockfishLocator.locate();
 
     return Scaffold(
-      body: Container(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: <Color>[
-              Color(0xFFF6E8D3),
-              Color(0xFFE7E6D5),
-              Color(0xFFD7E3D2),
-            ],
-          ),
-        ),
-        child: SafeArea(
-          child: Stack(
-            children: <Widget>[
-              Positioned(
-                top: -80,
-                right: -60,
-                child: _BackdropOrb(
-                  size: 220,
-                  colors: const <Color>[Color(0x66C2D3B5), Color(0x00C2D3B5)],
-                ),
-              ),
-              Positioned(
-                top: 110,
-                left: -40,
-                child: _BackdropOrb(
-                  size: 180,
-                  colors: const <Color>[Color(0x55EAB98C), Color(0x00EAB98C)],
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.all(24),
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+      body: SafeArea(
+        child: CustomScrollView(
+          slivers: [
+            SliverPadding(
+              padding: const EdgeInsets.all(24),
+              sliver: SliverToBoxAdapter(
                 child: Center(
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 1180),
-                    child: ListView(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: <Widget>[
                         Container(
                           width: double.infinity,
-                          padding: const EdgeInsets.all(34),
+                          padding: const EdgeInsets.all(36),
                           decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(36),
-                            gradient: const LinearGradient(
-                              begin: Alignment.topLeft,
-                              end: Alignment.bottomRight,
-                              colors: <Color>[
-                                Color(0xFF173227),
-                                Color(0xFF214132),
-                                Color(0xFF111917),
-                              ],
-                            ),
-                            border: Border.all(color: const Color(0x1FB88A52)),
+                            borderRadius: BorderRadius.circular(24),
+                            color: const Color(0xFF0F172A), // Deep Slate
                             boxShadow: const <BoxShadow>[
                               BoxShadow(
-                                color: Color(0x24101614),
+                                color: Color(0x260F172A),
                                 blurRadius: 40,
-                                offset: Offset(0, 24),
+                                offset: Offset(0, 16),
                               ),
                             ],
                           ),
@@ -167,7 +133,7 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                                   'PGN dosyasi sec ve oyunu analiz ekranina tasi.',
                               actionLabel: 'PGN sec',
                               icon: Icons.upload_file_rounded,
-                              accent: const Color(0xFF224536),
+                              accent: Theme.of(context).colorScheme.primary,
                               onPressed: () async {
                                 await controller.pickAndImportPgn();
                                 if (context.mounted &&
@@ -186,7 +152,7 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                                   'Baslangic pozisyonunda depth 18 hizli analiz calistir.',
                               actionLabel: 'Test et',
                               icon: Icons.memory_rounded,
-                              accent: const Color(0xFF86623B),
+                              accent: Theme.of(context).colorScheme.secondary,
                               enabled: stockfishLocation.exists,
                               onPressed: () async {
                                 await controller.analyzeStartPosition();
@@ -205,7 +171,7 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                                   'Hazir bir PGN yukle ve analiz akisini dosya secmeden dene.',
                               actionLabel: 'Ornek oyunu ac',
                               icon: Icons.sports_esports_rounded,
-                              accent: const Color(0xFF8A5A44),
+                              accent: Theme.of(context).colorScheme.tertiary,
                               onPressed: () async {
                                 await controller.loadDemoGame();
                                 if (context.mounted &&
@@ -223,11 +189,11 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                         if (analysisState.error != null) ...<Widget>[
                           const SizedBox(height: 16),
                           Card(
-                            color: const Color(0xFFFFF4E5),
+                            color: Theme.of(context).colorScheme.errorContainer.withValues(alpha: 0.1),
                             child: ListTile(
-                              leading: const Icon(
+                              leading: Icon(
                                 Icons.error_outline_rounded,
-                                color: Color(0xFFB26A00),
+                                color: Theme.of(context).colorScheme.error,
                               ),
                               title: const Text('Son islem tamamlanamadi'),
                               subtitle: Text(analysisState.error!),
@@ -242,28 +208,32 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                                   ? Icons.memory_rounded
                                   : Icons.warning_amber_rounded,
                               color: stockfishLocation.exists
-                                  ? const Color(0xFF1B5E20)
-                                  : const Color(0xFFB26A00),
+                                  ? Theme.of(context).colorScheme.tertiary
+                                  : Theme.of(context).colorScheme.error,
                             ),
                             title: Text(
                               stockfishLocation.exists
                                   ? 'Stockfish dosyasi bulundu'
                                   : 'Stockfish dosyasi eksik',
                             ),
-                            subtitle: Text(
-                              stockfishLocation.exists
-                                  ? 'Bulunan yol: ${stockfishLocation.resolvedPath}'
-                                  : 'Aranan goreli yol: ${stockfishLocation.expectedRelativePath}',
-                            ),
-                            trailing: stockfishLocation.exists
-                                ? null
-                                : const SizedBox(
-                                    width: 280,
+                            subtitle: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  stockfishLocation.exists
+                                      ? 'Bulunan yol: ${stockfishLocation.resolvedPath}'
+                                      : 'Aranan goreli yol: ${stockfishLocation.expectedRelativePath}',
+                                ),
+                                if (!stockfishLocation.exists)
+                                  const Padding(
+                                    padding: EdgeInsets.only(top: 4),
                                     child: Text(
                                       'Binary dosyasini bu adla koyup uygulamayi yeniden acin.',
-                                      textAlign: TextAlign.right,
+                                      style: TextStyle(fontWeight: FontWeight.w600),
                                     ),
                                   ),
+                              ],
+                            ),
                           ),
                         ),
                         const SizedBox(height: 16),
@@ -964,8 +934,8 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                   ),
                 ),
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
@@ -1015,7 +985,7 @@ class _ProgressTrendChart extends StatelessWidget {
         width: double.infinity,
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-          color: const Color(0xFFF6F2EA),
+          color: Theme.of(context).colorScheme.surfaceTint.withValues(alpha: 0.05),
           borderRadius: BorderRadius.circular(18),
         ),
         child: const Text(
@@ -1044,7 +1014,7 @@ class _ProgressTrendChart extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: const Color(0xFFF9F5EE),
+        color: Theme.of(context).colorScheme.surfaceTint.withValues(alpha: 0.05),
         borderRadius: BorderRadius.circular(22),
       ),
       child: Column(
@@ -1201,7 +1171,7 @@ class _ChartLegend extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.75),
+        color: Theme.of(context).colorScheme.surfaceTint.withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(999),
       ),
       child: Row(
@@ -1263,14 +1233,7 @@ class _ActionCard extends StatelessWidget {
         clipBehavior: Clip.antiAlias,
         child: Container(
           decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: <Color>[
-                Colors.white.withValues(alpha: 0.96),
-                accent.withValues(alpha: 0.08),
-              ],
-            ),
+            color: Theme.of(context).colorScheme.surface,
           ),
           child: Padding(
             padding: const EdgeInsets.all(22),
@@ -1305,7 +1268,7 @@ class _ActionCard extends StatelessWidget {
                   title,
                   style: Theme.of(context).textTheme.titleLarge?.copyWith(
                         fontWeight: FontWeight.w800,
-                        color: const Color(0xFF182420),
+                        color: Theme.of(context).colorScheme.onSurface,
                       ),
                 ),
                 const SizedBox(height: 10),
@@ -1313,7 +1276,7 @@ class _ActionCard extends StatelessWidget {
                   subtitle,
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                         height: 1.55,
-                        color: const Color(0xFF53605A),
+                        color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
                       ),
                 ),
                 const SizedBox(height: 22),
@@ -1348,16 +1311,16 @@ class _HeroEyebrow extends StatelessWidget {
   Widget build(BuildContext context) {
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: const Color(0x1FB88A52),
-        borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: const Color(0x33F4D7A6)),
+        color: Theme.of(context).colorScheme.primaryContainer.withValues(alpha: 0.2),
+        borderRadius: BorderRadius.circular(8), // Modern softer radius
+        border: Border.all(color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.3)),
       ),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
         child: Text(
           label.toUpperCase(),
-          style: const TextStyle(
-            color: Color(0xFFF0DAB8),
+          style: TextStyle(
+            color: Theme.of(context).colorScheme.primaryContainer,
             fontSize: 12,
             fontWeight: FontWeight.w800,
             letterSpacing: 1.1,
@@ -1377,16 +1340,16 @@ class _HeroBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.16)),
+        color: Theme.of(context).colorScheme.secondary.withValues(alpha: 0.1),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: Theme.of(context).colorScheme.secondary.withValues(alpha: 0.2)),
       ),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
         child: Text(
           label,
-          style: const TextStyle(
-            color: Color(0xFFF4EBDD),
+          style: TextStyle(
+            color: Theme.of(context).colorScheme.secondary,
             fontWeight: FontWeight.w700,
           ),
         ),
@@ -1405,9 +1368,9 @@ class _HeroMetric extends StatelessWidget {
   Widget build(BuildContext context) {
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.12)),
+        color: Theme.of(context).colorScheme.surfaceTint.withValues(alpha: 0.1),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: Theme.of(context).dividerColor),
       ),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
@@ -1418,7 +1381,7 @@ class _HeroMetric extends StatelessWidget {
             Text(
               label,
               style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: const Color(0xFFD0C2AA),
+                    color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
                     fontWeight: FontWeight.w700,
                     letterSpacing: 0.4,
                   ),
@@ -1427,7 +1390,7 @@ class _HeroMetric extends StatelessWidget {
             Text(
               value,
               style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    color: const Color(0xFFF9F3E7),
+                    color: Theme.of(context).colorScheme.onSurface,
                     fontWeight: FontWeight.w800,
                   ),
             ),
@@ -1438,26 +1401,7 @@ class _HeroMetric extends StatelessWidget {
   }
 }
 
-class _BackdropOrb extends StatelessWidget {
-  const _BackdropOrb({required this.size, required this.colors});
 
-  final double size;
-  final List<Color> colors;
-
-  @override
-  Widget build(BuildContext context) {
-    return IgnorePointer(
-      child: Container(
-        width: size,
-        height: size,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          gradient: RadialGradient(colors: colors),
-        ),
-      ),
-    );
-  }
-}
 
 class _MetricPill extends StatelessWidget {
   const _MetricPill({
@@ -1475,7 +1419,7 @@ class _MetricPill extends StatelessWidget {
     return DecoratedBox(
       decoration: BoxDecoration(
         color: tone.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(999),
+        borderRadius: BorderRadius.circular(8),
       ),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),

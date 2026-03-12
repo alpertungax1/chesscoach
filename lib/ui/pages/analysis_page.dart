@@ -158,23 +158,29 @@ class _AnalysisPageState extends ConsumerState<AnalysisPage> {
             )
           : LayoutBuilder(
               builder: (context, constraints) {
-                final boardSize = constraints.maxWidth > 1200 ? 520.0 : 420.0;
-                return _AnalysisDesktopLayout(
-                  constraints: constraints,
-                  game: game,
-                  state: state,
-                  controller: controller,
-                  boardFen: boardFen,
-                  selectedAnalysis: selectedAnalysis,
-                  topMistakes: topMistakes,
-                  severityCounts: severityCounts,
-                  phaseCounts: phaseCounts,
-                  moveRows: moveRows,
-                  selectedAnnotation: selectedAnnotation,
-                  filter: _filter,
-                  onFilterChanged: (value) => setState(() => _filter = value),
-                );
-                // ignore: dead_code
+                final isCompact = constraints.maxWidth <= 800;
+                final boardSize = isCompact 
+                    ? constraints.maxWidth - 40 
+                    : (constraints.maxWidth > 1200 ? 520.0 : 420.0);
+
+                if (!isCompact) {
+                  return _AnalysisDesktopLayout(
+                    constraints: constraints,
+                    game: game,
+                    state: state,
+                    controller: controller,
+                    boardFen: boardFen,
+                    selectedAnalysis: selectedAnalysis,
+                    topMistakes: topMistakes,
+                    severityCounts: severityCounts,
+                    phaseCounts: phaseCounts,
+                    moveRows: moveRows,
+                    selectedAnnotation: selectedAnnotation,
+                    filter: _filter,
+                    onFilterChanged: (value) => setState(() => _filter = value),
+                  );
+                }
+
                 return SingleChildScrollView(
                   padding: const EdgeInsets.all(20),
                   child: Wrap(
@@ -2107,7 +2113,7 @@ class _SectionCard extends StatelessWidget {
             Text(
               'ANALIZ PANELI',
               style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                    color: const Color(0xFF6D7C73),
+                    color: Theme.of(context).colorScheme.primary,
                     fontWeight: FontWeight.w800,
                     letterSpacing: 1.2,
                   ),
@@ -2115,9 +2121,9 @@ class _SectionCard extends StatelessWidget {
             const SizedBox(height: 6),
             Container(
               padding: const EdgeInsets.only(bottom: 12),
-              decoration: const BoxDecoration(
+              decoration: BoxDecoration(
                 border: Border(
-                  bottom: BorderSide(color: Color(0x14000000)),
+                  bottom: BorderSide(color: Theme.of(context).dividerColor),
                 ),
               ),
               child: Text(
@@ -2145,19 +2151,15 @@ class _EvalBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     return DecoratedBox(
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: <Color>[Color(0xFF1B4332), Color(0xFF315A47)],
-        ),
+        color: Theme.of(context).colorScheme.tertiary,
         borderRadius: BorderRadius.circular(999),
       ),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
         child: Text(
           label,
-          style: const TextStyle(
-            color: Colors.white,
+          style: TextStyle(
+            color: Theme.of(context).colorScheme.surface,
             fontWeight: FontWeight.w700,
           ),
         ),

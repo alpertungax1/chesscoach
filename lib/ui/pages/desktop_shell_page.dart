@@ -1,6 +1,8 @@
+import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:dartchess/dartchess.dart' show PieceKind;
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -35,37 +37,57 @@ class _DesktopShellPageState extends ConsumerState<DesktopShellPage> {
     final stockfishLocation = StockfishLocator.locate();
 
     return Scaffold(
-      backgroundColor: const Color(0xFFE5E0D3),
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: SafeArea(
         child: LayoutBuilder(
           builder: (context, shellConstraints) {
             final isCompactShell = shellConstraints.maxWidth < 1220;
             final isDenseShell = shellConstraints.maxWidth < 980;
             final isUltraCompactShell = shellConstraints.maxWidth < 820;
+            final isMobile = shellConstraints.maxWidth < 650;
 
-            return Padding(
-              padding: EdgeInsets.all(isDenseShell ? 10 : 14),
+            final content = Padding(
+              padding: EdgeInsets.all(isMobile ? 0 : (isDenseShell ? 10 : 14)),
               child: DecoratedBox(
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF5F1E7),
-                  borderRadius: BorderRadius.circular(22),
-                  border: Border.all(color: const Color(0x22000000)),
-                  boxShadow: const <BoxShadow>[
+                  color: Theme.of(context).colorScheme.surface,
+                  borderRadius: BorderRadius.circular(isMobile ? 0 : 22),
+                  border: isMobile ? null : Border.all(color: Theme.of(context).dividerColor),
+                  boxShadow: isMobile ? null : const <BoxShadow>[
                     BoxShadow(
-                      color: Color(0x14000000),
-                      blurRadius: 22,
-                      offset: Offset(0, 12),
+                      color: Color(0x08000000), // Subtler shadow
+                      blurRadius: 24,
+                      offset: Offset(0, 10),
                     ),
                   ],
                 ),
                 child: Column(
                   children: <Widget>[
-                    _DesktopMenuBar(
-                      selectedSection: _section,
-                      onSelectSection: _selectSection,
-                      compact: isCompactShell,
-                      dense: isUltraCompactShell,
-                    ),
+                    if (!isMobile)
+                      _DesktopMenuBar(
+                        selectedSection: _section,
+                        onSelectSection: _selectSection,
+                        compact: isCompactShell,
+                        dense: isUltraCompactShell,
+                      ),
+                    if (isMobile)
+                      Container(
+                        height: 56,
+                        decoration: BoxDecoration(
+                          color: Theme.of(context).colorScheme.surface,
+                          border: Border(
+                            bottom: BorderSide(color: Theme.of(context).dividerColor),
+                          ),
+                        ),
+                        alignment: Alignment.centerLeft,
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        child: Text(
+                          'ChessCoach',
+                          style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                                fontWeight: FontWeight.w800,
+                              ),
+                        ),
+                      ),
                     _CompactToolbar(
                       stockfishReady: stockfishLocation.exists,
                       isAnalyzing: analysisState.isAnalyzing,
@@ -80,13 +102,15 @@ class _DesktopShellPageState extends ConsumerState<DesktopShellPage> {
                     Expanded(
                       child: Row(
                         children: <Widget>[
-                          _SideWorkspaceNav(
-                            selectedSection: _section,
-                            onSelectSection: _selectSection,
-                            compact: isCompactShell,
-                            dense: isUltraCompactShell,
-                          ),
-                          const VerticalDivider(width: 1),
+                          if (!isMobile) ...[
+                            _SideWorkspaceNav(
+                              selectedSection: _section,
+                              onSelectSection: _selectSection,
+                              compact: isCompactShell,
+                              dense: isUltraCompactShell,
+                            ),
+                            const VerticalDivider(width: 1),
+                          ],
                           Expanded(
                             child: Padding(
                               padding: EdgeInsets.all(isDenseShell ? 12 : 16),
@@ -120,6 +144,7 @@ class _DesktopShellPageState extends ConsumerState<DesktopShellPage> {
                                     _SettingsWorkspace(
                                       key: const ValueKey('settings'),
                                       stockfishLocation: stockfishLocation,
+                                      onEngineUpdated: () => setState(() {}),
                                     ),
                                 },
                               ),
@@ -136,6 +161,25 @@ class _DesktopShellPageState extends ConsumerState<DesktopShellPage> {
                 ),
               ),
             );
+
+            if (isMobile) {
+              return Scaffold(
+                backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+                body: content,
+                bottomNavigationBar: NavigationBar(
+                  selectedIndex: _section.index,
+                  onDestinationSelected: (index) => _selectSection(_WorkspaceSection.values[index]),
+                  destinations: const [
+                    NavigationDestination(icon: Icon(Icons.dashboard_rounded), label: 'Masa'),
+                    NavigationDestination(icon: Icon(Icons.psychology_alt_rounded), label: 'Analiz'),
+                    NavigationDestination(icon: Icon(Icons.collections_bookmark_rounded), label: 'Oyunlar'),
+                    NavigationDestination(icon: Icon(Icons.settings_rounded), label: 'Ayar'),
+                  ],
+                ),
+              );
+            }
+
+            return content;
           },
         ),
       ),
@@ -203,24 +247,25 @@ class _DesktopMenuBar extends StatelessWidget {
     return Container(
       height: dense ? 48 : 44,
       padding: EdgeInsets.symmetric(horizontal: dense ? 10 : 12),
-      decoration: const BoxDecoration(
-        color: Color(0xFFE0E5ED),
-        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.surface,
+        border: Border(bottom: BorderSide(color: Theme.of(context).dividerColor)),
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
       ),
       child: Row(
         children: <Widget>[
           Icon(
             Icons.grid_view_rounded,
             size: dense ? 17 : 18,
-            color: const Color(0xFF23343D),
+            color: Theme.of(context).colorScheme.primary,
           ),
           SizedBox(width: dense ? 8 : 10),
           if (compact)
             DecoratedBox(
               decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.55),
+                color: Theme.of(context).colorScheme.surface,
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: const Color(0x18000000)),
+                border: Border.all(color: Theme.of(context).dividerColor),
               ),
               child: PopupMenuButton<_WorkspaceSection>(
                 tooltip: 'Bolum sec',
@@ -253,13 +298,13 @@ class _DesktopMenuBar extends StatelessWidget {
                         'Bolum',
                         style:
                             Theme.of(context).textTheme.labelMedium?.copyWith(
-                                  color: const Color(0xFF23343D),
+                                  color: Theme.of(context).colorScheme.onSurface,
                                   fontWeight: FontWeight.w800,
                                 ),
                       ),
                       const SizedBox(width: 6),
                     ],
-                    const Icon(Icons.tune_rounded, color: Color(0xFF23343D)),
+                    Icon(Icons.tune_rounded, color: Theme.of(context).colorScheme.onSurface),
                   ],
                 ),
               ),
@@ -271,7 +316,7 @@ class _DesktopMenuBar extends StatelessWidget {
                   EdgeInsets.symmetric(horizontal: 2),
                 ),
                 backgroundColor:
-                    WidgetStatePropertyAll<Color>(Color(0xFFE0E5ED)),
+                    WidgetStatePropertyAll<Color>(Colors.transparent),
                 elevation: WidgetStatePropertyAll<double>(0),
               ),
               children: <Widget>[
@@ -331,7 +376,6 @@ class _DesktopMenuBar extends StatelessWidget {
                 _sectionTitle(selectedSection),
                 overflow: TextOverflow.ellipsis,
                 style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      color: const Color(0xFF425156),
                       fontWeight: FontWeight.w700,
                     ),
               ),
@@ -393,7 +437,7 @@ class _CompactToolbar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final toolbarChildren = _buildToolbarChildren(dense);
+    final toolbarChildren = _buildToolbarChildren(context, dense);
 
     return Container(
       width: double.infinity,
@@ -403,7 +447,10 @@ class _CompactToolbar extends StatelessWidget {
         dense ? 10 : 12,
         dense ? 10 : 12,
       ),
-      color: const Color(0xFFF7F9FC),
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.surface,
+        border: Border(bottom: BorderSide(color: Theme.of(context).dividerColor)),
+      ),
       child: compact
           ? ScrollConfiguration(
               behavior: const MaterialScrollBehavior().copyWith(
@@ -425,7 +472,7 @@ class _CompactToolbar extends StatelessWidget {
     );
   }
 
-  List<Widget> _buildToolbarChildren(bool dense) {
+  List<Widget> _buildToolbarChildren(BuildContext context, bool dense) {
     return <Widget>[
       _ToolbarButton(
         icon: Icons.folder_open_rounded,
@@ -459,13 +506,13 @@ class _CompactToolbar extends StatelessWidget {
       _ToolbarStatusPill(
         label: stockfishReady ? 'Motor hazir' : 'Motor eksik',
         color:
-            stockfishReady ? const Color(0xFF2E6A4B) : const Color(0xFF8E6A2C),
+            stockfishReady ? Theme.of(context).colorScheme.tertiary : Theme.of(context).colorScheme.error,
         dense: dense,
       ),
       SizedBox(width: dense ? 8 : 10),
       _ToolbarStatusPill(
         label: isAnalyzing ? 'Analiz aktif' : 'Beklemede',
-        color: isAnalyzing ? const Color(0xFF8E4020) : const Color(0xFF5A6676),
+        color: isAnalyzing ? Theme.of(context).colorScheme.error : Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
         dense: dense,
       ),
     ];
@@ -490,16 +537,19 @@ class _ToolbarButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final enabled = onPressed != null;
+    final colorScheme = Theme.of(context).colorScheme;
+    
     final foreground = enabled
         ? emphasized
-            ? Colors.white
-            : const Color(0xFF20363A)
-        : const Color(0xFF93A0AF);
+            ? colorScheme.onPrimary
+            : colorScheme.onSurface
+        : colorScheme.onSurface.withValues(alpha: 0.4);
+        
     final background = enabled
         ? emphasized
-            ? const Color(0xFF213D33)
-            : Colors.white
-        : const Color(0xFFF0F3F7);
+            ? colorScheme.primary
+            : colorScheme.surface
+        : colorScheme.surfaceTint.withValues(alpha: 0.05);
 
     return OutlinedButton.icon(
       onPressed: enabled ? () => onPressed!.call() : null,
@@ -512,9 +562,9 @@ class _ToolbarButton extends StatelessWidget {
         backgroundColor: background,
         foregroundColor: foreground,
         side: BorderSide(
-          color: emphasized ? const Color(0xFF213D33) : const Color(0x22000000),
+          color: emphasized ? colorScheme.primary : Theme.of(context).dividerColor,
         ),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
         textStyle: TextStyle(
           fontWeight: FontWeight.w700,
           fontSize: dense ? 13 : 14,
@@ -541,19 +591,19 @@ class _ToolbarStatusPill extends StatelessWidget {
     return DecoratedBox(
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.10),
-        borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: color.withValues(alpha: 0.18)),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: color.withValues(alpha: 0.20)),
       ),
       child: Padding(
         padding: EdgeInsets.symmetric(
           horizontal: dense ? 10 : 12,
-          vertical: dense ? 9 : 11,
+          vertical: dense ? 6 : 8,
         ),
         child: Text(
           label,
           style: Theme.of(context).textTheme.labelMedium?.copyWith(
                 color: color,
-                fontWeight: FontWeight.w800,
+                fontWeight: FontWeight.w700,
                 fontSize: dense ? 12 : null,
               ),
         ),
@@ -579,12 +629,12 @@ class _SideWorkspaceNav extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       width: dense ? 60 : (compact ? 68 : 88),
-      color: const Color(0xFFF0F3F7),
+      color: Theme.of(context).colorScheme.surface,
       child: Column(
         children: <Widget>[
           SizedBox(height: dense ? 10 : 14),
           _NavButton(
-            icon: Icons.dashboard_rounded,
+            icon: Icons.space_dashboard_rounded,
             label: 'Masa',
             selected: selectedSection == _WorkspaceSection.dashboard,
             onTap: () => onSelectSection(_WorkspaceSection.dashboard),
@@ -592,7 +642,7 @@ class _SideWorkspaceNav extends StatelessWidget {
             dense: dense,
           ),
           _NavButton(
-            icon: Icons.psychology_alt_rounded,
+            icon: Icons.insights_rounded,
             label: 'Analiz',
             selected: selectedSection == _WorkspaceSection.analysis,
             onTap: () => onSelectSection(_WorkspaceSection.analysis),
@@ -600,7 +650,7 @@ class _SideWorkspaceNav extends StatelessWidget {
             dense: dense,
           ),
           _NavButton(
-            icon: Icons.collections_bookmark_rounded,
+            icon: Icons.auto_stories_rounded,
             label: 'Oyunlar',
             selected: selectedSection == _WorkspaceSection.library,
             onTap: () => onSelectSection(_WorkspaceSection.library),
@@ -608,7 +658,7 @@ class _SideWorkspaceNav extends StatelessWidget {
             dense: dense,
           ),
           _NavButton(
-            icon: Icons.settings_rounded,
+            icon: Icons.settings_suggest_rounded,
             label: 'Ayar',
             selected: selectedSection == _WorkspaceSection.settings,
             onTap: () => onSelectSection(_WorkspaceSection.settings),
@@ -655,7 +705,7 @@ class _NavButton extends StatelessWidget {
             padding:
                 EdgeInsets.symmetric(vertical: dense ? 8 : (compact ? 10 : 12)),
             decoration: BoxDecoration(
-              color: selected ? const Color(0xFF183226) : Colors.transparent,
+              color: selected ? Theme.of(context).colorScheme.primary.withValues(alpha: 0.1) : Colors.transparent,
               borderRadius: BorderRadius.circular(16),
             ),
             child: Column(
@@ -663,7 +713,7 @@ class _NavButton extends StatelessWidget {
                 Icon(
                   icon,
                   size: dense ? 22 : 24,
-                  color: selected ? Colors.white : const Color(0xFF425156),
+                  color: selected ? Theme.of(context).colorScheme.primary : Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
                 ),
                 if (!compact) ...<Widget>[
                   const SizedBox(height: 6),
@@ -671,8 +721,8 @@ class _NavButton extends StatelessWidget {
                     label,
                     style: Theme.of(context).textTheme.labelSmall?.copyWith(
                           color:
-                              selected ? Colors.white : const Color(0xFF425156),
-                          fontWeight: FontWeight.w800,
+                              selected ? Theme.of(context).colorScheme.primary : Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
+                          fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
                         ),
                   ),
                 ],
@@ -989,10 +1039,10 @@ class _DashboardWorkspace extends ConsumerWidget {
               return Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: Theme.of(context).colorScheme.surface,
                   borderRadius: BorderRadius.circular(14),
                   border: Border.all(
-                    color: const Color(0x16000000),
+                    color: Theme.of(context).dividerColor,
                   ),
                 ),
                 child: Row(
@@ -1002,8 +1052,8 @@ class _DashboardWorkspace extends ConsumerWidget {
                           ? Icons.check_circle_rounded
                           : Icons.schedule_rounded,
                       color: analyzed
-                          ? const Color(0xFF2E6A4B)
-                          : const Color(0xFF8E6A2C),
+                          ? Theme.of(context).colorScheme.primary
+                          : Theme.of(context).colorScheme.secondary,
                     ),
                     const SizedBox(width: 10),
                     Expanded(
@@ -1029,7 +1079,7 @@ class _DashboardWorkspace extends ConsumerWidget {
                             overflow: TextOverflow.ellipsis,
                             style:
                                 Theme.of(context).textTheme.bodySmall?.copyWith(
-                                      color: const Color(0xFF61706A),
+                                      color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
                                     ),
                           ),
                         ],
@@ -1229,10 +1279,10 @@ class _AnalysisWorkspace extends StatelessWidget {
                     width: double.infinity,
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFF7F4EC),
+                      color: Theme.of(context).colorScheme.surfaceTint.withValues(alpha: 0.05),
                       borderRadius: BorderRadius.circular(14),
                       border: Border.all(
-                        color: const Color(0x16000000),
+                        color: Theme.of(context).dividerColor,
                       ),
                     ),
                     child: Text(
@@ -1327,16 +1377,16 @@ class _AnalysisWorkspace extends StatelessWidget {
         children: <Widget>[
           Container(
             decoration: BoxDecoration(
-              color: const Color(0xFFF1EEE6),
+              color: Theme.of(context).colorScheme.surfaceTint.withValues(alpha: 0.05),
               borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: const Color(0x16000000)),
+              border: Border.all(color: Theme.of(context).dividerColor),
             ),
-            child: const TabBar(
+            child: TabBar(
               dividerColor: Colors.transparent,
               indicatorSize: TabBarIndicatorSize.tab,
-              labelColor: Color(0xFF173328),
-              unselectedLabelColor: Color(0xFF667085),
-              tabs: <Widget>[
+              labelColor: Theme.of(context).colorScheme.primary,
+              unselectedLabelColor: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
+              tabs: const <Widget>[
                 Tab(text: 'Notlar'),
                 Tab(text: 'Odak'),
                 Tab(text: 'Akis'),
@@ -1360,10 +1410,10 @@ class _AnalysisWorkspace extends StatelessWidget {
                           return Container(
                             padding: const EdgeInsets.all(12),
                             decoration: BoxDecoration(
-                              color: Colors.white,
+                              color: Theme.of(context).colorScheme.surface,
                               borderRadius: BorderRadius.circular(14),
                               border: Border.all(
-                                color: const Color(0x16000000),
+                                color: Theme.of(context).dividerColor,
                               ),
                             ),
                             child: Column(
@@ -1391,7 +1441,7 @@ class _AnalysisWorkspace extends StatelessWidget {
                                       .textTheme
                                       .labelSmall
                                       ?.copyWith(
-                                        color: const Color(0xFF61706A),
+                                        color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
                                         fontWeight: FontWeight.w700,
                                       ),
                                 ),
@@ -1414,10 +1464,10 @@ class _AnalysisWorkspace extends StatelessWidget {
                           return Container(
                             padding: const EdgeInsets.all(12),
                             decoration: BoxDecoration(
-                              color: const Color(0xFFF7F4EC),
+                              color: Theme.of(context).colorScheme.surfaceTint.withValues(alpha: 0.05),
                               borderRadius: BorderRadius.circular(14),
                               border: Border.all(
-                                color: const Color(0x16000000),
+                                color: Theme.of(context).dividerColor,
                               ),
                             ),
                             child: Text(topNotes[index]),
@@ -1467,16 +1517,16 @@ class _DesktopInsightPill extends StatelessWidget {
   Widget build(BuildContext context) {
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: const Color(0xFFF1EEE6),
+        color: Theme.of(context).colorScheme.surfaceTint.withValues(alpha: 0.05),
         borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: const Color(0x16000000)),
+        border: Border.all(color: Theme.of(context).dividerColor),
       ),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
         child: Text(
           '$label: $value',
           style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                color: const Color(0xFF29443A),
+                color: Theme.of(context).colorScheme.onSurface,
                 fontWeight: FontWeight.w800,
               ),
         ),
@@ -1717,9 +1767,11 @@ class _SettingsWorkspace extends StatelessWidget {
   const _SettingsWorkspace({
     super.key,
     required this.stockfishLocation,
+    required this.onEngineUpdated,
   });
 
   final StockfishLocation stockfishLocation;
+  final VoidCallback onEngineUpdated;
 
   @override
   Widget build(BuildContext context) {
@@ -1751,6 +1803,26 @@ class _SettingsWorkspace extends StatelessWidget {
                       _SummaryLine(
                         label: 'Bulunan yol',
                         value: stockfishLocation.resolvedPath ?? '-',
+                      ),
+                      const SizedBox(height: 16),
+                      FilledButton.icon(
+                        onPressed: () async {
+                          final result = await FilePicker.platform.pickFiles(
+                            dialogTitle: 'Stockfish motorunu secin (.exe veya binary)',
+                          );
+                          if (result != null && result.files.single.path != null) {
+                            final path = result.files.single.path!;
+                            final file = File(path);
+                            if (file.existsSync()) {
+                              final pathString = [Directory.current.absolute.path, 'engine_path.txt'].join(Platform.pathSeparator);
+                              final envFile = File(pathString);
+                              envFile.writeAsStringSync(path);
+                              onEngineUpdated();
+                            }
+                          }
+                        },
+                        icon: const Icon(Icons.folder_open_rounded),
+                        label: const Text('Motor Dosyasi Sec'),
                       ),
                     ],
                   ),
@@ -1797,7 +1869,7 @@ class _WorkspaceHeader extends StatelessWidget {
         Text(
           subtitle,
           style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                color: const Color(0xFF5C6763),
+                color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
               ),
         ),
       ],
@@ -1819,9 +1891,9 @@ class _PanelCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: const Color(0xFFFBFAF7),
+        color: Theme.of(context).colorScheme.surfaceTint.withValues(alpha: 0.05),
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: const Color(0x16000000)),
+        border: Border.all(color: Theme.of(context).dividerColor),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1860,7 +1932,7 @@ class _SummaryLine extends StatelessWidget {
             child: Text(
               label,
               style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: const Color(0xFF667085),
+                    color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
                     fontWeight: FontWeight.w700,
                   ),
             ),
@@ -1907,7 +1979,7 @@ class _NoteRow extends StatelessWidget {
           Text(
             body,
             style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                  color: const Color(0xFF4E5956),
+                  color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
                 ),
           ),
         ],
@@ -1930,9 +2002,9 @@ class _StatusStrip extends StatelessWidget {
     return Container(
       height: 32,
       padding: const EdgeInsets.symmetric(horizontal: 14),
-      decoration: const BoxDecoration(
-        color: Color(0xFFE3E9F1),
-        borderRadius: BorderRadius.vertical(bottom: Radius.circular(22)),
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.surfaceTint.withValues(alpha: 0.1),
+        borderRadius: const BorderRadius.vertical(bottom: Radius.circular(22)),
       ),
       child: Row(
         children: <Widget>[
