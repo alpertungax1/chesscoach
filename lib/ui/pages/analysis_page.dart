@@ -918,26 +918,19 @@ class _AnalysisDesktopLayout extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
                 Expanded(
-                  flex: 7,
-                  child: Column(
-                    children: <Widget>[
-                      Expanded(
-                        flex: 1,
-                        child: _buildSummaryPanel(context),
-                      ),
-                      const SizedBox(height: 12),
-                      Expanded(
-                        flex: 7,
-                        child: _buildBoardPanel(context),
-                      ),
-                    ],
-                  ),
+                  flex: 8,
+                  child: _buildBoardPanel(context),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
                   flex: 3,
                   child: Column(
                     children: <Widget>[
+                      Expanded(
+                        flex: 2,
+                        child: _buildSummaryPanel(context),
+                      ),
+                      const SizedBox(height: 12),
                       Expanded(
                         flex: 4,
                         child: _buildMovesPanel(context),
@@ -1016,29 +1009,48 @@ class _AnalysisDesktopLayout extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 12),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              Expanded(
-                child: Column(
+          LayoutBuilder(
+            builder: (context, summaryConstraints) {
+              final openingDetails = Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text(
+                    game?.opening?.displayName ?? 'Acilis tespit edilmedi',
+                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(game?.opening?.eco ?? 'Offline match'),
+                ],
+              );
+              final evalBadge = _EvalBadge(
+                label: selectedAnalysis?.primaryLine?.score.label ?? '--',
+              );
+
+              if (summaryConstraints.maxWidth < 420) {
+                return Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
-                    Text(
-                      game?.opening?.displayName ?? 'Acilis tespit edilmedi',
-                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                            fontWeight: FontWeight.w700,
-                          ),
+                    openingDetails,
+                    const SizedBox(height: 12),
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: evalBadge,
                     ),
-                    const SizedBox(height: 4),
-                    Text(game?.opening?.eco ?? 'Offline match'),
                   ],
-                ),
-              ),
-              const SizedBox(width: 12),
-              _EvalBadge(
-                label: selectedAnalysis?.primaryLine?.score.label ?? '--',
-              ),
-            ],
+                );
+              }
+
+              return Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Expanded(child: openingDetails),
+                  const SizedBox(width: 12),
+                  evalBadge,
+                ],
+              );
+            },
           ),
           const SizedBox(height: 12),
           Text(
@@ -1057,11 +1069,11 @@ class _AnalysisDesktopLayout extends StatelessWidget {
       child: LayoutBuilder(
         builder: (context, boardConstraints) {
           final horizontalPadding =
-              boardConstraints.maxWidth < 760 ? 8.0 : 18.0;
+              boardConstraints.maxWidth < 1000 ? 8.0 : 10.0;
           final navigatorHeight =
               boardConstraints.maxWidth < 760 ? 112.0 : 96.0;
           final maxBoardHeight = math.max(
-            340.0,
+            360.0,
             boardConstraints.maxHeight - navigatorHeight,
           );
           final fittedBoardSize = math.min(
