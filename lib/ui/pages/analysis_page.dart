@@ -907,8 +907,38 @@ class _AnalysisDesktopLayout extends StatelessWidget {
   Widget build(BuildContext context) {
     final lines = selectedAnalysis?.lines ?? const <EngineLine>[];
     final insights = state.summary?.insights ?? const <CoachingInsight>[];
-    final isWide = constraints.maxWidth >= 1520;
-    final isMedium = constraints.maxWidth >= 1120;
+    final isWide = constraints.maxWidth >= 1520 && constraints.maxHeight >= 860;
+    final isMedium =
+        constraints.maxWidth >= 1120 && constraints.maxHeight >= 720;
+    final isShort = constraints.maxHeight < 760;
+    final compactBoardHeight = math.max(
+      500.0,
+      math.min(constraints.maxHeight * 0.82, 700.0),
+    );
+    final compactSummaryHeight = math.max(
+      240.0,
+      math.min(constraints.maxHeight * 0.28, 320.0),
+    );
+    final compactSelectedMoveHeight = math.max(
+      260.0,
+      math.min(constraints.maxHeight * 0.32, 420.0),
+    );
+    final compactChartHeight = math.max(
+      240.0,
+      math.min(constraints.maxHeight * 0.26, 340.0),
+    );
+    final compactMovesHeight = math.max(
+      360.0,
+      math.min(constraints.maxHeight * 0.52, 520.0),
+    );
+    final compactVariationsHeight = math.max(
+      300.0,
+      math.min(constraints.maxHeight * 0.4, 360.0),
+    );
+    final compactCoachingHeight = math.max(
+      360.0,
+      math.min(constraints.maxHeight * 0.6, 520.0),
+    );
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
@@ -966,7 +996,7 @@ class _AnalysisDesktopLayout extends StatelessWidget {
                 ),
               ],
             )
-          : isMedium
+          : isMedium && !isShort
               ? Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
@@ -1014,37 +1044,37 @@ class _AnalysisDesktopLayout extends StatelessWidget {
                   child: Column(
                     children: <Widget>[
                       SizedBox(
-                        height: 760,
+                        height: compactBoardHeight,
                         child: _buildBoardPanel(context),
                       ),
                       const SizedBox(height: 12),
                       SizedBox(
-                        height: 280,
+                        height: compactSummaryHeight,
                         child: _buildSummaryPanel(context),
                       ),
                       const SizedBox(height: 12),
                       SizedBox(
-                        height: 420,
+                        height: compactSelectedMoveHeight,
                         child: _buildSelectedMovePanel(context),
                       ),
                       const SizedBox(height: 12),
                       SizedBox(
-                        height: 340,
+                        height: compactChartHeight,
                         child: _buildChartPanel(),
                       ),
                       const SizedBox(height: 12),
                       SizedBox(
-                        height: 520,
+                        height: compactMovesHeight,
                         child: _buildMovesPanel(context),
                       ),
                       const SizedBox(height: 12),
                       SizedBox(
-                        height: 360,
+                        height: compactVariationsHeight,
                         child: _buildVariationsPanel(context, lines),
                       ),
                       const SizedBox(height: 12),
                       SizedBox(
-                        height: 520,
+                        height: compactCoachingHeight,
                         child: _buildCoachingPanel(context, insights),
                       ),
                     ],
@@ -1148,17 +1178,31 @@ class _AnalysisDesktopLayout extends StatelessWidget {
       fillChild: true,
       child: LayoutBuilder(
         builder: (context, boardConstraints) {
-          final horizontalPadding =
-              boardConstraints.maxWidth < 1000 ? 8.0 : 10.0;
-          final navigatorHeight =
-              boardConstraints.maxWidth < 760 ? 112.0 : 96.0;
-          final maxBoardHeight = math.max(
-            360.0,
-            boardConstraints.maxHeight - navigatorHeight,
-          );
-          final fittedBoardSize = math.min(
+          final isCompactBoard = boardConstraints.maxWidth < 920;
+          final isShortBoard = boardConstraints.maxHeight < 620;
+          final horizontalPadding = isCompactBoard ? 6.0 : 10.0;
+          final availableBoardWidth = math.max(
+            180.0,
             boardConstraints.maxWidth - (horizontalPadding * 2),
-            maxBoardHeight,
+          );
+          final navigatorHeight = isShortBoard
+              ? 88.0
+              : (boardConstraints.maxWidth < 760 ? 112.0 : 96.0);
+          final verticalGap = isShortBoard ? 8.0 : 10.0;
+          final minBoardSize = math.min(
+            availableBoardWidth,
+            boardConstraints.maxWidth < 680 ? 220.0 : 260.0,
+          );
+          final maxBoardHeight = math.max(
+            minBoardSize,
+            boardConstraints.maxHeight - navigatorHeight - verticalGap,
+          );
+          final fittedBoardSize = math.max(
+            minBoardSize,
+            math.min(
+              availableBoardWidth,
+              maxBoardHeight,
+            ),
           );
 
           return Column(
@@ -1179,7 +1223,7 @@ class _AnalysisDesktopLayout extends StatelessWidget {
                   ),
                 ),
               ),
-              const SizedBox(height: 10),
+              SizedBox(height: verticalGap),
               _BoardNavigator(
                 currentPly: state.currentPly,
                 maxPly: game?.moves.length ?? 0,
