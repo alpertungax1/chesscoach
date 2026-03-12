@@ -26,17 +26,19 @@ class _AnalysisPageState extends ConsumerState<AnalysisPage> {
     final state = ref.watch(analysisProvider);
     final controller = ref.read(analysisProvider.notifier);
     final game = state.game;
-    final selectedAnalysis = state.currentPly > 0 && state.currentPly <= state.analyses.length
-        ? state.analyses[state.currentPly - 1]
-        : state.analyses.isNotEmpty
-            ? state.analyses.first
-            : null;
+    final selectedAnalysis =
+        state.currentPly > 0 && state.currentPly <= state.analyses.length
+            ? state.analyses[state.currentPly - 1]
+            : state.analyses.isNotEmpty
+                ? state.analyses.first
+                : null;
     final boardFen = state.currentFen.split(' ').first;
     final topMistakes = [...state.annotations]
       ..sort((a, b) => b.centipawnLoss.compareTo(a.centipawnLoss));
     final severityCounts = <AnnotationSeverity, int>{
       for (final severity in AnnotationSeverity.values)
-        severity: state.annotations.where((item) => item.severity == severity).length,
+        severity:
+            state.annotations.where((item) => item.severity == severity).length,
     };
     final phaseCounts = <GamePhase, int>{
       for (final phase in GamePhase.values)
@@ -84,9 +86,12 @@ class _AnalysisPageState extends ConsumerState<AnalysisPage> {
             icon: const Icon(Icons.grid_4x4_rounded),
           ),
           FilledButton.tonalIcon(
-            onPressed: state.isAnalyzing || game == null ? null : controller.analyzeCurrentGame,
+            onPressed: state.isAnalyzing || game == null
+                ? null
+                : controller.analyzeCurrentGame,
             icon: const Icon(Icons.psychology_alt_outlined),
-            label: Text(state.isAnalyzing ? 'Analiz ediyor' : 'Oyunu analiz et'),
+            label:
+                Text(state.isAnalyzing ? 'Analiz ediyor' : 'Oyunu analiz et'),
           ),
           const SizedBox(width: 16),
         ],
@@ -106,7 +111,10 @@ class _AnalysisPageState extends ConsumerState<AnalysisPage> {
                         children: <Widget>[
                           Text(
                             'Analiz hatasi',
-                            style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                            style: Theme.of(context)
+                                .textTheme
+                                .headlineSmall
+                                ?.copyWith(
                                   fontWeight: FontWeight.w700,
                                 ),
                           ),
@@ -114,7 +122,9 @@ class _AnalysisPageState extends ConsumerState<AnalysisPage> {
                           Text(state.error!),
                           const SizedBox(height: 16),
                           FilledButton.tonalIcon(
-                            onPressed: game == null ? null : controller.analyzeCurrentGame,
+                            onPressed: game == null
+                                ? null
+                                : controller.analyzeCurrentGame,
                             icon: const Icon(Icons.refresh_rounded),
                             label: const Text('Tekrar dene'),
                           ),
@@ -144,25 +154,33 @@ class _AnalysisPageState extends ConsumerState<AnalysisPage> {
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: <Widget>[
                                   Row(
-                                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                    mainAxisAlignment:
+                                        MainAxisAlignment.spaceBetween,
                                     children: <Widget>[
                                       Expanded(
                                         child: Column(
-                                          crossAxisAlignment: CrossAxisAlignment.start,
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
                                           children: <Widget>[
                                             Text(
-                                              game?.opening?.displayName ?? 'Acilis tespit edilmedi',
+                                              game?.opening?.displayName ??
+                                                  'Acilis tespit edilmedi',
                                               style: Theme.of(context)
                                                   .textTheme
                                                   .titleLarge
-                                                  ?.copyWith(fontWeight: FontWeight.w700),
+                                                  ?.copyWith(
+                                                      fontWeight:
+                                                          FontWeight.w700),
                                             ),
-                                            Text(game?.opening?.eco ?? 'Offline match'),
+                                            Text(game?.opening?.eco ??
+                                                'Offline match'),
                                           ],
                                         ),
                                       ),
                                       _EvalBadge(
-                                        label: selectedAnalysis?.primaryLine?.score.label ?? '--',
+                                        label: selectedAnalysis
+                                                ?.primaryLine?.score.label ??
+                                            '--',
                                       ),
                                     ],
                                   ),
@@ -189,7 +207,9 @@ class _AnalysisPageState extends ConsumerState<AnalysisPage> {
                                       fen: boardFen,
                                       orientation: Side.white,
                                       settings: const ChessboardSettings(
-                                        colorScheme: ChessboardColorScheme.brown,
+                                        colorScheme:
+                                            ChessboardColorScheme.brown,
+                                        pieceAssets: PieceSet.meridaAssets,
                                       ),
                                     ),
                                   ),
@@ -207,63 +227,78 @@ class _AnalysisPageState extends ConsumerState<AnalysisPage> {
                             _SectionCard(
                               title: 'Motor varyantlari',
                               child: Column(
-                                children: (selectedAnalysis?.lines ?? const <EngineLine>[])
+                                children: (selectedAnalysis?.lines ??
+                                        const <EngineLine>[])
                                     .map(
-                                      (line) {
-                                        final variationRows = _buildVariationRows(
-                                          fen: selectedAnalysis?.fen ?? state.currentFen,
-                                          principalVariation: line.principalVariation,
-                                        );
-                                        return ListTile(
-                                          contentPadding: EdgeInsets.zero,
-                                          title: Text(
-                                            '#${line.multiPv} ${line.score.label}',
-                                            style: const TextStyle(fontWeight: FontWeight.w700),
-                                          ),
-                                          subtitle: variationRows.isEmpty
-                                              ? Text(line.principalVariation.join(' '))
-                                              : Padding(
-                                                  padding: const EdgeInsets.only(top: 6),
-                                                  child: Column(
-                                                    crossAxisAlignment:
-                                                        CrossAxisAlignment.start,
-                                                    children: variationRows
-                                                        .map(
-                                                          (row) => Padding(
-                                                            padding:
-                                                                const EdgeInsets.only(bottom: 4),
-                                                            child: RichText(
-                                                              text: TextSpan(
-                                                                style: Theme.of(context)
-                                                                    .textTheme
-                                                                    .bodyMedium,
-                                                                children: <InlineSpan>[
-                                                                  TextSpan(
-                                                                    text: '${row.moveNumber}. ',
-                                                                    style: const TextStyle(
-                                                                      fontWeight: FontWeight.w700,
-                                                                    ),
-                                                                  ),
-                                                                  TextSpan(
-                                                                    text: row.whiteSan ?? '...',
-                                                                  ),
-                                                                  if (row.blackSan != null)
-                                                                    TextSpan(
-                                                                      text:
-                                                                          ' ${row.blackSan!}',
-                                                                    ),
-                                                                ],
+                                  (line) {
+                                    final variationRows = _buildVariationRows(
+                                      fen: selectedAnalysis?.fen ??
+                                          state.currentFen,
+                                      principalVariation:
+                                          line.principalVariation,
+                                    );
+                                    return ListTile(
+                                      contentPadding: EdgeInsets.zero,
+                                      title: Text(
+                                        '#${line.multiPv} ${line.score.label}',
+                                        style: const TextStyle(
+                                            fontWeight: FontWeight.w700),
+                                      ),
+                                      subtitle: variationRows.isEmpty
+                                          ? Text(
+                                              line.principalVariation.join(' '))
+                                          : Padding(
+                                              padding:
+                                                  const EdgeInsets.only(top: 6),
+                                              child: Column(
+                                                crossAxisAlignment:
+                                                    CrossAxisAlignment.start,
+                                                children: variationRows
+                                                    .map(
+                                                      (row) => Padding(
+                                                        padding:
+                                                            const EdgeInsets
+                                                                .only(
+                                                                bottom: 4),
+                                                        child: RichText(
+                                                          text: TextSpan(
+                                                            style: Theme.of(
+                                                                    context)
+                                                                .textTheme
+                                                                .bodyMedium,
+                                                            children: <InlineSpan>[
+                                                              TextSpan(
+                                                                text:
+                                                                    '${row.moveNumber}. ',
+                                                                style:
+                                                                    const TextStyle(
+                                                                  fontWeight:
+                                                                      FontWeight
+                                                                          .w700,
+                                                                ),
                                                               ),
-                                                            ),
+                                                              TextSpan(
+                                                                text:
+                                                                    row.whiteSan ??
+                                                                        '...',
+                                                              ),
+                                                              if (row.blackSan !=
+                                                                  null)
+                                                                TextSpan(
+                                                                  text:
+                                                                      ' ${row.blackSan!}',
+                                                                ),
+                                                            ],
                                                           ),
-                                                        )
-                                                        .toList(),
-                                                  ),
-                                                ),
-                                        );
-                                      },
-                                    )
-                                    .toList(),
+                                                        ),
+                                                      ),
+                                                    )
+                                                    .toList(),
+                                              ),
+                                            ),
+                                    );
+                                  },
+                                ).toList(),
                               ),
                             ),
                           ],
@@ -283,23 +318,31 @@ class _AnalysisPageState extends ConsumerState<AnalysisPage> {
                                     children: <Widget>[
                                       _FilterChip(
                                         label: 'Tum',
-                                        selected: _filter == _SeverityFilter.all,
-                                        onTap: () => setState(() => _filter = _SeverityFilter.all),
+                                        selected:
+                                            _filter == _SeverityFilter.all,
+                                        onTap: () => setState(() =>
+                                            _filter = _SeverityFilter.all),
                                       ),
                                       _FilterChip(
                                         label: 'Blunder',
-                                        selected: _filter == _SeverityFilter.blunder,
-                                        onTap: () => setState(() => _filter = _SeverityFilter.blunder),
+                                        selected:
+                                            _filter == _SeverityFilter.blunder,
+                                        onTap: () => setState(() =>
+                                            _filter = _SeverityFilter.blunder),
                                       ),
                                       _FilterChip(
                                         label: 'Mistake',
-                                        selected: _filter == _SeverityFilter.mistake,
-                                        onTap: () => setState(() => _filter = _SeverityFilter.mistake),
+                                        selected:
+                                            _filter == _SeverityFilter.mistake,
+                                        onTap: () => setState(() =>
+                                            _filter = _SeverityFilter.mistake),
                                       ),
                                       _FilterChip(
                                         label: 'Inaccuracy',
-                                        selected: _filter == _SeverityFilter.inaccuracy,
-                                        onTap: () => setState(() => _filter = _SeverityFilter.inaccuracy),
+                                        selected: _filter ==
+                                            _SeverityFilter.inaccuracy,
+                                        onTap: () => setState(() => _filter =
+                                            _SeverityFilter.inaccuracy),
                                       ),
                                     ],
                                   ),
@@ -307,28 +350,38 @@ class _AnalysisPageState extends ConsumerState<AnalysisPage> {
                                   SizedBox(
                                     height: 220,
                                     child: game == null || game.moves.isEmpty
-                                        ? const Center(child: Text('Hamle listesi bulunmuyor.'))
+                                        ? const Center(
+                                            child: Text(
+                                                'Hamle listesi bulunmuyor.'))
                                         : ListView.builder(
                                             itemCount: moveRows.length,
                                             itemBuilder: (context, index) {
                                               final row = moveRows[index];
-                                              final selected = row.white?.ply == state.currentPly ||
-                                                  row.black?.ply == state.currentPly;
+                                              final selected = row.white?.ply ==
+                                                      state.currentPly ||
+                                                  row.black?.ply ==
+                                                      state.currentPly;
                                               return ListTile(
                                                 dense: true,
                                                 selected: selected,
-                                                leading: Text('${row.moveNumber}.'),
+                                                leading:
+                                                    Text('${row.moveNumber}.'),
                                                 title: Row(
                                                   children: <Widget>[
                                                     Expanded(
                                                       child: _MoveCell(
                                                         move: row.white,
-                                                        annotation: row.whiteAnnotation,
-                                                        selected: row.white?.ply == state.currentPly,
+                                                        annotation:
+                                                            row.whiteAnnotation,
+                                                        selected: row
+                                                                .white?.ply ==
+                                                            state.currentPly,
                                                         onTap: row.white == null
                                                             ? null
-                                                            : () => controller.jumpToPly(
-                                                                  row.white!.ply,
+                                                            : () => controller
+                                                                    .jumpToPly(
+                                                                  row.white!
+                                                                      .ply,
                                                                 ),
                                                       ),
                                                     ),
@@ -336,12 +389,17 @@ class _AnalysisPageState extends ConsumerState<AnalysisPage> {
                                                     Expanded(
                                                       child: _MoveCell(
                                                         move: row.black,
-                                                        annotation: row.blackAnnotation,
-                                                        selected: row.black?.ply == state.currentPly,
+                                                        annotation:
+                                                            row.blackAnnotation,
+                                                        selected: row
+                                                                .black?.ply ==
+                                                            state.currentPly,
                                                         onTap: row.black == null
                                                             ? null
-                                                            : () => controller.jumpToPly(
-                                                                  row.black!.ply,
+                                                            : () => controller
+                                                                    .jumpToPly(
+                                                                  row.black!
+                                                                      .ply,
                                                                 ),
                                                       ),
                                                     ),
@@ -362,7 +420,8 @@ class _AnalysisPageState extends ConsumerState<AnalysisPage> {
                                       'Bir hamle sectiginizde burada o hamlenin kayip, faz ve koçluk notu gorunur.',
                                     )
                                   : Column(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
                                       children: <Widget>[
                                         Wrap(
                                           spacing: 8,
@@ -371,26 +430,35 @@ class _AnalysisPageState extends ConsumerState<AnalysisPage> {
                                             _SummaryPill(
                                               label: 'Hamle',
                                               value: selectedAnnotation.san,
-                                              color: _severityColor(selectedAnnotation.severity),
+                                              color: _severityColor(
+                                                  selectedAnnotation.severity),
                                             ),
                                             _SummaryPill(
                                               label: 'Faz',
-                                              value: selectedAnnotation.phase.name,
+                                              value:
+                                                  selectedAnnotation.phase.name,
                                               color: const Color(0xFF1B4332),
                                             ),
                                             _SummaryPill(
                                               label: 'CPL',
-                                              value: '${selectedAnnotation.centipawnLoss}',
-                                              color: _severityColor(selectedAnnotation.severity),
+                                              value:
+                                                  '${selectedAnnotation.centipawnLoss}',
+                                              color: _severityColor(
+                                                  selectedAnnotation.severity),
                                             ),
                                           ],
                                         ),
                                         const SizedBox(height: 12),
                                         Text(
                                           selectedAnnotation.severity.name,
-                                          style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                                          style: Theme.of(context)
+                                              .textTheme
+                                              .titleMedium
+                                              ?.copyWith(
                                                 fontWeight: FontWeight.w700,
-                                                color: _severityColor(selectedAnnotation.severity),
+                                                color: _severityColor(
+                                                    selectedAnnotation
+                                                        .severity),
                                               ),
                                         ),
                                         const SizedBox(height: 6),
@@ -398,7 +466,9 @@ class _AnalysisPageState extends ConsumerState<AnalysisPage> {
                                         const SizedBox(height: 8),
                                         Text(
                                           'Eval: ${selectedAnnotation.evalBefore / 100} -> ${selectedAnnotation.evalAfter / 100}',
-                                          style: Theme.of(context).textTheme.bodySmall,
+                                          style: Theme.of(context)
+                                              .textTheme
+                                              .bodySmall,
                                         ),
                                       ],
                                     ),
@@ -421,14 +491,18 @@ class _AnalysisPageState extends ConsumerState<AnalysisPage> {
                                           show: true,
                                           checkToShowDot: (spot, barData) {
                                             return state.currentPly > 0 &&
-                                                spot.x.toInt() == state.currentPly - 1;
+                                                spot.x.toInt() ==
+                                                    state.currentPly - 1;
                                           },
                                         ),
                                         spots: <FlSpot>[
-                                          for (var i = 0; i < state.annotations.length; i++)
+                                          for (var i = 0;
+                                              i < state.annotations.length;
+                                              i++)
                                             FlSpot(
                                               i.toDouble(),
-                                              state.annotations[i].evalAfter / 100,
+                                              state.annotations[i].evalAfter /
+                                                  100,
                                             ),
                                         ],
                                       ),
@@ -437,9 +511,13 @@ class _AnalysisPageState extends ConsumerState<AnalysisPage> {
                                       handleBuiltInTouches: true,
                                       touchCallback: (event, response) {
                                         final spots = response?.lineBarSpots;
-                                        final spot = spots != null && spots.isNotEmpty ? spots.first : null;
+                                        final spot =
+                                            spots != null && spots.isNotEmpty
+                                                ? spots.first
+                                                : null;
                                         if (spot != null) {
-                                          controller.jumpToPly(spot.x.toInt() + 1);
+                                          controller
+                                              .jumpToPly(spot.x.toInt() + 1);
                                         }
                                       },
                                     ),
@@ -460,22 +538,29 @@ class _AnalysisPageState extends ConsumerState<AnalysisPage> {
                                   ),
                                   const SizedBox(height: 8),
                                   if (state.isAnalyzing) ...<Widget>[
-                                    LinearProgressIndicator(value: state.analysisProgress),
+                                    LinearProgressIndicator(
+                                        value: state.analysisProgress),
                                     const SizedBox(height: 8),
                                     Text(
-                                      state.analysisStepLabel ?? 'Analiz suruyor',
-                                      style: Theme.of(context).textTheme.bodyMedium,
+                                      state.analysisStepLabel ??
+                                          'Analiz suruyor',
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .bodyMedium,
                                     ),
                                     if (state.analysisTotalSteps > 0)
                                       Text(
                                         '${state.analysisCurrentStep}/${state.analysisTotalSteps} adim',
-                                        style: Theme.of(context).textTheme.bodySmall,
+                                        style: Theme.of(context)
+                                            .textTheme
+                                            .bodySmall,
                                       ),
                                   ],
                                   const SizedBox(height: 12),
                                   ...state.annotations.take(4).map(
                                         (annotation) => Padding(
-                                          padding: const EdgeInsets.only(bottom: 8),
+                                          padding:
+                                              const EdgeInsets.only(bottom: 8),
                                           child: Text(
                                             '${annotation.ply}. ${annotation.san}: ${annotation.note}',
                                           ),
@@ -492,7 +577,10 @@ class _AnalysisPageState extends ConsumerState<AnalysisPage> {
                                 children: <Widget>[
                                   Text(
                                     'Hata Siddeti',
-                                    style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .titleSmall
+                                        ?.copyWith(
                                           fontWeight: FontWeight.w700,
                                         ),
                                   ),
@@ -500,10 +588,12 @@ class _AnalysisPageState extends ConsumerState<AnalysisPage> {
                                   Wrap(
                                     spacing: 8,
                                     runSpacing: 8,
-                                    children: AnnotationSeverity.values.map((severity) {
+                                    children: AnnotationSeverity.values
+                                        .map((severity) {
                                       return _SummaryPill(
                                         label: severity.name,
-                                        value: '${severityCounts[severity] ?? 0}',
+                                        value:
+                                            '${severityCounts[severity] ?? 0}',
                                         color: _severityColor(severity),
                                       );
                                     }).toList(),
@@ -511,7 +601,10 @@ class _AnalysisPageState extends ConsumerState<AnalysisPage> {
                                   const SizedBox(height: 16),
                                   Text(
                                     'Oyun Fazlari',
-                                    style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .titleSmall
+                                        ?.copyWith(
                                           fontWeight: FontWeight.w700,
                                         ),
                                   ),
@@ -534,40 +627,55 @@ class _AnalysisPageState extends ConsumerState<AnalysisPage> {
                             _SectionCard(
                               title: 'Kritik Anlar',
                               child: topMistakes.isEmpty
-                                  ? const Text('Analiz sonrasinda kritik hata kartlari burada gorunecek.')
+                                  ? const Text(
+                                      'Analiz sonrasinda kritik hata kartlari burada gorunecek.')
                                   : Column(
-                                      children: topMistakes.take(3).map((annotation) {
-                                        final tone = _severityColor(annotation.severity);
+                                      children:
+                                          topMistakes.take(3).map((annotation) {
+                                        final tone =
+                                            _severityColor(annotation.severity);
                                         return InkWell(
-                                          borderRadius: BorderRadius.circular(16),
-                                          onTap: () => controller.jumpToPly(annotation.ply),
+                                          borderRadius:
+                                              BorderRadius.circular(16),
+                                          onTap: () => controller
+                                              .jumpToPly(annotation.ply),
                                           child: Container(
-                                            margin: const EdgeInsets.only(bottom: 10),
+                                            margin: const EdgeInsets.only(
+                                                bottom: 10),
                                             padding: const EdgeInsets.all(12),
                                             decoration: BoxDecoration(
-                                              color: tone.withValues(alpha: 0.10),
-                                              borderRadius: BorderRadius.circular(16),
-                                              border:
-                                                  Border.all(color: tone.withValues(alpha: 0.25)),
+                                              color:
+                                                  tone.withValues(alpha: 0.10),
+                                              borderRadius:
+                                                  BorderRadius.circular(16),
+                                              border: Border.all(
+                                                  color: tone.withValues(
+                                                      alpha: 0.25)),
                                             ),
                                             child: Row(
-                                              crossAxisAlignment: CrossAxisAlignment.start,
+                                              crossAxisAlignment:
+                                                  CrossAxisAlignment.start,
                                               children: <Widget>[
-                                                Icon(Icons.flag_rounded, color: tone),
+                                                Icon(Icons.flag_rounded,
+                                                    color: tone),
                                                 const SizedBox(width: 12),
                                                 Expanded(
                                                   child: Column(
-                                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                                    crossAxisAlignment:
+                                                        CrossAxisAlignment
+                                                            .start,
                                                     children: <Widget>[
                                                       Text(
                                                         '${annotation.ply}. ${annotation.san} • ${annotation.severity.name}',
                                                         style: TextStyle(
-                                                          fontWeight: FontWeight.w700,
+                                                          fontWeight:
+                                                              FontWeight.w700,
                                                           color: tone,
                                                         ),
                                                       ),
                                                       const SizedBox(height: 4),
-                                                      Text('CPL kaybi: ${annotation.centipawnLoss}'),
+                                                      Text(
+                                                          'CPL kaybi: ${annotation.centipawnLoss}'),
                                                       const SizedBox(height: 4),
                                                       Text(annotation.note),
                                                     ],
@@ -586,18 +694,22 @@ class _AnalysisPageState extends ConsumerState<AnalysisPage> {
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: <Widget>[
-                                  Text(state.summary?.summary ?? 'Henuz koçluk ozeti yok.'),
+                                  Text(state.summary?.summary ??
+                                      'Henuz koçluk ozeti yok.'),
                                   const SizedBox(height: 12),
                                   if (state.summary != null)
                                     ...state.summary!.insights.map(
                                       (insight) => Padding(
-                                        padding: const EdgeInsets.only(bottom: 10),
+                                        padding:
+                                            const EdgeInsets.only(bottom: 10),
                                         child: Column(
-                                          crossAxisAlignment: CrossAxisAlignment.start,
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
                                           children: <Widget>[
                                             Text(
                                               insight.title,
-                                              style: const TextStyle(fontWeight: FontWeight.w700),
+                                              style: const TextStyle(
+                                                  fontWeight: FontWeight.w700),
                                             ),
                                             Text(insight.body),
                                           ],
@@ -608,7 +720,10 @@ class _AnalysisPageState extends ConsumerState<AnalysisPage> {
                                     const SizedBox(height: 8),
                                     Text(
                                       'Guven notu',
-                                      style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .titleSmall
+                                          ?.copyWith(
                                             fontWeight: FontWeight.w700,
                                           ),
                                     ),
@@ -619,28 +734,36 @@ class _AnalysisPageState extends ConsumerState<AnalysisPage> {
                                     const SizedBox(height: 8),
                                     Text(
                                       'Sonraki oyun kurallari',
-                                      style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .titleSmall
+                                          ?.copyWith(
                                             fontWeight: FontWeight.w700,
                                           ),
                                     ),
                                     const SizedBox(height: 8),
                                     ...state.summary!.nextGameRules.map(
                                       (rule) => Padding(
-                                        padding: const EdgeInsets.only(bottom: 6),
+                                        padding:
+                                            const EdgeInsets.only(bottom: 6),
                                         child: Text('• $rule'),
                                       ),
                                     ),
                                     const SizedBox(height: 8),
                                     Text(
                                       'Antrenman odagi',
-                                      style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .titleSmall
+                                          ?.copyWith(
                                             fontWeight: FontWeight.w700,
                                           ),
                                     ),
                                     const SizedBox(height: 8),
                                     ...state.summary!.trainingFocus.map(
                                       (focus) => Padding(
-                                        padding: const EdgeInsets.only(bottom: 6),
+                                        padding:
+                                            const EdgeInsets.only(bottom: 6),
                                         child: Text('• $focus'),
                                       ),
                                     ),
@@ -688,15 +811,21 @@ List<_MoveRow> _buildMoveRows({
   }
 
   return rows.where((row) {
-    final annotationsForRow = <MoveAnnotation?>[row.whiteAnnotation, row.blackAnnotation];
+    final annotationsForRow = <MoveAnnotation?>[
+      row.whiteAnnotation,
+      row.blackAnnotation
+    ];
     return annotationsForRow.any((annotation) {
       if (annotation == null) {
         return false;
       }
       return switch (filter) {
-        _SeverityFilter.blunder => annotation.severity == AnnotationSeverity.blunder,
-        _SeverityFilter.mistake => annotation.severity == AnnotationSeverity.mistake,
-        _SeverityFilter.inaccuracy => annotation.severity == AnnotationSeverity.inaccuracy,
+        _SeverityFilter.blunder =>
+          annotation.severity == AnnotationSeverity.blunder,
+        _SeverityFilter.mistake =>
+          annotation.severity == AnnotationSeverity.mistake,
+        _SeverityFilter.inaccuracy =>
+          annotation.severity == AnnotationSeverity.inaccuracy,
         _SeverityFilter.all => true,
       };
     });
@@ -893,7 +1022,9 @@ class _MoveCell extends StatelessWidget {
       return const SizedBox.shrink();
     }
 
-    final color = annotation == null ? null : _severityColor(annotation?.severity ?? AnnotationSeverity.good);
+    final color = annotation == null
+        ? null
+        : _severityColor(annotation?.severity ?? AnnotationSeverity.good);
     return InkWell(
       borderRadius: BorderRadius.circular(10),
       onTap: onTap,
@@ -1034,7 +1165,7 @@ class _SectionCard extends StatelessWidget {
                 style: Theme.of(context).textTheme.titleMedium?.copyWith(
                       fontWeight: FontWeight.w800,
                     ),
-                  ),
+              ),
             ),
             const SizedBox(height: 12),
             child,
