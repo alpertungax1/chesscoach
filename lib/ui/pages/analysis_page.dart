@@ -907,10 +907,8 @@ class _AnalysisDesktopLayout extends StatelessWidget {
   Widget build(BuildContext context) {
     final lines = selectedAnalysis?.lines ?? const <EngineLine>[];
     final insights = state.summary?.insights ?? const <CoachingInsight>[];
-    final isWide = constraints.maxWidth >= 1520 && constraints.maxHeight >= 860;
-    final isMedium =
-        constraints.maxWidth >= 1120 && constraints.maxHeight >= 720;
-    final isShort = constraints.maxHeight < 760;
+    final isWide = constraints.maxWidth >= 1520;
+    final isMedium = constraints.maxWidth >= 1120;
     final compactBoardHeight = math.max(
       500.0,
       math.min(constraints.maxHeight * 0.82, 700.0),
@@ -996,7 +994,7 @@ class _AnalysisDesktopLayout extends StatelessWidget {
                 ),
               ],
             )
-          : isMedium && !isShort
+          : isMedium
               ? Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
