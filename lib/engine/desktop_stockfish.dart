@@ -32,7 +32,7 @@ class DesktopStockfish implements ChessEngine {
 
     final binary = File(enginePath);
     if (!binary.existsSync()) {
-      throw StateError('Stockfish binary bulunamadi: $enginePath');
+      throw StateError('Stockfish dosyasi bulunamadi: $enginePath');
     }
 
     _process = await Process.start(enginePath, <String>[]);
@@ -143,4 +143,3 @@ class DesktopStockfish implements ChessEngine {
     _process?.stdin.writeln(command);
   }
 }
-

@@ -280,6 +280,11 @@ class OpeningMatch {
   final int moveDepth;
 
   String get displayName => variation.isEmpty ? name : '$name, $variation';
+  String get localizedDisplayName => localizedVariation.isEmpty
+      ? localizedName
+      : '$localizedName, $localizedVariation';
+  String get localizedName => _localizeOpeningLabel(name);
+  String get localizedVariation => _localizeOpeningLabel(variation);
 
   Map<String, dynamic> toJson() => <String, dynamic>{
         'name': name,
@@ -320,6 +325,7 @@ class StoredGame {
   final DateTime? createdAt;
 
   String get initialFen => moves.isEmpty ? kStartFen : moves.first.fenBefore;
+  String get localizedTitle => _localizeGameTitle(title);
 
   StoredGame copyWith({
     int? id,
@@ -387,6 +393,28 @@ class StoredGame {
             ? null
             : DateTime.tryParse(json['createdAt'] as String),
       );
+}
+
+String _localizeGameTitle(String value) {
+  return value
+      .replaceAll('Demo White', 'Ornek Beyaz')
+      .replaceAll('Demo Black', 'Ornek Siyah')
+      .replaceAll('White', 'Beyaz')
+      .replaceAll('Black', 'Siyah')
+      .replaceAll(' vs ', ' - ');
+}
+
+String _localizeOpeningLabel(String value) {
+  return value
+      .replaceAll('Italian Game', 'Italyan Oyunu')
+      .replaceAll('Giuoco Piano', 'Sakin varyant')
+      .replaceAll('Caro-Kann Defense', 'Caro-Kann Savunmasi')
+      .replaceAll('Sicilian Defense', 'Sicilya Savunmasi')
+      .replaceAll('Queen\'s Pawn Game', 'Vezir piyonu oyunu')
+      .replaceAll('Queen\'s Gambit', 'Vezir Gambiti')
+      .replaceAll('London System', 'Londra Sistemi')
+      .replaceAll('Main Line', 'Ana varyant')
+      .replaceAll('Open', 'Acik varyant');
 }
 
 class StoredAnalysisBundle {

@@ -19,18 +19,21 @@ class RuleBasedCoachService implements CoachService {
     required List<MoveAnnotation> annotations,
     required OpeningMatch? opening,
   }) {
-    final byPhase = groupBy<MoveAnnotation, GamePhase>(annotations, (item) => item.phase);
+    final byPhase =
+        groupBy<MoveAnnotation, GamePhase>(annotations, (item) => item.phase);
     final sorted = [...annotations]
       ..sort((a, b) => b.centipawnLoss.compareTo(a.centipawnLoss));
     final topLosses = sorted.take(3).toList();
-    final blunderCount = annotations.where((item) => item.severity == AnnotationSeverity.blunder).length;
+    final blunderCount = annotations
+        .where((item) => item.severity == AnnotationSeverity.blunder)
+        .length;
 
     final insights = <CoachingInsight>[
       if (opening != null)
         CoachingInsight(
           title: 'Acilis profili',
           body:
-              '${opening.displayName} (${opening.eco}) cizgisinde ${opening.moveDepth}. hamleye kadar eslesme bulundu.',
+              '${opening.localizedDisplayName} (${opening.eco}) cizgisinde ${opening.moveDepth}. hamleye kadar eslesme bulundu.',
           priority: 1,
         ),
       if (blunderCount > 0)
@@ -51,7 +54,7 @@ class RuleBasedCoachService implements CoachService {
         CoachingInsight(
           title: 'Orta oyun plani',
           body:
-              'Orta oyunda eval dususleri plansizliktan geliyor olabilir. Taslarin en kotu tasini iyilestirmeyi birinci kontrol olarak kullan.',
+              'Orta oyunda degerlendirme dususleri plansizliktan geliyor olabilir. Taslarin en kotu tasini iyilestirmeyi birinci kontrol olarak kullan.',
           priority: 2,
         ),
     ];
@@ -60,20 +63,22 @@ class RuleBasedCoachService implements CoachService {
       'Her hamleden once rakibin son hamlesinin tehdidini tanimla.',
       'Aday hamle secmeden once en az bir taktik tarama yap.',
       'Acilista ayni tasla ikinci kez oynamadan once bunun gerekcesini sorgula.',
-      if (topLosses.isNotEmpty) '${topLosses.first.ply}. ply civarindaki kirilimi tekrar tahtada oyna.',
+      if (topLosses.isNotEmpty)
+        '${topLosses.first.ply}. ply civarindaki kirilimi tekrar tahtada oyna.',
       'Avantajliyken zorunlu olmayan taktik karmasadan kac.',
     ];
 
     final trainingFocus = <String>[
       'Gunde 15 dakika motif tabanli taktik',
-      'Bu oyunun en buyuk 3 eval dususunu yeniden oynama',
-      if (opening != null) '${opening.name} tipik planlari icin 20 dakika model oyun inceleme',
+      'Bu oyunun en buyuk 3 degerlendirme dususunu yeniden oynama',
+      if (opening != null)
+        '${opening.name} tipik planlari icin 20 dakika model oyun inceleme',
       'Sah guvenligi ve tas koordinasyonu uzerine not cikarma',
     ];
 
     final confidenceNote = game.moves.length < 12
         ? 'Oyun kisa oldugu icin koçluk guven seviyesi dusuktur.'
-        : 'Ozet motor eval degisimleri ve yerel heuristik kurallara dayaniyor.';
+        : 'Ozet, motor degerlendirme degisimleri ve yerel sezgisel kurallara dayaniyor.';
 
     final summary = topLosses.isEmpty
         ? 'Buyuk kirilimdan cok kucuk dogruluk kayiplari one cikiyor.'
@@ -88,4 +93,3 @@ class RuleBasedCoachService implements CoachService {
     );
   }
 }
-

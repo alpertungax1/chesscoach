@@ -64,9 +64,9 @@ class _AnalysisPageState extends ConsumerState<AnalysisPage> {
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisAlignment: MainAxisAlignment.center,
           children: <Widget>[
-            Text(game?.title ?? 'Pozisyon Analizi'),
+            Text(game?.localizedTitle ?? 'Pozisyon Analizi'),
             Text(
-              game?.opening?.displayName ?? 'Detay analiz masasi',
+              game?.opening?.localizedDisplayName ?? 'Detay analiz masasi',
               style: Theme.of(context).textTheme.bodySmall?.copyWith(
                     color: const Color(0xFF5F6B66),
                     fontWeight: FontWeight.w600,
@@ -200,7 +200,8 @@ class _AnalysisPageState extends ConsumerState<AnalysisPage> {
                                               CrossAxisAlignment.start,
                                           children: <Widget>[
                                             Text(
-                                              game?.opening?.displayName ??
+                                              game?.opening
+                                                      ?.localizedDisplayName ??
                                                   'Acilis tespit edilmedi',
                                               style: Theme.of(context)
                                                   .textTheme
@@ -210,7 +211,7 @@ class _AnalysisPageState extends ConsumerState<AnalysisPage> {
                                                           FontWeight.w700),
                                             ),
                                             Text(game?.opening?.eco ??
-                                                'Offline match'),
+                                                'Yerel eslesme'),
                                           ],
                                         ),
                                       ),
@@ -348,28 +349,28 @@ class _AnalysisPageState extends ConsumerState<AnalysisPage> {
                                     runSpacing: 8,
                                     children: <Widget>[
                                       _FilterChip(
-                                        label: 'Tum',
+                                        label: 'Tumu',
                                         selected:
                                             _filter == _SeverityFilter.all,
                                         onTap: () => setState(() =>
                                             _filter = _SeverityFilter.all),
                                       ),
                                       _FilterChip(
-                                        label: 'Blunder',
+                                        label: 'Agir hata',
                                         selected:
                                             _filter == _SeverityFilter.blunder,
                                         onTap: () => setState(() =>
                                             _filter = _SeverityFilter.blunder),
                                       ),
                                       _FilterChip(
-                                        label: 'Mistake',
+                                        label: 'Hata',
                                         selected:
                                             _filter == _SeverityFilter.mistake,
                                         onTap: () => setState(() =>
                                             _filter = _SeverityFilter.mistake),
                                       ),
                                       _FilterChip(
-                                        label: 'Inaccuracy',
+                                        label: 'Isabetsizlik',
                                         selected: _filter ==
                                             _SeverityFilter.inaccuracy,
                                         onTap: () => setState(() => _filter =
@@ -466,8 +467,9 @@ class _AnalysisPageState extends ConsumerState<AnalysisPage> {
                                             ),
                                             _SummaryPill(
                                               label: 'Faz',
-                                              value:
-                                                  selectedAnnotation.phase.name,
+                                              value: _phaseLabel(
+                                                selectedAnnotation.phase,
+                                              ),
                                               color: const Color(0xFF1B4332),
                                             ),
                                             _SummaryPill(
@@ -481,7 +483,9 @@ class _AnalysisPageState extends ConsumerState<AnalysisPage> {
                                         ),
                                         const SizedBox(height: 12),
                                         Text(
-                                          selectedAnnotation.severity.name,
+                                          _severityLabel(
+                                            selectedAnnotation.severity,
+                                          ),
                                           style: Theme.of(context)
                                               .textTheme
                                               .titleMedium
@@ -496,7 +500,7 @@ class _AnalysisPageState extends ConsumerState<AnalysisPage> {
                                         Text(selectedAnnotation.note),
                                         const SizedBox(height: 8),
                                         Text(
-                                          'Eval: ${selectedAnnotation.evalBefore / 100} -> ${selectedAnnotation.evalAfter / 100}',
+                                          'Degerlendirme: ${selectedAnnotation.evalBefore / 100} -> ${selectedAnnotation.evalAfter / 100}',
                                           style: Theme.of(context)
                                               .textTheme
                                               .bodySmall,
@@ -565,7 +569,7 @@ class _AnalysisPageState extends ConsumerState<AnalysisPage> {
                                   Text(
                                     selectedAnalysis == null
                                         ? 'Motor ciktisi bekleniyor.'
-                                        : 'Depth ${selectedAnalysis.depth} • Best ${_formatEngineBestMove(selectedAnalysis)}',
+                                        : 'Derinlik ${selectedAnalysis.depth} • En iyi ${_formatEngineBestMove(selectedAnalysis)}',
                                   ),
                                   const SizedBox(height: 8),
                                   if (state.isAnalyzing) ...<Widget>[
@@ -622,7 +626,7 @@ class _AnalysisPageState extends ConsumerState<AnalysisPage> {
                                     children: AnnotationSeverity.values
                                         .map((severity) {
                                       return _SummaryPill(
-                                        label: severity.name,
+                                        label: _severityLabel(severity),
                                         value:
                                             '${severityCounts[severity] ?? 0}',
                                         color: _severityColor(severity),
@@ -645,7 +649,7 @@ class _AnalysisPageState extends ConsumerState<AnalysisPage> {
                                     runSpacing: 8,
                                     children: GamePhase.values.map((phase) {
                                       return _SummaryPill(
-                                        label: phase.name,
+                                        label: _phaseLabel(phase),
                                         value: '${phaseCounts[phase] ?? 0}',
                                         color: const Color(0xFF1B4332),
                                       );
@@ -697,7 +701,7 @@ class _AnalysisPageState extends ConsumerState<AnalysisPage> {
                                                             .start,
                                                     children: <Widget>[
                                                       Text(
-                                                        '${annotation.ply}. ${annotation.san} • ${annotation.severity.name}',
+                                                        '${annotation.ply}. ${annotation.san} • ${_severityLabel(annotation.severity)}',
                                                         style: TextStyle(
                                                           fontWeight:
                                                               FontWeight.w700,
@@ -1094,11 +1098,11 @@ class _AnalysisDesktopLayout extends StatelessWidget {
             children: <Widget>[
               _SummaryPill(
                 label: 'Acilis',
-                value: game?.opening?.eco ?? 'Offline',
+                value: game?.opening?.eco ?? 'Yerel',
                 color: const Color(0xFF1B4332),
               ),
               _SummaryPill(
-                label: 'Eval',
+                label: 'Degerlendirme',
                 value: selectedAnalysis?.primaryLine?.score.label ?? '--',
                 color: const Color(0xFF1B4332),
               ),
@@ -1123,13 +1127,14 @@ class _AnalysisDesktopLayout extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
                   Text(
-                    game?.opening?.displayName ?? 'Acilis tespit edilmedi',
+                    game?.opening?.localizedDisplayName ??
+                        'Acilis tespit edilmedi',
                     style: Theme.of(context).textTheme.titleLarge?.copyWith(
                           fontWeight: FontWeight.w700,
                         ),
                   ),
                   const SizedBox(height: 4),
-                  Text(game?.opening?.eco ?? 'Offline match'),
+                  Text(game?.opening?.eco ?? 'Yerel eslesme'),
                 ],
               );
               final evalBadge = _EvalBadge(
@@ -1245,22 +1250,22 @@ class _AnalysisDesktopLayout extends StatelessWidget {
             runSpacing: 8,
             children: <Widget>[
               _FilterChip(
-                label: 'Tum',
+                label: 'Tumu',
                 selected: filter == _SeverityFilter.all,
                 onTap: () => onFilterChanged(_SeverityFilter.all),
               ),
               _FilterChip(
-                label: 'Blunder',
+                label: 'Agir hata',
                 selected: filter == _SeverityFilter.blunder,
                 onTap: () => onFilterChanged(_SeverityFilter.blunder),
               ),
               _FilterChip(
-                label: 'Mistake',
+                label: 'Hata',
                 selected: filter == _SeverityFilter.mistake,
                 onTap: () => onFilterChanged(_SeverityFilter.mistake),
               ),
               _FilterChip(
-                label: 'Inaccuracy',
+                label: 'Isabetsizlik',
                 selected: filter == _SeverityFilter.inaccuracy,
                 onTap: () => onFilterChanged(_SeverityFilter.inaccuracy),
               ),
@@ -1400,7 +1405,7 @@ class _AnalysisDesktopLayout extends StatelessWidget {
                     ),
                     _SummaryPill(
                       label: 'Faz',
-                      value: selectedAnnotation!.phase.name,
+                      value: _phaseLabel(selectedAnnotation!.phase),
                       color: const Color(0xFF1B4332),
                     ),
                     _SummaryPill(
@@ -1412,7 +1417,7 @@ class _AnalysisDesktopLayout extends StatelessWidget {
                 ),
                 const SizedBox(height: 12),
                 Text(
-                  selectedAnnotation!.severity.name,
+                  _severityLabel(selectedAnnotation!.severity),
                   style: Theme.of(context).textTheme.titleMedium?.copyWith(
                         fontWeight: FontWeight.w700,
                         color: _severityColor(selectedAnnotation!.severity),
@@ -1422,7 +1427,7 @@ class _AnalysisDesktopLayout extends StatelessWidget {
                 Text(selectedAnnotation!.note),
                 const SizedBox(height: 8),
                 Text(
-                  'Eval: ${selectedAnnotation!.evalBefore / 100} -> ${selectedAnnotation!.evalAfter / 100}',
+                  'Degerlendirme: ${selectedAnnotation!.evalBefore / 100} -> ${selectedAnnotation!.evalAfter / 100}',
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
               ],
@@ -1485,7 +1490,7 @@ class _AnalysisDesktopLayout extends StatelessWidget {
           Text(
             selectedAnalysis == null
                 ? 'Motor ciktisi bekleniyor.'
-                : 'Depth ${selectedAnalysis!.depth} • Best ${_formatEngineBestMove(selectedAnalysis!)}',
+                : 'Derinlik ${selectedAnalysis!.depth} • En iyi ${_formatEngineBestMove(selectedAnalysis!)}',
           ),
           const SizedBox(height: 8),
           if (state.isAnalyzing) ...<Widget>[
@@ -1513,7 +1518,7 @@ class _AnalysisDesktopLayout extends StatelessWidget {
             runSpacing: 8,
             children: AnnotationSeverity.values.map((severity) {
               return _SummaryPill(
-                label: severity.name,
+                label: _severityLabel(severity),
                 value: '${severityCounts[severity] ?? 0}',
                 color: _severityColor(severity),
               );
@@ -1525,7 +1530,7 @@ class _AnalysisDesktopLayout extends StatelessWidget {
             runSpacing: 8,
             children: GamePhase.values.map((phase) {
               return _SummaryPill(
-                label: phase.name,
+                label: _phaseLabel(phase),
                 value: '${phaseCounts[phase] ?? 0}',
                 color: const Color(0xFF1B4332),
               );
@@ -1563,7 +1568,7 @@ class _AnalysisDesktopLayout extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: <Widget>[
                             Text(
-                              '${annotation.ply}. ${annotation.san} • ${annotation.severity.name}',
+                              '${annotation.ply}. ${annotation.san} • ${_severityLabel(annotation.severity)}',
                               style: TextStyle(
                                 fontWeight: FontWeight.w700,
                                 color: tone,
@@ -2007,6 +2012,23 @@ Color _severityColor(AnnotationSeverity severity) {
     case AnnotationSeverity.blunder:
       return const Color(0xFF9D0208);
   }
+}
+
+String _severityLabel(AnnotationSeverity severity) {
+  return switch (severity) {
+    AnnotationSeverity.good => 'Dogru',
+    AnnotationSeverity.inaccuracy => 'Isabetsizlik',
+    AnnotationSeverity.mistake => 'Hata',
+    AnnotationSeverity.blunder => 'Agir hata',
+  };
+}
+
+String _phaseLabel(GamePhase phase) {
+  return switch (phase) {
+    GamePhase.opening => 'Acilis',
+    GamePhase.middlegame => 'Orta oyun',
+    GamePhase.endgame => 'Oyun sonu',
+  };
 }
 
 class _FilterChip extends StatelessWidget {

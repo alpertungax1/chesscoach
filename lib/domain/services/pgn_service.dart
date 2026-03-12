@@ -15,12 +15,12 @@ class PgnImportService {
   const PgnImportService();
 
   static const String samplePgn = '''
-[Event "ChessCoach Demo"]
-[Site "Offline"]
+[Event "ChessCoach Ornek Oyun"]
+[Site "Yerel"]
 [Date "2026.03.11"]
 [Round "-"]
-[White "Demo White"]
-[Black "Demo Black"]
+[White "Ornek Beyaz"]
+[Black "Ornek Siyah"]
 [Result "1-0"]
 [WhiteElo "1450"]
 [BlackElo "1480"]
@@ -81,7 +81,8 @@ cxb4 46. Ka5 b3 47. Kb4 b2 48. Nd2 Ne4 49. Nxe4+ Kxg4 50. Nxf2+ 1-0
       headers[entry.key] = entry.value;
     }
 
-    final title = '${headers['White'] ?? 'White'} vs ${headers['Black'] ?? 'Black'}';
+    final title =
+        '${headers['White'] ?? 'Beyaz'} - ${headers['Black'] ?? 'Siyah'}';
 
     if (moves.isEmpty) {
       throw const PgnImportException(

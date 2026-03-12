@@ -285,11 +285,11 @@ class ProgressService {
       );
     } else if (blunderRate >= 0.12) {
       items.add(
-        'Blunder orani yuksek; analiz sonrasi 5 dakikalik taktik tekrar seansi ekle.',
+        'Agir hata orani yuksek; analiz sonrasi 5 dakikalik taktik tekrar seansi ekle.',
       );
     } else if (mistakeRate >= 0.18) {
       items.add(
-        'Mistake yogunlugu yuksek; hamle oncesi aday hamle kontrol listesi kullan.',
+        'Hata yogunlugu yuksek; hamle oncesi aday hamle kontrol listesi kullan.',
       );
     }
 

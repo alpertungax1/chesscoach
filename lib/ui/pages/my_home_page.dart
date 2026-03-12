@@ -98,7 +98,7 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                                 runSpacing: 10,
                                 crossAxisAlignment: WrapCrossAlignment.center,
                                 children: <Widget>[
-                                  const _HeroEyebrow(label: 'Precision Studio'),
+                                  const _HeroEyebrow(label: 'Analiz atolyesi'),
                                   _HeroBadge(
                                     label: stockfishLocation.exists
                                         ? 'Motor hazir'
@@ -141,15 +141,15 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                                 children: const <Widget>[
                                   _HeroMetric(
                                     label: 'Calisma modu',
-                                    value: 'Offline-first',
+                                    value: 'Yerel oncelikli',
                                   ),
                                   _HeroMetric(
                                     label: 'Analiz omurgasi',
-                                    value: 'Stockfish + MultiPV',
+                                    value: 'Stockfish + coklu inceleme',
                                   ),
                                   _HeroMetric(
                                     label: 'Urun cikisi',
-                                    value: 'Dashboard + koçluk özeti',
+                                    value: 'Kontrol paneli + kocluk ozeti',
                                   ),
                                 ],
                               ),
@@ -200,10 +200,10 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                               },
                             ),
                             _ActionCard(
-                              title: 'Demo oyun',
+                              title: 'Ornek oyun',
                               subtitle:
                                   'Hazir bir PGN yukle ve analiz akisini dosya secmeden dene.',
-                              actionLabel: 'Demo ac',
+                              actionLabel: 'Ornek oyunu ac',
                               icon: Icons.sports_esports_rounded,
                               accent: const Color(0xFF8A5A44),
                               onPressed: () async {
@@ -247,8 +247,8 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                             ),
                             title: Text(
                               stockfishLocation.exists
-                                  ? 'Stockfish binary bulundu'
-                                  : 'Stockfish binary eksik',
+                                  ? 'Stockfish dosyasi bulundu'
+                                  : 'Stockfish dosyasi eksik',
                             ),
                             subtitle: Text(
                               stockfishLocation.exists
@@ -282,7 +282,7 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                                 ),
                                 const SizedBox(height: 10),
                                 const Text(
-                                  '1. `Demo oyun` ile akisi hemen test et.',
+                                  '1. `Ornek oyun` ile akisi hemen test et.',
                                 ),
                                 const Text(
                                   '2. Kendi PGN dosyanizi yukleyip analizi baslatin.',
@@ -293,7 +293,7 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                                 if (!stockfishLocation.exists) ...<Widget>[
                                   const SizedBox(height: 12),
                                   const Text(
-                                    'Not: Motor testi ve tam analiz icin Stockfish binary yolunun dogru olmasi gerekir.',
+                                    'Not: Motor testi ve tam analiz icin Stockfish dosya yolunun dogru olmasi gerekir.',
                                   ),
                                 ],
                               ],
@@ -392,7 +392,7 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                                           tone: const Color(0xFF9C6644),
                                         ),
                                         _MetricPill(
-                                          label: 'Blunder',
+                                          label: 'Agir hata',
                                           value:
                                               '%${(snapshot.blunderRate * 100).toStringAsFixed(0)}',
                                           tone: const Color(0xFF9D0208),
@@ -409,7 +409,7 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                                         _MetricPill(
                                           label: 'Acilis',
                                           value:
-                                              '${snapshot.distinctOpenings} ECO',
+                                              '${snapshot.distinctOpenings} acilis',
                                           tone: const Color(0xFF5F0F40),
                                         ),
                                       ],
@@ -667,7 +667,7 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                                           ),
                                           const SizedBox(height: 10),
                                           const Text(
-                                            'Ilk oyunuzu eklemek icin demo akisini deneyin veya kendi PGN dosyanizi secin.',
+                                            'Ilk oyunuzu eklemek icin ornek oyun akisini deneyin veya kendi PGN dosyanizi secin.',
                                           ),
                                           const SizedBox(height: 16),
                                           Wrap(
@@ -700,7 +700,7 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                                                       .play_circle_outline_rounded,
                                                 ),
                                                 label: const Text(
-                                                  'Demo oyunu ac',
+                                                  'Ornek oyunu ac',
                                                 ),
                                               ),
                                               OutlinedButton.icon(
@@ -774,7 +774,7 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                                           runSpacing: 8,
                                           children: <Widget>[
                                             _RecentFilterChip(
-                                              label: 'Tum',
+                                              label: 'Tumu',
                                               selected: _recentFilter ==
                                                   _RecentFilter.all,
                                               onTap: () => setState(
@@ -841,7 +841,7 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                                                 children: <Widget>[
                                                   Expanded(
                                                     child: Text(
-                                                      game.title,
+                                                      game.localizedTitle,
                                                       style: Theme.of(context)
                                                           .textTheme
                                                           .titleMedium
@@ -876,7 +876,8 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                                               Text(
                                                 [
                                                   if (game.opening != null)
-                                                    game.opening!.displayName,
+                                                    game.opening!
+                                                        .localizedDisplayName,
                                                   if (game.result != null)
                                                     'Sonuc: ${game.result}',
                                                 ].join(' • '),
@@ -1126,7 +1127,7 @@ class _ProgressTrendChart extends StatelessWidget {
                         final point = snapshot.trendPoints[index];
                         final label = spot.barIndex == 0
                             ? 'CPL ${point.averageCentipawnLoss.toStringAsFixed(0)}'
-                            : 'Blunder %${(point.blunderRate * 100).toStringAsFixed(1)}';
+                            : 'Agir hata %${(point.blunderRate * 100).toStringAsFixed(1)}';
                         return LineTooltipItem(
                           '${point.label}\n$label\n${point.gamesCount} oyun',
                           const TextStyle(
@@ -1175,7 +1176,7 @@ class _ProgressTrendChart extends StatelessWidget {
               ),
               _ChartLegend(
                 color: Color(0xFF2D6A4F),
-                label: 'Blunder %',
+                label: 'Agir hata %',
               ),
             ],
           ),

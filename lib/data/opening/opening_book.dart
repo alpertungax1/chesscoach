@@ -17,7 +17,8 @@ class OpeningBookEntry {
   final String variation;
   final List<String> moves;
 
-  factory OpeningBookEntry.fromJson(Map<String, dynamic> json) => OpeningBookEntry(
+  factory OpeningBookEntry.fromJson(Map<String, dynamic> json) =>
+      OpeningBookEntry(
         eco: json['eco'] as String,
         name: json['name'] as String,
         variation: json['variation'] as String? ?? '',
@@ -34,43 +35,45 @@ class OpeningBook {
     <OpeningBookEntry>[
       OpeningBookEntry(
         eco: 'C50',
-        name: 'Italian Game',
-        variation: 'Giuoco Piano',
+        name: 'Italyan Oyunu',
+        variation: 'Sakin varyant',
         moves: <String>['e2e4', 'e7e5', 'g1f3', 'b8c6', 'f1c4', 'f8c5'],
       ),
       OpeningBookEntry(
         eco: 'B10',
-        name: 'Caro-Kann Defense',
-        variation: 'Main Line',
+        name: 'Caro-Kann Savunmasi',
+        variation: 'Ana varyant',
         moves: <String>['e2e4', 'c7c6'],
       ),
       OpeningBookEntry(
         eco: 'B20',
-        name: 'Sicilian Defense',
-        variation: 'Open',
+        name: 'Sicilya Savunmasi',
+        variation: 'Acik varyant',
         moves: <String>['e2e4', 'c7c5'],
       ),
       OpeningBookEntry(
         eco: 'D02',
-        name: 'Queen\'s Pawn Game',
-        variation: 'London System',
+        name: 'Vezir piyonu oyunu',
+        variation: 'Londra Sistemi',
         moves: <String>['d2d4', 'd7d5', 'c1f4'],
       ),
       OpeningBookEntry(
         eco: 'D06',
-        name: 'Queen\'s Gambit',
-        variation: 'Main Line',
+        name: 'Vezir Gambiti',
+        variation: 'Ana varyant',
         moves: <String>['d2d4', 'd7d5', 'c2c4'],
       ),
     ],
   );
 
   static Future<OpeningBook> loadFromAssets() async {
-    final source = await rootBundle.loadString('assets/openings/basic_openings.json');
+    final source =
+        await rootBundle.loadString('assets/openings/basic_openings.json');
     final payload = jsonDecode(source) as List<dynamic>;
     return OpeningBook(
       payload
-          .map((item) => OpeningBookEntry.fromJson(Map<String, dynamic>.from(item as Map)))
+          .map((item) =>
+              OpeningBookEntry.fromJson(Map<String, dynamic>.from(item as Map)))
           .toList(),
     );
   }

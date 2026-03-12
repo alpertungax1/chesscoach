@@ -318,7 +318,7 @@ class _DesktopMenuBar extends StatelessWidget {
                 ),
                 const SubmenuButton(
                   menuChildren: <Widget>[
-                    MenuItemButton(child: Text('ChessCoach Desktop')),
+                    MenuItemButton(child: Text('ChessCoach masaustu')),
                   ],
                   child: Text('Yardim'),
                 ),
@@ -436,7 +436,7 @@ class _CompactToolbar extends StatelessWidget {
       SizedBox(width: dense ? 8 : 10),
       _ToolbarButton(
         icon: Icons.sports_esports_rounded,
-        label: 'Demo',
+        label: 'Ornek oyun',
         onPressed: onLoadDemo,
         dense: dense,
       ),
@@ -457,7 +457,7 @@ class _CompactToolbar extends StatelessWidget {
       ),
       SizedBox(width: dense ? 8 : 10),
       _ToolbarStatusPill(
-        label: stockfishReady ? 'Stockfish hazir' : 'Stockfish eksik',
+        label: stockfishReady ? 'Motor hazir' : 'Motor eksik',
         color:
             stockfishReady ? const Color(0xFF2E6A4B) : const Color(0xFF8E6A2C),
         dense: dense,
@@ -852,7 +852,7 @@ class _DashboardWorkspace extends ConsumerWidget {
           ),
           _SummaryLine(
             label: 'Gecerli oyun',
-            value: analysisState.game?.title ?? '-',
+            value: analysisState.game?.localizedTitle ?? '-',
           ),
           _SummaryLine(
             label: 'Ply',
@@ -917,7 +917,7 @@ class _DashboardWorkspace extends ConsumerWidget {
                 value: snapshot.averageCentipawnLoss.toStringAsFixed(0),
               ),
               _SummaryLine(
-                label: 'Blunder',
+                label: 'Agir hata',
                 value: '%${snapshot.blunderRate.toStringAsFixed(1)}',
               ),
               const SizedBox(height: 10),
@@ -952,8 +952,8 @@ class _DashboardWorkspace extends ConsumerWidget {
         physics: const ClampingScrollPhysics(),
         children: const <Widget>[
           _NoteRow(
-            title: '1. Import',
-            body: 'PGN ac ya da demo yukle komutu ile oyunu iceri al.',
+            title: '1. Ice aktar',
+            body: 'PGN ac ya da ornek oyun yukle komutu ile oyunu iceri al.',
           ),
           _NoteRow(
             title: '2. Analiz',
@@ -1011,7 +1011,7 @@ class _DashboardWorkspace extends ConsumerWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: <Widget>[
                           Text(
-                            game.title,
+                            game.localizedTitle,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: Theme.of(context)
@@ -1023,7 +1023,7 @@ class _DashboardWorkspace extends ConsumerWidget {
                           ),
                           const SizedBox(height: 2),
                           Text(
-                            game.opening?.displayName ??
+                            game.opening?.localizedDisplayName ??
                                 'Acilis tespit edilmedi',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
@@ -1068,7 +1068,7 @@ class _AnalysisWorkspace extends StatelessWidget {
     final quickStats = <({String label, String value})>[
       (
         label: 'Oyun',
-        value: analysisState.game?.title ?? 'Acik oyun yok',
+        value: analysisState.game?.localizedTitle ?? 'Acik oyun yok',
       ),
       (
         label: 'Secili hamle',
@@ -1271,7 +1271,7 @@ class _AnalysisWorkspace extends StatelessWidget {
                         label: 'Detay',
                         value: analysisState.game == null
                             ? 'Oyun bekleniyor'
-                            : 'Tam ekran analiz hazir',
+                            : 'Tam pencere analiz hazir',
                       ),
                     ],
                   ),
@@ -1430,7 +1430,7 @@ class _AnalysisWorkspace extends StatelessWidget {
                     const _NoteRow(
                       title: '1. Oyunu ac',
                       body:
-                          'PGN veya demo oyun yukledikten sonra detay analiz ekranina gec.',
+                          'PGN veya ornek oyun yukledikten sonra detay analiz ekranina gec.',
                     ),
                     const _NoteRow(
                       title: '2. Detay analizi kullan',
@@ -1685,12 +1685,13 @@ class _LibraryWorkspace extends StatelessWidget {
                       dense: true,
                       contentPadding: EdgeInsets.zero,
                       title: Text(
-                        game.title,
+                        game.localizedTitle,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
                       subtitle: Text(
-                        game.opening?.displayName ?? 'Acilis bilinmiyor',
+                        game.opening?.localizedDisplayName ??
+                            'Acilis bilinmiyor',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
@@ -1944,7 +1945,7 @@ class _StatusStrip extends StatelessWidget {
           const SizedBox(width: 16),
           Expanded(
             child: Text(
-              analysisState.game?.title ?? 'Acik oyun yok',
+              analysisState.game?.localizedTitle ?? 'Acik oyun yok',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: Theme.of(context).textTheme.labelSmall,
