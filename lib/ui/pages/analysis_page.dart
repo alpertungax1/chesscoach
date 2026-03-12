@@ -1063,6 +1063,7 @@ class _AnalysisDesktopLayout extends StatelessWidget {
   Widget _buildBoardPanel(BuildContext context) {
     return _SectionCard(
       title: 'Tahta',
+      fillChild: true,
       child: LayoutBuilder(
         builder: (context, boardConstraints) {
           final maxBoardHeight =
