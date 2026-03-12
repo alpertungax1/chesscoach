@@ -907,14 +907,13 @@ class _AnalysisDesktopLayout extends StatelessWidget {
   Widget build(BuildContext context) {
     final lines = selectedAnalysis?.lines ?? const <EngineLine>[];
     final insights = state.summary?.insights ?? const <CoachingInsight>[];
+    final isWide = constraints.maxWidth >= 1520;
+    final isMedium = constraints.maxWidth >= 1120;
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          Expanded(
-            child: Row(
+      child: isWide
+          ? Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
                 Expanded(
@@ -966,10 +965,91 @@ class _AnalysisDesktopLayout extends StatelessWidget {
                   ),
                 ),
               ],
-            ),
-          ),
-        ],
-      ),
+            )
+          : isMedium
+              ? Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Expanded(
+                      flex: 7,
+                      child: Column(
+                        children: <Widget>[
+                          Expanded(
+                            flex: 7,
+                            child: _buildBoardPanel(context),
+                          ),
+                          const SizedBox(height: 12),
+                          Expanded(
+                            flex: 3,
+                            child: _buildSummaryPanel(context),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      flex: 4,
+                      child: Column(
+                        children: <Widget>[
+                          Expanded(
+                            flex: 4,
+                            child: _buildMovesPanel(context),
+                          ),
+                          const SizedBox(height: 12),
+                          Expanded(
+                            flex: 3,
+                            child: _buildVariationsPanel(context, lines),
+                          ),
+                          const SizedBox(height: 12),
+                          Expanded(
+                            flex: 3,
+                            child: _buildCoachingPanel(context, insights),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                )
+              : SingleChildScrollView(
+                  child: Column(
+                    children: <Widget>[
+                      SizedBox(
+                        height: 760,
+                        child: _buildBoardPanel(context),
+                      ),
+                      const SizedBox(height: 12),
+                      SizedBox(
+                        height: 280,
+                        child: _buildSummaryPanel(context),
+                      ),
+                      const SizedBox(height: 12),
+                      SizedBox(
+                        height: 420,
+                        child: _buildSelectedMovePanel(context),
+                      ),
+                      const SizedBox(height: 12),
+                      SizedBox(
+                        height: 340,
+                        child: _buildChartPanel(),
+                      ),
+                      const SizedBox(height: 12),
+                      SizedBox(
+                        height: 520,
+                        child: _buildMovesPanel(context),
+                      ),
+                      const SizedBox(height: 12),
+                      SizedBox(
+                        height: 360,
+                        child: _buildVariationsPanel(context, lines),
+                      ),
+                      const SizedBox(height: 12),
+                      SizedBox(
+                        height: 520,
+                        child: _buildCoachingPanel(context, insights),
+                      ),
+                    ],
+                  ),
+                ),
     );
   }
 

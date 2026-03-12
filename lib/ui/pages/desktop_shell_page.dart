@@ -1,3 +1,6 @@
+import 'dart:math' as math;
+
+import 'package:dartchess/dartchess.dart' show PieceKind;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -6,6 +9,7 @@ import 'package:chesscoach/application/providers.dart';
 import 'package:chesscoach/application/state/analysis_state.dart';
 import 'package:chesscoach/domain/models/analysis_models.dart';
 import 'package:chesscoach/engine/stockfish_locator.dart';
+import 'package:chesscoach/ui/board_piece_assets.dart';
 import 'package:chesscoach/ui/pages/analysis_page.dart';
 
 enum _WorkspaceSection { dashboard, analysis, library, settings }
@@ -810,6 +814,7 @@ class _AnalysisWorkspace extends StatelessWidget {
   Widget build(BuildContext context) {
     final annotations = analysisState.annotations.take(10).toList();
     final topNotes = analysisState.summary?.trainingFocus ?? const <String>[];
+    final boardFen = analysisState.currentFen.split(' ').first;
     final quickStats = <({String label, String value})>[
       (
         label: 'Oyun',
@@ -831,273 +836,363 @@ class _AnalysisWorkspace extends StatelessWidget {
 
     return DefaultTabController(
       length: 3,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          const _WorkspaceHeader(
-            title: 'Analiz masasi',
-            subtitle:
-                'Oyun ozeti, motor notlari ve sonraki adimlar tek kabukta.',
-          ),
-          const SizedBox(height: 14),
-          Expanded(
-            child: Row(
-              children: <Widget>[
-                Expanded(
-                  flex: 6,
-                  child: _PanelCard(
-                    title: 'Gecerli pozisyon',
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: <Widget>[
-                        Expanded(
-                          child: SingleChildScrollView(
-                            physics: const ClampingScrollPhysics(),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final isWide = constraints.maxWidth >= 1180;
+          final isMedium = constraints.maxWidth >= 860;
+
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              const _WorkspaceHeader(
+                title: 'Analiz masasi',
+                subtitle:
+                    'Oyun ozeti, motor notlari ve sonraki adimlar tek kabukta.',
+              ),
+              const SizedBox(height: 14),
+              Expanded(
+                child: isWide
+                    ? Row(
+                        children: <Widget>[
+                          Expanded(
+                            flex: 6,
+                            child: _buildPositionPanel(
+                              context,
+                              boardFen: boardFen,
+                              quickStats: quickStats,
+                              topNotes: topNotes,
+                              previewMaxSize: 460,
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            flex: 4,
+                            child: _buildWorkspaceTabs(
+                              context,
+                              annotations: annotations,
+                              topNotes: topNotes,
+                            ),
+                          ),
+                        ],
+                      )
+                    : isMedium
+                        ? Column(
+                            children: <Widget>[
+                              Expanded(
+                                flex: 6,
+                                child: _buildPositionPanel(
+                                  context,
+                                  boardFen: boardFen,
+                                  quickStats: quickStats,
+                                  topNotes: topNotes,
+                                  previewMaxSize: 400,
+                                ),
+                              ),
+                              const SizedBox(height: 12),
+                              Expanded(
+                                flex: 5,
+                                child: _buildWorkspaceTabs(
+                                  context,
+                                  annotations: annotations,
+                                  topNotes: topNotes,
+                                ),
+                              ),
+                            ],
+                          )
+                        : SingleChildScrollView(
                             child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
                               children: <Widget>[
-                                ...quickStats.map(
-                                  (item) => _SummaryLine(
-                                    label: item.label,
-                                    value: item.value,
+                                SizedBox(
+                                  height: 760,
+                                  child: _buildPositionPanel(
+                                    context,
+                                    boardFen: boardFen,
+                                    quickStats: quickStats,
+                                    topNotes: topNotes,
+                                    previewMaxSize: 360,
                                   ),
                                 ),
-                                const SizedBox(height: 10),
-                                Container(
-                                  width: double.infinity,
-                                  padding: const EdgeInsets.all(16),
-                                  decoration: BoxDecoration(
-                                    color: const Color(0xFFF7F4EC),
-                                    borderRadius: BorderRadius.circular(14),
-                                    border: Border.all(
-                                      color: const Color(0x16000000),
-                                    ),
+                                const SizedBox(height: 12),
+                                SizedBox(
+                                  height: 520,
+                                  child: _buildWorkspaceTabs(
+                                    context,
+                                    annotations: annotations,
+                                    topNotes: topNotes,
                                   ),
-                                  child: Text(
-                                    analysisState.summary?.summary ??
-                                        'Bir oyun secildiginde analiz ozeti ve koçluk notlari burada sabit panel olarak gorunecek.',
-                                    style: Theme.of(context)
-                                        .textTheme
-                                        .bodyMedium
-                                        ?.copyWith(height: 1.45),
-                                  ),
-                                ),
-                                const SizedBox(height: 16),
-                                Text(
-                                  'Hizli bakis',
-                                  style: Theme.of(context)
-                                      .textTheme
-                                      .titleMedium
-                                      ?.copyWith(
-                                        fontWeight: FontWeight.w800,
-                                      ),
-                                ),
-                                const SizedBox(height: 10),
-                                Wrap(
-                                  spacing: 10,
-                                  runSpacing: 10,
-                                  children: <Widget>[
-                                    _DesktopInsightPill(
-                                      label: 'Not',
-                                      value:
-                                          '${analysisState.annotations.length} motor kaydi',
-                                    ),
-                                    _DesktopInsightPill(
-                                      label: 'Odak',
-                                      value: topNotes.isEmpty
-                                          ? 'Hazirlaniyor'
-                                          : '${topNotes.length} madde',
-                                    ),
-                                    _DesktopInsightPill(
-                                      label: 'Detay',
-                                      value: analysisState.game == null
-                                          ? 'Oyun bekleniyor'
-                                          : 'Tam ekran analiz hazir',
-                                    ),
-                                  ],
                                 ),
                               ],
                             ),
                           ),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _buildPositionPanel(
+    BuildContext context, {
+    required String boardFen,
+    required List<({String label, String value})> quickStats,
+    required List<String> topNotes,
+    required double previewMaxSize,
+  }) {
+    return _PanelCard(
+      title: 'Gecerli pozisyon',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Expanded(
+            child: SingleChildScrollView(
+              physics: const ClampingScrollPhysics(),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  LayoutBuilder(
+                    builder: (context, constraints) {
+                      final boardSize = math.min(
+                        constraints.maxWidth,
+                        previewMaxSize,
+                      );
+                      return Center(
+                        child: Padding(
+                          padding: const EdgeInsets.only(bottom: 18),
+                          child: _WorkspaceBoardPreview(
+                            size: boardSize,
+                            fen: boardFen,
+                          ),
                         ),
-                        const SizedBox(height: 14),
-                        Wrap(
-                          spacing: 10,
-                          runSpacing: 10,
-                          children: <Widget>[
-                            FilledButton.icon(
-                              onPressed: onOpenAnalysis,
-                              style: FilledButton.styleFrom(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 14,
-                                  vertical: 12,
-                                ),
-                              ),
-                              icon: const Icon(Icons.open_in_new_rounded),
-                              label: const Text('Analizi ac'),
-                            ),
-                            OutlinedButton.icon(
-                              onPressed: analysisState.game == null ||
-                                      analysisState.isAnalyzing
-                                  ? null
-                                  : onAnalyze,
-                              style: OutlinedButton.styleFrom(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 14,
-                                  vertical: 12,
-                                ),
-                              ),
-                              icon: const Icon(Icons.psychology_alt_rounded),
-                              label: const Text('Tekrar analiz'),
-                            ),
-                          ],
-                        ),
-                      ],
+                      );
+                    },
+                  ),
+                  ...quickStats.map(
+                    (item) => _SummaryLine(
+                      label: item.label,
+                      value: item.value,
                     ),
+                  ),
+                  const SizedBox(height: 10),
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFF7F4EC),
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(
+                        color: const Color(0x16000000),
+                      ),
+                    ),
+                    child: Text(
+                      analysisState.summary?.summary ??
+                          'Bir oyun secildiginde analiz ozeti ve koçluk notlari burada sabit panel olarak gorunecek.',
+                      style: Theme.of(context)
+                          .textTheme
+                          .bodyMedium
+                          ?.copyWith(height: 1.45),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  Text(
+                    'Hizli bakis',
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w800,
+                        ),
+                  ),
+                  const SizedBox(height: 10),
+                  Wrap(
+                    spacing: 10,
+                    runSpacing: 10,
+                    children: <Widget>[
+                      _DesktopInsightPill(
+                        label: 'Not',
+                        value:
+                            '${analysisState.annotations.length} motor kaydi',
+                      ),
+                      _DesktopInsightPill(
+                        label: 'Odak',
+                        value: topNotes.isEmpty
+                            ? 'Hazirlaniyor'
+                            : '${topNotes.length} madde',
+                      ),
+                      _DesktopInsightPill(
+                        label: 'Detay',
+                        value: analysisState.game == null
+                            ? 'Oyun bekleniyor'
+                            : 'Tam ekran analiz hazir',
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 14),
+          Wrap(
+            spacing: 10,
+            runSpacing: 10,
+            children: <Widget>[
+              FilledButton.icon(
+                onPressed: onOpenAnalysis,
+                style: FilledButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 12,
                   ),
                 ),
-                const SizedBox(width: 12),
-                Expanded(
-                  flex: 4,
-                  child: _PanelCard(
-                    title: 'Calisma paneli',
-                    child: Column(
-                      children: <Widget>[
-                        Container(
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFF1EEE6),
-                            borderRadius: BorderRadius.circular(14),
-                            border: Border.all(color: const Color(0x16000000)),
-                          ),
-                          child: const TabBar(
-                            dividerColor: Colors.transparent,
-                            indicatorSize: TabBarIndicatorSize.tab,
-                            labelColor: Color(0xFF173328),
-                            unselectedLabelColor: Color(0xFF667085),
-                            tabs: <Widget>[
-                              Tab(text: 'Notlar'),
-                              Tab(text: 'Odak'),
-                              Tab(text: 'Akis'),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(height: 12),
-                        Expanded(
-                          child: TabBarView(
-                            children: <Widget>[
-                              annotations.isEmpty
-                                  ? const Center(
-                                      child: Text('Henuz analiz notu yok.'),
-                                    )
-                                  : ListView.separated(
-                                      physics: const ClampingScrollPhysics(),
-                                      itemCount: annotations.length,
-                                      separatorBuilder: (_, __) =>
-                                          const SizedBox(height: 8),
-                                      itemBuilder: (context, index) {
-                                        final annotation = annotations[index];
-                                        return Container(
-                                          padding: const EdgeInsets.all(12),
-                                          decoration: BoxDecoration(
-                                            color: Colors.white,
-                                            borderRadius:
-                                                BorderRadius.circular(14),
-                                            border: Border.all(
-                                              color: const Color(0x16000000),
-                                            ),
-                                          ),
-                                          child: Column(
-                                            crossAxisAlignment:
-                                                CrossAxisAlignment.start,
-                                            children: <Widget>[
-                                              Text(
-                                                '${annotation.ply}. ${annotation.san}',
-                                                style: Theme.of(context)
-                                                    .textTheme
-                                                    .bodyMedium
-                                                    ?.copyWith(
-                                                      fontWeight:
-                                                          FontWeight.w800,
-                                                    ),
-                                              ),
-                                              const SizedBox(height: 4),
-                                              Text(
-                                                annotation.note,
-                                                maxLines: 3,
-                                                overflow: TextOverflow.ellipsis,
-                                              ),
-                                              const SizedBox(height: 6),
-                                              Text(
-                                                'CPL ${annotation.centipawnLoss}',
-                                                style: Theme.of(context)
-                                                    .textTheme
-                                                    .labelSmall
-                                                    ?.copyWith(
-                                                      color: const Color(
-                                                        0xFF61706A,
-                                                      ),
-                                                      fontWeight:
-                                                          FontWeight.w700,
-                                                    ),
-                                              ),
-                                            ],
-                                          ),
-                                        );
-                                      },
-                                    ),
-                              topNotes.isEmpty
-                                  ? const Center(
-                                      child: Text(
-                                        'Analiz sonrasi odak maddeleri burada listelenecek.',
-                                      ),
-                                    )
-                                  : ListView.separated(
-                                      physics: const ClampingScrollPhysics(),
-                                      itemCount: topNotes.length,
-                                      separatorBuilder: (_, __) =>
-                                          const SizedBox(height: 10),
-                                      itemBuilder: (context, index) {
-                                        return Container(
-                                          padding: const EdgeInsets.all(12),
-                                          decoration: BoxDecoration(
-                                            color: const Color(0xFFF7F4EC),
-                                            borderRadius:
-                                                BorderRadius.circular(14),
-                                            border: Border.all(
-                                              color: const Color(0x16000000),
-                                            ),
-                                          ),
-                                          child: Text(topNotes[index]),
-                                        );
-                                      },
-                                    ),
-                              ListView(
-                                physics: const ClampingScrollPhysics(),
-                                children: <Widget>[
-                                  const _NoteRow(
-                                    title: '1. Oyunu ac',
-                                    body:
-                                        'PGN veya demo oyun yukledikten sonra detay analiz ekranina gec.',
-                                  ),
-                                  const _NoteRow(
-                                    title: '2. Detay analizi kullan',
-                                    body:
-                                        'Buyuk tahta, varyantlar ve koçluk kartlari icin "Analizi ac" eylemini kullan.',
-                                  ),
-                                  _NoteRow(
-                                    title: '3. Tekrar analiz',
-                                    body: analysisState.game == null
-                                        ? 'Yeni bir oyun secildiginde bu aksiyon aktif olur.'
-                                        : 'Motor ciktilarini guncelleyip notlari yeniden uretir.',
-                                  ),
-                                ],
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
+                icon: const Icon(Icons.open_in_new_rounded),
+                label: const Text('Analizi ac'),
+              ),
+              OutlinedButton.icon(
+                onPressed:
+                    analysisState.game == null || analysisState.isAnalyzing
+                        ? null
+                        : onAnalyze,
+                style: OutlinedButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 12,
                   ),
+                ),
+                icon: const Icon(Icons.psychology_alt_rounded),
+                label: const Text('Tekrar analiz'),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildWorkspaceTabs(
+    BuildContext context, {
+    required List<MoveAnnotation> annotations,
+    required List<String> topNotes,
+  }) {
+    return _PanelCard(
+      title: 'Calisma paneli',
+      child: Column(
+        children: <Widget>[
+          Container(
+            decoration: BoxDecoration(
+              color: const Color(0xFFF1EEE6),
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: const Color(0x16000000)),
+            ),
+            child: const TabBar(
+              dividerColor: Colors.transparent,
+              indicatorSize: TabBarIndicatorSize.tab,
+              labelColor: Color(0xFF173328),
+              unselectedLabelColor: Color(0xFF667085),
+              tabs: <Widget>[
+                Tab(text: 'Notlar'),
+                Tab(text: 'Odak'),
+                Tab(text: 'Akis'),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+          Expanded(
+            child: TabBarView(
+              children: <Widget>[
+                annotations.isEmpty
+                    ? const Center(
+                        child: Text('Henuz analiz notu yok.'),
+                      )
+                    : ListView.separated(
+                        physics: const ClampingScrollPhysics(),
+                        itemCount: annotations.length,
+                        separatorBuilder: (_, __) => const SizedBox(height: 8),
+                        itemBuilder: (context, index) {
+                          final annotation = annotations[index];
+                          return Container(
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(14),
+                              border: Border.all(
+                                color: const Color(0x16000000),
+                              ),
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: <Widget>[
+                                Text(
+                                  '${annotation.ply}. ${annotation.san}',
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .bodyMedium
+                                      ?.copyWith(
+                                        fontWeight: FontWeight.w800,
+                                      ),
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  annotation.note,
+                                  maxLines: 3,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                                const SizedBox(height: 6),
+                                Text(
+                                  'CPL ${annotation.centipawnLoss}',
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .labelSmall
+                                      ?.copyWith(
+                                        color: const Color(0xFF61706A),
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                ),
+                              ],
+                            ),
+                          );
+                        },
+                      ),
+                topNotes.isEmpty
+                    ? const Center(
+                        child: Text(
+                          'Analiz sonrasi odak maddeleri burada listelenecek.',
+                        ),
+                      )
+                    : ListView.separated(
+                        physics: const ClampingScrollPhysics(),
+                        itemCount: topNotes.length,
+                        separatorBuilder: (_, __) => const SizedBox(height: 10),
+                        itemBuilder: (context, index) {
+                          return Container(
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFF7F4EC),
+                              borderRadius: BorderRadius.circular(14),
+                              border: Border.all(
+                                color: const Color(0x16000000),
+                              ),
+                            ),
+                            child: Text(topNotes[index]),
+                          );
+                        },
+                      ),
+                ListView(
+                  physics: const ClampingScrollPhysics(),
+                  children: <Widget>[
+                    const _NoteRow(
+                      title: '1. Oyunu ac',
+                      body:
+                          'PGN veya demo oyun yukledikten sonra detay analiz ekranina gec.',
+                    ),
+                    const _NoteRow(
+                      title: '2. Detay analizi kullan',
+                      body:
+                          'Buyuk tahta, varyantlar ve koçluk kartlari icin "Analizi ac" eylemini kullan.',
+                    ),
+                    _NoteRow(
+                      title: '3. Tekrar analiz',
+                      body: analysisState.game == null
+                          ? 'Yeni bir oyun secildiginde bu aksiyon aktif olur.'
+                          : 'Motor ciktilarini guncelleyip notlari yeniden uretir.',
+                    ),
+                  ],
                 ),
               ],
             ),
@@ -1137,6 +1232,168 @@ class _DesktopInsightPill extends StatelessWidget {
       ),
     );
   }
+}
+
+class _WorkspaceBoardPreview extends StatelessWidget {
+  const _WorkspaceBoardPreview({
+    required this.size,
+    required this.fen,
+  });
+
+  final double size;
+  final String fen;
+
+  @override
+  Widget build(BuildContext context) {
+    final boardPadding = math.max(10.0, size * 0.04);
+    final boardSize = size - (boardPadding * 2);
+    final squareSize = boardSize / 8;
+    final pieceSize = squareSize * 0.94;
+    final pieces = _parseWorkspaceBoardPieces(fen);
+
+    return SizedBox(
+      width: size,
+      height: size,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: const Color(0xFF8E6442),
+          borderRadius: BorderRadius.circular(18),
+          boxShadow: const <BoxShadow>[
+            BoxShadow(
+              color: Color(0x22000000),
+              blurRadius: 18,
+              offset: Offset(0, 10),
+            ),
+          ],
+        ),
+        child: Stack(
+          children: <Widget>[
+            for (var rank = 0; rank < 8; rank++)
+              for (var file = 0; file < 8; file++)
+                Positioned(
+                  left: boardPadding + (file * squareSize),
+                  top: boardPadding + (rank * squareSize),
+                  width: squareSize,
+                  height: squareSize,
+                  child: ColoredBox(
+                    color: (rank + file).isEven
+                        ? const Color(0xFFE6D1AE)
+                        : const Color(0xFFB98B63),
+                  ),
+                ),
+            for (final piece in pieces)
+              Positioned(
+                left: boardPadding + (piece.file * squareSize),
+                top: boardPadding + (piece.rank * squareSize),
+                width: squareSize,
+                height: squareSize,
+                child: Center(
+                  child: Transform.translate(
+                    offset: Offset(
+                        0,
+                        piece.kind == PieceKind.blackPawn ||
+                                piece.kind == PieceKind.whitePawn
+                            ? squareSize * 0.06
+                            : 0),
+                    child: Image(
+                      image: piece.asset,
+                      width: pieceSize,
+                      height: pieceSize,
+                      fit: BoxFit.contain,
+                      filterQuality: FilterQuality.high,
+                    ),
+                  ),
+                ),
+              ),
+            for (var file = 0; file < 8; file++)
+              Positioned(
+                left: boardPadding + (file * squareSize) + 6,
+                bottom: 4,
+                child: Text(
+                  String.fromCharCode(97 + file),
+                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                        color: const Color(0xFFF7EEE0),
+                        fontWeight: FontWeight.w700,
+                      ),
+                ),
+              ),
+            for (var rank = 0; rank < 8; rank++)
+              Positioned(
+                right: 6,
+                top: boardPadding + (rank * squareSize) + 4,
+                child: Text(
+                  '${8 - rank}',
+                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                        color: const Color(0xFFF7EEE0),
+                        fontWeight: FontWeight.w700,
+                      ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+List<_WorkspaceBoardPiece> _parseWorkspaceBoardPieces(String fen) {
+  final placement = fen.split('/');
+  final pieces = <_WorkspaceBoardPiece>[];
+
+  for (var rank = 0; rank < placement.length && rank < 8; rank++) {
+    var file = 0;
+    for (final symbol in placement[rank].split('')) {
+      final skip = int.tryParse(symbol);
+      if (skip != null) {
+        file += skip;
+        continue;
+      }
+
+      final kind = switch (symbol) {
+        'p' => PieceKind.blackPawn,
+        'n' => PieceKind.blackKnight,
+        'b' => PieceKind.blackBishop,
+        'r' => PieceKind.blackRook,
+        'q' => PieceKind.blackQueen,
+        'k' => PieceKind.blackKing,
+        'P' => PieceKind.whitePawn,
+        'N' => PieceKind.whiteKnight,
+        'B' => PieceKind.whiteBishop,
+        'R' => PieceKind.whiteRook,
+        'Q' => PieceKind.whiteQueen,
+        'K' => PieceKind.whiteKing,
+        _ => null,
+      };
+
+      if (kind != null && file < 8) {
+        pieces.add(
+          _WorkspaceBoardPiece(
+            file: file,
+            rank: rank,
+            kind: kind,
+            asset: centeredCburnettPieceAssets[kind]!,
+          ),
+        );
+      }
+      file += 1;
+    }
+  }
+
+  return pieces;
+}
+
+class _WorkspaceBoardPiece {
+  const _WorkspaceBoardPiece({
+    required this.file,
+    required this.rank,
+    required this.kind,
+    required this.asset,
+  });
+
+  final int file;
+  final int rank;
+  final PieceKind kind;
+  final AssetImage asset;
 }
 
 class _LibraryWorkspace extends StatelessWidget {
