@@ -38,3 +38,15 @@ target_include_directories(${BINARY_NAME} PRIVATE "${CMAKE_SOURCE_DIR}")
 
 # Run the Flutter tool portions of the build. This must not be removed.
 add_dependencies(${BINARY_NAME} flutter_assemble)
+
+# Ensure the Stockfish engine binary is available in the debug run directory.
+set(STOCKFISH_WINDOWS_BINARY
+  "${CMAKE_SOURCE_DIR}/../stockfish/stockfish-windows-x86-64-avx2.exe")
+if(EXISTS "${STOCKFISH_WINDOWS_BINARY}")
+  add_custom_command(TARGET ${BINARY_NAME} POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E make_directory
+      "$<TARGET_FILE_DIR:${BINARY_NAME}>/stockfish"
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+      "${STOCKFISH_WINDOWS_BINARY}"
+      "$<TARGET_FILE_DIR:${BINARY_NAME}>/stockfish/stockfish-windows-x86-64-avx2.exe")
+endif()

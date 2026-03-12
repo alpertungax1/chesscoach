@@ -106,3 +106,13 @@ install(DIRECTORY "${PROJECT_BUILD_DIR}/${FLUTTER_ASSET_DIR_NAME}"
 install(FILES "${AOT_LIBRARY}" DESTINATION "${INSTALL_BUNDLE_DATA_DIR}"
   CONFIGURATIONS Profile;Release
   COMPONENT Runtime)
+
+# Bundle the Stockfish engine binary next to the Windows app so desktop builds
+# can run analyses without requiring a manual copy step.
+set(STOCKFISH_WINDOWS_BINARY
+  "${CMAKE_CURRENT_SOURCE_DIR}/../stockfish/stockfish-windows-x86-64-avx2.exe")
+if(EXISTS "${STOCKFISH_WINDOWS_BINARY}")
+  install(FILES "${STOCKFISH_WINDOWS_BINARY}"
+    DESTINATION "${CMAKE_INSTALL_PREFIX}/stockfish"
+    COMPONENT Runtime)
+endif()
