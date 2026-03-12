@@ -280,8 +280,8 @@ class _CommandRibbon extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      height: 92,
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      height: 112,
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       color: const Color(0xFFF7F8FB),
       child: Row(
         children: <Widget>[
@@ -348,7 +348,7 @@ class _RibbonGroup extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      width: 240,
+      width: 220,
       margin: const EdgeInsets.only(right: 12),
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
@@ -363,9 +363,11 @@ class _RibbonGroup extends StatelessWidget {
             child: Row(
               children: children
                   .map(
-                    (child) => Padding(
-                      padding: const EdgeInsets.only(right: 8),
-                      child: child,
+                    (child) => Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.only(right: 8),
+                        child: child,
+                      ),
                     ),
                   )
                   .toList(),
@@ -398,34 +400,40 @@ class _RibbonButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      width: 92,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(12),
-        onTap: onPressed == null ? null : () => onPressed!.call(),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: <Widget>[
-              Icon(
-                icon,
-                color: onPressed == null
-                    ? const Color(0xFF9AA4B2)
-                    : const Color(0xFF183226),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                label,
-                textAlign: TextAlign.center,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                      fontWeight: FontWeight.w700,
-                    ),
-              ),
-            ],
-          ),
+    return InkWell(
+      borderRadius: BorderRadius.circular(12),
+      onTap: onPressed == null ? null : () => onPressed!.call(),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+        decoration: BoxDecoration(
+          color: onPressed == null
+              ? const Color(0xFFF1F3F6)
+              : const Color(0xFFF8FAFC),
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: const Color(0x14000000)),
+        ),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: <Widget>[
+            Icon(
+              icon,
+              size: 18,
+              color: onPressed == null
+                  ? const Color(0xFF9AA4B2)
+                  : const Color(0xFF183226),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              label,
+              textAlign: TextAlign.center,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                    fontWeight: FontWeight.w700,
+                    height: 1.1,
+                  ),
+            ),
+          ],
         ),
       ),
     );
@@ -643,9 +651,8 @@ class _DashboardWorkspace extends ConsumerWidget {
                                       ),
                                     );
                                   }
-                                  return Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
+                                  return ListView(
+                                    physics: const ClampingScrollPhysics(),
                                     children: <Widget>[
                                       Text(
                                         snapshot.headline,
@@ -670,13 +677,11 @@ class _DashboardWorkspace extends ConsumerWidget {
                                         value:
                                             '%${(snapshot.blunderRate * 100).toStringAsFixed(1)}',
                                       ),
-                                      const Spacer(),
+                                      const SizedBox(height: 8),
                                       Text(
                                         snapshot.recommendations
                                             .take(2)
                                             .join('\n'),
-                                        maxLines: 3,
-                                        overflow: TextOverflow.ellipsis,
                                         style: Theme.of(context)
                                             .textTheme
                                             .bodySmall,
@@ -702,36 +707,43 @@ class _DashboardWorkspace extends ConsumerWidget {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: <Widget>[
-                            const _NoteRow(
-                              title: '1. Import',
-                              body: 'PGN ac ya da demo oyunla analizi baslat.',
+                            Expanded(
+                              child: ListView(
+                                physics: const ClampingScrollPhysics(),
+                                children: const <Widget>[
+                                  _NoteRow(
+                                    title: '1. Import',
+                                    body:
+                                        'PGN ac ya da demo oyunla analizi baslat.',
+                                  ),
+                                  _NoteRow(
+                                    title: '2. Analiz',
+                                    body:
+                                        'Motor satirlarini ve kritik hata panellerini sabit masada incele.',
+                                  ),
+                                  _NoteRow(
+                                    title: '3. Tekrar',
+                                    body:
+                                        'Kutuphane panelinden son oyunlari yeniden ac.',
+                                  ),
+                                ],
+                              ),
                             ),
-                            const _NoteRow(
-                              title: '2. Analiz',
-                              body:
-                                  'Motor satirlarini ve kritik hata panellerini sabit masada incele.',
-                            ),
-                            const _NoteRow(
-                              title: '3. Tekrar',
-                              body:
-                                  'Kutuphane panelinden son oyunlari yeniden ac.',
-                            ),
-                            const Spacer(),
-                            Row(
+                            const SizedBox(height: 8),
+                            Wrap(
+                              spacing: 8,
+                              runSpacing: 8,
                               children: ProgressPeriod.values
                                   .map(
-                                    (period) => Padding(
-                                      padding: const EdgeInsets.only(right: 8),
-                                      child: ChoiceChip(
-                                        label: Text(period.label),
-                                        selected: selectedPeriod == period,
-                                        onSelected: (_) => ref
-                                            .read(
-                                              selectedProgressPeriodProvider
-                                                  .notifier,
-                                            )
-                                            .state = period,
-                                      ),
+                                    (period) => ChoiceChip(
+                                      label: Text(period.label),
+                                      selected: selectedPeriod == period,
+                                      onSelected: (_) => ref
+                                          .read(
+                                            selectedProgressPeriodProvider
+                                                .notifier,
+                                          )
+                                          .state = period,
                                     ),
                                   )
                                   .toList(),
@@ -755,7 +767,8 @@ class _DashboardWorkspace extends ConsumerWidget {
                           child: Text('Kutuphane bos. Ilk oyunu yukle.'),
                         );
                       }
-                      return Column(
+                      return ListView(
+                        physics: const ClampingScrollPhysics(),
                         children: games.take(8).map((game) {
                           final hasSummary = game.summary != null;
                           return Container(
