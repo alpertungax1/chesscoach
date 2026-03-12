@@ -588,14 +588,11 @@ class _DashboardWorkspace extends ConsumerWidget {
                                       ),
                                     );
                                   }
-                                  return Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
+                                  return ListView(
+                                    physics: const ClampingScrollPhysics(),
                                     children: <Widget>[
                                       Text(
                                         snapshot.headline,
-                                        maxLines: 4,
-                                        overflow: TextOverflow.ellipsis,
                                         style: Theme.of(context)
                                             .textTheme
                                             .bodyLarge
@@ -623,7 +620,7 @@ class _DashboardWorkspace extends ConsumerWidget {
                                         value:
                                             '%${snapshot.blunderRate.toStringAsFixed(1)}',
                                       ),
-                                      const Spacer(),
+                                      const SizedBox(height: 10),
                                       Wrap(
                                         spacing: 8,
                                         runSpacing: 8,
