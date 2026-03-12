@@ -5,7 +5,8 @@ import '../images.dart';
 
 /// Widget that displays a chess piece.
 class PieceWidget extends StatelessWidget {
-  static const double _pieceScale = 0.84;
+  static const double _pieceHorizontalOffsetFactor = -0.025;
+  static const double _pieceVerticalOffsetFactor = -0.08;
 
   const PieceWidget({
     super.key,
@@ -45,28 +46,33 @@ class PieceWidget extends StatelessWidget {
     }
 
     final fromCache = ChessgroundImages.instance.get(imageProvider);
-    final pieceSize = size * _pieceScale;
 
     final image = fromCache != null
         ? RawImage(
             image: fromCache,
             debugImageLabel: 'PieceWidgetCache(${imageProvider.assetName})',
-            width: pieceSize,
-            height: pieceSize,
+            width: size,
+            height: size,
             opacity: opacity,
           )
         : Image(
             image: imageProvider,
-            width: pieceSize,
-            height: pieceSize,
+            width: size,
+            height: size,
             opacity: opacity,
           );
 
     final centeredImage = SizedBox(
       width: size,
       height: size,
-      child: Center(
-        child: upsideDown ? Transform.flip(flipY: true, child: image) : image,
+      child: Transform.translate(
+        offset: Offset(
+          size * _pieceHorizontalOffsetFactor,
+          size * _pieceVerticalOffsetFactor,
+        ),
+        child: Center(
+          child: upsideDown ? Transform.flip(flipY: true, child: image) : image,
+        ),
       ),
     );
 
