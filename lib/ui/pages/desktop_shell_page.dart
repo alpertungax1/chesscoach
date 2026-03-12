@@ -807,7 +807,7 @@ class _DashboardWorkspace extends ConsumerWidget {
                 );
               }
 
-              final topCardHeight = isShort ? 250.0 : 300.0;
+              final topCardHeight = isShort ? 280.0 : 320.0;
               final bottomCardHeight = isShort ? 220.0 : 260.0;
               final recentCardHeight = isShort ? 320.0 : 380.0;
 

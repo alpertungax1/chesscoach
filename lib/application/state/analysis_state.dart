@@ -13,6 +13,7 @@ class AnalysisState {
     this.analyses = const <PositionAnalysis>[],
     this.annotations = const <MoveAnnotation>[],
     this.summary,
+    this.manualLine = const <ParsedMove>[],
   });
 
   final bool isLoading;
@@ -26,6 +27,7 @@ class AnalysisState {
   final List<PositionAnalysis> analyses;
   final List<MoveAnnotation> annotations;
   final GameAnalysisSummary? summary;
+  final List<ParsedMove> manualLine;
 
   AnalysisState copyWith({
     bool? isLoading,
@@ -41,6 +43,7 @@ class AnalysisState {
     List<PositionAnalysis>? analyses,
     List<MoveAnnotation>? annotations,
     GameAnalysisSummary? summary,
+    List<ParsedMove>? manualLine,
   }) {
     return AnalysisState(
       isLoading: isLoading ?? this.isLoading,
@@ -57,10 +60,15 @@ class AnalysisState {
       analyses: analyses ?? this.analyses,
       annotations: annotations ?? this.annotations,
       summary: summary ?? this.summary,
+      manualLine: manualLine ?? this.manualLine,
     );
   }
 
+
   ParsedMove? get selectedMove {
+    if (manualLine.isNotEmpty) {
+      return manualLine.last;
+    }
     final currentGame = game;
     if (currentGame == null || currentPly <= 0 || currentPly > currentGame.moves.length) {
       return null;
@@ -69,6 +77,9 @@ class AnalysisState {
   }
 
   String get currentFen {
+    if (manualLine.isNotEmpty) {
+      return manualLine.last.fenAfter;
+    }
     final currentGame = game;
     if (currentGame == null || currentGame.moves.isEmpty) {
       return kStartFen;
@@ -76,7 +87,7 @@ class AnalysisState {
     if (currentPly == 0) {
       return currentGame.initialFen;
     }
-    return selectedMove!.fenAfter;
+    return currentGame.moves[currentPly - 1].fenAfter;
   }
 
   double? get analysisProgress {

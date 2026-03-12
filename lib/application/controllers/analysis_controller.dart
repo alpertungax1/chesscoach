@@ -225,7 +225,29 @@ class AnalysisController extends StateNotifier<AnalysisState> {
   }
 
   void jumpToPly(int ply) {
-    state = state.copyWith(currentPly: ply);
+    state = state.copyWith(currentPly: ply, manualLine: const <ParsedMove>[]);
+  }
+
+  void playManualMove(Move move) {
+    final fen = state.currentFen;
+    final position = Chess.fromSetup(Setup.parseFen(fen));
+    
+    if (!position.isLegal(move)) return;
+    
+    final (nextPosition, san) = position.makeSan(move);
+    
+    final newMove = ParsedMove(
+      ply: state.currentPly + state.manualLine.length + 1,
+      san: san,
+      uci: move.uci,
+      fenBefore: fen,
+      fenAfter: nextPosition.fen,
+      whiteMove: position.turn == Side.white, 
+    );
+    
+    state = state.copyWith(
+      manualLine: [...state.manualLine, newMove]
+    );
   }
 
   List<MoveAnnotation> _buildAnnotations(

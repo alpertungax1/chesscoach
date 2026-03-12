@@ -1,7 +1,6 @@
 import 'dart:math' as math;
 
-import 'package:dartchess/dartchess.dart'
-    show Chess, NormalMove, PieceKind, Position, Setup, Side;
+import 'package:dartchess/dartchess.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/material.dart';
@@ -117,7 +116,31 @@ class _AnalysisPageState extends ConsumerState<AnalysisPage> {
           ),
         ],
       ),
-      body: state.error != null
+      body: Focus(
+        autofocus: true,
+        onKeyEvent: (node, event) {
+          if (event is KeyDownEvent) {
+            if (event.logicalKey == LogicalKeyboardKey.arrowRight) {
+              if (state.currentPly < (game?.moves.length ?? 0)) {
+                controller.jumpToPly(state.currentPly + 1);
+              }
+              return KeyEventResult.handled;
+            } else if (event.logicalKey == LogicalKeyboardKey.arrowLeft) {
+              if (state.currentPly > 0) {
+                controller.jumpToPly(state.currentPly - 1);
+              }
+              return KeyEventResult.handled;
+            } else if (event.logicalKey == LogicalKeyboardKey.arrowUp) {
+               controller.jumpToPly(0);
+               return KeyEventResult.handled;
+            } else if (event.logicalKey == LogicalKeyboardKey.arrowDown) {
+               controller.jumpToPly(game?.moves.length ?? 0);
+               return KeyEventResult.handled;
+            }
+          }
+          return KeyEventResult.ignored;
+        },
+        child: state.error != null
           ? Center(
               child: Padding(
                 padding: const EdgeInsets.all(24),
@@ -385,6 +408,35 @@ class _AnalysisPageState extends ConsumerState<AnalysisPage> {
                                     ],
                                   ),
                                   const SizedBox(height: 12),
+                                  if (state.manualLine.isNotEmpty)
+                                    Container(
+                                      width: double.infinity,
+                                      padding: const EdgeInsets.all(8),
+                                      margin: const EdgeInsets.only(bottom: 12),
+                                      decoration: BoxDecoration(
+                                        color: Theme.of(context).colorScheme.primaryContainer,
+                                        borderRadius: BorderRadius.circular(8),
+                                      ),
+                                      child: Column(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            'Manuel Varyasyon (Ok tuşlarıyla çıkılır):',
+                                            style: TextStyle(fontWeight: FontWeight.bold, color: Theme.of(context).colorScheme.onPrimaryContainer),
+                                          ),
+                                          const SizedBox(height: 4),
+                                          Wrap(
+                                            spacing: 4,
+                                            children: state.manualLine.map((m) {
+                                              return Chip(
+                                                label: Text('${m.whiteMove ? m.ply ~/ 2 + 1 : ""}${m.whiteMove ? "." : ""} ${m.san}'),
+                                                padding: EdgeInsets.zero,
+                                              );
+                                            }).toList(),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
                                   SizedBox(
                                     height: 220,
                                     child: game == null || game.moves.isEmpty
@@ -820,6 +872,7 @@ class _AnalysisPageState extends ConsumerState<AnalysisPage> {
                 );
               },
             ),
+      ),
     );
   }
 }
@@ -1225,8 +1278,9 @@ class _AnalysisDesktopLayout extends StatelessWidget {
                       width: fittedBoardSize,
                       height: fittedBoardSize,
                       child: _AnalysisBoard(
-                        size: fittedBoardSize,
-                        fen: boardFen,
+                        size: boardConstraints.maxWidth,
+                        fen: state.currentFen,
+                        onMove: controller.playManualMove,
                       ),
                     ),
                   ),
@@ -1278,6 +1332,35 @@ class _AnalysisDesktopLayout extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 12),
+          if (state.manualLine.isNotEmpty)
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(8),
+              margin: const EdgeInsets.only(bottom: 12),
+              decoration: BoxDecoration(
+                color: Theme.of(context).colorScheme.primaryContainer,
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Manuel Varyasyon (Ok tuşlarıyla çıkılır):',
+                    style: TextStyle(fontWeight: FontWeight.bold, color: Theme.of(context).colorScheme.onPrimaryContainer),
+                  ),
+                  const SizedBox(height: 4),
+                  Wrap(
+                    spacing: 4,
+                    children: state.manualLine.map((m) {
+                      return Chip(
+                        label: Text('${m.whiteMove ? m.ply ~/ 2 + 1 : ""}${m.whiteMove ? "." : ""} ${m.san}'),
+                        padding: EdgeInsets.zero,
+                      );
+                    }).toList(),
+                  ),
+                ],
+              ),
+            ),
           Expanded(
             child: game == null || game!.moves.isEmpty
                 ? const Center(child: Text('Hamle listesi bulunmuyor.'))
@@ -1644,10 +1727,12 @@ class _AnalysisBoard extends StatelessWidget {
   const _AnalysisBoard({
     required this.size,
     required this.fen,
+    this.onMove,
   });
 
   final double size;
   final String fen;
+  final void Function(Move)? onMove;
 
   @override
   Widget build(BuildContext context) {
@@ -1681,10 +1766,20 @@ class _AnalysisBoard extends StatelessWidget {
                   top: boardPadding + (rank * squareSize),
                   width: squareSize,
                   height: squareSize,
-                  child: ColoredBox(
-                    color: (rank + file).isEven
-                        ? const Color(0xFFE6D1AE)
-                        : const Color(0xFFB98B63),
+                  child: DragTarget<_BoardPiece>(
+                    onWillAcceptWithDetails: (details) => onMove != null,
+                    onAcceptWithDetails: (details) {
+                      if (onMove != null) {
+                        final fromSquare = '${String.fromCharCode(97 + details.data.file)}${8 - details.data.rank}';
+                        final toSquare = '${String.fromCharCode(97 + file)}${8 - rank}';
+                        onMove!(NormalMove.fromUci('$fromSquare$toSquare'));
+                      }
+                    },
+                    builder: (context, candidateData, rejectedData) => ColoredBox(
+                      color: (rank + file).isEven
+                          ? const Color(0xFFE6D1AE)
+                          : const Color(0xFFB98B63),
+                    ),
                   ),
                 ),
             for (final piece in pieces)
@@ -1693,8 +1788,9 @@ class _AnalysisBoard extends StatelessWidget {
                 top: boardPadding + (piece.rank * squareSize),
                 width: squareSize,
                 height: squareSize,
-                child: Center(
-                  child: Transform.translate(
+                child: Draggable<_BoardPiece>(
+                  data: piece,
+                  feedback: Transform.translate(
                     offset: Offset(
                       0,
                       piece.kind.isPawn ? squareSize * 0.06 : 0,
@@ -1705,6 +1801,22 @@ class _AnalysisBoard extends StatelessWidget {
                       height: pieceSize,
                       fit: BoxFit.contain,
                       filterQuality: FilterQuality.high,
+                    ),
+                  ),
+                  childWhenDragging: const SizedBox.shrink(),
+                  child: Center(
+                    child: Transform.translate(
+                      offset: Offset(
+                        0,
+                        piece.kind.isPawn ? squareSize * 0.06 : 0,
+                      ),
+                      child: Image(
+                        image: piece.asset,
+                        width: pieceSize,
+                        height: pieceSize,
+                        fit: BoxFit.contain,
+                        filterQuality: FilterQuality.high,
+                      ),
                     ),
                   ),
                 ),
