@@ -209,7 +209,7 @@ class _AnalysisPageState extends ConsumerState<AnalysisPage> {
                                       settings: const ChessboardSettings(
                                         colorScheme:
                                             ChessboardColorScheme.brown,
-                                        pieceAssets: PieceSet.meridaAssets,
+                                        pieceAssets: PieceSet.chess7Assets,
                                       ),
                                     ),
                                   ),
