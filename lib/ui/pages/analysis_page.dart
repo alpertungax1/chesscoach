@@ -1,6 +1,5 @@
-import 'package:chessground/chessground.dart';
 import 'package:dartchess/dartchess.dart'
-    show Chess, NormalMove, Position, Setup, Side;
+    show Chess, NormalMove, PieceKind, Position, Setup, Side;
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/material.dart';
@@ -8,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:chesscoach/application/providers.dart';
 import 'package:chesscoach/domain/models/analysis_models.dart';
+import 'package:chesscoach/ui/board_piece_assets.dart';
 
 enum _SeverityFilter { all, blunder, mistake, inaccuracy }
 
@@ -202,15 +202,9 @@ class _AnalysisPageState extends ConsumerState<AnalysisPage> {
                               child: Column(
                                 children: <Widget>[
                                   Center(
-                                    child: Chessboard.fixed(
+                                    child: _AnalysisBoard(
                                       size: boardSize - 32,
                                       fen: boardFen,
-                                      orientation: Side.white,
-                                      settings: const ChessboardSettings(
-                                        colorScheme:
-                                            ChessboardColorScheme.brown,
-                                        pieceAssets: PieceSet.cburnettAssets,
-                                      ),
                                     ),
                                   ),
                                   const SizedBox(height: 16),
@@ -855,6 +849,147 @@ class _MoveRow {
   final ParsedMove? black;
   final MoveAnnotation? whiteAnnotation;
   final MoveAnnotation? blackAnnotation;
+}
+
+class _AnalysisBoard extends StatelessWidget {
+  const _AnalysisBoard({
+    required this.size,
+    required this.fen,
+  });
+
+  final double size;
+  final String fen;
+
+  @override
+  Widget build(BuildContext context) {
+    final squareSize = size / 8;
+    final pieces = _parseBoardPieces(fen);
+
+    return SizedBox(
+      width: size,
+      height: size,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: const Color(0xFFDDB88C),
+          borderRadius: BorderRadius.circular(0),
+        ),
+        child: Stack(
+          children: <Widget>[
+            for (var rank = 0; rank < 8; rank++)
+              for (var file = 0; file < 8; file++)
+                Positioned(
+                  left: file * squareSize,
+                  top: rank * squareSize,
+                  width: squareSize,
+                  height: squareSize,
+                  child: ColoredBox(
+                    color: (rank + file).isEven
+                        ? const Color(0xFFE6D1AE)
+                        : const Color(0xFFB98B63),
+                  ),
+                ),
+            for (final piece in pieces)
+              Positioned(
+                left: piece.file * squareSize,
+                top: piece.rank * squareSize,
+                width: squareSize,
+                height: squareSize,
+                child: Center(
+                  child: Image(
+                    image: piece.asset,
+                    width: squareSize,
+                    height: squareSize,
+                    fit: BoxFit.contain,
+                    filterQuality: FilterQuality.high,
+                  ),
+                ),
+              ),
+            for (var file = 0; file < 8; file++)
+              Positioned(
+                left: file * squareSize + 4,
+                bottom: 2,
+                child: Text(
+                  String.fromCharCode(97 + file),
+                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                        color: const Color(0xFFF7EEE0),
+                        fontWeight: FontWeight.w700,
+                      ),
+                ),
+              ),
+            for (var rank = 0; rank < 8; rank++)
+              Positioned(
+                right: 4,
+                top: rank * squareSize + 2,
+                child: Text(
+                  '${8 - rank}',
+                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                        color: const Color(0xFFF7EEE0),
+                        fontWeight: FontWeight.w700,
+                      ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+List<_BoardPiece> _parseBoardPieces(String fen) {
+  final placement = fen.split('/');
+  final pieces = <_BoardPiece>[];
+
+  for (var rank = 0; rank < placement.length && rank < 8; rank++) {
+    var file = 0;
+    for (final symbol in placement[rank].split('')) {
+      final skip = int.tryParse(symbol);
+      if (skip != null) {
+        file += skip;
+        continue;
+      }
+
+      final kind = switch (symbol) {
+        'p' => PieceKind.blackPawn,
+        'n' => PieceKind.blackKnight,
+        'b' => PieceKind.blackBishop,
+        'r' => PieceKind.blackRook,
+        'q' => PieceKind.blackQueen,
+        'k' => PieceKind.blackKing,
+        'P' => PieceKind.whitePawn,
+        'N' => PieceKind.whiteKnight,
+        'B' => PieceKind.whiteBishop,
+        'R' => PieceKind.whiteRook,
+        'Q' => PieceKind.whiteQueen,
+        'K' => PieceKind.whiteKing,
+        _ => null,
+      };
+
+      if (kind != null && file < 8) {
+        pieces.add(
+          _BoardPiece(
+            file: file,
+            rank: rank,
+            asset: centeredCburnettPieceAssets[kind]!,
+          ),
+        );
+      }
+      file += 1;
+    }
+  }
+
+  return pieces;
+}
+
+class _BoardPiece {
+  const _BoardPiece({
+    required this.file,
+    required this.rank,
+    required this.asset,
+  });
+
+  final int file;
+  final int rank;
+  final AssetImage asset;
 }
 
 List<_VariationRow> _buildVariationRows({
