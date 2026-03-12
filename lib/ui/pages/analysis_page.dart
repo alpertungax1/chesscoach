@@ -918,7 +918,7 @@ class _AnalysisDesktopLayout extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
                 Expanded(
-                  flex: 6,
+                  flex: 7,
                   child: Column(
                     children: <Widget>[
                       Expanded(
@@ -935,7 +935,7 @@ class _AnalysisDesktopLayout extends StatelessWidget {
                 ),
                 const SizedBox(width: 12),
                 Expanded(
-                  flex: 4,
+                  flex: 3,
                   child: Column(
                     children: <Widget>[
                       Expanded(
@@ -952,7 +952,7 @@ class _AnalysisDesktopLayout extends StatelessWidget {
                 ),
                 const SizedBox(width: 12),
                 Expanded(
-                  flex: 3,
+                  flex: 2,
                   child: Column(
                     children: <Widget>[
                       Expanded(
@@ -1056,10 +1056,16 @@ class _AnalysisDesktopLayout extends StatelessWidget {
       fillChild: true,
       child: LayoutBuilder(
         builder: (context, boardConstraints) {
-          final maxBoardHeight =
-              math.max(300.0, boardConstraints.maxHeight - 72);
+          final horizontalPadding =
+              boardConstraints.maxWidth < 760 ? 8.0 : 18.0;
+          final navigatorHeight =
+              boardConstraints.maxWidth < 760 ? 112.0 : 96.0;
+          final maxBoardHeight = math.max(
+            340.0,
+            boardConstraints.maxHeight - navigatorHeight,
+          );
           final fittedBoardSize = math.min(
-            boardConstraints.maxWidth,
+            boardConstraints.maxWidth - (horizontalPadding * 2),
             maxBoardHeight,
           );
 
@@ -1067,17 +1073,21 @@ class _AnalysisDesktopLayout extends StatelessWidget {
             children: <Widget>[
               Expanded(
                 child: Center(
-                  child: SizedBox(
-                    width: fittedBoardSize,
-                    height: fittedBoardSize,
-                    child: _AnalysisBoard(
-                      size: fittedBoardSize,
-                      fen: boardFen,
+                  child: Padding(
+                    padding:
+                        EdgeInsets.symmetric(horizontal: horizontalPadding),
+                    child: SizedBox(
+                      width: fittedBoardSize,
+                      height: fittedBoardSize,
+                      child: _AnalysisBoard(
+                        size: fittedBoardSize,
+                        fen: boardFen,
+                      ),
                     ),
                   ),
                 ),
               ),
-              const SizedBox(height: 6),
+              const SizedBox(height: 10),
               _BoardNavigator(
                 currentPly: state.currentPly,
                 maxPly: game?.moves.length ?? 0,
@@ -1496,7 +1506,10 @@ class _AnalysisBoard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final squareSize = size / 8;
+    final boardPadding = math.max(12.0, size * 0.045);
+    final boardSize = size - (boardPadding * 2);
+    final squareSize = boardSize / 8;
+    final pieceSize = squareSize * 0.94;
     final pieces = _parseBoardPieces(fen);
 
     return SizedBox(
@@ -1504,16 +1517,23 @@ class _AnalysisBoard extends StatelessWidget {
       height: size,
       child: DecoratedBox(
         decoration: BoxDecoration(
-          color: const Color(0xFFDDB88C),
-          borderRadius: BorderRadius.circular(0),
+          color: const Color(0xFF8E6442),
+          borderRadius: BorderRadius.circular(18),
+          boxShadow: const <BoxShadow>[
+            BoxShadow(
+              color: Color(0x22000000),
+              blurRadius: 18,
+              offset: Offset(0, 10),
+            ),
+          ],
         ),
         child: Stack(
           children: <Widget>[
             for (var rank = 0; rank < 8; rank++)
               for (var file = 0; file < 8; file++)
                 Positioned(
-                  left: file * squareSize,
-                  top: rank * squareSize,
+                  left: boardPadding + (file * squareSize),
+                  top: boardPadding + (rank * squareSize),
                   width: squareSize,
                   height: squareSize,
                   child: ColoredBox(
@@ -1524,18 +1544,20 @@ class _AnalysisBoard extends StatelessWidget {
                 ),
             for (final piece in pieces)
               Positioned(
-                left: piece.file * squareSize,
-                top: piece.rank * squareSize,
+                left: boardPadding + (piece.file * squareSize),
+                top: boardPadding + (piece.rank * squareSize),
                 width: squareSize,
                 height: squareSize,
                 child: Center(
                   child: Transform.translate(
-                    offset:
-                        Offset(0, piece.kind.isPawn ? squareSize * 0.06 : 0),
+                    offset: Offset(
+                      0,
+                      piece.kind.isPawn ? squareSize * 0.06 : 0,
+                    ),
                     child: Image(
                       image: piece.asset,
-                      width: squareSize,
-                      height: squareSize,
+                      width: pieceSize,
+                      height: pieceSize,
                       fit: BoxFit.contain,
                       filterQuality: FilterQuality.high,
                     ),
@@ -1544,8 +1566,8 @@ class _AnalysisBoard extends StatelessWidget {
               ),
             for (var file = 0; file < 8; file++)
               Positioned(
-                left: file * squareSize + 4,
-                bottom: 2,
+                left: boardPadding + (file * squareSize) + 6,
+                bottom: 4,
                 child: Text(
                   String.fromCharCode(97 + file),
                   style: Theme.of(context).textTheme.labelSmall?.copyWith(
@@ -1556,8 +1578,8 @@ class _AnalysisBoard extends StatelessWidget {
               ),
             for (var rank = 0; rank < 8; rank++)
               Positioned(
-                right: 4,
-                top: rank * squareSize + 2,
+                right: 6,
+                top: boardPadding + (rank * squareSize) + 4,
                 child: Text(
                   '${8 - rank}',
                   style: Theme.of(context).textTheme.labelSmall?.copyWith(
