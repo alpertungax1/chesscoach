@@ -225,9 +225,14 @@ class AnalysisController extends StateNotifier<AnalysisState> {
   }
 
   void jumpToPly(int ply) {
+    // Normal ana hamleye zıplanıyor
+    // Ancak eğer zıplanılan hamlede halihazırda tam bir varyasyon varsa da EN BAŞINDAN başlatmak daha mantıklı olabilir
+    // Kullanıcının "hamle siliniyor" diyebilmesinin sebebi, oraya gidince otomatik varyantın EN SONUNA atlaması olabilir!
+    // Bu yüzden zıpladığımızda manualLine'i boşaltalım, ancak varyant varsa stepForward ile girebilsinler.
+    // YA DA varyantı olduğu gibi yükleyip sonuna gitsinler? Kullanıcı varyantın başında olmak ister!
     state = state.copyWith(
       currentPly: ply,
-      manualLine: state.manualVariations[ply] ?? const <ParsedMove>[],
+      manualLine: const <ParsedMove>[],
     );
   }
 
@@ -263,9 +268,33 @@ class AnalysisController extends StateNotifier<AnalysisState> {
     updatedVariations.remove(rootPly);
 
     state = state.copyWith(
-      manualVariations: updatedVariations,
+        manualVariations: updatedVariations,
       manualLine: state.currentPly == rootPly ? const <ParsedMove>[] : state.manualLine,
     );
+  }
+
+  void stepBackward() {
+    if (state.manualLine.isNotEmpty) {
+      final newLine = List<ParsedMove>.from(state.manualLine)..removeLast();
+      state = state.copyWith(manualLine: newLine);
+    } else if (state.currentPly > 0) {
+      jumpToPly(state.currentPly - 1);
+    }
+  }
+
+  void stepForward() {
+    final savedVariation = state.manualVariations[state.currentPly];
+    if (savedVariation != null && savedVariation.length > state.manualLine.length) {
+      // Varyasyonda ileri git
+      final nextMove = savedVariation[state.manualLine.length];
+      state = state.copyWith(manualLine: [...state.manualLine, nextMove]);
+    } else {
+      // Ana oyunda ileri git
+      final currentGame = state.game;
+      if (currentGame != null && state.currentPly < currentGame.moves.length) {
+        jumpToPly(state.currentPly + 1);
+      }
+    }
   }
 
   List<MoveAnnotation> _buildAnnotations(

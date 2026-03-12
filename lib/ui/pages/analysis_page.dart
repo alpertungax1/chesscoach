@@ -134,14 +134,10 @@ class _AnalysisPageState extends ConsumerState<AnalysisPage> {
         onKeyEvent: (node, event) {
           if (event is KeyDownEvent) {
             if (event.logicalKey == LogicalKeyboardKey.arrowRight) {
-              if (state.currentPly < (game?.moves.length ?? 0)) {
-                controller.jumpToPly(state.currentPly + 1);
-              }
+              controller.stepForward();
               return KeyEventResult.handled;
             } else if (event.logicalKey == LogicalKeyboardKey.arrowLeft) {
-              if (state.currentPly > 0) {
-                controller.jumpToPly(state.currentPly - 1);
-              }
+              controller.stepBackward();
               return KeyEventResult.handled;
             } else if (event.logicalKey == LogicalKeyboardKey.arrowUp) {
                controller.jumpToPly(0);
@@ -293,7 +289,10 @@ class _AnalysisPageState extends ConsumerState<AnalysisPage> {
                                     currentPly: state.currentPly,
                                     maxPly: game?.moves.length ?? 0,
                                     selectedMove: state.selectedMove,
-                                    onJump: controller.jumpToPly,
+                                    onStart: () => controller.jumpToPly(0),
+                                    onPrevious: controller.stepBackward,
+                                    onNext: controller.stepForward,
+                                    onEnd: () => controller.jumpToPly(game?.moves.length ?? 0),
                                   ),
                                 ],
                               ),
@@ -1328,7 +1327,10 @@ class _AnalysisDesktopLayout extends StatelessWidget {
                 currentPly: state.currentPly,
                 maxPly: game?.moves.length ?? 0,
                 selectedMove: state.selectedMove,
-                onJump: controller.jumpToPly,
+                onStart: () => controller.jumpToPly(0),
+                onPrevious: controller.stepBackward,
+                onNext: controller.stepForward,
+                onEnd: () => controller.jumpToPly(game?.moves.length ?? 0),
               ),
             ],
           );
@@ -2063,18 +2065,22 @@ class _BoardNavigator extends StatelessWidget {
     required this.currentPly,
     required this.maxPly,
     required this.selectedMove,
-    required this.onJump,
+    required this.onStart,
+    required this.onPrevious,
+    required this.onNext,
+    required this.onEnd,
   });
 
   final int currentPly;
   final int maxPly;
   final ParsedMove? selectedMove;
-  final ValueChanged<int> onJump;
+  final VoidCallback onStart;
+  final VoidCallback onPrevious;
+  final VoidCallback onNext;
+  final VoidCallback onEnd;
 
   @override
   Widget build(BuildContext context) {
-    final canGoBack = currentPly > 0;
-    final canGoForward = currentPly < maxPly;
     final moveLabel = selectedMove == null
         ? 'Baslangic pozisyonu'
         : '${((selectedMove!.ply + 1) ~/ 2)}. ${selectedMove!.san}';
@@ -2096,22 +2102,22 @@ class _BoardNavigator extends StatelessWidget {
           runSpacing: 8,
           children: <Widget>[
             OutlinedButton.icon(
-              onPressed: canGoBack ? () => onJump(0) : null,
+              onPressed: onStart,
               icon: const Icon(Icons.first_page_rounded),
               label: const Text('Basa don'),
             ),
             OutlinedButton.icon(
-              onPressed: canGoBack ? () => onJump(currentPly - 1) : null,
+              onPressed: onPrevious,
               icon: const Icon(Icons.chevron_left_rounded),
               label: const Text('Onceki'),
             ),
             OutlinedButton.icon(
-              onPressed: canGoForward ? () => onJump(currentPly + 1) : null,
+              onPressed: onNext,
               icon: const Icon(Icons.chevron_right_rounded),
               label: const Text('Sonraki'),
             ),
             OutlinedButton.icon(
-              onPressed: canGoForward ? () => onJump(maxPly) : null,
+              onPressed: onEnd,
               icon: const Icon(Icons.last_page_rounded),
               label: const Text('Sona git'),
             ),
