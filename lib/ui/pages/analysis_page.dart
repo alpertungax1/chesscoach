@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:dartchess/dartchess.dart'
     show Chess, NormalMove, PieceKind, Position, Setup, Side;
 import 'package:fl_chart/fl_chart.dart';
@@ -57,7 +59,21 @@ class _AnalysisPageState extends ConsumerState<AnalysisPage> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(game?.title ?? 'Pozisyon Analizi'),
+        titleSpacing: 12,
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: <Widget>[
+            Text(game?.title ?? 'Pozisyon Analizi'),
+            Text(
+              game?.opening?.displayName ?? 'Detay analiz masasi',
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: const Color(0xFF5F6B66),
+                    fontWeight: FontWeight.w600,
+                  ),
+            ),
+          ],
+        ),
         actions: <Widget>[
           IconButton(
             tooltip: 'PGN kopyala',
@@ -87,15 +103,18 @@ class _AnalysisPageState extends ConsumerState<AnalysisPage> {
             },
             icon: const Icon(Icons.grid_4x4_rounded),
           ),
-          FilledButton.tonalIcon(
-            onPressed: state.isAnalyzing || game == null
-                ? null
-                : controller.analyzeCurrentGame,
-            icon: const Icon(Icons.psychology_alt_outlined),
-            label:
-                Text(state.isAnalyzing ? 'Analiz ediyor' : 'Oyunu analiz et'),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            child: FilledButton.tonalIcon(
+              onPressed: state.isAnalyzing || game == null
+                  ? null
+                  : controller.analyzeCurrentGame,
+              icon: const Icon(Icons.psychology_alt_outlined),
+              label: Text(
+                state.isAnalyzing ? 'Analiz ediyor' : 'Oyunu analiz et',
+              ),
+            ),
           ),
-          const SizedBox(width: 16),
         ],
       ),
       body: state.error != null
@@ -142,7 +161,6 @@ class _AnalysisPageState extends ConsumerState<AnalysisPage> {
                 final boardSize = constraints.maxWidth > 1200 ? 520.0 : 420.0;
                 return _AnalysisDesktopLayout(
                   constraints: constraints,
-                  boardSize: boardSize,
                   game: game,
                   state: state,
                   controller: controller,
@@ -857,7 +875,6 @@ MoveAnnotation? _annotationForPly(List<MoveAnnotation> annotations, int ply) {
 class _AnalysisDesktopLayout extends StatelessWidget {
   const _AnalysisDesktopLayout({
     required this.constraints,
-    required this.boardSize,
     required this.game,
     required this.state,
     required this.controller,
@@ -873,7 +890,6 @@ class _AnalysisDesktopLayout extends StatelessWidget {
   });
 
   final BoxConstraints constraints;
-  final double boardSize;
   final StoredGame? game;
   final AnalysisState state;
   final AnalysisController controller;
@@ -889,7 +905,6 @@ class _AnalysisDesktopLayout extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final desktopBoardSize = constraints.maxWidth > 1500 ? 540.0 : 460.0;
     final lines = selectedAnalysis?.lines ?? const <EngineLine>[];
     final insights = state.summary?.insights ?? const <CoachingInsight>[];
 
@@ -952,7 +967,7 @@ class _AnalysisDesktopLayout extends StatelessWidget {
                       const SizedBox(height: 16),
                       Expanded(
                         flex: 5,
-                        child: _buildBoardPanel(context, desktopBoardSize),
+                        child: _buildBoardPanel(context),
                       ),
                     ],
                   ),
@@ -1045,27 +1060,42 @@ class _AnalysisDesktopLayout extends StatelessWidget {
     );
   }
 
-  Widget _buildBoardPanel(BuildContext context, double desktopBoardSize) {
+  Widget _buildBoardPanel(BuildContext context) {
     return _SectionCard(
       title: 'Tahta',
-      child: Column(
-        children: <Widget>[
-          Expanded(
-            child: Center(
-              child: _AnalysisBoard(
-                size: desktopBoardSize,
-                fen: boardFen,
+      child: LayoutBuilder(
+        builder: (context, boardConstraints) {
+          final maxBoardHeight =
+              math.max(220.0, boardConstraints.maxHeight - 122);
+          final fittedBoardSize = math.min(
+            boardConstraints.maxWidth,
+            maxBoardHeight,
+          );
+
+          return Column(
+            children: <Widget>[
+              Expanded(
+                child: Center(
+                  child: SizedBox(
+                    width: fittedBoardSize,
+                    height: fittedBoardSize,
+                    child: _AnalysisBoard(
+                      size: fittedBoardSize,
+                      fen: boardFen,
+                    ),
+                  ),
+                ),
               ),
-            ),
-          ),
-          const SizedBox(height: 12),
-          _BoardNavigator(
-            currentPly: state.currentPly,
-            maxPly: game?.moves.length ?? 0,
-            selectedMove: state.selectedMove,
-            onJump: controller.jumpToPly,
-          ),
-        ],
+              const SizedBox(height: 12),
+              _BoardNavigator(
+                currentPly: state.currentPly,
+                maxPly: game?.moves.length ?? 0,
+                selectedMove: state.selectedMove,
+                onJump: controller.jumpToPly,
+              ),
+            ],
+          );
+        },
       ),
     );
   }
