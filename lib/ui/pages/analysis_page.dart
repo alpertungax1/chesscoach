@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:chesscoach/application/providers.dart';
 import 'package:chesscoach/domain/models/analysis_models.dart';
+import 'package:chesscoach/ui/board_piece_assets.dart';
 
 enum _SeverityFilter { all, blunder, mistake, inaccuracy }
 
@@ -209,7 +210,8 @@ class _AnalysisPageState extends ConsumerState<AnalysisPage> {
                                       settings: const ChessboardSettings(
                                         colorScheme:
                                             ChessboardColorScheme.brown,
-                                        pieceAssets: PieceSet.chess7Assets,
+                                        pieceAssets:
+                                            centeredCburnettPieceAssets,
                                       ),
                                     ),
                                   ),

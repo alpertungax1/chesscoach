@@ -30,4 +30,5 @@ flutter:
   uses-material-design: true
   assets:
     - assets/openings/basic_openings.json
+    - assets/piece_sets/
 
