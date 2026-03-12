@@ -830,8 +830,8 @@ class _AnalysisWorkspace extends StatelessWidget {
                       flex: 3,
                       child: _PanelCard(
                         title: 'Gecerli pozisyon',
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+                        child: ListView(
+                          physics: const ClampingScrollPhysics(),
                           children: <Widget>[
                             _SummaryLine(
                               label: 'Oyun',
@@ -854,25 +854,23 @@ class _AnalysisWorkspace extends StatelessWidget {
                                   : 'Hazir',
                             ),
                             const SizedBox(height: 10),
-                            Expanded(
-                              child: Container(
-                                width: double.infinity,
-                                padding: const EdgeInsets.all(16),
-                                decoration: BoxDecoration(
-                                  color: const Color(0xFFF7F4EC),
-                                  borderRadius: BorderRadius.circular(14),
-                                  border: Border.all(
-                                    color: const Color(0x16000000),
-                                  ),
+                            Container(
+                              width: double.infinity,
+                              padding: const EdgeInsets.all(16),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFF7F4EC),
+                                borderRadius: BorderRadius.circular(14),
+                                border: Border.all(
+                                  color: const Color(0x16000000),
                                 ),
-                                child: Text(
-                                  analysisState.summary?.summary ??
-                                      'Bir oyun secildiginde analiz ozeti ve koçluk notlari burada sabit panel olarak gorunecek.',
-                                  style: Theme.of(context)
-                                      .textTheme
-                                      .bodyMedium
-                                      ?.copyWith(height: 1.45),
-                                ),
+                              ),
+                              child: Text(
+                                analysisState.summary?.summary ??
+                                    'Bir oyun secildiginde analiz ozeti ve koçluk notlari burada sabit panel olarak gorunecek.',
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .bodyMedium
+                                    ?.copyWith(height: 1.45),
                               ),
                             ),
                             const SizedBox(height: 12),
@@ -882,6 +880,12 @@ class _AnalysisWorkspace extends StatelessWidget {
                               children: <Widget>[
                                 FilledButton.icon(
                                   onPressed: onOpenAnalysis,
+                                  style: FilledButton.styleFrom(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 14,
+                                      vertical: 12,
+                                    ),
+                                  ),
                                   icon: const Icon(Icons.open_in_new_rounded),
                                   label: const Text('Analizi ac'),
                                 ),
@@ -890,10 +894,16 @@ class _AnalysisWorkspace extends StatelessWidget {
                                           analysisState.isAnalyzing
                                       ? null
                                       : onAnalyze,
+                                  style: OutlinedButton.styleFrom(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 14,
+                                      vertical: 12,
+                                    ),
+                                  ),
                                   icon: const Icon(
                                     Icons.psychology_alt_rounded,
                                   ),
-                                  label: const Text('Tekrar analiz et'),
+                                  label: const Text('Tekrar analiz'),
                                 ),
                               ],
                             ),
