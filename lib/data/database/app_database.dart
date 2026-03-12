@@ -176,7 +176,7 @@ class AppDatabase {
   }
 
   Future<List<StoredAnalysisBundle>> recentAnalysisBundles({
-    int limit = 12,
+    int? limit,
     DateTime? since,
   }) async {
     await init();
@@ -190,8 +190,11 @@ class AppDatabase {
       queryBuffer.write(' AND datetime(created_at) >= datetime(?)');
       params.add(since.toUtc().toIso8601String());
     }
-    queryBuffer.write(' ORDER BY datetime(created_at) DESC LIMIT ?');
-    params.add(limit);
+    queryBuffer.write(' ORDER BY datetime(created_at) DESC');
+    if (limit != null) {
+      queryBuffer.write(' LIMIT ?');
+      params.add(limit);
+    }
     final rows = await _executor.runSelect(
       queryBuffer.toString(),
       params,

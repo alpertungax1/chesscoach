@@ -148,6 +148,7 @@ void main() {
     final snapshot = service.buildSnapshot(
       bundles,
       period: ProgressPeriod.thirtyDays,
+      now: DateTime(2026, 3, 5),
     );
 
     expect(snapshot, isNotNull);
@@ -160,7 +161,75 @@ void main() {
     expect(snapshot.isImproving, isTrue);
     expect(snapshot.period, ProgressPeriod.thirtyDays);
     expect(snapshot.trendPoints, hasLength(4));
-    expect(snapshot.recommendations, isNotEmpty);
+    expect(snapshot.windowStart, DateTime(2026, 3, 1));
+    expect(snapshot.windowEnd, DateTime(2026, 3, 4));
+    expect(snapshot.recommendations, hasLength(3));
+  });
+
+  test('tum pencereleri tek seferde uretir ve zamani filtreler', () {
+    const service = ProgressService();
+    final bundles = <StoredAnalysisBundle>[
+      _bundle(
+        title: 'Old Game',
+        createdAt: DateTime(2026, 1, 20),
+        opening: const OpeningMatch(
+          name: 'French Defense',
+          variation: '',
+          eco: 'C00',
+          moveDepth: 3,
+        ),
+        annotations: const <MoveAnnotation>[
+          MoveAnnotation(
+            ply: 1,
+            san: 'e4',
+            uci: 'e2e4',
+            phase: GamePhase.opening,
+            severity: AnnotationSeverity.mistake,
+            evalBefore: 30,
+            evalAfter: -20,
+            centipawnLoss: 50,
+            note: 'note',
+          ),
+        ],
+      ),
+      _bundle(
+        title: 'Fresh Game',
+        createdAt: DateTime(2026, 3, 10),
+        opening: const OpeningMatch(
+          name: 'Italian Game',
+          variation: 'Giuoco Piano',
+          eco: 'C50',
+          moveDepth: 6,
+        ),
+        annotations: const <MoveAnnotation>[
+          MoveAnnotation(
+            ply: 1,
+            san: 'e4',
+            uci: 'e2e4',
+            phase: GamePhase.opening,
+            severity: AnnotationSeverity.good,
+            evalBefore: 20,
+            evalAfter: 10,
+            centipawnLoss: 10,
+            note: 'note',
+          ),
+        ],
+      ),
+    ];
+
+    final snapshots = service.buildSnapshots(
+      bundles,
+      now: DateTime(2026, 3, 12),
+    );
+
+    expect(snapshots[ProgressPeriod.allTime], isNotNull);
+    expect(snapshots[ProgressPeriod.allTime]!.analyzedGames, 2);
+    expect(snapshots[ProgressPeriod.sevenDays]!.analyzedGames, 1);
+    expect(snapshots[ProgressPeriod.thirtyDays]!.analyzedGames, 1);
+    expect(
+      snapshots[ProgressPeriod.sevenDays]!.dateRangeLabel,
+      '10.03 - 10.03.2026',
+    );
   });
 }
 

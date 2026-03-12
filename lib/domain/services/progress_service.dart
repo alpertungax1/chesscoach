@@ -3,27 +3,44 @@ import 'package:chesscoach/domain/models/analysis_models.dart';
 class ProgressService {
   const ProgressService();
 
+  Map<ProgressPeriod, ProgressSnapshot?> buildSnapshots(
+    List<StoredAnalysisBundle> bundles, {
+    DateTime? now,
+  }) {
+    final normalized = _normalizedBundles(bundles);
+    final referenceTime = now ?? DateTime.now();
+    return <ProgressPeriod, ProgressSnapshot?>{
+      for (final period in ProgressPeriod.values)
+        period: buildSnapshot(
+          normalized,
+          period: period,
+          now: referenceTime,
+        ),
+    };
+  }
+
   ProgressSnapshot? buildSnapshot(
     List<StoredAnalysisBundle> bundles, {
     required ProgressPeriod period,
+    DateTime? now,
   }) {
-    final analyzedBundles = bundles
-        .where((bundle) => bundle.annotations.isNotEmpty)
-        .toList();
-    if (analyzedBundles.isEmpty) {
+    final referenceTime = now ?? DateTime.now();
+    final filteredBundles = _filterBundlesForPeriod(
+      _normalizedBundles(bundles),
+      period: period,
+      now: referenceTime,
+    );
+    if (filteredBundles.isEmpty) {
       return null;
     }
-    analyzedBundles.sort(
-      (a, b) => (a.game.createdAt ?? DateTime.fromMillisecondsSinceEpoch(0))
-          .compareTo(
-            b.game.createdAt ?? DateTime.fromMillisecondsSinceEpoch(0),
-          ),
-    );
 
-    final annotations = analyzedBundles
-        .expand((bundle) => bundle.annotations)
-        .toList();
+    final annotations =
+        filteredBundles.expand((bundle) => bundle.annotations).toList();
     final totalMoves = annotations.length;
+    if (totalMoves == 0) {
+      return null;
+    }
+
     final totalCpl = annotations.fold<int>(
       0,
       (sum, item) => sum + item.centipawnLoss,
@@ -34,7 +51,7 @@ class ProgressService {
     final mistakes = annotations
         .where((item) => item.severity == AnnotationSeverity.mistake)
         .length;
-    final distinctOpenings = analyzedBundles
+    final distinctOpenings = filteredBundles
         .map((bundle) => bundle.game.opening?.eco)
         .whereType<String>()
         .toSet()
@@ -44,21 +61,23 @@ class ProgressService {
       for (final phase in GamePhase.values)
         phase: _averageCplForPhase(annotations, phase),
     };
-
     final sortedPhases = phaseAverages.entries.toList()
       ..sort((a, b) => a.value.compareTo(b.value));
 
-    final trendMetrics = _computeTrendMetrics(analyzedBundles);
+    final trendMetrics = _computeTrendMetrics(filteredBundles);
     final recommendations = _buildRecommendations(
       weakestPhase: sortedPhases.last.key,
       distinctOpenings: distinctOpenings,
       blunderRate: blunders / totalMoves,
       mistakeRate: mistakes / totalMoves,
+      cplDelta: trendMetrics.cplDelta,
     );
+    final windowStart = filteredBundles.first.game.createdAt ?? referenceTime;
+    final windowEnd = filteredBundles.last.game.createdAt ?? referenceTime;
 
     return ProgressSnapshot(
       period: period,
-      analyzedGames: analyzedBundles.length,
+      analyzedGames: filteredBundles.length,
       totalAnnotatedMoves: totalMoves,
       averageCentipawnLoss: totalCpl / totalMoves,
       blunderRate: blunders / totalMoves,
@@ -68,23 +87,54 @@ class ProgressService {
       strongestPhase: sortedPhases.first.key,
       trendDelta: trendMetrics.cplDelta,
       blunderTrendDelta: trendMetrics.blunderDelta,
+      windowStart: windowStart,
+      windowEnd: windowEnd,
       headline: _buildHeadline(
         period: period,
         trendDelta: trendMetrics.cplDelta,
         weakestPhase: sortedPhases.last.key,
       ),
       recommendations: recommendations,
-      trendPoints: _buildTrendPoints(analyzedBundles),
+      trendPoints: _buildTrendPoints(filteredBundles),
     );
+  }
+
+  List<StoredAnalysisBundle> _normalizedBundles(
+    List<StoredAnalysisBundle> bundles,
+  ) {
+    final analyzedBundles =
+        bundles.where((bundle) => bundle.annotations.isNotEmpty).toList();
+    analyzedBundles.sort((a, b) {
+      final aTime = a.game.createdAt ?? DateTime.fromMillisecondsSinceEpoch(0);
+      final bTime = b.game.createdAt ?? DateTime.fromMillisecondsSinceEpoch(0);
+      return aTime.compareTo(bTime);
+    });
+    return analyzedBundles;
+  }
+
+  List<StoredAnalysisBundle> _filterBundlesForPeriod(
+    List<StoredAnalysisBundle> bundles, {
+    required ProgressPeriod period,
+    required DateTime now,
+  }) {
+    final lookback = period.lookback;
+    if (lookback == null) {
+      return bundles;
+    }
+
+    final cutoff = now.subtract(lookback);
+    return bundles.where((bundle) {
+      final createdAt = bundle.game.createdAt;
+      return createdAt != null && !createdAt.isBefore(cutoff);
+    }).toList();
   }
 
   double _averageCplForPhase(
     List<MoveAnnotation> annotations,
     GamePhase phase,
   ) {
-    final phaseMoves = annotations
-        .where((item) => item.phase == phase)
-        .toList();
+    final phaseMoves =
+        annotations.where((item) => item.phase == phase).toList();
     if (phaseMoves.isEmpty) {
       return 0;
     }
@@ -95,7 +145,8 @@ class ProgressService {
     return total / phaseMoves.length;
   }
 
-  _TrendMetrics _computeTrendMetrics(List<StoredAnalysisBundle> analyzedBundles) {
+  _TrendMetrics _computeTrendMetrics(
+      List<StoredAnalysisBundle> analyzedBundles) {
     if (analyzedBundles.length < 4) {
       return const _TrendMetrics(cplDelta: 0, blunderDelta: 0);
     }
@@ -150,29 +201,56 @@ class ProgressService {
     return blunders / bundle.annotations.length;
   }
 
-  List<ProgressTrendPoint> _buildTrendPoints(List<StoredAnalysisBundle> bundles) {
-    final points = bundles.map((bundle) {
-      final createdAt = bundle.game.createdAt;
-      final label = createdAt == null
-          ? bundle.game.title
-          : '${createdAt.day.toString().padLeft(2, '0')}/${createdAt.month.toString().padLeft(2, '0')}';
-      return ProgressTrendPoint(
-        label: label,
-        averageCentipawnLoss: _averageBundleCpl(<StoredAnalysisBundle>[bundle]),
-        blunderRate: _blunderRateForBundle(bundle),
-      );
-    }).toList();
-
-    if (points.length <= 8) {
-      return points;
+  List<ProgressTrendPoint> _buildTrendPoints(
+      List<StoredAnalysisBundle> bundles) {
+    if (bundles.length <= 8) {
+      return bundles
+          .map(
+            (bundle) =>
+                _buildTrendPointForBucket(<StoredAnalysisBundle>[bundle]),
+          )
+          .toList();
     }
 
-    final sampled = <ProgressTrendPoint>[];
-    final step = (points.length - 1) / 7;
-    for (var i = 0; i < 8; i++) {
-      sampled.add(points[(i * step).round()]);
+    final bucketSize = (bundles.length / 8).ceil();
+    final trendPoints = <ProgressTrendPoint>[];
+    for (var start = 0; start < bundles.length; start += bucketSize) {
+      final end = (start + bucketSize) > bundles.length
+          ? bundles.length
+          : start + bucketSize;
+      trendPoints.add(_buildTrendPointForBucket(bundles.sublist(start, end)));
     }
-    return sampled;
+    return trendPoints;
+  }
+
+  ProgressTrendPoint _buildTrendPointForBucket(
+      List<StoredAnalysisBundle> bucket) {
+    final firstGame = bucket.first.game;
+    final lastGame = bucket.last.game;
+    final firstDate =
+        firstGame.createdAt ?? DateTime.fromMillisecondsSinceEpoch(0);
+    final lastDate = lastGame.createdAt ?? firstDate;
+
+    return ProgressTrendPoint(
+      label: _buildBucketLabel(firstDate, lastDate),
+      timestamp: lastDate,
+      gamesCount: bucket.length,
+      averageCentipawnLoss: _averageBundleCpl(bucket),
+      blunderRate: _averageBlunderRate(bucket),
+    );
+  }
+
+  String _buildBucketLabel(DateTime start, DateTime end) {
+    final startDay = start.day.toString().padLeft(2, '0');
+    final startMonth = start.month.toString().padLeft(2, '0');
+    final endDay = end.day.toString().padLeft(2, '0');
+    final endMonth = end.month.toString().padLeft(2, '0');
+    if (start.year == end.year &&
+        start.month == end.month &&
+        start.day == end.day) {
+      return '$startDay/$startMonth';
+    }
+    return '$startDay/$startMonth-$endDay/$endMonth';
   }
 
   String _buildHeadline({
@@ -195,12 +273,17 @@ class ProgressService {
     required int distinctOpenings,
     required double blunderRate,
     required double mistakeRate,
+    required double cplDelta,
   }) {
     final items = <String>[
       '${_phaseLabel(weakestPhase)} icin 3 oyunluk hedef belirle ve her oyun sonrasi kritik pozisyonu tekrar et.',
     ];
 
-    if (blunderRate >= 0.12) {
+    if (cplDelta <= -15) {
+      items.add(
+        'Son pencerede karar kalitesi geriliyor; hamle once 10 saniyelik aday hamle duragi ekle.',
+      );
+    } else if (blunderRate >= 0.12) {
       items.add(
         'Blunder orani yuksek; analiz sonrasi 5 dakikalik taktik tekrar seansi ekle.',
       );
@@ -220,7 +303,7 @@ class ProgressService {
       );
     }
 
-    return items;
+    return items.take(3).toList();
   }
 
   String _phaseLabel(GamePhase phase) {

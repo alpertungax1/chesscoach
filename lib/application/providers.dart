@@ -51,20 +51,21 @@ final openingProvider = Provider<OpeningService>((ref) {
 
 final analysisProvider =
     StateNotifierProvider<AnalysisController, AnalysisState>((ref) {
-      final repository = ref.watch(analysisRepositoryProvider);
-      repository.init();
-      return AnalysisController(
-        repository: repository,
-        engine: ref.watch(chessEngineProvider),
-        pgnImportService: ref.watch(pgnImportProvider),
-        openingService: ref.watch(openingProvider),
-        coachService: ref.watch(coachServiceProvider),
-        onLibraryChanged: () async {
-          ref.invalidate(recentGamesProvider);
-          ref.invalidate(progressSnapshotProvider);
-        },
-      );
-    });
+  final repository = ref.watch(analysisRepositoryProvider);
+  repository.init();
+  return AnalysisController(
+    repository: repository,
+    engine: ref.watch(chessEngineProvider),
+    pgnImportService: ref.watch(pgnImportProvider),
+    openingService: ref.watch(openingProvider),
+    coachService: ref.watch(coachServiceProvider),
+    onLibraryChanged: () async {
+      ref.invalidate(recentGamesProvider);
+      ref.invalidate(progressSnapshotsProvider);
+      ref.invalidate(progressSnapshotProvider);
+    },
+  );
+});
 
 final recentGamesProvider = FutureProvider<List<StoredGame>>((ref) async {
   final repository = ref.watch(analysisRepositoryProvider);
@@ -72,23 +73,17 @@ final recentGamesProvider = FutureProvider<List<StoredGame>>((ref) async {
   return repository.recentGames();
 });
 
-final progressSnapshotProvider = FutureProvider<ProgressSnapshot?>((ref) async {
+final progressSnapshotsProvider =
+    FutureProvider<Map<ProgressPeriod, ProgressSnapshot?>>((ref) async {
   final repository = ref.watch(analysisRepositoryProvider);
   final service = ref.watch(progressServiceProvider);
-  final period = ref.watch(selectedProgressPeriodProvider);
   await repository.init();
-  final bundles = await repository.recentAnalysisBundles(
-    limit: period == ProgressPeriod.allTime ? 60 : 40,
-    since: _cutoffForPeriod(period),
-  );
-  return service.buildSnapshot(bundles, period: period);
+  final bundles = await repository.recentAnalysisBundles(limit: null);
+  return service.buildSnapshots(bundles);
 });
 
-DateTime? _cutoffForPeriod(ProgressPeriod period) {
-  final now = DateTime.now();
-  return switch (period) {
-    ProgressPeriod.sevenDays => now.subtract(const Duration(days: 7)),
-    ProgressPeriod.thirtyDays => now.subtract(const Duration(days: 30)),
-    ProgressPeriod.allTime => null,
-  };
-}
+final progressSnapshotProvider = FutureProvider<ProgressSnapshot?>((ref) async {
+  final snapshots = await ref.watch(progressSnapshotsProvider.future);
+  final period = ref.watch(selectedProgressPeriodProvider);
+  return snapshots[period];
+});

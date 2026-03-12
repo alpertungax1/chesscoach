@@ -13,7 +13,7 @@ abstract class AnalysisRepository {
   });
   Future<List<StoredGame>> recentGames();
   Future<List<StoredAnalysisBundle>> recentAnalysisBundles({
-    int limit = 12,
+    int? limit,
     DateTime? since,
   });
   Future<StoredAnalysisBundle?> loadGameBundle(int gameId);
@@ -32,7 +32,7 @@ class DriftAnalysisRepository implements AnalysisRepository {
 
   @override
   Future<List<StoredAnalysisBundle>> recentAnalysisBundles({
-    int limit = 12,
+    int? limit,
     DateTime? since,
   }) {
     return _database.recentAnalysisBundles(limit: limit, since: since);

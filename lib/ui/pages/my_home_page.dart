@@ -344,7 +344,7 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                                 ),
                                 const SizedBox(height: 8),
                                 Text(
-                                  snapshot.periodLabel,
+                                  '${snapshot.periodLabel} • ${snapshot.dateRangeLabel}',
                                   style: Theme.of(context).textTheme.bodySmall,
                                 ),
                                 const SizedBox(height: 4),
@@ -372,12 +372,7 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                                       tone: const Color(0xFF9D0208),
                                     ),
                                     _MetricPill(
-                                      label: 'Acilis',
-                                      value: '${snapshot.distinctOpenings} ECO',
-                                      tone: const Color(0xFF5F0F40),
-                                    ),
-                                    _MetricPill(
-                                      label: 'Blunder trend',
+                                      label: 'Hata trendi',
                                       value: _formatTrendPercent(
                                         snapshot.blunderTrendDelta,
                                       ),
@@ -385,7 +380,26 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                                           ? const Color(0xFF1B5E20)
                                           : const Color(0xFF9D0208),
                                     ),
+                                    _MetricPill(
+                                      label: 'Acilis',
+                                      value: '${snapshot.distinctOpenings} ECO',
+                                      tone: const Color(0xFF5F0F40),
+                                    ),
                                   ],
+                                ),
+                                const SizedBox(height: 14),
+                                Container(
+                                  width: double.infinity,
+                                  padding: const EdgeInsets.all(14),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFFF5EFE4),
+                                    borderRadius: BorderRadius.circular(18),
+                                  ),
+                                  child: Text(
+                                    snapshot.hasTrend
+                                        ? 'Son bolumde CPL ${_formatCplDelta(snapshot.trendDelta)} ve blunder hizi ${_formatTrendPercent(snapshot.blunderTrendDelta)} degisti.'
+                                        : 'Trend karsilastirmasi icin biraz daha analiz birikmesi gerekiyor.',
+                                  ),
                                 ),
                                 const SizedBox(height: 14),
                                 _ProgressTrendChart(snapshot: snapshot),
@@ -416,10 +430,9 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                                     ),
                                     if (snapshot.hasTrend)
                                       _MetricPill(
-                                        label: 'Trend',
-                                        value: snapshot.isImproving
-                                            ? '+${snapshot.trendDelta.toStringAsFixed(0)} CPL'
-                                            : '${snapshot.trendDelta.toStringAsFixed(0)} CPL',
+                                        label: 'CPL trend',
+                                        value: _formatCplDelta(
+                                            snapshot.trendDelta),
                                         tone: snapshot.isImproving
                                             ? const Color(0xFF1B5E20)
                                             : const Color(0xFF9D0208),
@@ -462,7 +475,27 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                           ),
                         ),
                       ),
-                      error: (_, __) => const SizedBox.shrink(),
+                      error: (error, _) => Card(
+                        child: Padding(
+                          padding: const EdgeInsets.all(18),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: <Widget>[
+                              Text(
+                                'Gelisim ozeti yuklenemedi',
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .titleMedium
+                                    ?.copyWith(fontWeight: FontWeight.w700),
+                              ),
+                              const SizedBox(height: 8),
+                              Text(
+                                'Veri okunurken bir sorun olustu. Detay: $error',
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
                     ),
                     if (analysisState.isAnalyzing ||
                         analysisState.isLoading ||
@@ -899,6 +932,11 @@ String _formatTrendPercent(double delta) {
   return '$sign${(delta * 100).toStringAsFixed(1)} puan';
 }
 
+String _formatCplDelta(double delta) {
+  final sign = delta >= 0 ? '+' : '';
+  return '$sign${delta.toStringAsFixed(0)} CPL';
+}
+
 class _RecentFilterChip extends StatelessWidget {
   const _RecentFilterChip({
     required this.label,
@@ -955,9 +993,8 @@ class _ProgressTrendChart extends StatelessWidget {
     final blunderMax = snapshot.trendPoints
         .map((point) => point.blunderRate * 100)
         .reduce((a, b) => a > b ? a : b);
-    final maxY = ((cplMax > blunderMax ? cplMax : blunderMax) + 10)
-        .clamp(20, 400)
-        .toDouble();
+    final leftMax = (cplMax + 10).clamp(20, 400).toDouble();
+    final rightMax = (blunderMax + 4).clamp(8, 100).toDouble();
 
     return Container(
       padding: const EdgeInsets.all(14),
@@ -976,7 +1013,7 @@ class _ProgressTrendChart extends StatelessWidget {
           ),
           const SizedBox(height: 6),
           Text(
-            'Cizgi ne kadar asagi inerse o kadar iyi. Blunder serisi yuzde puan olarak gosterilir.',
+            'Sol eksen CPL, sag eksen blunder yuzdesi. Noktalar secilen pencereye gore gruplanir.',
             style: Theme.of(context).textTheme.bodySmall,
           ),
           const SizedBox(height: 14),
@@ -985,24 +1022,35 @@ class _ProgressTrendChart extends StatelessWidget {
             child: LineChart(
               LineChartData(
                 minY: 0,
-                maxY: maxY,
+                maxY: leftMax,
                 gridData: FlGridData(
                   show: true,
-                  horizontalInterval: maxY / 4,
+                  horizontalInterval: _axisInterval(leftMax),
                   drawVerticalLine: false,
                 ),
                 titlesData: FlTitlesData(
                   topTitles: const AxisTitles(
                     sideTitles: SideTitles(showTitles: false),
                   ),
-                  rightTitles: const AxisTitles(
-                    sideTitles: SideTitles(showTitles: false),
-                  ),
                   leftTitles: AxisTitles(
                     sideTitles: SideTitles(
                       showTitles: true,
                       reservedSize: 40,
-                      interval: maxY / 4,
+                      interval: _axisInterval(leftMax),
+                    ),
+                  ),
+                  rightTitles: AxisTitles(
+                    sideTitles: SideTitles(
+                      showTitles: true,
+                      reservedSize: 38,
+                      interval: _axisInterval(rightMax),
+                      getTitlesWidget: (value, meta) {
+                        final scaledValue = (value / leftMax) * rightMax;
+                        return Text(
+                          '${scaledValue.toStringAsFixed(0)}%',
+                          style: Theme.of(context).textTheme.bodySmall,
+                        );
+                      },
                     ),
                   ),
                   bottomTitles: AxisTitles(
@@ -1026,6 +1074,26 @@ class _ProgressTrendChart extends StatelessWidget {
                   ),
                 ),
                 borderData: FlBorderData(show: false),
+                lineTouchData: LineTouchData(
+                  touchTooltipData: LineTouchTooltipData(
+                    getTooltipItems: (spots) {
+                      return spots.map((spot) {
+                        final index = spot.x.toInt();
+                        final point = snapshot.trendPoints[index];
+                        final label = spot.barIndex == 0
+                            ? 'CPL ${point.averageCentipawnLoss.toStringAsFixed(0)}'
+                            : 'Blunder %${(point.blunderRate * 100).toStringAsFixed(1)}';
+                        return LineTooltipItem(
+                          '${point.label}\n$label\n${point.gamesCount} oyun',
+                          const TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        );
+                      }).toList();
+                    },
+                  ),
+                ),
                 lineBarsData: <LineChartBarData>[
                   LineChartBarData(
                     spots: cplSpots,
@@ -1035,7 +1103,14 @@ class _ProgressTrendChart extends StatelessWidget {
                     dotData: const FlDotData(show: true),
                   ),
                   LineChartBarData(
-                    spots: blunderSpots,
+                    spots: blunderSpots
+                        .map(
+                          (spot) => FlSpot(
+                            spot.x,
+                            (spot.y / rightMax) * leftMax,
+                          ),
+                        )
+                        .toList(),
                     isCurved: true,
                     barWidth: 3,
                     color: const Color(0xFF2D6A4F),
@@ -1064,6 +1139,10 @@ class _ProgressTrendChart extends StatelessWidget {
       ),
     );
   }
+}
+
+double _axisInterval(double maxValue) {
+  return (maxValue / 4).clamp(2, 100).toDouble();
 }
 
 class _ChartLegend extends StatelessWidget {
