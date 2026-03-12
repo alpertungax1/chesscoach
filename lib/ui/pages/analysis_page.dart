@@ -423,15 +423,37 @@ class _AnalysisPageState extends ConsumerState<AnalysisPage> {
                                   ),
                                   const SizedBox(height: 12),
                                   if (state.manualLine.isNotEmpty)
-                                    Container(
-                                      width: double.infinity,
-                                      padding: const EdgeInsets.all(8),
-                                      margin: const EdgeInsets.only(bottom: 12),
-                                      decoration: BoxDecoration(
-                                        color: Theme.of(context).colorScheme.primaryContainer,
-                                        borderRadius: BorderRadius.circular(8),
-                                      ),
-                                      child: Column(
+                                    GestureDetector(
+                                      onSecondaryTapDown: (details) {
+                                        showMenu(
+                                          context: context,
+                                          position: RelativeRect.fromLTRB(
+                                            details.globalPosition.dx,
+                                            details.globalPosition.dy,
+                                            details.globalPosition.dx,
+                                            0,
+                                          ),
+                                          items: [
+                                            const PopupMenuItem(
+                                              value: 'delete',
+                                              child: Text('Varyasyonu Sil'),
+                                            ),
+                                          ],
+                                        ).then((value) {
+                                          if (value == 'delete') {
+                                            controller.deleteVariation(state.currentPly);
+                                          }
+                                        });
+                                      },
+                                      child: Container(
+                                        width: double.infinity,
+                                        padding: const EdgeInsets.all(8),
+                                        margin: const EdgeInsets.only(bottom: 12),
+                                        decoration: BoxDecoration(
+                                          color: Theme.of(context).colorScheme.primaryContainer,
+                                          borderRadius: BorderRadius.circular(8),
+                                        ),
+                                        child: Column(
                                         crossAxisAlignment: CrossAxisAlignment.start,
                                         children: [
                                           Text(
@@ -451,6 +473,7 @@ class _AnalysisPageState extends ConsumerState<AnalysisPage> {
                                         ],
                                       ),
                                     ),
+                                  ),
                                   SizedBox(
                                     height: 220,
                                     child: game == null || game.moves.isEmpty
@@ -1347,15 +1370,37 @@ class _AnalysisDesktopLayout extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           if (state.manualLine.isNotEmpty)
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(8),
-              margin: const EdgeInsets.only(bottom: 12),
-              decoration: BoxDecoration(
-                color: Theme.of(context).colorScheme.primaryContainer,
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: Column(
+            GestureDetector(
+              onSecondaryTapDown: (details) {
+                showMenu(
+                  context: context,
+                  position: RelativeRect.fromLTRB(
+                    details.globalPosition.dx,
+                    details.globalPosition.dy,
+                    details.globalPosition.dx,
+                    0,
+                  ),
+                  items: [
+                    const PopupMenuItem(
+                      value: 'delete',
+                      child: Text('Varyasyonu Sil'),
+                    ),
+                  ],
+                ).then((value) {
+                  if (value == 'delete') {
+                    controller.deleteVariation(state.currentPly);
+                  }
+                });
+              },
+              child: Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(8),
+                margin: const EdgeInsets.only(bottom: 12),
+                decoration: BoxDecoration(
+                  color: Theme.of(context).colorScheme.primaryContainer,
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
@@ -1375,6 +1420,7 @@ class _AnalysisDesktopLayout extends StatelessWidget {
                 ],
               ),
             ),
+          ),
           Expanded(
             child: game == null || game!.moves.isEmpty
                 ? const Center(child: Text('Hamle listesi bulunmuyor.'))

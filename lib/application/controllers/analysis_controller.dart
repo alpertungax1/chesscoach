@@ -225,7 +225,10 @@ class AnalysisController extends StateNotifier<AnalysisState> {
   }
 
   void jumpToPly(int ply) {
-    state = state.copyWith(currentPly: ply, manualLine: const <ParsedMove>[]);
+    state = state.copyWith(
+      currentPly: ply,
+      manualLine: state.manualVariations[ply] ?? const <ParsedMove>[],
+    );
   }
 
   void playManualMove(Move move) {
@@ -245,8 +248,23 @@ class AnalysisController extends StateNotifier<AnalysisState> {
       whiteMove: position.turn == Side.white, 
     );
     
+    final newManualLine = [...state.manualLine, newMove];
     state = state.copyWith(
-      manualLine: [...state.manualLine, newMove]
+      manualLine: newManualLine,
+      manualVariations: {
+        ...state.manualVariations,
+        state.currentPly: newManualLine,
+      },
+    );
+  }
+
+  void deleteVariation(int rootPly) {
+    final updatedVariations = Map<int, List<ParsedMove>>.from(state.manualVariations);
+    updatedVariations.remove(rootPly);
+
+    state = state.copyWith(
+      manualVariations: updatedVariations,
+      manualLine: state.currentPly == rootPly ? const <ParsedMove>[] : state.manualLine,
     );
   }
 

@@ -14,6 +14,7 @@ class AnalysisState {
     this.annotations = const <MoveAnnotation>[],
     this.summary,
     this.manualLine = const <ParsedMove>[],
+    this.manualVariations = const <int, List<ParsedMove>>{},
   });
 
   final bool isLoading;
@@ -28,6 +29,7 @@ class AnalysisState {
   final List<MoveAnnotation> annotations;
   final GameAnalysisSummary? summary;
   final List<ParsedMove> manualLine;
+  final Map<int, List<ParsedMove>> manualVariations;
 
   AnalysisState copyWith({
     bool? isLoading,
@@ -44,6 +46,7 @@ class AnalysisState {
     List<MoveAnnotation>? annotations,
     GameAnalysisSummary? summary,
     List<ParsedMove>? manualLine,
+    Map<int, List<ParsedMove>>? manualVariations,
   }) {
     return AnalysisState(
       isLoading: isLoading ?? this.isLoading,
@@ -61,6 +64,7 @@ class AnalysisState {
       annotations: annotations ?? this.annotations,
       summary: summary ?? this.summary,
       manualLine: manualLine ?? this.manualLine,
+      manualVariations: manualVariations ?? this.manualVariations,
     );
   }
 
