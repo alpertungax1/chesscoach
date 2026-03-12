@@ -1057,7 +1057,7 @@ class _AnalysisDesktopLayout extends StatelessWidget {
       child: LayoutBuilder(
         builder: (context, boardConstraints) {
           final maxBoardHeight =
-              math.max(220.0, boardConstraints.maxHeight - 122);
+              math.max(300.0, boardConstraints.maxHeight - 72);
           final fittedBoardSize = math.min(
             boardConstraints.maxWidth,
             maxBoardHeight,
@@ -1077,7 +1077,7 @@ class _AnalysisDesktopLayout extends StatelessWidget {
                   ),
                 ),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 6),
               _BoardNavigator(
                 currentPly: state.currentPly,
                 maxPly: game?.moves.length ?? 0,
@@ -1749,9 +1749,9 @@ class _BoardNavigator extends StatelessWidget {
                 fontWeight: FontWeight.w700,
               ),
         ),
-        const SizedBox(height: 6),
+        const SizedBox(height: 4),
         Text(moveLabel),
-        const SizedBox(height: 12),
+        const SizedBox(height: 6),
         Wrap(
           spacing: 8,
           runSpacing: 8,
