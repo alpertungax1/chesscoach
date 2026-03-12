@@ -271,7 +271,8 @@ class _AnalysisPageState extends ConsumerState<AnalysisPage> {
                                   Center(
                                     child: _AnalysisBoard(
                                       size: boardSize - 32,
-                                      fen: boardFen,
+                                      fen: state.currentFen,
+                                      onMove: controller.playManualMove,
                                     ),
                                   ),
                                   const SizedBox(height: 16),
@@ -1278,7 +1279,7 @@ class _AnalysisDesktopLayout extends StatelessWidget {
                       width: fittedBoardSize,
                       height: fittedBoardSize,
                       child: _AnalysisBoard(
-                        size: boardConstraints.maxWidth,
+                        size: fittedBoardSize,
                         fen: state.currentFen,
                         onMove: controller.playManualMove,
                       ),
