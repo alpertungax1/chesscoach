@@ -1,10 +1,12 @@
-import 'package:dartchess/dartchess.dart' show Piece, Role;
+import 'package:dartchess/dartchess.dart' show Piece, PieceKind;
 import 'package:flutter/widgets.dart';
 import '../models.dart';
 import '../images.dart';
 
 /// Widget that displays a chess piece.
 class PieceWidget extends StatelessWidget {
+  static const double _referenceAssetSize = 128.0;
+
   const PieceWidget({
     super.key,
     required this.piece,
@@ -37,14 +39,24 @@ class PieceWidget extends StatelessWidget {
   AssetImage get imageProvider => pieceAssets[piece.kind]!;
 
   Offset _pieceOffset(double size) {
-    return switch (piece.role) {
-      Role.pawn => Offset(size * -0.01, size * -0.07),
-      Role.knight => Offset(size * -0.035, size * -0.095),
-      Role.bishop => Offset(size * -0.02, size * -0.085),
-      Role.rook => Offset(size * -0.015, size * -0.07),
-      Role.queen => Offset(size * -0.018, size * -0.09),
-      Role.king => Offset(size * -0.02, size * -0.1),
+    final referenceOffset = switch (piece.kind) {
+      PieceKind.blackBishop => const Offset(0.044, -9.655),
+      PieceKind.blackKing => const Offset(0.553, -9.07),
+      PieceKind.blackKnight => const Offset(-4.138, -5.108),
+      PieceKind.blackPawn => const Offset(0.004, -9.678),
+      PieceKind.blackQueen => const Offset(0.076, -4.206),
+      PieceKind.blackRook => const Offset(-0.001, -1.158),
+      PieceKind.whiteBishop => const Offset(0.044, -9.655),
+      PieceKind.whiteKing => const Offset(0.553, -9.07),
+      PieceKind.whiteKnight => const Offset(-4.138, -5.108),
+      PieceKind.whitePawn => const Offset(0.004, -9.678),
+      PieceKind.whiteQueen => const Offset(0.132, -5.925),
+      PieceKind.whiteRook => const Offset(-0.001, -1.106),
     };
+    return Offset(
+      size * (referenceOffset.dx / _referenceAssetSize),
+      size * (referenceOffset.dy / _referenceAssetSize),
+    );
   }
 
   @override
