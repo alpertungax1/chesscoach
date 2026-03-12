@@ -564,16 +564,24 @@ class _DashboardWorkspace extends ConsumerWidget {
                                     value: '${analysisState.currentPly}',
                                   ),
                                   const SizedBox(height: 8),
-                                  FilledButton.icon(
-                                    onPressed: onOpenAnalysis,
-                                    style: FilledButton.styleFrom(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 16,
-                                        vertical: 12,
+                                  SizedBox(
+                                    width: double.infinity,
+                                    child: FilledButton.icon(
+                                      onPressed: onOpenAnalysis,
+                                      style: FilledButton.styleFrom(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 14,
+                                          vertical: 12,
+                                        ),
+                                      ),
+                                      icon: const Icon(
+                                        Icons.open_in_new_rounded,
+                                      ),
+                                      label: const Text(
+                                        'Analizi ac',
+                                        overflow: TextOverflow.ellipsis,
                                       ),
                                     ),
-                                    icon: const Icon(Icons.open_in_new_rounded),
-                                    label: const Text('Detay analizini ac'),
                                   ),
                                 ],
                               ),
@@ -875,7 +883,7 @@ class _AnalysisWorkspace extends StatelessWidget {
                                 FilledButton.icon(
                                   onPressed: onOpenAnalysis,
                                   icon: const Icon(Icons.open_in_new_rounded),
-                                  label: const Text('Detay analizini ac'),
+                                  label: const Text('Analizi ac'),
                                 ),
                                 OutlinedButton.icon(
                                   onPressed: analysisState.game == null ||
