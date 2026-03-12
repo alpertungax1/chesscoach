@@ -56,8 +56,21 @@ class _AnalysisPageState extends ConsumerState<AnalysisPage> {
         ? _annotationForPly(state.annotations, state.currentPly)
         : null;
 
-    return Scaffold(
-      appBar: AppBar(
+    return Container(
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            Color(0xFF0F172A), // Slate 900
+            Color(0xFF2E1065), // Purple 950/Indigo
+            Color(0xFF0B1121), // Slate 950
+          ],
+        ),
+      ),
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        appBar: AppBar(
         titleSpacing: 12,
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -874,7 +887,7 @@ class _AnalysisPageState extends ConsumerState<AnalysisPage> {
               },
             ),
       ),
-    );
+    ));
   }
 }
 

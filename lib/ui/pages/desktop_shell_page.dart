@@ -36,8 +36,20 @@ class _DesktopShellPageState extends ConsumerState<DesktopShellPage> {
     final selectedPeriod = ref.watch(selectedProgressPeriodProvider);
     final stockfishLocation = StockfishLocator.locate();
 
-    return Scaffold(
-      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+    return Container(
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            Color(0xFF0F172A), // Slate 900
+            Color(0xFF2E1065), // Purple 950/Indigo
+            Color(0xFF0B1121), // Slate 950
+          ],
+        ),
+      ),
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
       body: SafeArea(
         child: LayoutBuilder(
           builder: (context, shellConstraints) {
@@ -164,7 +176,7 @@ class _DesktopShellPageState extends ConsumerState<DesktopShellPage> {
 
             if (isMobile) {
               return Scaffold(
-                backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+                backgroundColor: Colors.transparent,
                 body: content,
                 bottomNavigationBar: NavigationBar(
                   selectedIndex: _section.index,
@@ -183,7 +195,7 @@ class _DesktopShellPageState extends ConsumerState<DesktopShellPage> {
           },
         ),
       ),
-    );
+    ));
   }
 
   void _selectSection(_WorkspaceSection section) {
