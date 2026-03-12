@@ -225,14 +225,10 @@ class AnalysisController extends StateNotifier<AnalysisState> {
   }
 
   void jumpToPly(int ply) {
-    // Normal ana hamleye zıplanıyor
-    // Ancak eğer zıplanılan hamlede halihazırda tam bir varyasyon varsa da EN BAŞINDAN başlatmak daha mantıklı olabilir
-    // Kullanıcının "hamle siliniyor" diyebilmesinin sebebi, oraya gidince otomatik varyantın EN SONUNA atlaması olabilir!
-    // Bu yüzden zıpladığımızda manualLine'i boşaltalım, ancak varyant varsa stepForward ile girebilsinler.
-    // YA DA varyantı olduğu gibi yükleyip sonuna gitsinler? Kullanıcı varyantın başında olmak ister!
     state = state.copyWith(
       currentPly: ply,
-      manualLine: const <ParsedMove>[],
+      manualLine: state.manualVariations[ply] ?? const <ParsedMove>[],
+      currentManualPly: 0,
     );
   }
 
@@ -244,8 +240,10 @@ class AnalysisController extends StateNotifier<AnalysisState> {
     
     final (nextPosition, san) = position.makeSan(move);
     
+    final truncatedLine = state.manualLine.sublist(0, state.currentManualPly);
+    
     final newMove = ParsedMove(
-      ply: state.currentPly + state.manualLine.length + 1,
+      ply: state.currentPly + truncatedLine.length + 1,
       san: san,
       uci: move.uci,
       fenBefore: fen,
@@ -253,9 +251,10 @@ class AnalysisController extends StateNotifier<AnalysisState> {
       whiteMove: position.turn == Side.white, 
     );
     
-    final newManualLine = [...state.manualLine, newMove];
+    final newManualLine = [...truncatedLine, newMove];
     state = state.copyWith(
       manualLine: newManualLine,
+      currentManualPly: newManualLine.length,
       manualVariations: {
         ...state.manualVariations,
         state.currentPly: newManualLine,
@@ -273,21 +272,23 @@ class AnalysisController extends StateNotifier<AnalysisState> {
     );
   }
 
+  void jumpToManualPly(int manualPly) {
+    if (manualPly >= 0 && manualPly <= state.manualLine.length) {
+      state = state.copyWith(currentManualPly: manualPly);
+    }
+  }
+
   void stepBackward() {
-    if (state.manualLine.isNotEmpty) {
-      final newLine = List<ParsedMove>.from(state.manualLine)..removeLast();
-      state = state.copyWith(manualLine: newLine);
+    if (state.currentManualPly > 0) {
+      state = state.copyWith(currentManualPly: state.currentManualPly - 1);
     } else if (state.currentPly > 0) {
       jumpToPly(state.currentPly - 1);
     }
   }
 
   void stepForward() {
-    final savedVariation = state.manualVariations[state.currentPly];
-    if (savedVariation != null && savedVariation.length > state.manualLine.length) {
-      // Varyasyonda ileri git
-      final nextMove = savedVariation[state.manualLine.length];
-      state = state.copyWith(manualLine: [...state.manualLine, nextMove]);
+    if (state.currentManualPly < state.manualLine.length) {
+      state = state.copyWith(currentManualPly: state.currentManualPly + 1);
     } else {
       // Ana oyunda ileri git
       final currentGame = state.game;

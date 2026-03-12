@@ -462,10 +462,18 @@ class _AnalysisPageState extends ConsumerState<AnalysisPage> {
                                           const SizedBox(height: 4),
                                           Wrap(
                                             spacing: 4,
-                                            children: state.manualLine.map((m) {
-                                              return Chip(
-                                                label: Text('${m.whiteMove ? m.ply ~/ 2 + 1 : ""}${m.whiteMove ? "." : ""} ${m.san}'),
-                                                padding: EdgeInsets.zero,
+                                            children: state.manualLine.asMap().entries.map((entry) {
+                                              final index = entry.key;
+                                              final m = entry.value;
+                                              final isSelected = index == state.currentManualPly - 1;
+                                              return GestureDetector(
+                                                onTap: () => controller.jumpToManualPly(index + 1),
+                                                child: Chip(
+                                                  label: Text('${m.whiteMove ? m.ply ~/ 2 + 1 : ""}${m.whiteMove ? "." : ""} ${m.san}'),
+                                                  padding: EdgeInsets.zero,
+                                                  backgroundColor: isSelected ? Theme.of(context).colorScheme.primaryContainer : null,
+                                                  side: isSelected ? BorderSide(color: Theme.of(context).colorScheme.primary) : null,
+                                                ),
                                               );
                                             }).toList(),
                                           ),
@@ -1412,10 +1420,18 @@ class _AnalysisDesktopLayout extends StatelessWidget {
                   const SizedBox(height: 4),
                   Wrap(
                     spacing: 4,
-                    children: state.manualLine.map((m) {
-                      return Chip(
-                        label: Text('${m.whiteMove ? m.ply ~/ 2 + 1 : ""}${m.whiteMove ? "." : ""} ${m.san}'),
-                        padding: EdgeInsets.zero,
+                    children: state.manualLine.asMap().entries.map((entry) {
+                      final index = entry.key;
+                      final m = entry.value;
+                      final isSelected = index == state.currentManualPly - 1;
+                      return GestureDetector(
+                        onTap: () => controller.jumpToManualPly(index + 1),
+                        child: Chip(
+                          label: Text('${m.whiteMove ? m.ply ~/ 2 + 1 : ""}${m.whiteMove ? "." : ""} ${m.san}'),
+                          padding: EdgeInsets.zero,
+                          backgroundColor: isSelected ? Theme.of(context).colorScheme.primaryContainer : null,
+                          side: isSelected ? BorderSide(color: Theme.of(context).colorScheme.primary) : null,
+                        ),
                       );
                     }).toList(),
                   ),

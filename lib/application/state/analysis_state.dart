@@ -15,6 +15,7 @@ class AnalysisState {
     this.summary,
     this.manualLine = const <ParsedMove>[],
     this.manualVariations = const <int, List<ParsedMove>>{},
+    this.currentManualPly = 0,
   });
 
   final bool isLoading;
@@ -30,6 +31,7 @@ class AnalysisState {
   final GameAnalysisSummary? summary;
   final List<ParsedMove> manualLine;
   final Map<int, List<ParsedMove>> manualVariations;
+  final int currentManualPly;
 
   AnalysisState copyWith({
     bool? isLoading,
@@ -47,6 +49,7 @@ class AnalysisState {
     GameAnalysisSummary? summary,
     List<ParsedMove>? manualLine,
     Map<int, List<ParsedMove>>? manualVariations,
+    int? currentManualPly,
   }) {
     return AnalysisState(
       isLoading: isLoading ?? this.isLoading,
@@ -65,12 +68,16 @@ class AnalysisState {
       summary: summary ?? this.summary,
       manualLine: manualLine ?? this.manualLine,
       manualVariations: manualVariations ?? this.manualVariations,
+      currentManualPly: currentManualPly ?? this.currentManualPly,
     );
   }
 
 
   ParsedMove? get selectedMove {
-    if (manualLine.isNotEmpty) {
+    if (manualLine.isNotEmpty && currentManualPly > 0) {
+      if (currentManualPly <= manualLine.length) {
+        return manualLine[currentManualPly - 1];
+      }
       return manualLine.last;
     }
     final currentGame = game;
@@ -81,7 +88,10 @@ class AnalysisState {
   }
 
   String get currentFen {
-    if (manualLine.isNotEmpty) {
+    if (manualLine.isNotEmpty && currentManualPly > 0) {
+      if (currentManualPly <= manualLine.length) {
+        return manualLine[currentManualPly - 1].fenAfter;
+      }
       return manualLine.last.fenAfter;
     }
     final currentGame = game;
