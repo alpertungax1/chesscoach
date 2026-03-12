@@ -37,89 +37,106 @@ class _DesktopShellPageState extends ConsumerState<DesktopShellPage> {
     return Scaffold(
       backgroundColor: const Color(0xFFE5E0D3),
       body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(14),
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              color: const Color(0xFFF5F1E7),
-              borderRadius: BorderRadius.circular(22),
-              border: Border.all(color: const Color(0x22000000)),
-              boxShadow: const <BoxShadow>[
-                BoxShadow(
-                  color: Color(0x14000000),
-                  blurRadius: 22,
-                  offset: Offset(0, 12),
+        child: LayoutBuilder(
+          builder: (context, shellConstraints) {
+            final isCompactShell = shellConstraints.maxWidth < 1220;
+            final isDenseShell = shellConstraints.maxWidth < 980;
+            final isUltraCompactShell = shellConstraints.maxWidth < 820;
+
+            return Padding(
+              padding: EdgeInsets.all(isDenseShell ? 10 : 14),
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF5F1E7),
+                  borderRadius: BorderRadius.circular(22),
+                  border: Border.all(color: const Color(0x22000000)),
+                  boxShadow: const <BoxShadow>[
+                    BoxShadow(
+                      color: Color(0x14000000),
+                      blurRadius: 22,
+                      offset: Offset(0, 12),
+                    ),
+                  ],
                 ),
-              ],
-            ),
-            child: Column(
-              children: <Widget>[
-                _DesktopMenuBar(
-                  selectedSection: _section,
-                  onSelectSection: _selectSection,
-                ),
-                _CompactToolbar(
-                  stockfishReady: stockfishLocation.exists,
-                  isAnalyzing: analysisState.isAnalyzing,
-                  onPickPgn: _pickPgn,
-                  onLoadDemo: _loadDemo,
-                  onAnalyze: _analyzeCurrentGame,
-                  onAnalyzeStart: _analyzeStartPosition,
-                ),
-                const Divider(height: 1),
-                Expanded(
-                  child: Row(
-                    children: <Widget>[
-                      _SideWorkspaceNav(
-                        selectedSection: _section,
-                        onSelectSection: _selectSection,
-                      ),
-                      const VerticalDivider(width: 1),
-                      Expanded(
-                        child: Padding(
-                          padding: const EdgeInsets.all(16),
-                          child: AnimatedSwitcher(
-                            duration: const Duration(milliseconds: 180),
-                            child: switch (_section) {
-                              _WorkspaceSection.dashboard =>
-                                _DashboardWorkspace(
-                                  key: const ValueKey('dashboard'),
-                                  recentGames: recentGames,
-                                  progressSnapshot: progressSnapshot,
-                                  selectedPeriod: selectedPeriod,
-                                  stockfishReady: stockfishLocation.exists,
-                                  analysisState: analysisState,
-                                  onOpenAnalysis: _openAnalysis,
-                                ),
-                              _WorkspaceSection.analysis => _AnalysisWorkspace(
-                                  key: const ValueKey('analysis'),
-                                  analysisState: analysisState,
-                                  onAnalyze: _analyzeCurrentGame,
-                                  onOpenAnalysis: _openAnalysis,
-                                ),
-                              _WorkspaceSection.library => _LibraryWorkspace(
-                                  key: const ValueKey('library'),
-                                  recentGames: recentGames,
-                                  onOpenGame: _openStoredGame,
-                                ),
-                              _WorkspaceSection.settings => _SettingsWorkspace(
-                                  key: const ValueKey('settings'),
-                                  stockfishLocation: stockfishLocation,
-                                ),
-                            },
+                child: Column(
+                  children: <Widget>[
+                    _DesktopMenuBar(
+                      selectedSection: _section,
+                      onSelectSection: _selectSection,
+                      compact: isCompactShell,
+                      dense: isUltraCompactShell,
+                    ),
+                    _CompactToolbar(
+                      stockfishReady: stockfishLocation.exists,
+                      isAnalyzing: analysisState.isAnalyzing,
+                      onPickPgn: _pickPgn,
+                      onLoadDemo: _loadDemo,
+                      onAnalyze: _analyzeCurrentGame,
+                      onAnalyzeStart: _analyzeStartPosition,
+                      compact: isCompactShell,
+                      dense: isUltraCompactShell,
+                    ),
+                    const Divider(height: 1),
+                    Expanded(
+                      child: Row(
+                        children: <Widget>[
+                          _SideWorkspaceNav(
+                            selectedSection: _section,
+                            onSelectSection: _selectSection,
+                            compact: isCompactShell,
+                            dense: isUltraCompactShell,
                           ),
-                        ),
+                          const VerticalDivider(width: 1),
+                          Expanded(
+                            child: Padding(
+                              padding: EdgeInsets.all(isDenseShell ? 12 : 16),
+                              child: AnimatedSwitcher(
+                                duration: const Duration(milliseconds: 180),
+                                child: switch (_section) {
+                                  _WorkspaceSection.dashboard =>
+                                    _DashboardWorkspace(
+                                      key: const ValueKey('dashboard'),
+                                      recentGames: recentGames,
+                                      progressSnapshot: progressSnapshot,
+                                      selectedPeriod: selectedPeriod,
+                                      stockfishReady: stockfishLocation.exists,
+                                      analysisState: analysisState,
+                                      onOpenAnalysis: _openAnalysis,
+                                    ),
+                                  _WorkspaceSection.analysis =>
+                                    _AnalysisWorkspace(
+                                      key: const ValueKey('analysis'),
+                                      analysisState: analysisState,
+                                      onAnalyze: _analyzeCurrentGame,
+                                      onOpenAnalysis: _openAnalysis,
+                                    ),
+                                  _WorkspaceSection.library =>
+                                    _LibraryWorkspace(
+                                      key: const ValueKey('library'),
+                                      recentGames: recentGames,
+                                      onOpenGame: _openStoredGame,
+                                    ),
+                                  _WorkspaceSection.settings =>
+                                    _SettingsWorkspace(
+                                      key: const ValueKey('settings'),
+                                      stockfishLocation: stockfishLocation,
+                                    ),
+                                },
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
-                    ],
-                  ),
+                    ),
+                    _StatusStrip(
+                      stockfishReady: stockfishLocation.exists,
+                      analysisState: analysisState,
+                    ),
+                  ],
                 ),
-                _StatusStrip(
-                  stockfishReady: stockfishLocation.exists,
-                  analysisState: analysisState,
-                ),
-              ],
-            ),
-          ),
+              ),
+            );
+          },
         ),
       ),
     );
@@ -172,90 +189,159 @@ class _DesktopMenuBar extends StatelessWidget {
   const _DesktopMenuBar({
     required this.selectedSection,
     required this.onSelectSection,
+    required this.compact,
+    required this.dense,
   });
 
   final _WorkspaceSection selectedSection;
   final ValueChanged<_WorkspaceSection> onSelectSection;
+  final bool compact;
+  final bool dense;
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      height: 44,
-      padding: const EdgeInsets.symmetric(horizontal: 12),
+      height: dense ? 48 : 44,
+      padding: EdgeInsets.symmetric(horizontal: dense ? 10 : 12),
       decoration: const BoxDecoration(
         color: Color(0xFFE0E5ED),
         borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
       ),
       child: Row(
         children: <Widget>[
-          const Icon(Icons.grid_view_rounded,
-              size: 18, color: Color(0xFF23343D)),
-          const SizedBox(width: 10),
-          MenuBar(
-            style: const MenuStyle(
-              padding: WidgetStatePropertyAll<EdgeInsetsGeometry>(
-                EdgeInsets.symmetric(horizontal: 2),
-              ),
-              backgroundColor: WidgetStatePropertyAll<Color>(Color(0xFFE0E5ED)),
-              elevation: WidgetStatePropertyAll<double>(0),
-            ),
-            children: <Widget>[
-              SubmenuButton(
-                menuChildren: <Widget>[
-                  MenuItemButton(
-                    onPressed: () =>
-                        onSelectSection(_WorkspaceSection.dashboard),
-                    child: const Text('Ana masa'),
-                  ),
-                  MenuItemButton(
-                    onPressed: () => onSelectSection(_WorkspaceSection.library),
-                    child: const Text('Oyun kutuphanesi'),
-                  ),
-                  MenuItemButton(
-                    onPressed: () =>
-                        onSelectSection(_WorkspaceSection.settings),
-                    child: const Text('Ayarlar'),
-                  ),
-                ],
-                child: const Text('Dosya'),
-              ),
-              SubmenuButton(
-                menuChildren: <Widget>[
-                  MenuItemButton(
-                    onPressed: () =>
-                        onSelectSection(_WorkspaceSection.analysis),
-                    child: const Text('Analiz masasi'),
-                  ),
-                  MenuItemButton(
-                    onPressed: () =>
-                        onSelectSection(_WorkspaceSection.dashboard),
-                    child: const Text('Durum paneli'),
-                  ),
-                ],
-                child: const Text('Calisma'),
-              ),
-              const SubmenuButton(
-                menuChildren: <Widget>[
-                  MenuItemButton(child: Text('Kompakt masaustu gorunumu')),
-                ],
-                child: Text('Gorunum'),
-              ),
-              const SubmenuButton(
-                menuChildren: <Widget>[
-                  MenuItemButton(child: Text('ChessCoach Desktop')),
-                ],
-                child: Text('Yardim'),
-              ),
-            ],
+          Icon(
+            Icons.grid_view_rounded,
+            size: dense ? 17 : 18,
+            color: const Color(0xFF23343D),
           ),
+          SizedBox(width: dense ? 8 : 10),
+          if (compact)
+            DecoratedBox(
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: 0.55),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: const Color(0x18000000)),
+              ),
+              child: PopupMenuButton<_WorkspaceSection>(
+                tooltip: 'Bolum sec',
+                onSelected: onSelectSection,
+                padding: EdgeInsets.symmetric(horizontal: dense ? 6 : 10),
+                itemBuilder: (context) =>
+                    const <PopupMenuEntry<_WorkspaceSection>>[
+                  PopupMenuItem(
+                    value: _WorkspaceSection.dashboard,
+                    child: Text('Ana masa'),
+                  ),
+                  PopupMenuItem(
+                    value: _WorkspaceSection.analysis,
+                    child: Text('Analiz masasi'),
+                  ),
+                  PopupMenuItem(
+                    value: _WorkspaceSection.library,
+                    child: Text('Oyun kutuphanesi'),
+                  ),
+                  PopupMenuItem(
+                    value: _WorkspaceSection.settings,
+                    child: Text('Ayarlar'),
+                  ),
+                ],
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: <Widget>[
+                    if (!dense) ...<Widget>[
+                      Text(
+                        'Bolum',
+                        style:
+                            Theme.of(context).textTheme.labelMedium?.copyWith(
+                                  color: const Color(0xFF23343D),
+                                  fontWeight: FontWeight.w800,
+                                ),
+                      ),
+                      const SizedBox(width: 6),
+                    ],
+                    const Icon(Icons.tune_rounded, color: Color(0xFF23343D)),
+                  ],
+                ),
+              ),
+            )
+          else
+            MenuBar(
+              style: const MenuStyle(
+                padding: WidgetStatePropertyAll<EdgeInsetsGeometry>(
+                  EdgeInsets.symmetric(horizontal: 2),
+                ),
+                backgroundColor:
+                    WidgetStatePropertyAll<Color>(Color(0xFFE0E5ED)),
+                elevation: WidgetStatePropertyAll<double>(0),
+              ),
+              children: <Widget>[
+                SubmenuButton(
+                  menuChildren: <Widget>[
+                    MenuItemButton(
+                      onPressed: () =>
+                          onSelectSection(_WorkspaceSection.dashboard),
+                      child: const Text('Ana masa'),
+                    ),
+                    MenuItemButton(
+                      onPressed: () =>
+                          onSelectSection(_WorkspaceSection.library),
+                      child: const Text('Oyun kutuphanesi'),
+                    ),
+                    MenuItemButton(
+                      onPressed: () =>
+                          onSelectSection(_WorkspaceSection.settings),
+                      child: const Text('Ayarlar'),
+                    ),
+                  ],
+                  child: const Text('Dosya'),
+                ),
+                SubmenuButton(
+                  menuChildren: <Widget>[
+                    MenuItemButton(
+                      onPressed: () =>
+                          onSelectSection(_WorkspaceSection.analysis),
+                      child: const Text('Analiz masasi'),
+                    ),
+                    MenuItemButton(
+                      onPressed: () =>
+                          onSelectSection(_WorkspaceSection.dashboard),
+                      child: const Text('Durum paneli'),
+                    ),
+                  ],
+                  child: const Text('Calisma'),
+                ),
+                const SubmenuButton(
+                  menuChildren: <Widget>[
+                    MenuItemButton(child: Text('Kompakt masaustu gorunumu')),
+                  ],
+                  child: Text('Gorunum'),
+                ),
+                const SubmenuButton(
+                  menuChildren: <Widget>[
+                    MenuItemButton(child: Text('ChessCoach Desktop')),
+                  ],
+                  child: Text('Yardim'),
+                ),
+              ],
+            ),
+          if (compact && !dense) ...<Widget>[
+            const SizedBox(width: 12),
+            Flexible(
+              child: Text(
+                _sectionTitle(selectedSection),
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                      color: const Color(0xFF425156),
+                      fontWeight: FontWeight.w700,
+                    ),
+              ),
+            ),
+          ],
           const Spacer(),
           Text(
-            switch (selectedSection) {
-              _WorkspaceSection.dashboard => 'Ana masa',
-              _WorkspaceSection.analysis => 'Analiz',
-              _WorkspaceSection.library => 'Oyunlar',
-              _WorkspaceSection.settings => 'Ayarlar',
-            },
+            dense
+                ? _sectionShortTitle(selectedSection)
+                : _sectionTitle(selectedSection),
             style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                   fontWeight: FontWeight.w800,
                 ),
@@ -263,6 +349,24 @@ class _DesktopMenuBar extends StatelessWidget {
         ],
       ),
     );
+  }
+
+  String _sectionTitle(_WorkspaceSection section) {
+    return switch (section) {
+      _WorkspaceSection.dashboard => 'Ana masa',
+      _WorkspaceSection.analysis => 'Analiz',
+      _WorkspaceSection.library => 'Oyunlar',
+      _WorkspaceSection.settings => 'Ayarlar',
+    };
+  }
+
+  String _sectionShortTitle(_WorkspaceSection section) {
+    return switch (section) {
+      _WorkspaceSection.dashboard => 'Masa',
+      _WorkspaceSection.analysis => 'Analiz',
+      _WorkspaceSection.library => 'Oyunlar',
+      _WorkspaceSection.settings => 'Ayar',
+    };
   }
 }
 
@@ -274,6 +378,8 @@ class _CompactToolbar extends StatelessWidget {
     required this.onLoadDemo,
     required this.onAnalyze,
     required this.onAnalyzeStart,
+    required this.compact,
+    required this.dense,
   });
 
   final bool stockfishReady;
@@ -282,54 +388,87 @@ class _CompactToolbar extends StatelessWidget {
   final Future<void> Function() onLoadDemo;
   final Future<void> Function() onAnalyze;
   final Future<void> Function() onAnalyzeStart;
+  final bool compact;
+  final bool dense;
 
   @override
   Widget build(BuildContext context) {
+    final toolbarChildren = _buildToolbarChildren(dense);
+
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
-      color: const Color(0xFFF7F9FC),
-      child: Wrap(
-        spacing: 10,
-        runSpacing: 10,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        children: <Widget>[
-          _ToolbarButton(
-            icon: Icons.folder_open_rounded,
-            label: 'PGN ac',
-            onPressed: onPickPgn,
-          ),
-          _ToolbarButton(
-            icon: Icons.sports_esports_rounded,
-            label: 'Demo',
-            onPressed: onLoadDemo,
-          ),
-          _ToolbarButton(
-            icon: Icons.psychology_alt_rounded,
-            label: isAnalyzing ? 'Calisiyor' : 'Analiz et',
-            onPressed: isAnalyzing ? null : onAnalyze,
-            emphasized: true,
-          ),
-          _ToolbarButton(
-            icon: Icons.memory_rounded,
-            label: 'Motor testi',
-            onPressed: stockfishReady ? onAnalyzeStart : null,
-          ),
-          const SizedBox(width: 4),
-          _ToolbarStatusPill(
-            label: stockfishReady ? 'Stockfish hazir' : 'Stockfish eksik',
-            color: stockfishReady
-                ? const Color(0xFF2E6A4B)
-                : const Color(0xFF8E6A2C),
-          ),
-          _ToolbarStatusPill(
-            label: isAnalyzing ? 'Analiz aktif' : 'Beklemede',
-            color:
-                isAnalyzing ? const Color(0xFF8E4020) : const Color(0xFF5A6676),
-          ),
-        ],
+      padding: EdgeInsets.fromLTRB(
+        dense ? 10 : 12,
+        dense ? 8 : 10,
+        dense ? 10 : 12,
+        dense ? 10 : 12,
       ),
+      color: const Color(0xFFF7F9FC),
+      child: compact
+          ? ScrollConfiguration(
+              behavior: const MaterialScrollBehavior().copyWith(
+                scrollbars: true,
+              ),
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: toolbarChildren,
+                ),
+              ),
+            )
+          : Wrap(
+              spacing: 10,
+              runSpacing: 10,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: toolbarChildren,
+            ),
     );
+  }
+
+  List<Widget> _buildToolbarChildren(bool dense) {
+    return <Widget>[
+      _ToolbarButton(
+        icon: Icons.folder_open_rounded,
+        label: 'PGN ac',
+        onPressed: onPickPgn,
+        dense: dense,
+      ),
+      SizedBox(width: dense ? 8 : 10),
+      _ToolbarButton(
+        icon: Icons.sports_esports_rounded,
+        label: 'Demo',
+        onPressed: onLoadDemo,
+        dense: dense,
+      ),
+      SizedBox(width: dense ? 8 : 10),
+      _ToolbarButton(
+        icon: Icons.psychology_alt_rounded,
+        label: isAnalyzing ? 'Calisiyor' : 'Analiz et',
+        onPressed: isAnalyzing ? null : onAnalyze,
+        emphasized: true,
+        dense: dense,
+      ),
+      SizedBox(width: dense ? 8 : 10),
+      _ToolbarButton(
+        icon: Icons.memory_rounded,
+        label: 'Motor testi',
+        onPressed: stockfishReady ? onAnalyzeStart : null,
+        dense: dense,
+      ),
+      SizedBox(width: dense ? 8 : 10),
+      _ToolbarStatusPill(
+        label: stockfishReady ? 'Stockfish hazir' : 'Stockfish eksik',
+        color:
+            stockfishReady ? const Color(0xFF2E6A4B) : const Color(0xFF8E6A2C),
+        dense: dense,
+      ),
+      SizedBox(width: dense ? 8 : 10),
+      _ToolbarStatusPill(
+        label: isAnalyzing ? 'Analiz aktif' : 'Beklemede',
+        color: isAnalyzing ? const Color(0xFF8E4020) : const Color(0xFF5A6676),
+        dense: dense,
+      ),
+    ];
   }
 }
 
@@ -338,12 +477,14 @@ class _ToolbarButton extends StatelessWidget {
     required this.icon,
     required this.label,
     required this.onPressed,
+    required this.dense,
     this.emphasized = false,
   });
 
   final IconData icon;
   final String label;
   final Future<void> Function()? onPressed;
+  final bool dense;
   final bool emphasized;
 
   @override
@@ -364,14 +505,20 @@ class _ToolbarButton extends StatelessWidget {
       onPressed: enabled ? () => onPressed!.call() : null,
       icon: Icon(icon, size: 16),
       style: OutlinedButton.styleFrom(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        padding: EdgeInsets.symmetric(
+          horizontal: dense ? 12 : 14,
+          vertical: dense ? 10 : 12,
+        ),
         backgroundColor: background,
         foregroundColor: foreground,
         side: BorderSide(
           color: emphasized ? const Color(0xFF213D33) : const Color(0x22000000),
         ),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        textStyle: const TextStyle(fontWeight: FontWeight.w700),
+        textStyle: TextStyle(
+          fontWeight: FontWeight.w700,
+          fontSize: dense ? 13 : 14,
+        ),
       ),
       label: Text(label),
     );
@@ -382,10 +529,12 @@ class _ToolbarStatusPill extends StatelessWidget {
   const _ToolbarStatusPill({
     required this.label,
     required this.color,
+    required this.dense,
   });
 
   final String label;
   final Color color;
+  final bool dense;
 
   @override
   Widget build(BuildContext context) {
@@ -396,12 +545,16 @@ class _ToolbarStatusPill extends StatelessWidget {
         border: Border.all(color: color.withValues(alpha: 0.18)),
       ),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+        padding: EdgeInsets.symmetric(
+          horizontal: dense ? 10 : 12,
+          vertical: dense ? 9 : 11,
+        ),
         child: Text(
           label,
           style: Theme.of(context).textTheme.labelMedium?.copyWith(
                 color: color,
                 fontWeight: FontWeight.w800,
+                fontSize: dense ? 12 : null,
               ),
         ),
       ),
@@ -413,42 +566,54 @@ class _SideWorkspaceNav extends StatelessWidget {
   const _SideWorkspaceNav({
     required this.selectedSection,
     required this.onSelectSection,
+    required this.compact,
+    required this.dense,
   });
 
   final _WorkspaceSection selectedSection;
   final ValueChanged<_WorkspaceSection> onSelectSection;
+  final bool compact;
+  final bool dense;
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      width: 88,
+      width: dense ? 60 : (compact ? 68 : 88),
       color: const Color(0xFFF0F3F7),
       child: Column(
         children: <Widget>[
-          const SizedBox(height: 14),
+          SizedBox(height: dense ? 10 : 14),
           _NavButton(
             icon: Icons.dashboard_rounded,
             label: 'Masa',
             selected: selectedSection == _WorkspaceSection.dashboard,
             onTap: () => onSelectSection(_WorkspaceSection.dashboard),
+            compact: compact,
+            dense: dense,
           ),
           _NavButton(
             icon: Icons.psychology_alt_rounded,
             label: 'Analiz',
             selected: selectedSection == _WorkspaceSection.analysis,
             onTap: () => onSelectSection(_WorkspaceSection.analysis),
+            compact: compact,
+            dense: dense,
           ),
           _NavButton(
             icon: Icons.collections_bookmark_rounded,
             label: 'Oyunlar',
             selected: selectedSection == _WorkspaceSection.library,
             onTap: () => onSelectSection(_WorkspaceSection.library),
+            compact: compact,
+            dense: dense,
           ),
           _NavButton(
             icon: Icons.settings_rounded,
             label: 'Ayar',
             selected: selectedSection == _WorkspaceSection.settings,
             onTap: () => onSelectSection(_WorkspaceSection.settings),
+            compact: compact,
+            dense: dense,
           ),
         ],
       ),
@@ -462,41 +627,57 @@ class _NavButton extends StatelessWidget {
     required this.label,
     required this.selected,
     required this.onTap,
+    required this.compact,
+    required this.dense,
   });
 
   final IconData icon;
   final String label;
   final bool selected;
   final VoidCallback onTap;
+  final bool compact;
+  final bool dense;
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(16),
-        child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 12),
-          decoration: BoxDecoration(
-            color: selected ? const Color(0xFF183226) : Colors.transparent,
-            borderRadius: BorderRadius.circular(16),
-          ),
-          child: Column(
-            children: <Widget>[
-              Icon(
-                icon,
-                color: selected ? Colors.white : const Color(0xFF425156),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                label,
-                style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                      color: selected ? Colors.white : const Color(0xFF425156),
-                      fontWeight: FontWeight.w800,
-                    ),
-              ),
-            ],
+    return Tooltip(
+      message: label,
+      waitDuration: const Duration(milliseconds: 350),
+      child: Padding(
+        padding: EdgeInsets.symmetric(
+          horizontal: dense ? 6 : 10,
+          vertical: dense ? 3 : 4,
+        ),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(16),
+          child: Container(
+            padding:
+                EdgeInsets.symmetric(vertical: dense ? 8 : (compact ? 10 : 12)),
+            decoration: BoxDecoration(
+              color: selected ? const Color(0xFF183226) : Colors.transparent,
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: Column(
+              children: <Widget>[
+                Icon(
+                  icon,
+                  size: dense ? 22 : 24,
+                  color: selected ? Colors.white : const Color(0xFF425156),
+                ),
+                if (!compact) ...<Widget>[
+                  const SizedBox(height: 6),
+                  Text(
+                    label,
+                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                          color:
+                              selected ? Colors.white : const Color(0xFF425156),
+                          fontWeight: FontWeight.w800,
+                        ),
+                  ),
+                ],
+              ],
+            ),
           ),
         ),
       ),
