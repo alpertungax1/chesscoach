@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import 'package:chesscoach/ui/pages/my_home_page.dart';
+import 'package:chesscoach/ui/pages/desktop_shell_page.dart';
 
 class ChessCoachApp extends StatelessWidget {
   const ChessCoachApp({super.key});
@@ -95,7 +95,7 @@ class ChessCoachApp extends StatelessWidget {
         ),
         dividerColor: const Color(0x140F1714),
       ),
-      home: const MyHomePage(),
+      home: const DesktopShellPage(),
     );
   }
 }
