@@ -542,8 +542,8 @@ class _DashboardWorkspace extends ConsumerWidget {
                           Expanded(
                             child: _PanelCard(
                               title: 'Durum ozeti',
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
+                              child: ListView(
+                                physics: const ClampingScrollPhysics(),
                                 children: <Widget>[
                                   _SummaryLine(
                                     label: 'Motor',
@@ -563,13 +563,17 @@ class _DashboardWorkspace extends ConsumerWidget {
                                     label: 'Ply',
                                     value: '${analysisState.currentPly}',
                                   ),
-                                  const Spacer(),
+                                  const SizedBox(height: 8),
                                   FilledButton.icon(
-                                    onPressed: analysisState.game == null
-                                        ? null
-                                        : onOpenAnalysis,
+                                    onPressed: onOpenAnalysis,
+                                    style: FilledButton.styleFrom(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 16,
+                                        vertical: 12,
+                                      ),
+                                    ),
                                     icon: const Icon(Icons.open_in_new_rounded),
-                                    label: const Text('Detay masasini ac'),
+                                    label: const Text('Detay analizini ac'),
                                   ),
                                 ],
                               ),
@@ -869,9 +873,7 @@ class _AnalysisWorkspace extends StatelessWidget {
                               runSpacing: 10,
                               children: <Widget>[
                                 FilledButton.icon(
-                                  onPressed: analysisState.game == null
-                                      ? null
-                                      : onOpenAnalysis,
+                                  onPressed: onOpenAnalysis,
                                   icon: const Icon(Icons.open_in_new_rounded),
                                   label: const Text('Detay analizini ac'),
                                 ),
