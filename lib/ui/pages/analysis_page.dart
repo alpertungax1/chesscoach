@@ -909,70 +909,31 @@ class _AnalysisDesktopLayout extends StatelessWidget {
     final insights = state.summary?.insights ?? const <CoachingInsight>[];
 
     return Padding(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          DecoratedBox(
-            decoration: BoxDecoration(
-              color: const Color(0xFFF7F8FB),
-              borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: const Color(0x14000000)),
-            ),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-              child: Wrap(
-                spacing: 10,
-                runSpacing: 10,
-                children: <Widget>[
-                  _SummaryPill(
-                    label: 'Acilis',
-                    value: game?.opening?.eco ?? 'Offline',
-                    color: const Color(0xFF1B4332),
-                  ),
-                  _SummaryPill(
-                    label: 'Eval',
-                    value: selectedAnalysis?.primaryLine?.score.label ?? '--',
-                    color: const Color(0xFF1B4332),
-                  ),
-                  _SummaryPill(
-                    label: 'Ply',
-                    value: '${state.currentPly}',
-                    color: const Color(0xFF9C6644),
-                  ),
-                  _SummaryPill(
-                    label: 'Durum',
-                    value: state.isAnalyzing ? 'Analiz aktif' : 'Hazir',
-                    color: state.isAnalyzing
-                        ? const Color(0xFF9D0208)
-                        : const Color(0xFF1B4332),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(height: 16),
           Expanded(
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
                 Expanded(
-                  flex: 5,
+                  flex: 6,
                   child: Column(
                     children: <Widget>[
                       Expanded(
-                        flex: 2,
+                        flex: 1,
                         child: _buildSummaryPanel(context),
                       ),
-                      const SizedBox(height: 16),
+                      const SizedBox(height: 12),
                       Expanded(
-                        flex: 5,
+                        flex: 7,
                         child: _buildBoardPanel(context),
                       ),
                     ],
                   ),
                 ),
-                const SizedBox(width: 16),
+                const SizedBox(width: 12),
                 Expanded(
                   flex: 4,
                   child: Column(
@@ -989,9 +950,9 @@ class _AnalysisDesktopLayout extends StatelessWidget {
                     ],
                   ),
                 ),
-                const SizedBox(width: 16),
+                const SizedBox(width: 12),
                 Expanded(
-                  flex: 4,
+                  flex: 3,
                   child: Column(
                     children: <Widget>[
                       Expanded(
@@ -1026,6 +987,35 @@ class _AnalysisDesktopLayout extends StatelessWidget {
       child: ListView(
         physics: const ClampingScrollPhysics(),
         children: <Widget>[
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: <Widget>[
+              _SummaryPill(
+                label: 'Acilis',
+                value: game?.opening?.eco ?? 'Offline',
+                color: const Color(0xFF1B4332),
+              ),
+              _SummaryPill(
+                label: 'Eval',
+                value: selectedAnalysis?.primaryLine?.score.label ?? '--',
+                color: const Color(0xFF1B4332),
+              ),
+              _SummaryPill(
+                label: 'Ply',
+                value: '${state.currentPly}',
+                color: const Color(0xFF9C6644),
+              ),
+              _SummaryPill(
+                label: 'Durum',
+                value: state.isAnalyzing ? 'Analiz aktif' : 'Hazir',
+                color: state.isAnalyzing
+                    ? const Color(0xFF9D0208)
+                    : const Color(0xFF1B4332),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
