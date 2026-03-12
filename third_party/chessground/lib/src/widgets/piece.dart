@@ -1,13 +1,10 @@
-import 'package:dartchess/dartchess.dart' show Piece;
+import 'package:dartchess/dartchess.dart' show Piece, Role;
 import 'package:flutter/widgets.dart';
 import '../models.dart';
 import '../images.dart';
 
 /// Widget that displays a chess piece.
 class PieceWidget extends StatelessWidget {
-  static const double _pieceHorizontalOffsetFactor = -0.025;
-  static const double _pieceVerticalOffsetFactor = -0.08;
-
   const PieceWidget({
     super.key,
     required this.piece,
@@ -39,6 +36,17 @@ class PieceWidget extends StatelessWidget {
   /// [AssetImage] provider for the piece.
   AssetImage get imageProvider => pieceAssets[piece.kind]!;
 
+  Offset _pieceOffset(double size) {
+    return switch (piece.role) {
+      Role.pawn => Offset(size * -0.01, size * -0.07),
+      Role.knight => Offset(size * -0.035, size * -0.095),
+      Role.bishop => Offset(size * -0.02, size * -0.085),
+      Role.rook => Offset(size * -0.015, size * -0.07),
+      Role.queen => Offset(size * -0.018, size * -0.09),
+      Role.king => Offset(size * -0.02, size * -0.1),
+    };
+  }
+
   @override
   Widget build(BuildContext context) {
     if (blindfoldMode) {
@@ -66,10 +74,7 @@ class PieceWidget extends StatelessWidget {
       width: size,
       height: size,
       child: Transform.translate(
-        offset: Offset(
-          size * _pieceHorizontalOffsetFactor,
-          size * _pieceVerticalOffsetFactor,
-        ),
+        offset: _pieceOffset(size),
         child: Center(
           child: upsideDown ? Transform.flip(flipY: true, child: image) : image,
         ),
