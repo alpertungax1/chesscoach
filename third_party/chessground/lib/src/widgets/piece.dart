@@ -1,10 +1,12 @@
+import 'dart:ui' as ui;
+
 import 'package:dartchess/dartchess.dart' show Piece;
 import 'package:flutter/widgets.dart';
 import '../models.dart';
 import '../images.dart';
 
 /// Widget that displays a chess piece.
-class PieceWidget extends StatelessWidget {
+class PieceWidget extends StatefulWidget {
   const PieceWidget({
     super.key,
     required this.piece,
@@ -37,36 +39,86 @@ class PieceWidget extends StatelessWidget {
   AssetImage get imageProvider => pieceAssets[piece.kind]!;
 
   @override
-  Widget build(BuildContext context) {
-    if (blindfoldMode) {
-      return SizedBox(width: size, height: size);
+  State<PieceWidget> createState() => _PieceWidgetState();
+}
+
+class _PieceWidgetState extends State<PieceWidget> {
+  ui.Image? _image;
+
+  AssetImage get _imageProvider => widget.imageProvider;
+
+  @override
+  void initState() {
+    super.initState();
+    _ensureLoaded();
+  }
+
+  @override
+  void didUpdateWidget(covariant PieceWidget oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.imageProvider != widget.imageProvider) {
+      _image = null;
+      _ensureLoaded();
+    }
+  }
+
+  Future<void> _ensureLoaded() async {
+    final image = await ChessgroundImages.instance.load(
+      _imageProvider,
+      devicePixelRatio:
+          WidgetsBinding.instance.platformDispatcher.implicitView?.devicePixelRatio,
+    );
+    if (!mounted) {
+      return;
+    }
+    setState(() {
+      _image = image;
+    });
+  }
+
+  Offset _logicalOffset(ui.Image image) {
+    final opaqueBounds = ChessgroundImages.instance.getOpaqueBounds(_imageProvider);
+    if (opaqueBounds == null) {
+      return Offset.zero;
     }
 
-    final fromCache = ChessgroundImages.instance.get(imageProvider);
+    final imageCenter = Offset((image.width - 1) / 2, (image.height - 1) / 2);
+    final opaqueCenter = opaqueBounds.center;
+    final scale = widget.size / image.width;
+    return Offset(
+      (imageCenter.dx - opaqueCenter.dx) * scale,
+      (imageCenter.dy - opaqueCenter.dy) * scale,
+    );
+  }
 
-    final image = fromCache != null
-        ? RawImage(
-            image: fromCache,
-            debugImageLabel: 'PieceWidgetCache(${imageProvider.assetName})',
-            width: size,
-            height: size,
-            opacity: opacity,
-          )
-        : Image(
-            image: imageProvider,
-            width: size,
-            height: size,
-            opacity: opacity,
-          );
+  @override
+  Widget build(BuildContext context) {
+    if (widget.blindfoldMode) {
+      return SizedBox(width: widget.size, height: widget.size);
+    }
 
-    final centeredImage = SizedBox(
-      width: size,
-      height: size,
-      child: Center(
-        child: upsideDown ? Transform.flip(flipY: true, child: image) : image,
-      ),
+    final image = _image;
+    if (image == null) {
+      return SizedBox(width: widget.size, height: widget.size);
+    }
+
+    final piece = RawImage(
+      image: image,
+      debugImageLabel: 'PieceWidgetCache(${_imageProvider.assetName})',
+      width: widget.size,
+      height: widget.size,
+      opacity: widget.opacity,
     );
 
-    return centeredImage;
+    return SizedBox(
+      width: widget.size,
+      height: widget.size,
+      child: Transform.translate(
+        offset: _logicalOffset(image),
+        child: Center(
+          child: widget.upsideDown ? Transform.flip(flipY: true, child: piece) : piece,
+        ),
+      ),
+    );
   }
 }

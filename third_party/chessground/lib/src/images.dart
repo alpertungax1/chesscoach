@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert' show base64;
+import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter/services.dart';
@@ -41,6 +42,7 @@ class ChessgroundImages {
   static final instance = ChessgroundImages._();
 
   final Map<AssetImage, _ImageEntry> _assets = {};
+  final Map<AssetImage, Rect> _opaqueBounds = {};
 
   /// Adds the [image] into the cache under the key [asset].
   ///
@@ -49,6 +51,7 @@ class ChessgroundImages {
   void add(AssetImage asset, ui.Image image) {
     _assets[asset]?.dispose();
     _assets[asset] = _ImageEntry.fromImage(image);
+    unawaited(_cacheOpaqueBounds(asset, image));
   }
 
   /// Removes the image [asset] from the cache.
@@ -60,6 +63,7 @@ class ChessgroundImages {
   void evict(AssetImage asset) {
     final removedAsset = _assets.remove(asset);
     removedAsset?.dispose();
+    _opaqueBounds.remove(asset);
   }
 
   /// Removes all cached images.
@@ -70,6 +74,7 @@ class ChessgroundImages {
   void clear() {
     _assets.forEach((_, asset) => asset.dispose());
     _assets.clear();
+    _opaqueBounds.clear();
   }
 
   /// Returns the image [asset] from the cache if it exists.
@@ -83,6 +88,8 @@ class ChessgroundImages {
     return _assets[asset]?.image;
   }
 
+  Rect? getOpaqueBounds(AssetImage asset) => _opaqueBounds[asset];
+
   /// Loads the specified [asset] into the cache.
   ///
   /// The image is loaded using the [AssetBundle] specified in the [asset], or
@@ -92,15 +99,22 @@ class ChessgroundImages {
   /// resolution than the default.
   Future<ui.Image> load(AssetImage asset, {double? devicePixelRatio}) async {
     final key = await asset.obtainKey(ImageConfiguration(devicePixelRatio: devicePixelRatio));
-    return (_assets[asset] ??= _ImageEntry.future(
-          _fetchToMemory(asset.bundle ?? rootBundle, key.name),
-        ))
+    final image = await (_assets[asset] ??= _ImageEntry.future(
+      _fetchToMemory(asset.bundle ?? rootBundle, key.name),
+    ))
         .retrieveAsync();
+    await _cacheOpaqueBounds(asset, image);
+    return image;
   }
 
   /// Loads the specified [base64] image into the cache.
   Future<ui.Image> loadBase64(AssetImage asset, String base64) {
-    return (_assets[asset] ??= _ImageEntry.future(_fetchFromBase64(base64))).retrieveAsync();
+    return (_assets[asset] ??= _ImageEntry.future(_fetchFromBase64(base64))).retrieveAsync().then((
+      image,
+    ) async {
+      await _cacheOpaqueBounds(asset, image);
+      return image;
+    });
   }
 
   /// Whether the cache contains the specified [key] or not.
@@ -128,6 +142,46 @@ class ChessgroundImages {
     final data = await bundle.load(name);
     final bytes = Uint8List.view(data.buffer);
     return decodeImageFromList(bytes);
+  }
+
+  Future<void> _cacheOpaqueBounds(AssetImage asset, ui.Image image) async {
+    if (_opaqueBounds.containsKey(asset)) {
+      return;
+    }
+    final bytes = await image.toByteData(format: ui.ImageByteFormat.rawRgba);
+    if (bytes == null) {
+      return;
+    }
+
+    final data = bytes.buffer.asUint8List();
+    int? minX;
+    int? minY;
+    int? maxX;
+    int? maxY;
+
+    for (var y = 0; y < image.height; y++) {
+      for (var x = 0; x < image.width; x++) {
+        final alpha = data[(y * image.width + x) * 4 + 3];
+        if (alpha == 0) {
+          continue;
+        }
+        minX = minX == null ? x : (x < minX ? x : minX);
+        minY = minY == null ? y : (y < minY ? y : minY);
+        maxX = maxX == null ? x : (x > maxX ? x : maxX);
+        maxY = maxY == null ? y : (y > maxY ? y : maxY);
+      }
+    }
+
+    if (minX == null || minY == null || maxX == null || maxY == null) {
+      return;
+    }
+
+    _opaqueBounds[asset] = Rect.fromLTRB(
+      minX.toDouble(),
+      minY.toDouble(),
+      maxX.toDouble(),
+      maxY.toDouble(),
+    );
   }
 }
 
