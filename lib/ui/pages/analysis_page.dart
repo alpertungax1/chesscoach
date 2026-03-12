@@ -895,12 +895,16 @@ class _AnalysisBoard extends StatelessWidget {
                 width: squareSize,
                 height: squareSize,
                 child: Center(
-                  child: Image(
-                    image: piece.asset,
-                    width: squareSize,
-                    height: squareSize,
-                    fit: BoxFit.contain,
-                    filterQuality: FilterQuality.high,
+                  child: Transform.translate(
+                    offset:
+                        Offset(0, piece.kind.isPawn ? squareSize * 0.06 : 0),
+                    child: Image(
+                      image: piece.asset,
+                      width: squareSize,
+                      height: squareSize,
+                      fit: BoxFit.contain,
+                      filterQuality: FilterQuality.high,
+                    ),
                   ),
                 ),
               ),
@@ -969,6 +973,7 @@ List<_BoardPiece> _parseBoardPieces(String fen) {
           _BoardPiece(
             file: file,
             rank: rank,
+            kind: kind,
             asset: centeredCburnettPieceAssets[kind]!,
           ),
         );
@@ -984,12 +989,18 @@ class _BoardPiece {
   const _BoardPiece({
     required this.file,
     required this.rank,
+    required this.kind,
     required this.asset,
   });
 
   final int file;
   final int rank;
+  final PieceKind kind;
   final AssetImage asset;
+}
+
+extension on PieceKind {
+  bool get isPawn => this == PieceKind.blackPawn || this == PieceKind.whitePawn;
 }
 
 List<_VariationRow> _buildVariationRows({
