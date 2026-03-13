@@ -1164,7 +1164,7 @@ class _AnalysisWorkspace extends StatelessWidget {
               ),
               const SizedBox(height: 14),
               Expanded(
-                child: isWide && !isShort
+                child: isWide
                     ? Row(
                         children: <Widget>[
                           Expanded(
@@ -1174,7 +1174,7 @@ class _AnalysisWorkspace extends StatelessWidget {
                               boardFen: boardFen,
                               quickStats: quickStats,
                               topNotes: topNotes,
-                              previewMaxSize: 460,
+                              previewMaxSize: isShort ? 320 : 460,
                             ),
                           ),
                           const SizedBox(width: 12),
@@ -1188,7 +1188,7 @@ class _AnalysisWorkspace extends StatelessWidget {
                           ),
                         ],
                       )
-                    : isMedium && !isShort
+                    : isMedium
                         ? Column(
                             children: <Widget>[
                               Expanded(
@@ -1198,7 +1198,7 @@ class _AnalysisWorkspace extends StatelessWidget {
                                   boardFen: boardFen,
                                   quickStats: quickStats,
                                   topNotes: topNotes,
-                                  previewMaxSize: 400,
+                                  previewMaxSize: isShort ? 280 : 400,
                                 ),
                               ),
                               const SizedBox(height: 12),
