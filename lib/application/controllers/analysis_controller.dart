@@ -227,7 +227,7 @@ class AnalysisController extends StateNotifier<AnalysisState> {
   void jumpToPly(int ply) {
     state = state.copyWith(
       currentPly: ply,
-      manualLine: state.manualVariations[ply] ?? const <ParsedMove>[],
+      manualLine: const <ParsedMove>[],
       currentManualPly: 0,
     );
   }
@@ -251,31 +251,88 @@ class AnalysisController extends StateNotifier<AnalysisState> {
       whiteMove: position.turn == Side.white, 
     );
     
+    // Ağaca ekleme veya ağaçta bulma mantığı
+    final currentTree = state.moveTree[state.currentPly] ?? [];
+    final updatedTree = _insertIntoTree(currentTree, truncatedLine, 0, newMove);
+    
     final newManualLine = [...truncatedLine, newMove];
     state = state.copyWith(
       manualLine: newManualLine,
       currentManualPly: newManualLine.length,
-      manualVariations: {
-        ...state.manualVariations,
-        state.currentPly: newManualLine,
+      moveTree: {
+        ...state.moveTree,
+        state.currentPly: updatedTree,
       },
     );
   }
 
+  List<VariationNode> _insertIntoTree(
+      List<VariationNode> nodes, List<ParsedMove> path, int pathIndex, ParsedMove newMove) {
+    if (pathIndex == path.length) {
+      // Yolun sonuna geldik, yeni hamleyi ekle (ya da varsa aynısını bırak)
+      final existingIndex = nodes.indexWhere((n) => n.move.uci == newMove.uci);
+      if (existingIndex >= 0) {
+        return nodes; // Zaten var
+      }
+      return [...nodes, VariationNode(move: newMove)];
+    }
+
+    final currentMoveInPath = path[pathIndex];
+    final existingIndex = nodes.indexWhere((n) => n.move.uci == currentMoveInPath.uci);
+    
+    if (existingIndex >= 0) {
+      // Düğüm var, içine gir
+      final node = nodes[existingIndex];
+      // Recursive olarak çocuğu güncelle
+      final updatedVariations = _insertIntoTree(node.variations, path, pathIndex + 1, newMove);
+      final updatedNode = node.copyWith(variations: updatedVariations);
+      
+      final newNodes = List<VariationNode>.from(nodes);
+      newNodes[existingIndex] = updatedNode;
+      return newNodes;
+    } else {
+      // Ağaç verisinde yolumuzdaki düğüm yoksa (olmaması anormal bir durumdur amma velakin)
+      // yeniden inşa ederek ilerleyelim
+      final newNode = VariationNode(
+        move: currentMoveInPath,
+        variations: _insertIntoTree([], path, pathIndex + 1, newMove),
+      );
+      return [...nodes, newNode];
+    }
+  }
+
   void deleteVariation(int rootPly) {
-    final updatedVariations = Map<int, List<ParsedMove>>.from(state.manualVariations);
-    updatedVariations.remove(rootPly);
+    // Tüm ağacı veya özel bir dalı silmek için öncelikle rootPly'deki ağacı kaldıralım. 
+    // Chess.com da olduğu gibi sağ tıklandığında varyasyonu bütünüyle temizlemeye yarayacak.
+    final updatedTree = Map<int, List<VariationNode>>.from(state.moveTree);
+    updatedTree.remove(rootPly);
 
     state = state.copyWith(
-        manualVariations: updatedVariations,
+      moveTree: updatedTree,
       manualLine: state.currentPly == rootPly ? const <ParsedMove>[] : state.manualLine,
+      currentManualPly: state.currentPly == rootPly ? 0 : state.currentManualPly,
+    );
+  }
+
+  void jumpToManualPath(List<ParsedMove> path, int manualPly) {
+    if (manualPly >= 0 && manualPly <= path.length) {
+      state = state.copyWith(
+        manualLine: path,
+        currentManualPly: manualPly
+      );
+    }
+  }
+
+  void jumpToVariation(int rootPly, List<ParsedMove> path, int manualPly) {
+    state = state.copyWith(
+      currentPly: rootPly,
+      manualLine: path,
+      currentManualPly: manualPly,
     );
   }
 
   void jumpToManualPly(int manualPly) {
-    if (manualPly >= 0 && manualPly <= state.manualLine.length) {
-      state = state.copyWith(currentManualPly: manualPly);
-    }
+    jumpToManualPath(state.manualLine, manualPly);
   }
 
   void stepBackward() {
@@ -290,7 +347,10 @@ class AnalysisController extends StateNotifier<AnalysisState> {
     if (state.currentManualPly < state.manualLine.length) {
       state = state.copyWith(currentManualPly: state.currentManualPly + 1);
     } else {
-      // Ana oyunda ileri git
+      // Ana oyunda ileri git (manualLine bitmişse ve manualLine ana çizgigden devam etmiyorsa!)
+      // Fakat bir sorunumuz var: Manuel varyantların bir listesi var, eğer manuel varyantta ilerleyeceksek 
+      // belki manualLine'i seçili ilk tree düğümü ile doldurmalıyız. 
+      // Şimdilik ana oyunda devam ediyoruz.
       final currentGame = state.game;
       if (currentGame != null && state.currentPly < currentGame.moves.length) {
         jumpToPly(state.currentPly + 1);

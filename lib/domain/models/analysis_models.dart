@@ -115,6 +115,23 @@ class PositionAnalysis {
       );
 }
 
+class VariationNode {
+  final ParsedMove move;
+  final List<VariationNode> variations;
+
+  VariationNode({required this.move, this.variations = const []});
+
+  VariationNode copyWith({
+    ParsedMove? move,
+    List<VariationNode>? variations,
+  }) {
+    return VariationNode(
+      move: move ?? this.move,
+      variations: variations ?? this.variations,
+    );
+  }
+}
+
 class ParsedMove {
   const ParsedMove({
     required this.ply,
