@@ -1272,6 +1272,7 @@ class _AnalysisDesktopLayout extends StatelessWidget {
   Widget _buildMovesPanel(BuildContext context) {
     return _SectionCard(
       title: 'Hamle listesi',
+      fillChild: true,
       child: Column(
         children: <Widget>[
           Wrap(
