@@ -51,6 +51,7 @@ class _AnalysisPageState extends ConsumerState<AnalysisPage> {
       moves: game?.moves ?? const <ParsedMove>[],
       annotations: state.annotations,
       filter: _filter,
+      moveTree: state.moveTree,
     );
     final selectedAnnotation = state.currentPly > 0
         ? _annotationForPly(state.annotations, state.currentPly)
@@ -421,66 +422,6 @@ class _AnalysisPageState extends ConsumerState<AnalysisPage> {
                                     ],
                                   ),
                                   const SizedBox(height: 12),
-                                  if (state.manualLine.isNotEmpty)
-                                    GestureDetector(
-                                      onSecondaryTapDown: (details) {
-                                        showMenu(
-                                          context: context,
-                                          position: RelativeRect.fromLTRB(
-                                            details.globalPosition.dx,
-                                            details.globalPosition.dy,
-                                            details.globalPosition.dx,
-                                            0,
-                                          ),
-                                          items: [
-                                            const PopupMenuItem(
-                                              value: 'delete',
-                                              child: Text('Varyasyonu Sil'),
-                                            ),
-                                          ],
-                                        ).then((value) {
-                                          if (value == 'delete') {
-                                            controller.deleteVariation(state.currentPly);
-                                          }
-                                        });
-                                      },
-                                      child: Container(
-                                        width: double.infinity,
-                                        padding: const EdgeInsets.all(8),
-                                        margin: const EdgeInsets.only(bottom: 12),
-                                        decoration: BoxDecoration(
-                                          color: Theme.of(context).colorScheme.primaryContainer,
-                                          borderRadius: BorderRadius.circular(8),
-                                        ),
-                                        child: Column(
-                                        crossAxisAlignment: CrossAxisAlignment.start,
-                                        children: [
-                                          Text(
-                                            'Manuel Varyasyon (Ok tuşlarıyla çıkılır):',
-                                            style: TextStyle(fontWeight: FontWeight.bold, color: Theme.of(context).colorScheme.onPrimaryContainer),
-                                          ),
-                                          const SizedBox(height: 4),
-                                          Wrap(
-                                            spacing: 4,
-                                            children: state.manualLine.asMap().entries.map((entry) {
-                                              final index = entry.key;
-                                              final m = entry.value;
-                                              final isSelected = index == state.currentManualPly - 1;
-                                              return GestureDetector(
-                                                onTap: () => controller.jumpToManualPly(index + 1),
-                                                child: Chip(
-                                                  label: Text('${m.whiteMove ? m.ply ~/ 2 + 1 : ""}${m.whiteMove ? "." : ""} ${m.san}'),
-                                                  padding: EdgeInsets.zero,
-                                                  backgroundColor: isSelected ? Theme.of(context).colorScheme.primaryContainer : null,
-                                                  side: isSelected ? BorderSide(color: Theme.of(context).colorScheme.primary) : null,
-                                                ),
-                                              );
-                                            }).toList(),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                  ),
                                   SizedBox(
                                     height: 220,
                                     child: game == null || game.moves.isEmpty
@@ -495,50 +436,88 @@ class _AnalysisPageState extends ConsumerState<AnalysisPage> {
                                                       state.currentPly ||
                                                   row.black?.ply ==
                                                       state.currentPly;
-                                              return ListTile(
-                                                dense: true,
-                                                selected: selected,
-                                                leading:
-                                                    Text('${row.moveNumber}.'),
-                                                title: Row(
-                                                  children: <Widget>[
-                                                    Expanded(
-                                                      child: _MoveCell(
-                                                        move: row.white,
-                                                        annotation:
-                                                            row.whiteAnnotation,
-                                                        selected: row
-                                                                .white?.ply ==
-                                                            state.currentPly,
-                                                        onTap: row.white == null
-                                                            ? null
-                                                            : () => controller
-                                                                    .jumpToPly(
-                                                                  row.white!
-                                                                      .ply,
-                                                                ),
+                                              return Column(
+                                                crossAxisAlignment: CrossAxisAlignment.start,
+                                                children: [
+                                                  ListTile(
+                                                    dense: true,
+                                                    selected: selected,
+                                                    leading: Text('${row.moveNumber}.'),
+                                                    title: Row(
+                                                      children: <Widget>[
+                                                        Expanded(
+                                                          child: _MoveCell(
+                                                            move: row.white,
+                                                            annotation: row.whiteAnnotation,
+                                                            selected: row.white?.ply == state.currentPly,
+                                                            onTap: row.white == null
+                                                                ? null
+                                                                : () => controller.jumpToPly(row.white!.ply),
+                                                          ),
+                                                        ),
+                                                        const SizedBox(width: 8),
+                                                        Expanded(
+                                                          child: _MoveCell(
+                                                            move: row.black,
+                                                            annotation: row.blackAnnotation,
+                                                            selected: row.black?.ply == state.currentPly,
+                                                            onTap: row.black == null
+                                                                ? null
+                                                                : () => controller.jumpToPly(row.black!.ply),
+                                                          ),
+                                                        ),
+                                                      ],
+                                                    ),
+                                                  ),
+                                                  if (row.whiteVariations != null && row.whiteVariations!.isNotEmpty)
+                                                    GestureDetector(
+                                                      onSecondaryTapDown: (details) {
+                                                        showMenu(
+                                                          context: context,
+                                                          position: RelativeRect.fromLTRB(
+                                                            details.globalPosition.dx, details.globalPosition.dy,
+                                                            details.globalPosition.dx, 0,
+                                                          ),
+                                                          items: [const PopupMenuItem(value: 'delete', child: Text('Varyasyonu Sil'))],
+                                                        ).then((val) {
+                                                          if (val == 'delete' && row.white != null) {
+                                                            controller.deleteVariation(row.white!.ply);
+                                                          }
+                                                        });
+                                                      },
+                                                      child: VariationTreeWidget(
+                                                        variations: row.whiteVariations!,
+                                                        currentPath: state.currentPly == row.white?.ply ? state.manualLine : const [],
+                                                        basePath: const [],
+                                                        onNodeTap: (path, manualPly) => 
+                                                            controller.jumpToVariation(row.white!.ply, path, manualPly),
                                                       ),
                                                     ),
-                                                    const SizedBox(width: 8),
-                                                    Expanded(
-                                                      child: _MoveCell(
-                                                        move: row.black,
-                                                        annotation:
-                                                            row.blackAnnotation,
-                                                        selected: row
-                                                                .black?.ply ==
-                                                            state.currentPly,
-                                                        onTap: row.black == null
-                                                            ? null
-                                                            : () => controller
-                                                                    .jumpToPly(
-                                                                  row.black!
-                                                                      .ply,
-                                                                ),
+                                                  if (row.blackVariations != null && row.blackVariations!.isNotEmpty)
+                                                    GestureDetector(
+                                                      onSecondaryTapDown: (details) {
+                                                        showMenu(
+                                                          context: context,
+                                                          position: RelativeRect.fromLTRB(
+                                                            details.globalPosition.dx, details.globalPosition.dy,
+                                                            details.globalPosition.dx, 0,
+                                                          ),
+                                                          items: [const PopupMenuItem(value: 'delete', child: Text('Varyasyonu Sil'))],
+                                                        ).then((val) {
+                                                          if (val == 'delete' && row.black != null) {
+                                                            controller.deleteVariation(row.black!.ply);
+                                                          }
+                                                        });
+                                                      },
+                                                      child: VariationTreeWidget(
+                                                        variations: row.blackVariations!,
+                                                        currentPath: state.currentPly == row.black?.ply ? state.manualLine : const [],
+                                                        basePath: const [],
+                                                        onNodeTap: (path, manualPly) => 
+                                                            controller.jumpToVariation(row.black!.ply, path, manualPly),
                                                       ),
                                                     ),
-                                                  ],
-                                                ),
+                                                ],
                                               );
                                             },
                                           ),
@@ -925,6 +904,7 @@ List<_MoveRow> _buildMoveRows({
   required List<ParsedMove> moves,
   required List<MoveAnnotation> annotations,
   required _SeverityFilter filter,
+  required Map<int, List<VariationNode>> moveTree,
 }) {
   final annotationByPly = <int, MoveAnnotation>{
     for (final annotation in annotations) annotation.ply: annotation,
@@ -940,6 +920,8 @@ List<_MoveRow> _buildMoveRows({
       black: black,
       whiteAnnotation: annotationByPly[white.ply],
       blackAnnotation: black == null ? null : annotationByPly[black.ply],
+      whiteVariations: moveTree[white.ply],
+      blackVariations: black == null ? null : moveTree[black.ply],
     );
     rows.add(row);
   }
@@ -1014,36 +996,7 @@ class _AnalysisDesktopLayout extends StatelessWidget {
   Widget build(BuildContext context) {
     final lines = selectedAnalysis?.lines ?? const <EngineLine>[];
     final insights = state.summary?.insights ?? const <CoachingInsight>[];
-    final isWide = constraints.maxWidth >= 1520;
-    final isMedium = constraints.maxWidth >= 1120;
-    final compactBoardHeight = math.max(
-      500.0,
-      math.min(constraints.maxHeight * 0.82, 700.0),
-    );
-    final compactSummaryHeight = math.max(
-      240.0,
-      math.min(constraints.maxHeight * 0.28, 320.0),
-    );
-    final compactSelectedMoveHeight = math.max(
-      260.0,
-      math.min(constraints.maxHeight * 0.32, 420.0),
-    );
-    final compactChartHeight = math.max(
-      240.0,
-      math.min(constraints.maxHeight * 0.26, 340.0),
-    );
-    final compactMovesHeight = math.max(
-      360.0,
-      math.min(constraints.maxHeight * 0.52, 520.0),
-    );
-    final compactVariationsHeight = math.max(
-      300.0,
-      math.min(constraints.maxHeight * 0.4, 360.0),
-    );
-    final compactCoachingHeight = math.max(
-      360.0,
-      math.min(constraints.maxHeight * 0.6, 520.0),
-    );
+    final isWide = constraints.maxWidth >= 1350;
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
@@ -1101,90 +1054,59 @@ class _AnalysisDesktopLayout extends StatelessWidget {
                 ),
               ],
             )
-          : isMedium
-              ? Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    Expanded(
-                      flex: 7,
-                      child: Column(
-                        children: <Widget>[
-                          Expanded(
-                            flex: 7,
-                            child: _buildBoardPanel(context),
-                          ),
-                          const SizedBox(height: 12),
-                          Expanded(
-                            flex: 3,
-                            child: _buildSummaryPanel(context),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      flex: 4,
-                      child: Column(
-                        children: <Widget>[
-                          Expanded(
-                            flex: 4,
-                            child: _buildMovesPanel(context),
-                          ),
-                          const SizedBox(height: 12),
-                          Expanded(
-                            flex: 3,
-                            child: _buildVariationsPanel(context, lines),
-                          ),
-                          const SizedBox(height: 12),
-                          Expanded(
-                            flex: 3,
-                            child: _buildCoachingPanel(context, insights),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                )
-              : SingleChildScrollView(
+          : Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Expanded(
+                  flex: 7,
                   child: Column(
                     children: <Widget>[
-                      SizedBox(
-                        height: compactBoardHeight,
+                      Expanded(
+                        flex: 5,
                         child: _buildBoardPanel(context),
                       ),
                       const SizedBox(height: 12),
-                      SizedBox(
-                        height: compactSummaryHeight,
+                      Expanded(
+                        flex: 2,
                         child: _buildSummaryPanel(context),
                       ),
                       const SizedBox(height: 12),
-                      SizedBox(
-                        height: compactSelectedMoveHeight,
-                        child: _buildSelectedMovePanel(context),
-                      ),
-                      const SizedBox(height: 12),
-                      SizedBox(
-                        height: compactChartHeight,
+                      Expanded(
+                        flex: 2,
                         child: _buildChartPanel(),
                       ),
-                      const SizedBox(height: 12),
-                      SizedBox(
-                        height: compactMovesHeight,
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  flex: 5,
+                  child: Column(
+                    children: <Widget>[
+                      Expanded(
+                        flex: 3,
                         child: _buildMovesPanel(context),
                       ),
                       const SizedBox(height: 12),
-                      SizedBox(
-                        height: compactVariationsHeight,
+                      Expanded(
+                        flex: 2,
+                        child: _buildSelectedMovePanel(context),
+                      ),
+                      const SizedBox(height: 12),
+                      Expanded(
+                        flex: 3,
                         child: _buildVariationsPanel(context, lines),
                       ),
                       const SizedBox(height: 12),
-                      SizedBox(
-                        height: compactCoachingHeight,
+                      Expanded(
+                        flex: 3,
                         child: _buildCoachingPanel(context, insights),
                       ),
                     ],
                   ),
                 ),
+              ],
+            ),
     );
   }
 
@@ -1379,66 +1301,7 @@ class _AnalysisDesktopLayout extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 12),
-          if (state.manualLine.isNotEmpty)
-            GestureDetector(
-              onSecondaryTapDown: (details) {
-                showMenu(
-                  context: context,
-                  position: RelativeRect.fromLTRB(
-                    details.globalPosition.dx,
-                    details.globalPosition.dy,
-                    details.globalPosition.dx,
-                    0,
-                  ),
-                  items: [
-                    const PopupMenuItem(
-                      value: 'delete',
-                      child: Text('Varyasyonu Sil'),
-                    ),
-                  ],
-                ).then((value) {
-                  if (value == 'delete') {
-                    controller.deleteVariation(state.currentPly);
-                  }
-                });
-              },
-              child: Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(8),
-                margin: const EdgeInsets.only(bottom: 12),
-                decoration: BoxDecoration(
-                  color: Theme.of(context).colorScheme.primaryContainer,
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Manuel Varyasyon (Ok tuşlarıyla çıkılır):',
-                    style: TextStyle(fontWeight: FontWeight.bold, color: Theme.of(context).colorScheme.onPrimaryContainer),
-                  ),
-                  const SizedBox(height: 4),
-                  Wrap(
-                    spacing: 4,
-                    children: state.manualLine.asMap().entries.map((entry) {
-                      final index = entry.key;
-                      final m = entry.value;
-                      final isSelected = index == state.currentManualPly - 1;
-                      return GestureDetector(
-                        onTap: () => controller.jumpToManualPly(index + 1),
-                        child: Chip(
-                          label: Text('${m.whiteMove ? m.ply ~/ 2 + 1 : ""}${m.whiteMove ? "." : ""} ${m.san}'),
-                          padding: EdgeInsets.zero,
-                          backgroundColor: isSelected ? Theme.of(context).colorScheme.primaryContainer : null,
-                          side: isSelected ? BorderSide(color: Theme.of(context).colorScheme.primary) : null,
-                        ),
-                      );
-                    }).toList(),
-                  ),
-                ],
-              ),
-            ),
-          ),
+
           Expanded(
             child: game == null || game!.moves.isEmpty
                 ? const Center(child: Text('Hamle listesi bulunmuyor.'))
@@ -1448,39 +1311,88 @@ class _AnalysisDesktopLayout extends StatelessWidget {
                       final row = moveRows[index];
                       final selected = row.white?.ply == state.currentPly ||
                           row.black?.ply == state.currentPly;
-                      return ListTile(
-                        dense: true,
-                        selected: selected,
-                        leading: Text('${row.moveNumber}.'),
-                        title: Row(
-                          children: <Widget>[
-                            Expanded(
-                              child: _MoveCell(
-                                move: row.white,
-                                annotation: row.whiteAnnotation,
-                                selected: row.white?.ply == state.currentPly,
-                                onTap: row.white == null
-                                    ? null
-                                    : () => controller.jumpToPly(
-                                          row.white!.ply,
-                                        ),
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          ListTile(
+                            dense: true,
+                            selected: selected,
+                            leading: Text('${row.moveNumber}.'),
+                            title: Row(
+                              children: <Widget>[
+                                Expanded(
+                                  child: _MoveCell(
+                                    move: row.white,
+                                    annotation: row.whiteAnnotation,
+                                    selected: row.white?.ply == state.currentPly,
+                                    onTap: row.white == null
+                                        ? null
+                                        : () => controller.jumpToPly(row.white!.ply),
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: _MoveCell(
+                                    move: row.black,
+                                    annotation: row.blackAnnotation,
+                                    selected: row.black?.ply == state.currentPly,
+                                    onTap: row.black == null
+                                        ? null
+                                        : () => controller.jumpToPly(row.black!.ply),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          if (row.whiteVariations != null && row.whiteVariations!.isNotEmpty)
+                            GestureDetector(
+                              onSecondaryTapDown: (details) {
+                                showMenu(
+                                  context: context,
+                                  position: RelativeRect.fromLTRB(
+                                    details.globalPosition.dx, details.globalPosition.dy,
+                                    details.globalPosition.dx, 0,
+                                  ),
+                                  items: [const PopupMenuItem(value: 'delete', child: Text('Varyasyonu Sil'))],
+                                ).then((val) {
+                                  if (val == 'delete' && row.white != null) {
+                                    controller.deleteVariation(row.white!.ply);
+                                  }
+                                });
+                              },
+                              child: VariationTreeWidget(
+                                variations: row.whiteVariations!,
+                                currentPath: state.currentPly == row.white?.ply ? state.manualLine : const [],
+                                basePath: const [],
+                                onNodeTap: (path, manualPly) => 
+                                    controller.jumpToVariation(row.white!.ply, path, manualPly),
                               ),
                             ),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: _MoveCell(
-                                move: row.black,
-                                annotation: row.blackAnnotation,
-                                selected: row.black?.ply == state.currentPly,
-                                onTap: row.black == null
-                                    ? null
-                                    : () => controller.jumpToPly(
-                                          row.black!.ply,
-                                        ),
+                          if (row.blackVariations != null && row.blackVariations!.isNotEmpty)
+                            GestureDetector(
+                              onSecondaryTapDown: (details) {
+                                showMenu(
+                                  context: context,
+                                  position: RelativeRect.fromLTRB(
+                                    details.globalPosition.dx, details.globalPosition.dy,
+                                    details.globalPosition.dx, 0,
+                                  ),
+                                  items: [const PopupMenuItem(value: 'delete', child: Text('Varyasyonu Sil'))],
+                                ).then((val) {
+                                  if (val == 'delete' && row.black != null) {
+                                    controller.deleteVariation(row.black!.ply);
+                                  }
+                                });
+                              },
+                              child: VariationTreeWidget(
+                                variations: row.blackVariations!,
+                                currentPath: state.currentPly == row.black?.ply ? state.manualLine : const [],
+                                basePath: const [],
+                                onNodeTap: (path, manualPly) => 
+                                    controller.jumpToVariation(row.black!.ply, path, manualPly),
                               ),
                             ),
-                          ],
-                        ),
+                        ],
                       );
                     },
                   ),
@@ -1792,6 +1704,8 @@ class _MoveRow {
     required this.black,
     required this.whiteAnnotation,
     required this.blackAnnotation,
+    this.whiteVariations,
+    this.blackVariations,
   });
 
   final int moveNumber;
@@ -1799,6 +1713,8 @@ class _MoveRow {
   final ParsedMove? black;
   final MoveAnnotation? whiteAnnotation;
   final MoveAnnotation? blackAnnotation;
+  final List<VariationNode>? whiteVariations;
+  final List<VariationNode>? blackVariations;
 }
 
 class _AnalysisBoard extends StatelessWidget {
@@ -2357,6 +2273,115 @@ class _EvalBadge extends StatelessWidget {
             fontWeight: FontWeight.w700,
           ),
         ),
+      ),
+    );
+  }
+}
+
+class VariationTreeWidget extends StatelessWidget {
+  const VariationTreeWidget({
+    super.key,
+    required this.variations,
+    required this.currentPath,
+    required this.onNodeTap,
+    required this.basePath,
+  });
+
+  final List<VariationNode> variations;
+  final List<ParsedMove> currentPath;
+  final void Function(List<ParsedMove>, int) onNodeTap;
+  final List<ParsedMove> basePath;
+
+  bool _isPathSelected(List<ParsedMove> path) {
+    if (path.length > currentPath.length) return false;
+    for (int i = 0; i < path.length; i++) {
+      if (path[i].uci != currentPath[i].uci) return false;
+    }
+    return true;
+  }
+
+  Widget _buildNodeChip(BuildContext context, VariationNode node, List<ParsedMove> path) {
+    final isSelected = _isPathSelected(path) && currentPath.length == path.length;
+    final isInPath = _isPathSelected(path);
+
+    final moveStr = '${node.move.whiteMove ? "${node.move.ply ~/ 2 + 1}." : ""} ${node.move.san}';
+
+    return GestureDetector(
+      onTap: () => onNodeTap(path, path.length),
+      child: Container(
+        margin: const EdgeInsets.symmetric(horizontal: 2, vertical: 2),
+        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+        decoration: BoxDecoration(
+          color: isSelected 
+              ? Theme.of(context).colorScheme.primaryContainer 
+              : (isInPath ? Theme.of(context).colorScheme.surfaceContainerHighest : Colors.transparent),
+          borderRadius: BorderRadius.circular(4),
+          border: isSelected 
+              ? Border.all(color: Theme.of(context).colorScheme.primary) 
+              : Border.all(color: Colors.transparent),
+        ),
+        child: Text(
+          moveStr.trim(),
+          style: TextStyle(
+            fontSize: 13,
+            fontWeight: isInPath ? FontWeight.bold : FontWeight.normal,
+            color: isSelected 
+                ? Theme.of(context).colorScheme.onPrimaryContainer 
+                : Theme.of(context).textTheme.bodyMedium?.color,
+          ),
+        ),
+      ),
+    );
+  }
+
+  List<Widget> _buildTreeInline(BuildContext context, List<VariationNode> nodes, List<ParsedMove> pathSoFar) {
+    if (nodes.isEmpty) return [];
+
+    final widgets = <Widget>[];
+
+    // İlk nod (Ana yol devamı)
+    final mainNode = nodes[0];
+    final mainPath = [...pathSoFar, mainNode.move];
+    widgets.add(_buildNodeChip(context, mainNode, mainPath));
+
+    if (mainNode.variations.isNotEmpty) {
+      widgets.addAll(_buildTreeInline(context, mainNode.variations, mainPath));
+    }
+
+    // İkinci ve sonraki nodlar (Alt Varyasyonlar) -> Parantez içi
+    for (int i = 1; i < nodes.length; i++) {
+      final varNode = nodes[i];
+      final varPath = [...pathSoFar, varNode.move];
+
+      widgets.add(const Padding(
+        padding: EdgeInsets.symmetric(horizontal: 2.0, vertical: 2.0),
+        child: Text(" (", style: TextStyle(fontWeight: FontWeight.w500, color: Colors.grey)),
+      ));
+      
+      widgets.add(_buildNodeChip(context, varNode, varPath));
+      if (varNode.variations.isNotEmpty) {
+        // Varyasyonun varyasyonları varsa devam et
+        widgets.addAll(_buildTreeInline(context, varNode.variations, varPath));
+      }
+      
+      widgets.add(const Padding(
+        padding: EdgeInsets.symmetric(horizontal: 2.0, vertical: 2.0),
+        child: Text(") ", style: TextStyle(fontWeight: FontWeight.w500, color: Colors.grey)),
+      ));
+    }
+
+    return widgets;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (variations.isEmpty) return const SizedBox.shrink();
+
+    return Padding(
+      padding: const EdgeInsets.only(left: 12.0, top: 2.0, bottom: 4.0),
+      child: Wrap(
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: _buildTreeInline(context, variations, basePath),
       ),
     );
   }
