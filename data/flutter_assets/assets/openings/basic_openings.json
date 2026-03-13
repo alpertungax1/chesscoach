@@ -1,0 +1,32 @@
+[
+  {
+    "eco": "C50",
+    "name": "Italyan Oyunu",
+    "variation": "Sakin varyant",
+    "moves": ["e2e4", "e7e5", "g1f3", "b8c6", "f1c4", "f8c5"]
+  },
+  {
+    "eco": "B10",
+    "name": "Caro-Kann Savunmasi",
+    "variation": "Ana varyant",
+    "moves": ["e2e4", "c7c6"]
+  },
+  {
+    "eco": "B20",
+    "name": "Sicilya Savunmasi",
+    "variation": "Acik varyant",
+    "moves": ["e2e4", "c7c5"]
+  },
+  {
+    "eco": "D02",
+    "name": "Vezir piyonu oyunu",
+    "variation": "Londra Sistemi",
+    "moves": ["d2d4", "d7d5", "c1f4"]
+  },
+  {
+    "eco": "D06",
+    "name": "Vezir Gambiti",
+    "variation": "Ana varyant",
+    "moves": ["d2d4", "d7d5", "c2c4"]
+  }
+]
