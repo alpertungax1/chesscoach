@@ -1029,33 +1029,65 @@ class _AnalysisDesktopLayout extends StatelessWidget {
   Widget build(BuildContext context) {
     final lines = selectedAnalysis?.lines ?? const <EngineLine>[];
     final insights = state.summary?.insights ?? const <CoachingInsight>[];
-    final isWide = constraints.maxWidth >= 1350;
+    final boardFlex = constraints.maxWidth >= 1520 ? 8 : 7;
+    final sideFlex = constraints.maxWidth >= 1520 ? 5 : 6;
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
-      child: isWide
-          ? Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Expanded(
-                  flex: 8,
-                  child: _buildBoardPanel(context),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  flex: 3,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Expanded(
+            flex: boardFlex,
+            child: _buildBoardPanel(context),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            flex: sideFlex,
+            child: _buildRightTabbedPanel(
+              context,
+              lines: lines,
+              insights: insights,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildRightTabbedPanel(
+    BuildContext context, {
+    required List<EngineLine> lines,
+    required List<CoachingInsight> insights,
+  }) {
+    var tabIndex = 0;
+
+    return StatefulBuilder(
+      builder: (context, setTabState) {
+        return _SectionCard(
+          title: 'Detay panelleri',
+          fillChild: true,
+          child: TabView(
+            currentIndex: tabIndex,
+            onChanged: (index) => setTabState(() => tabIndex = index),
+            closeButtonVisibility: CloseButtonVisibilityMode.never,
+            tabs: [
+              Tab(
+                text: const Text('Hamleler'),
+                body: Padding(
+                  padding: const EdgeInsets.only(top: 12),
                   child: Column(
                     children: <Widget>[
-                      Expanded(
-                        flex: 2,
-                        child: _buildSummaryPanel(context),
-                      ),
-                      const SizedBox(height: 12),
                       Expanded(
                         flex: 4,
                         child: _buildMovesPanel(context),
                       ),
-                      const SizedBox(height: 16),
+                      const SizedBox(height: 12),
+                      Expanded(
+                        flex: 2,
+                        child: _buildSelectedMovePanel(context),
+                      ),
+                      const SizedBox(height: 12),
                       Expanded(
                         flex: 3,
                         child: _buildVariationsPanel(context, lines),
@@ -1063,44 +1095,15 @@ class _AnalysisDesktopLayout extends StatelessWidget {
                     ],
                   ),
                 ),
-                const SizedBox(width: 12),
-                Expanded(
-                  flex: 2,
+              ),
+              Tab(
+                text: const Text('Acilis ve Ozet'),
+                body: Padding(
+                  padding: const EdgeInsets.only(top: 12),
                   child: Column(
                     children: <Widget>[
-                      Expanded(
-                        flex: 2,
-                        child: _buildSelectedMovePanel(context),
-                      ),
-                      const SizedBox(height: 16),
-                      Expanded(
-                        flex: 2,
-                        child: _buildChartPanel(),
-                      ),
-                      const SizedBox(height: 16),
                       Expanded(
                         flex: 3,
-                        child: _buildCoachingPanel(context, insights),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            )
-          : Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Expanded(
-                  flex: 7,
-                  child: Column(
-                    children: <Widget>[
-                      Expanded(
-                        flex: 5,
-                        child: _buildBoardPanel(context),
-                      ),
-                      const SizedBox(height: 12),
-                      Expanded(
-                        flex: 2,
                         child: _buildSummaryPanel(context),
                       ),
                       const SizedBox(height: 12),
@@ -1111,35 +1114,18 @@ class _AnalysisDesktopLayout extends StatelessWidget {
                     ],
                   ),
                 ),
-                const SizedBox(width: 12),
-                Expanded(
-                  flex: 5,
-                  child: Column(
-                    children: <Widget>[
-                      Expanded(
-                        flex: 3,
-                        child: _buildMovesPanel(context),
-                      ),
-                      const SizedBox(height: 12),
-                      Expanded(
-                        flex: 2,
-                        child: _buildSelectedMovePanel(context),
-                      ),
-                      const SizedBox(height: 12),
-                      Expanded(
-                        flex: 3,
-                        child: _buildVariationsPanel(context, lines),
-                      ),
-                      const SizedBox(height: 12),
-                      Expanded(
-                        flex: 3,
-                        child: _buildCoachingPanel(context, insights),
-                      ),
-                    ],
-                  ),
+              ),
+              Tab(
+                text: const Text('Koçluk ve Kritik Anlar'),
+                body: Padding(
+                  padding: const EdgeInsets.only(top: 12),
+                  child: _buildCoachingPanel(context, insights),
                 ),
-              ],
-            ),
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 
