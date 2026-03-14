@@ -20,6 +20,7 @@ dependencies:
   fast_immutable_collections: ^11.1.0
   collection: ^1.19.1
   stockfish: ^1.8.1
+  fluent_ui: ^4.15.0
 
 dependency_overrides:
   chessground:
