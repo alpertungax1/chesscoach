@@ -571,5 +571,33 @@ class OpeningProfileSnapshot {
   final List<String> recommendations;
 }
 
+class TrainingPlanSession {
+  const TrainingPlanSession({
+    required this.title,
+    required this.focus,
+    required this.durationMinutes,
+    required this.drill,
+  });
+
+  final String title;
+  final String focus;
+  final int durationMinutes;
+  final String drill;
+}
+
+class WeeklyTrainingPlan {
+  const WeeklyTrainingPlan({
+    required this.headline,
+    required this.totalMinutes,
+    required this.primaryFocus,
+    required this.sessions,
+  });
+
+  final String headline;
+  final int totalMinutes;
+  final String primaryFocus;
+  final List<TrainingPlanSession> sessions;
+}
+
 const String kStartFen =
     'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';

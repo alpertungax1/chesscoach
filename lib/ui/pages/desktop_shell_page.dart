@@ -513,6 +513,7 @@ class _DashboardWorkspace extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final openingProfileSnapshot = ref.watch(openingProfileSnapshotProvider);
+    final weeklyTrainingPlan = ref.watch(weeklyTrainingPlanProvider);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -559,7 +560,10 @@ class _DashboardWorkspace extends ConsumerWidget {
                           const SizedBox(height: 12),
                           Expanded(
                             flex: 2,
-                            child: _buildNotesCard(),
+                            child: _buildTrainingPlanCard(
+                              context,
+                              weeklyTrainingPlan,
+                            ),
                           ),
                         ],
                       ),
@@ -628,7 +632,10 @@ class _DashboardWorkspace extends ConsumerWidget {
                           Expanded(
                             child: SizedBox(
                               height: bottomCardHeight,
-                              child: _buildNotesCard(),
+                              child: _buildTrainingPlanCard(
+                                context,
+                                weeklyTrainingPlan,
+                              ),
                             ),
                           ),
                           const SizedBox(width: 12),
@@ -648,7 +655,10 @@ class _DashboardWorkspace extends ConsumerWidget {
                       const SizedBox(height: 12),
                       SizedBox(
                         height: bottomCardHeight,
-                        child: _buildNotesCard(),
+                        child: _buildTrainingPlanCard(
+                          context,
+                          weeklyTrainingPlan,
+                        ),
                       ),
                     ],
                   ],
@@ -778,26 +788,86 @@ class _DashboardWorkspace extends ConsumerWidget {
     );
   }
 
-  Widget _buildNotesCard() {
+  Widget _buildTrainingPlanCard(
+    BuildContext context,
+    AsyncValue<WeeklyTrainingPlan?> planValue,
+  ) {
     return _PanelCard(
-      title: 'Calisma notlari',
-      child: ListView(
-        physics: const ClampingScrollPhysics(),
-        children: const <Widget>[
-          _NoteRow(
-            title: '1. Ice aktar',
-            body: 'PGN ac ya da ornek oyun yukle komutu ile oyunu iceri al.',
-          ),
-          _NoteRow(
-            title: '2. Analiz',
-            body:
-                'Analiz sekmesinde motor satirlari ve not panellerini ayni shell icinde incele.',
-          ),
-          _NoteRow(
-            title: '3. Tekrar',
-            body: 'Oyunlar panelinden son calismalari acip hizli tekrar yap.',
-          ),
-        ],
+      title: 'Haftalik calisma plani',
+      child: planValue.when(
+        data: (plan) {
+          if (plan == null) {
+            return const Center(
+              child: Text(
+                'Plan olusturmak icin ilerleme ve acilis verisi bekleniyor.',
+              ),
+            );
+          }
+
+          return ListView(
+            physics: const ClampingScrollPhysics(),
+            children: <Widget>[
+              Text(
+                plan.headline,
+                style: FluentTheme.of(context).typography.bodyLarge?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+              ),
+              const SizedBox(height: 10),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  _DesktopInsightPill(
+                    label: 'Odak',
+                    value: plan.primaryFocus,
+                  ),
+                  _DesktopInsightPill(
+                    label: 'Sure',
+                    value: '${plan.totalMinutes} dk',
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              ...plan.sessions.map(
+                (session) => Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF383838),
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: const Color(0xFF3A3A3A)),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          '${session.title} • ${session.durationMinutes} dk',
+                          style: FluentTheme.of(context).typography.bodyStrong,
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          session.focus,
+                          style: FluentTheme.of(context)
+                              .typography
+                              .caption
+                              ?.copyWith(
+                                color: const Color(0xFF3FC9BC),
+                              ),
+                        ),
+                        const SizedBox(height: 6),
+                        Text(session.drill),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          );
+        },
+        error: (error, _) => Center(child: Text(error.toString())),
+        loading: () => const Center(child: ProgressRing()),
       ),
     );
   }
