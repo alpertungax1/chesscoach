@@ -14,7 +14,7 @@ import 'package:chesscoach/engine/stockfish_locator.dart';
 import 'package:chesscoach/ui/board_piece_assets.dart';
 import 'package:chesscoach/ui/pages/analysis_page.dart';
 
-enum _ShellSection { dashboard, analysis, library, settings }
+enum _ShellSection { dashboard, analysis, puzzles, library, settings }
 
 class DesktopShellPage extends ConsumerStatefulWidget {
   const DesktopShellPage({super.key});
@@ -118,6 +118,11 @@ class _DesktopShellPageState extends ConsumerState<DesktopShellPage> {
         section: _ShellSection.library,
         label: 'Oyunlar',
         icon: FluentIcons.library,
+      ),
+      (
+        section: _ShellSection.puzzles,
+        label: 'Puzzle',
+        icon: FluentIcons.lightbulb,
       ),
       (
         section: _ShellSection.settings,
@@ -396,6 +401,10 @@ class _DesktopShellPageState extends ConsumerState<DesktopShellPage> {
           analysisState: analysisState,
           onAnalyze: _analyzeCurrentGame,
           onOpenAnalysis: _openAnalysis,
+        ),
+      _ShellSection.puzzles => _PuzzleWorkspace(
+          key: const ValueKey('puzzles'),
+          onOpenGame: _openStoredGame,
         ),
       _ShellSection.library => _LibraryWorkspace(
           key: const ValueKey('library'),
@@ -1336,6 +1345,410 @@ class _OpeningTreeBranch extends StatelessWidget {
         ],
       ),
     );
+  }
+}
+
+class _PuzzleWorkspace extends ConsumerStatefulWidget {
+  const _PuzzleWorkspace({
+    super.key,
+    required this.onOpenGame,
+  });
+
+  final Future<void> Function(StoredGame game) onOpenGame;
+
+  @override
+  ConsumerState<_PuzzleWorkspace> createState() => _PuzzleWorkspaceState();
+}
+
+class _PuzzleWorkspaceState extends ConsumerState<_PuzzleWorkspace> {
+  final TextEditingController _answerController = TextEditingController();
+  int _selectedIndex = 0;
+  bool _revealed = false;
+  String? _feedback;
+
+  @override
+  void dispose() {
+    _answerController.dispose();
+    super.dispose();
+  }
+
+  void _selectPuzzle(int index) {
+    setState(() {
+      _selectedIndex = index;
+      _revealed = false;
+      _feedback = null;
+      _answerController.clear();
+    });
+  }
+
+  void _submitAnswer(PuzzleExercise exercise) {
+    final normalizedInput = _normalizeMove(_answerController.text);
+    final normalizedExpected = _normalizeMove(exercise.expectedMove);
+    if (normalizedInput.isEmpty) {
+      setState(() {
+        _feedback = 'Bir hamle girin. Ornek bicim: ${exercise.expectedMove}';
+      });
+      return;
+    }
+
+    setState(() {
+      _feedback = normalizedInput == normalizedExpected
+          ? 'Dogru. En iyi hamleyi buldunuz.'
+          : 'Tam isabet degil. Cevabi acip varyanti inceleyin.';
+    });
+  }
+
+  String _normalizeMove(String value) {
+    return value.trim().toLowerCase().replaceAll(' ', '');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final puzzleSnapshot = ref.watch(puzzleWorkspaceSnapshotProvider);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        const _WorkspaceHeader(
+          title: 'Puzzle koçu',
+          subtitle:
+              'Kendi analizlerinden uretilen pozisyonlarla dogrudan karar kalitesi calis.',
+        ),
+        const SizedBox(height: 14),
+        Expanded(
+          child: puzzleSnapshot.when(
+            data: (snapshot) {
+              if (snapshot == null || snapshot.exercises.isEmpty) {
+                return const _PanelCard(
+                  title: 'Puzzle seansi',
+                  child: Center(
+                    child: Text(
+                      'Puzzle ekranini doldurmak icin once analizli oyun birikmesi gerekiyor.',
+                    ),
+                  ),
+                );
+              }
+
+              final safeIndex =
+                  _selectedIndex.clamp(0, snapshot.exercises.length - 1);
+              if (safeIndex != _selectedIndex) {
+                WidgetsBinding.instance.addPostFrameCallback((_) {
+                  if (mounted) {
+                    _selectPuzzle(safeIndex);
+                  }
+                });
+              }
+              final selected = snapshot.exercises[safeIndex];
+
+              return LayoutBuilder(
+                builder: (context, constraints) {
+                  final isWide = constraints.maxWidth >= 1180;
+                  final isMedium = constraints.maxWidth >= 860;
+
+                  final listPanel =
+                      _buildPuzzleList(context, snapshot, safeIndex);
+                  final detailPanel = _buildPuzzleDetail(context, selected);
+
+                  if (isWide) {
+                    return Row(
+                      children: [
+                        Expanded(flex: 3, child: listPanel),
+                        const SizedBox(width: 12),
+                        Expanded(flex: 5, child: detailPanel),
+                      ],
+                    );
+                  }
+
+                  if (isMedium) {
+                    return Column(
+                      children: [
+                        SizedBox(height: 240, child: listPanel),
+                        const SizedBox(height: 12),
+                        Expanded(child: detailPanel),
+                      ],
+                    );
+                  }
+
+                  return SingleChildScrollView(
+                    physics: const ClampingScrollPhysics(),
+                    child: Column(
+                      children: [
+                        SizedBox(height: 280, child: listPanel),
+                        const SizedBox(height: 12),
+                        SizedBox(height: 720, child: detailPanel),
+                      ],
+                    ),
+                  );
+                },
+              );
+            },
+            error: (error, _) => Center(child: Text(error.toString())),
+            loading: () => const Center(child: ProgressRing()),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildPuzzleList(
+    BuildContext context,
+    PuzzleWorkspaceSnapshot snapshot,
+    int selectedIndex,
+  ) {
+    return _PanelCard(
+      title: 'Seans listesi',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            snapshot.headline,
+            style: FluentTheme.of(context).typography.caption,
+          ),
+          const SizedBox(height: 12),
+          Expanded(
+            child: ListView.separated(
+              physics: const ClampingScrollPhysics(),
+              itemCount: snapshot.exercises.length,
+              separatorBuilder: (_, __) => const SizedBox(height: 8),
+              itemBuilder: (context, index) {
+                final exercise = snapshot.exercises[index];
+                final selected = index == selectedIndex;
+                return Button(
+                  style: ButtonStyle(
+                    padding: const WidgetStatePropertyAll(EdgeInsets.zero),
+                    backgroundColor: WidgetStatePropertyAll(
+                      selected
+                          ? const Color(0xFF213836)
+                          : const Color(0xFF343434),
+                    ),
+                    shape: WidgetStatePropertyAll(
+                      RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        side: BorderSide(
+                          color: selected
+                              ? const Color(0xFF3FC9BC)
+                              : const Color(0xFF3A3A3A),
+                        ),
+                      ),
+                    ),
+                  ),
+                  onPressed: () => _selectPuzzle(index),
+                  child: Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          exercise.title,
+                          style: FluentTheme.of(context)
+                              .typography
+                              .bodyStrong
+                              ?.copyWith(
+                                color:
+                                    selected ? const Color(0xFF3FC9BC) : null,
+                              ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          exercise.sourceGame.localizedTitle,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: FluentTheme.of(context).typography.caption,
+                        ),
+                        const SizedBox(height: 6),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: [
+                            _DesktopInsightPill(
+                              label: 'Kaynak',
+                              value: exercise.sourceMoveLabel,
+                            ),
+                            _DesktopInsightPill(
+                              label: 'Tema',
+                              value: _phaseLabel(exercise.phase),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildPuzzleDetail(BuildContext context, PuzzleExercise exercise) {
+    final boardFen = exercise.fen.split(' ').first;
+
+    return _PanelCard(
+      title: 'Puzzle tahtasi',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            child: SingleChildScrollView(
+              physics: const ClampingScrollPhysics(),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  LayoutBuilder(
+                    builder: (context, constraints) {
+                      final boardSize = math.min(constraints.maxWidth, 430.0);
+                      return Center(
+                        child: Padding(
+                          padding: const EdgeInsets.only(bottom: 18),
+                          child: _WorkspaceBoardPreview(
+                            size: boardSize,
+                            fen: boardFen,
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                  Text(
+                    exercise.title,
+                    style: FluentTheme.of(context).typography.title,
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    exercise.prompt,
+                    style:
+                        FluentTheme.of(context).typography.bodyLarge?.copyWith(
+                              fontWeight: FontWeight.w700,
+                            ),
+                  ),
+                  const SizedBox(height: 12),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      _DesktopInsightPill(
+                        label: 'Oyun',
+                        value: exercise.sourceGame.localizedTitle,
+                      ),
+                      _DesktopInsightPill(
+                        label: 'Hamle',
+                        value: exercise.sourceMoveLabel,
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 14),
+                  Text(
+                    'Hamleni gir',
+                    style: FluentTheme.of(context).typography.bodyStrong,
+                  ),
+                  const SizedBox(height: 6),
+                  TextBox(
+                    controller: _answerController,
+                    placeholder: 'Ornek: ${exercise.expectedMove}',
+                  ),
+                  const SizedBox(height: 10),
+                  Wrap(
+                    spacing: 10,
+                    runSpacing: 10,
+                    children: [
+                      FilledButton(
+                        onPressed: () => _submitAnswer(exercise),
+                        child: const Text('Kontrol et'),
+                      ),
+                      Button(
+                        onPressed: () {
+                          setState(() {
+                            _revealed = !_revealed;
+                            _feedback ??=
+                                'Varyanti actiktan sonra hamleyi tahtada tekrar inceleyin.';
+                          });
+                        },
+                        child:
+                            Text(_revealed ? 'Varyanti gizle' : 'Varyanti ac'),
+                      ),
+                      Button(
+                        onPressed: () => widget.onOpenGame(exercise.sourceGame),
+                        child: const Text('Kaynak oyunu ac'),
+                      ),
+                    ],
+                  ),
+                  if (_feedback != null) ...[
+                    const SizedBox(height: 10),
+                    InfoBar(
+                      title: Text(_feedback!),
+                      severity: _feedback!.startsWith('Dogru')
+                          ? InfoBarSeverity.success
+                          : InfoBarSeverity.info,
+                    ),
+                  ],
+                  const SizedBox(height: 12),
+                  Text(
+                    'Koç notu',
+                    style: FluentTheme.of(context).typography.bodyStrong,
+                  ),
+                  const SizedBox(height: 6),
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF343434),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: const Color(0xFF3A3A3A)),
+                    ),
+                    child: Text(exercise.note),
+                  ),
+                  if (_revealed) ...[
+                    const SizedBox(height: 14),
+                    Text(
+                      'En iyi devam',
+                      style: FluentTheme.of(context).typography.bodyStrong,
+                    ),
+                    const SizedBox(height: 6),
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF213836),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: const Color(0xFF3FC9BC)),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'En iyi hamle: ${exercise.expectedMove}',
+                            style: FluentTheme.of(context)
+                                .typography
+                                .bodyStrong
+                                ?.copyWith(
+                                  color: const Color(0xFF3FC9BC),
+                                ),
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            'Varyant: ${exercise.principalVariation.join('  ')}',
+                            style: FluentTheme.of(context).typography.caption,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  String _phaseLabel(GamePhase phase) {
+    return switch (phase) {
+      GamePhase.opening => 'Acilis',
+      GamePhase.middlegame => 'Orta oyun',
+      GamePhase.endgame => 'Oyun sonu',
+    };
   }
 }
 

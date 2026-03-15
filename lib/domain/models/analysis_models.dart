@@ -653,5 +653,39 @@ class WeeklyReportSnapshot {
   final String nextStep;
 }
 
+class PuzzleExercise {
+  const PuzzleExercise({
+    required this.title,
+    required this.prompt,
+    required this.phase,
+    required this.fen,
+    required this.expectedMove,
+    required this.principalVariation,
+    required this.sourceMoveLabel,
+    required this.sourceGame,
+    required this.note,
+  });
+
+  final String title;
+  final String prompt;
+  final GamePhase phase;
+  final String fen;
+  final String expectedMove;
+  final List<String> principalVariation;
+  final String sourceMoveLabel;
+  final StoredGame sourceGame;
+  final String note;
+}
+
+class PuzzleWorkspaceSnapshot {
+  const PuzzleWorkspaceSnapshot({
+    required this.headline,
+    required this.exercises,
+  });
+
+  final String headline;
+  final List<PuzzleExercise> exercises;
+}
+
 const String kStartFen =
     'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
