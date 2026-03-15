@@ -6,6 +6,7 @@ import 'package:chesscoach/data/database/app_database.dart';
 import 'package:chesscoach/data/opening/opening_book.dart';
 import 'package:chesscoach/data/repositories/analysis_repository.dart';
 import 'package:chesscoach/domain/models/analysis_models.dart';
+import 'package:chesscoach/domain/services/coach_chat_service.dart';
 import 'package:chesscoach/domain/services/coach_service.dart';
 import 'package:chesscoach/domain/services/opening_service.dart';
 import 'package:chesscoach/domain/services/opening_intelligence_service.dart';
@@ -40,6 +41,10 @@ final pgnImportProvider = Provider<PgnImportService>((ref) {
 
 final coachServiceProvider = Provider<CoachService>((ref) {
   return const RuleBasedCoachService();
+});
+
+final coachChatServiceProvider = Provider<CoachChatService>((ref) {
+  return const CoachChatService();
 });
 
 final progressServiceProvider = Provider<ProgressService>((ref) {

@@ -687,5 +687,17 @@ class PuzzleWorkspaceSnapshot {
   final List<PuzzleExercise> exercises;
 }
 
+class CoachChatReply {
+  const CoachChatReply({
+    required this.answer,
+    required this.supportingPoints,
+    required this.followUpPrompts,
+  });
+
+  final String answer;
+  final List<String> supportingPoints;
+  final List<String> followUpPrompts;
+}
+
 const String kStartFen =
     'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';

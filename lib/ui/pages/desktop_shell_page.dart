@@ -14,7 +14,7 @@ import 'package:chesscoach/engine/stockfish_locator.dart';
 import 'package:chesscoach/ui/board_piece_assets.dart';
 import 'package:chesscoach/ui/pages/analysis_page.dart';
 
-enum _ShellSection { dashboard, analysis, puzzles, library, settings }
+enum _ShellSection { dashboard, analysis, coach, puzzles, library, settings }
 
 class DesktopShellPage extends ConsumerStatefulWidget {
   const DesktopShellPage({super.key});
@@ -113,6 +113,11 @@ class _DesktopShellPageState extends ConsumerState<DesktopShellPage> {
         section: _ShellSection.analysis,
         label: 'Analiz',
         icon: FluentIcons.timeline_delivery,
+      ),
+      (
+        section: _ShellSection.coach,
+        label: 'Koc',
+        icon: FluentIcons.chat,
       ),
       (
         section: _ShellSection.library,
@@ -401,6 +406,10 @@ class _DesktopShellPageState extends ConsumerState<DesktopShellPage> {
           analysisState: analysisState,
           onAnalyze: _analyzeCurrentGame,
           onOpenAnalysis: _openAnalysis,
+        ),
+      _ShellSection.coach => _CoachWorkspace(
+          key: const ValueKey('coach'),
+          analysisState: analysisState,
         ),
       _ShellSection.puzzles => _PuzzleWorkspace(
           key: const ValueKey('puzzles'),
@@ -1346,6 +1355,364 @@ class _OpeningTreeBranch extends StatelessWidget {
       ),
     );
   }
+}
+
+class _CoachWorkspace extends ConsumerStatefulWidget {
+  const _CoachWorkspace({
+    super.key,
+    required this.analysisState,
+  });
+
+  final AnalysisState analysisState;
+
+  @override
+  ConsumerState<_CoachWorkspace> createState() => _CoachWorkspaceState();
+}
+
+class _CoachWorkspaceState extends ConsumerState<_CoachWorkspace> {
+  final TextEditingController _messageController = TextEditingController();
+  final List<_ChatMessage> _messages = [];
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance
+        .addPostFrameCallback((_) => _ensureWelcomeMessage());
+  }
+
+  @override
+  void dispose() {
+    _messageController.dispose();
+    super.dispose();
+  }
+
+  void _ensureWelcomeMessage() {
+    if (_messages.isNotEmpty) {
+      return;
+    }
+
+    final progress = ref.read(progressSnapshotProvider).valueOrNull;
+    final opening = ref.read(openingProfileSnapshotProvider).valueOrNull;
+    final trainingPlan = ref.read(weeklyTrainingPlanProvider).valueOrNull;
+    final puzzleFocus = ref.read(puzzleFocusSnapshotProvider).valueOrNull;
+    final reply = ref.read(coachChatServiceProvider).buildWelcome(
+          analysisState: widget.analysisState,
+          progress: progress,
+          opening: opening,
+          trainingPlan: trainingPlan,
+          puzzleFocus: puzzleFocus,
+        );
+
+    if (!mounted) {
+      return;
+    }
+
+    setState(() {
+      _messages.add(_ChatMessage.assistant(reply));
+    });
+  }
+
+  void _sendMessage(String text) {
+    final trimmed = text.trim();
+    if (trimmed.isEmpty) {
+      return;
+    }
+
+    final progress = ref.read(progressSnapshotProvider).valueOrNull;
+    final opening = ref.read(openingProfileSnapshotProvider).valueOrNull;
+    final trainingPlan = ref.read(weeklyTrainingPlanProvider).valueOrNull;
+    final puzzleFocus = ref.read(puzzleFocusSnapshotProvider).valueOrNull;
+    final reply = ref.read(coachChatServiceProvider).respond(
+          query: trimmed,
+          analysisState: widget.analysisState,
+          progress: progress,
+          opening: opening,
+          trainingPlan: trainingPlan,
+          puzzleFocus: puzzleFocus,
+        );
+
+    setState(() {
+      _messages.add(_ChatMessage.user(trimmed));
+      _messages.add(_ChatMessage.assistant(reply));
+      _messageController.clear();
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final progress = ref.watch(progressSnapshotProvider);
+    final opening = ref.watch(openingProfileSnapshotProvider);
+    final trainingPlan = ref.watch(weeklyTrainingPlanProvider);
+    final puzzleFocus = ref.watch(puzzleFocusSnapshotProvider);
+    final latestReply = _messages.isEmpty ? null : _messages.last;
+    final suggestionPrompts =
+        latestReply?.reply?.followUpPrompts ?? const <String>[];
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        const _WorkspaceHeader(
+          title: 'Koc sohbeti',
+          subtitle:
+              'Analiz, gelisim ve antrenman verisini tek sohbette toplayan masaustu koc paneli.',
+        ),
+        const SizedBox(height: 14),
+        Expanded(
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final isWide = constraints.maxWidth >= 1180;
+
+              final chatPanel = _buildChatPanel(context, suggestionPrompts);
+              final contextPanel = _buildCoachContextPanel(
+                context,
+                progress: progress,
+                opening: opening,
+                trainingPlan: trainingPlan,
+                puzzleFocus: puzzleFocus,
+              );
+
+              if (isWide) {
+                return Row(
+                  children: [
+                    Expanded(flex: 5, child: chatPanel),
+                    const SizedBox(width: 12),
+                    Expanded(flex: 3, child: contextPanel),
+                  ],
+                );
+              }
+
+              return Column(
+                children: [
+                  Expanded(flex: 5, child: chatPanel),
+                  const SizedBox(height: 12),
+                  Expanded(flex: 3, child: contextPanel),
+                ],
+              );
+            },
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildChatPanel(BuildContext context, List<String> suggestionPrompts) {
+    return _PanelCard(
+      title: 'Konusma',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            child: _messages.isEmpty
+                ? const Center(child: ProgressRing())
+                : ListView.separated(
+                    physics: const ClampingScrollPhysics(),
+                    itemCount: _messages.length,
+                    separatorBuilder: (_, __) => const SizedBox(height: 10),
+                    itemBuilder: (context, index) {
+                      final message = _messages[index];
+                      final isUser = message.role == _ChatRole.user;
+                      return Align(
+                        alignment: isUser
+                            ? Alignment.centerRight
+                            : Alignment.centerLeft,
+                        child: Container(
+                          constraints: const BoxConstraints(maxWidth: 640),
+                          padding: const EdgeInsets.all(14),
+                          decoration: BoxDecoration(
+                            color: isUser
+                                ? const Color(0xFF213836)
+                                : const Color(0xFF343434),
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(
+                              color: isUser
+                                  ? const Color(0xFF3FC9BC)
+                                  : const Color(0xFF3A3A3A),
+                            ),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                isUser ? 'Siz' : 'Koc',
+                                style: FluentTheme.of(context)
+                                    .typography
+                                    .bodyStrong
+                                    ?.copyWith(
+                                      color: isUser
+                                          ? const Color(0xFF3FC9BC)
+                                          : null,
+                                    ),
+                              ),
+                              const SizedBox(height: 6),
+                              Text(message.text),
+                              if (message.reply?.supportingPoints.isNotEmpty ??
+                                  false) ...[
+                                const SizedBox(height: 10),
+                                ...message.reply!.supportingPoints.map(
+                                  (item) => Padding(
+                                    padding: const EdgeInsets.only(bottom: 5),
+                                    child: Text('• $item'),
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+          ),
+          if (suggestionPrompts.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            Text(
+              'Hazir sorular',
+              style: FluentTheme.of(context).typography.bodyStrong,
+            ),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: suggestionPrompts
+                  .map(
+                    (prompt) => Button(
+                      onPressed: () => _sendMessage(prompt),
+                      child: Text(prompt),
+                    ),
+                  )
+                  .toList(),
+            ),
+          ],
+          const SizedBox(height: 12),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Expanded(
+                child: TextBox(
+                  controller: _messageController,
+                  minLines: 2,
+                  maxLines: 4,
+                  placeholder:
+                      'Koca bir soru sorun. Ornek: Bu hafta neye calismaliyim?',
+                ),
+              ),
+              const SizedBox(width: 10),
+              FilledButton(
+                onPressed: () => _sendMessage(_messageController.text),
+                child: const Text('Gonder'),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildCoachContextPanel(
+    BuildContext context, {
+    required AsyncValue<ProgressSnapshot?> progress,
+    required AsyncValue<OpeningProfileSnapshot?> opening,
+    required AsyncValue<WeeklyTrainingPlan?> trainingPlan,
+    required AsyncValue<PuzzleFocusSnapshot?> puzzleFocus,
+  }) {
+    final quickContext = <Widget>[
+      _buildAsyncContextLine(
+        context,
+        title: 'Gecerli oyun',
+        body: widget.analysisState.game?.localizedTitle ?? 'Acik oyun yok',
+      ),
+      _buildAsyncContextLine(
+        context,
+        title: 'Son ozet',
+        body: widget.analysisState.summary?.summary ??
+            'Bu oyun icin koçluk ozeti henuz hazir degil.',
+      ),
+      _buildAsyncContextLine(
+        context,
+        title: 'Ilerleme',
+        body: progress.valueOrNull?.headline ?? 'Ilerleme verisi bekleniyor.',
+      ),
+      _buildAsyncContextLine(
+        context,
+        title: 'Acilis',
+        body: opening.valueOrNull?.headline ?? 'Acilis profili bekleniyor.',
+      ),
+      _buildAsyncContextLine(
+        context,
+        title: 'Plan',
+        body: trainingPlan.valueOrNull?.headline ?? 'Haftalik plan bekleniyor.',
+      ),
+      _buildAsyncContextLine(
+        context,
+        title: 'Puzzle',
+        body: puzzleFocus.valueOrNull?.headline ?? 'Puzzle odagi bekleniyor.',
+      ),
+    ];
+
+    return _PanelCard(
+      title: 'Baglam panosu',
+      child: ListView.separated(
+        physics: const ClampingScrollPhysics(),
+        itemCount: quickContext.length,
+        separatorBuilder: (_, __) => const SizedBox(height: 10),
+        itemBuilder: (context, index) => quickContext[index],
+      ),
+    );
+  }
+
+  Widget _buildAsyncContextLine(
+    BuildContext context, {
+    required String title,
+    required String body,
+  }) {
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: const Color(0xFF343434),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: const Color(0xFF3A3A3A)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            title,
+            style: FluentTheme.of(context).typography.bodyStrong,
+          ),
+          const SizedBox(height: 4),
+          Text(
+            body,
+            style: FluentTheme.of(context).typography.caption,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+enum _ChatRole { user, assistant }
+
+class _ChatMessage {
+  const _ChatMessage({
+    required this.role,
+    required this.text,
+    this.reply,
+  });
+
+  factory _ChatMessage.user(String text) {
+    return _ChatMessage(role: _ChatRole.user, text: text);
+  }
+
+  factory _ChatMessage.assistant(CoachChatReply reply) {
+    return _ChatMessage(
+      role: _ChatRole.assistant,
+      text: reply.answer,
+      reply: reply,
+    );
+  }
+
+  final _ChatRole role;
+  final String text;
+  final CoachChatReply? reply;
 }
 
 class _PuzzleWorkspace extends ConsumerStatefulWidget {
