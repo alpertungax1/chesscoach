@@ -175,6 +175,22 @@ class AppDatabase {
     return rows.map(_mapGameRow).toList();
   }
 
+  Future<List<StoredGame>> recentLichessGames() async {
+    await init();
+    final rows = await _executor.runSelect(
+      '''
+      SELECT *
+      FROM games
+      WHERE headers_json LIKE ?
+      ORDER BY datetime(created_at) DESC
+      LIMIT 30
+      ''',
+      const <Object?>['%lichess.org/%'],
+    );
+
+    return rows.map(_mapGameRow).toList();
+  }
+
   Future<List<StoredAnalysisBundle>> recentAnalysisBundles({
     int? limit,
     DateTime? since,

@@ -12,6 +12,7 @@ abstract class AnalysisRepository {
     required GameAnalysisSummary summary,
   });
   Future<List<StoredGame>> recentGames();
+  Future<List<StoredGame>> recentLichessGames();
   Future<List<StoredAnalysisBundle>> recentAnalysisBundles({
     int? limit,
     DateTime? since,
@@ -29,6 +30,10 @@ class DriftAnalysisRepository implements AnalysisRepository {
 
   @override
   Future<List<StoredGame>> recentGames() => _database.recentGames();
+
+  @override
+  Future<List<StoredGame>> recentLichessGames() =>
+      _database.recentLichessGames();
 
   @override
   Future<List<StoredAnalysisBundle>> recentAnalysisBundles({

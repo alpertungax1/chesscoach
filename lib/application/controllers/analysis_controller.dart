@@ -6,6 +6,7 @@ import 'package:chesscoach/application/state/analysis_state.dart';
 import 'package:chesscoach/data/repositories/analysis_repository.dart';
 import 'package:chesscoach/domain/models/analysis_models.dart';
 import 'package:chesscoach/domain/services/coach_service.dart';
+import 'package:chesscoach/domain/services/lichess_service.dart';
 import 'package:chesscoach/domain/services/opening_service.dart';
 import 'package:chesscoach/domain/services/pgn_service.dart';
 import 'package:chesscoach/engine/chess_engine.dart';
@@ -15,6 +16,7 @@ class AnalysisController extends StateNotifier<AnalysisState> {
     required this.repository,
     required this.engine,
     required this.pgnImportService,
+    required this.lichessService,
     required this.openingService,
     required this.coachService,
     required this.onLibraryChanged,
@@ -23,6 +25,7 @@ class AnalysisController extends StateNotifier<AnalysisState> {
   final AnalysisRepository repository;
   final ChessEngine engine;
   final PgnImportService pgnImportService;
+  final LichessService lichessService;
   final OpeningService openingService;
   final CoachService coachService;
   final Future<void> Function() onLibraryChanged;
@@ -42,7 +45,8 @@ class AnalysisController extends StateNotifier<AnalysisState> {
 
       final raw = String.fromCharCodes(result.files.single.bytes!);
       final imported = pgnImportService.importSingleGame(raw);
-      final opening = openingService.detect(imported.moves.map((move) => move.uci).toList());
+      final opening = openingService
+          .detect(imported.moves.map((move) => move.uci).toList());
       final enriched = imported.copyWith(opening: opening);
       final id = await repository.saveGame(enriched);
       await onLibraryChanged();
@@ -67,8 +71,10 @@ class AnalysisController extends StateNotifier<AnalysisState> {
   Future<void> loadDemoGame() async {
     state = state.copyWith(isLoading: true, clearError: true);
     try {
-      final imported = pgnImportService.importSingleGame(PgnImportService.samplePgn);
-      final opening = openingService.detect(imported.moves.map((move) => move.uci).toList());
+      final imported =
+          pgnImportService.importSingleGame(PgnImportService.samplePgn);
+      final opening = openingService
+          .detect(imported.moves.map((move) => move.uci).toList());
       final enriched = imported.copyWith(opening: opening);
       final id = await repository.saveGame(enriched);
       await onLibraryChanged();
@@ -86,6 +92,67 @@ class AnalysisController extends StateNotifier<AnalysisState> {
         isLoading: false,
         error: _friendlyError(error),
       );
+    }
+  }
+
+  Future<int> importLichessGames({
+    required String username,
+    int maxGames = 20,
+  }) async {
+    state = state.copyWith(isLoading: true, clearError: true);
+    try {
+      final pgns = await lichessService.fetchUserPgns(
+        username: username,
+        maxGames: maxGames,
+      );
+
+      StoredGame? latestImported;
+      var importedCount = 0;
+
+      for (final pgn in pgns) {
+        try {
+          final imported = pgnImportService.importSingleGame(pgn);
+          final opening = openingService.detect(
+            imported.moves.map((move) => move.uci).toList(),
+          );
+          final enriched = imported.copyWith(opening: opening);
+          final id = await repository.saveGame(enriched);
+          latestImported = enriched.copyWith(id: id);
+          importedCount++;
+        } on PgnImportException {
+          continue;
+        }
+      }
+
+      await onLibraryChanged();
+
+      state = state.copyWith(
+        isLoading: false,
+        game: latestImported ?? state.game,
+        currentPly: latestImported == null ? state.currentPly : 0,
+        analyses: latestImported == null
+            ? state.analyses
+            : const <PositionAnalysis>[],
+        annotations: latestImported == null
+            ? state.annotations
+            : const <MoveAnnotation>[],
+        summary: latestImported == null ? state.summary : null,
+        clearAnalysisProgress: true,
+      );
+
+      if (importedCount == 0) {
+        throw const LichessImportException(
+          'Lichess oyunlari alindi ama kayda uygun PGN bulunamadi.',
+        );
+      }
+
+      return importedCount;
+    } catch (error) {
+      state = state.copyWith(
+        isLoading: false,
+        error: _friendlyError(error),
+      );
+      rethrow;
     }
   }
 
@@ -235,26 +302,26 @@ class AnalysisController extends StateNotifier<AnalysisState> {
   void playManualMove(Move move) {
     final fen = state.currentFen;
     final position = Chess.fromSetup(Setup.parseFen(fen));
-    
+
     if (!position.isLegal(move)) return;
-    
+
     final (nextPosition, san) = position.makeSan(move);
-    
+
     final truncatedLine = state.manualLine.sublist(0, state.currentManualPly);
-    
+
     final newMove = ParsedMove(
       ply: state.currentPly + truncatedLine.length + 1,
       san: san,
       uci: move.uci,
       fenBefore: fen,
       fenAfter: nextPosition.fen,
-      whiteMove: position.turn == Side.white, 
+      whiteMove: position.turn == Side.white,
     );
-    
+
     // Ağaca ekleme veya ağaçta bulma mantığı
     final currentTree = state.moveTree[state.currentPly] ?? [];
     final updatedTree = _insertIntoTree(currentTree, truncatedLine, 0, newMove);
-    
+
     final newManualLine = [...truncatedLine, newMove];
     state = state.copyWith(
       manualLine: newManualLine,
@@ -266,8 +333,8 @@ class AnalysisController extends StateNotifier<AnalysisState> {
     );
   }
 
-  List<VariationNode> _insertIntoTree(
-      List<VariationNode> nodes, List<ParsedMove> path, int pathIndex, ParsedMove newMove) {
+  List<VariationNode> _insertIntoTree(List<VariationNode> nodes,
+      List<ParsedMove> path, int pathIndex, ParsedMove newMove) {
     if (pathIndex == path.length) {
       // Yolun sonuna geldik, yeni hamleyi ekle (ya da varsa aynısını bırak)
       final existingIndex = nodes.indexWhere((n) => n.move.uci == newMove.uci);
@@ -278,15 +345,17 @@ class AnalysisController extends StateNotifier<AnalysisState> {
     }
 
     final currentMoveInPath = path[pathIndex];
-    final existingIndex = nodes.indexWhere((n) => n.move.uci == currentMoveInPath.uci);
-    
+    final existingIndex =
+        nodes.indexWhere((n) => n.move.uci == currentMoveInPath.uci);
+
     if (existingIndex >= 0) {
       // Düğüm var, içine gir
       final node = nodes[existingIndex];
       // Recursive olarak çocuğu güncelle
-      final updatedVariations = _insertIntoTree(node.variations, path, pathIndex + 1, newMove);
+      final updatedVariations =
+          _insertIntoTree(node.variations, path, pathIndex + 1, newMove);
       final updatedNode = node.copyWith(variations: updatedVariations);
-      
+
       final newNodes = List<VariationNode>.from(nodes);
       newNodes[existingIndex] = updatedNode;
       return newNodes;
@@ -302,24 +371,23 @@ class AnalysisController extends StateNotifier<AnalysisState> {
   }
 
   void deleteVariation(int rootPly) {
-    // Tüm ağacı veya özel bir dalı silmek için öncelikle rootPly'deki ağacı kaldıralım. 
+    // Tüm ağacı veya özel bir dalı silmek için öncelikle rootPly'deki ağacı kaldıralım.
     // Chess.com da olduğu gibi sağ tıklandığında varyasyonu bütünüyle temizlemeye yarayacak.
     final updatedTree = Map<int, List<VariationNode>>.from(state.moveTree);
     updatedTree.remove(rootPly);
 
     state = state.copyWith(
       moveTree: updatedTree,
-      manualLine: state.currentPly == rootPly ? const <ParsedMove>[] : state.manualLine,
-      currentManualPly: state.currentPly == rootPly ? 0 : state.currentManualPly,
+      manualLine:
+          state.currentPly == rootPly ? const <ParsedMove>[] : state.manualLine,
+      currentManualPly:
+          state.currentPly == rootPly ? 0 : state.currentManualPly,
     );
   }
 
   void jumpToManualPath(List<ParsedMove> path, int manualPly) {
     if (manualPly >= 0 && manualPly <= path.length) {
-      state = state.copyWith(
-        manualLine: path,
-        currentManualPly: manualPly
-      );
+      state = state.copyWith(manualLine: path, currentManualPly: manualPly);
     }
   }
 
@@ -348,8 +416,8 @@ class AnalysisController extends StateNotifier<AnalysisState> {
       state = state.copyWith(currentManualPly: state.currentManualPly + 1);
     } else {
       // Ana oyunda ileri git (manualLine bitmişse ve manualLine ana çizgigden devam etmiyorsa!)
-      // Fakat bir sorunumuz var: Manuel varyantların bir listesi var, eğer manuel varyantta ilerleyeceksek 
-      // belki manualLine'i seçili ilk tree düğümü ile doldurmalıyız. 
+      // Fakat bir sorunumuz var: Manuel varyantların bir listesi var, eğer manuel varyantta ilerleyeceksek
+      // belki manualLine'i seçili ilk tree düğümü ile doldurmalıyız.
       // Şimdilik ana oyunda devam ediyoruz.
       final currentGame = state.game;
       if (currentGame != null && state.currentPly < currentGame.moves.length) {
@@ -364,9 +432,17 @@ class AnalysisController extends StateNotifier<AnalysisState> {
   ) {
     final results = <MoveAnnotation>[];
     for (var i = 0; i < moves.length; i++) {
-      final before = analyses[i].primaryLine?.score.toWhitePerspective(moves[i].whiteMove) ?? 0;
+      final before = analyses[i]
+              .primaryLine
+              ?.score
+              .toWhitePerspective(moves[i].whiteMove) ??
+          0;
       final after = i + 1 < analyses.length
-          ? analyses[i + 1].primaryLine?.score.toWhitePerspective(!moves[i].whiteMove) ?? before
+          ? analyses[i + 1]
+                  .primaryLine
+                  ?.score
+                  .toWhitePerspective(!moves[i].whiteMove) ??
+              before
           : before;
       final loss = (before - after).abs();
       final severity = switch (loss) {
@@ -407,14 +483,19 @@ class AnalysisController extends StateNotifier<AnalysisState> {
     final side = whiteMove ? 'Beyaz' : 'Siyah';
     return switch (severity) {
       AnnotationSeverity.good => '$side kabul edilebilir kaliteyi korudu.',
-      AnnotationSeverity.inaccuracy => '$side daha etkin bir devam yolu kacirdi.',
+      AnnotationSeverity.inaccuracy =>
+        '$side daha etkin bir devam yolu kacirdi.',
       AnnotationSeverity.mistake => '$side burada somut eval kaybi verdi.',
-      AnnotationSeverity.blunder => '$side kritik bir taktik veya savunma fikrini atladi.',
+      AnnotationSeverity.blunder =>
+        '$side kritik bir taktik veya savunma fikrini atladi.',
     };
   }
 
   String _friendlyError(Object error) {
     if (error is PgnImportException) {
+      return error.message;
+    }
+    if (error is LichessImportException) {
       return error.message;
     }
     return error.toString();

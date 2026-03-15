@@ -419,6 +419,7 @@ class _DesktopShellPageState extends ConsumerState<DesktopShellPage> {
       _ShellSection.library => _LibraryWorkspace(
           key: const ValueKey('library'),
           recentGames: recentGames,
+          onImportLichess: _importLichessGames,
           onOpenGame: _openStoredGame,
         ),
       _ShellSection.settings => _SettingsWorkspace(
@@ -457,6 +458,13 @@ class _DesktopShellPageState extends ConsumerState<DesktopShellPage> {
     await _controller.loadGame(game);
     if (!mounted) return;
     setState(() => _section = _ShellSection.analysis);
+  }
+
+  Future<int> _importLichessGames(String username, int maxGames) {
+    return _controller.importLichessGames(
+      username: username,
+      maxGames: maxGames,
+    );
   }
 }
 
@@ -3181,18 +3189,79 @@ class _WorkspaceBoardPiece {
   final AssetImage asset;
 }
 
-class _LibraryWorkspace extends StatelessWidget {
+class _LibraryWorkspace extends ConsumerStatefulWidget {
   const _LibraryWorkspace({
     super.key,
     required this.recentGames,
+    required this.onImportLichess,
     required this.onOpenGame,
   });
 
   final AsyncValue<List<StoredGame>> recentGames;
+  final Future<int> Function(String username, int maxGames) onImportLichess;
   final Future<void> Function(StoredGame game) onOpenGame;
 
   @override
+  ConsumerState<_LibraryWorkspace> createState() => _LibraryWorkspaceState();
+}
+
+class _LibraryWorkspaceState extends ConsumerState<_LibraryWorkspace> {
+  final TextEditingController _usernameController = TextEditingController();
+  final TextEditingController _countController =
+      TextEditingController(text: '20');
+  int _tabIndex = 0;
+  bool _isImporting = false;
+  String? _importMessage;
+
+  @override
+  void dispose() {
+    _usernameController.dispose();
+    _countController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _runLichessImport() async {
+    final username = _usernameController.text.trim();
+    final maxGames = int.tryParse(_countController.text.trim()) ?? 20;
+    if (username.isEmpty) {
+      setState(() {
+        _importMessage = 'Lichess kullanici adi girin.';
+      });
+      return;
+    }
+
+    setState(() {
+      _isImporting = true;
+      _importMessage = null;
+    });
+
+    try {
+      final importedCount =
+          await widget.onImportLichess(username, maxGames.clamp(1, 100));
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _tabIndex = 1;
+        _isImporting = false;
+        _importMessage =
+            '$username icin $importedCount oyun Lichess\'ten ice aktarıldi.';
+      });
+    } catch (error) {
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _isImporting = false;
+        _importMessage = error.toString();
+      });
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final lichessGames = ref.watch(recentLichessGamesProvider);
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
@@ -3204,43 +3273,134 @@ class _LibraryWorkspace extends StatelessWidget {
         Expanded(
           child: _PanelCard(
             title: 'Kayitli oyunlar',
-            child: recentGames.when(
-              data: (games) {
-                if (games.isEmpty) {
-                  return const Center(child: Text('Kayitli oyun bulunmuyor.'));
-                }
-                return ListView.separated(
-                  physics: const ClampingScrollPhysics(),
-                  itemCount: games.length,
-                  separatorBuilder: (_, __) => const Divider(),
-                  itemBuilder: (context, index) {
-                    final game = games[index];
-                    return ListTile(
-                      title: Text(
-                        game.localizedTitle,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
+            child: TabView(
+              currentIndex: _tabIndex,
+              onChanged: (index) => setState(() => _tabIndex = index),
+              tabs: [
+                Tab(
+                  text: const Text('Yerel'),
+                  body: _buildGameList(widget.recentGames,
+                      emptyText: 'Kayitli oyun bulunmuyor.'),
+                ),
+                Tab(
+                  text: const Text('Lichess'),
+                  body: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Wrap(
+                        spacing: 10,
+                        runSpacing: 10,
+                        crossAxisAlignment: WrapCrossAlignment.end,
+                        children: [
+                          SizedBox(
+                            width: 220,
+                            child: TextBox(
+                              controller: _usernameController,
+                              placeholder: 'Lichess kullanici adi',
+                            ),
+                          ),
+                          SizedBox(
+                            width: 100,
+                            child: TextBox(
+                              controller: _countController,
+                              placeholder: 'Oyun',
+                            ),
+                          ),
+                          FilledButton(
+                            onPressed: _isImporting ? null : _runLichessImport,
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                if (_isImporting)
+                                  const SizedBox(
+                                    width: 12,
+                                    height: 12,
+                                    child: ProgressRing(strokeWidth: 2),
+                                  )
+                                else
+                                  const Icon(FluentIcons.cloud_download,
+                                      size: 14),
+                                const SizedBox(width: 8),
+                                const Text('Lichess ice aktar'),
+                              ],
+                            ),
+                          ),
+                        ],
                       ),
-                      subtitle: Text(
-                        game.opening?.localizedDisplayName ??
-                            'Acilis bilinmiyor',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
+                      const SizedBox(height: 10),
+                      Text(
+                        'Resmi Lichess oyun export endpointi kullanilir. Tek istek akisi ve gecici oran sinirina gore calisir.',
+                        style: FluentTheme.of(context).typography.caption,
                       ),
-                      trailing: Button(
-                        onPressed: () => onOpenGame(game),
-                        child: const Text('Ac'),
+                      if (_importMessage != null) ...[
+                        const SizedBox(height: 10),
+                        InfoBar(
+                          title: Text(_importMessage!),
+                          severity: _importMessage!.contains('ice aktarıldi')
+                              ? InfoBarSeverity.success
+                              : InfoBarSeverity.info,
+                        ),
+                      ],
+                      const SizedBox(height: 12),
+                      Expanded(
+                        child: _buildGameList(
+                          lichessGames,
+                          emptyText:
+                              'Henuz Lichess oyunu yok. Kullanici adi girip oyunlari ice aktarabilirsiniz.',
+                          showSourceDetails: true,
+                        ),
                       ),
-                    );
-                  },
-                );
-              },
-              error: (error, _) => Center(child: Text(error.toString())),
-              loading: () => const Center(child: ProgressRing()),
+                    ],
+                  ),
+                ),
+              ],
             ),
           ),
         ),
       ],
+    );
+  }
+
+  Widget _buildGameList(
+    AsyncValue<List<StoredGame>> gamesValue, {
+    required String emptyText,
+    bool showSourceDetails = false,
+  }) {
+    return gamesValue.when(
+      data: (games) {
+        if (games.isEmpty) {
+          return Center(child: Text(emptyText));
+        }
+        return ListView.separated(
+          physics: const ClampingScrollPhysics(),
+          itemCount: games.length,
+          separatorBuilder: (_, __) => const Divider(),
+          itemBuilder: (context, index) {
+            final game = games[index];
+            final subtitle = showSourceDetails
+                ? '${game.whitePlayer} - ${game.blackPlayer} • ${game.opening?.localizedDisplayName ?? 'Acilis bilinmiyor'}'
+                : game.opening?.localizedDisplayName ?? 'Acilis bilinmiyor';
+            return ListTile(
+              title: Text(
+                game.localizedTitle,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+              subtitle: Text(
+                subtitle,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+              ),
+              trailing: Button(
+                onPressed: () => widget.onOpenGame(game),
+                child: const Text('Ac'),
+              ),
+            );
+          },
+        );
+      },
+      error: (error, _) => Center(child: Text(error.toString())),
+      loading: () => const Center(child: ProgressRing()),
     );
   }
 }

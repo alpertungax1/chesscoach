@@ -8,6 +8,7 @@ import 'package:chesscoach/data/repositories/analysis_repository.dart';
 import 'package:chesscoach/domain/models/analysis_models.dart';
 import 'package:chesscoach/domain/services/coach_chat_service.dart';
 import 'package:chesscoach/domain/services/coach_service.dart';
+import 'package:chesscoach/domain/services/lichess_service.dart';
 import 'package:chesscoach/domain/services/opening_service.dart';
 import 'package:chesscoach/domain/services/opening_intelligence_service.dart';
 import 'package:chesscoach/domain/services/pgn_service.dart';
@@ -45,6 +46,10 @@ final coachServiceProvider = Provider<CoachService>((ref) {
 
 final coachChatServiceProvider = Provider<CoachChatService>((ref) {
   return const CoachChatService();
+});
+
+final lichessServiceProvider = Provider<LichessService>((ref) {
+  return const LichessService();
 });
 
 final progressServiceProvider = Provider<ProgressService>((ref) {
@@ -88,10 +93,12 @@ final analysisProvider =
     repository: repository,
     engine: ref.watch(chessEngineProvider),
     pgnImportService: ref.watch(pgnImportProvider),
+    lichessService: ref.watch(lichessServiceProvider),
     openingService: ref.watch(openingProvider),
     coachService: ref.watch(coachServiceProvider),
     onLibraryChanged: () async {
       ref.invalidate(recentGamesProvider);
+      ref.invalidate(recentLichessGamesProvider);
       ref.invalidate(progressSnapshotsProvider);
       ref.invalidate(progressSnapshotProvider);
     },
@@ -102,6 +109,13 @@ final recentGamesProvider = FutureProvider<List<StoredGame>>((ref) async {
   final repository = ref.watch(analysisRepositoryProvider);
   await repository.init();
   return repository.recentGames();
+});
+
+final recentLichessGamesProvider =
+    FutureProvider<List<StoredGame>>((ref) async {
+  final repository = ref.watch(analysisRepositoryProvider);
+  await repository.init();
+  return repository.recentLichessGames();
 });
 
 final progressSnapshotsProvider =

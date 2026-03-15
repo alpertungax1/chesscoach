@@ -343,6 +343,12 @@ class StoredGame {
 
   String get initialFen => moves.isEmpty ? kStartFen : moves.first.fenBefore;
   String get localizedTitle => _localizeGameTitle(title);
+  String get whitePlayer => headers['White'] ?? 'Beyaz';
+  String get blackPlayer => headers['Black'] ?? 'Siyah';
+  bool get isLichessGame {
+    final site = headers['Site'] ?? '';
+    return site.contains('lichess.org/') || headers.containsKey('GameId');
+  }
 
   StoredGame copyWith({
     int? id,
