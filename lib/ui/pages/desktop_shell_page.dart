@@ -198,6 +198,23 @@ class _DesktopShellPageState extends ConsumerState<DesktopShellPage> {
           ),
         ),
       ),
+      if (profileName != null && profileName.trim().isNotEmpty)
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          decoration: BoxDecoration(
+            color: const Color(0xFF252525),
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: const Color(0xFF393939)),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(FluentIcons.contact, size: 14),
+              const SizedBox(width: 8),
+              Text(profileName),
+            ],
+          ),
+        ),
       Button(
         onPressed: () => ref.read(authProvider.notifier).logout(),
         child: Row(
@@ -205,7 +222,7 @@ class _DesktopShellPageState extends ConsumerState<DesktopShellPage> {
           children: [
             const Icon(FluentIcons.sign_out, size: 14),
             const SizedBox(width: 8),
-            Text(profileName ?? 'Cikis'),
+            const Text('Profilden cikis'),
           ],
         ),
       ),
