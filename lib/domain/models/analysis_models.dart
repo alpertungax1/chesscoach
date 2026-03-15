@@ -599,5 +599,29 @@ class WeeklyTrainingPlan {
   final List<TrainingPlanSession> sessions;
 }
 
+class PuzzleFocusItem {
+  const PuzzleFocusItem({
+    required this.title,
+    required this.sampleMove,
+    required this.phase,
+    required this.drill,
+  });
+
+  final String title;
+  final String sampleMove;
+  final GamePhase phase;
+  final String drill;
+}
+
+class PuzzleFocusSnapshot {
+  const PuzzleFocusSnapshot({
+    required this.headline,
+    required this.items,
+  });
+
+  final String headline;
+  final List<PuzzleFocusItem> items;
+}
+
 const String kStartFen =
     'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';

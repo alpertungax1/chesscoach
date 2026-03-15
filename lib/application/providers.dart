@@ -11,6 +11,7 @@ import 'package:chesscoach/domain/services/opening_service.dart';
 import 'package:chesscoach/domain/services/opening_intelligence_service.dart';
 import 'package:chesscoach/domain/services/pgn_service.dart';
 import 'package:chesscoach/domain/services/progress_service.dart';
+import 'package:chesscoach/domain/services/puzzle_focus_service.dart';
 import 'package:chesscoach/domain/services/training_plan_service.dart';
 import 'package:chesscoach/engine/chess_engine.dart';
 import 'package:chesscoach/engine/engine_factory.dart';
@@ -50,6 +51,10 @@ final openingIntelligenceServiceProvider =
 
 final trainingPlanServiceProvider = Provider<TrainingPlanService>((ref) {
   return const TrainingPlanService();
+});
+
+final puzzleFocusServiceProvider = Provider<PuzzleFocusService>((ref) {
+  return const PuzzleFocusService();
 });
 
 final selectedProgressPeriodProvider = StateProvider<ProgressPeriod>((ref) {
@@ -115,4 +120,14 @@ final weeklyTrainingPlanProvider =
   final opening = await ref.watch(openingProfileSnapshotProvider.future);
   final service = ref.watch(trainingPlanServiceProvider);
   return service.buildPlan(progress: progress, opening: opening);
+});
+
+final puzzleFocusSnapshotProvider =
+    FutureProvider<PuzzleFocusSnapshot?>((ref) async {
+  final repository = ref.watch(analysisRepositoryProvider);
+  final service = ref.watch(puzzleFocusServiceProvider);
+  final period = ref.watch(selectedProgressPeriodProvider);
+  await repository.init();
+  final bundles = await repository.recentAnalysisBundles(limit: null);
+  return service.buildSnapshot(bundles, period: period);
 });

@@ -514,6 +514,7 @@ class _DashboardWorkspace extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final openingProfileSnapshot = ref.watch(openingProfileSnapshotProvider);
     final weeklyTrainingPlan = ref.watch(weeklyTrainingPlanProvider);
+    final puzzleFocusSnapshot = ref.watch(puzzleFocusSnapshotProvider);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -563,6 +564,7 @@ class _DashboardWorkspace extends ConsumerWidget {
                             child: _buildTrainingPlanCard(
                               context,
                               weeklyTrainingPlan,
+                              puzzleFocusSnapshot,
                             ),
                           ),
                         ],
@@ -635,6 +637,7 @@ class _DashboardWorkspace extends ConsumerWidget {
                               child: _buildTrainingPlanCard(
                                 context,
                                 weeklyTrainingPlan,
+                                puzzleFocusSnapshot,
                               ),
                             ),
                           ),
@@ -658,6 +661,7 @@ class _DashboardWorkspace extends ConsumerWidget {
                         child: _buildTrainingPlanCard(
                           context,
                           weeklyTrainingPlan,
+                          puzzleFocusSnapshot,
                         ),
                       ),
                     ],
@@ -791,6 +795,7 @@ class _DashboardWorkspace extends ConsumerWidget {
   Widget _buildTrainingPlanCard(
     BuildContext context,
     AsyncValue<WeeklyTrainingPlan?> planValue,
+    AsyncValue<PuzzleFocusSnapshot?> puzzleFocusValue,
   ) {
     return _PanelCard(
       title: 'Haftalik calisma plani',
@@ -861,6 +866,70 @@ class _DashboardWorkspace extends ConsumerWidget {
                       ],
                     ),
                   ),
+                ),
+              ),
+              const SizedBox(height: 6),
+              puzzleFocusValue.when(
+                data: (snapshot) {
+                  if (snapshot == null || snapshot.items.isEmpty) {
+                    return const SizedBox.shrink();
+                  }
+
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Kisisel taktik odaklari',
+                        style: FluentTheme.of(context).typography.bodyStrong,
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        snapshot.headline,
+                        style: FluentTheme.of(context).typography.caption,
+                      ),
+                      const SizedBox(height: 8),
+                      ...snapshot.items.map(
+                        (item) => Padding(
+                          padding: const EdgeInsets.only(bottom: 8),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 10,
+                            ),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFF343434),
+                              borderRadius: BorderRadius.circular(10),
+                              border:
+                                  Border.all(color: const Color(0xFF3A3A3A)),
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  '${item.title} - ${item.sampleMove}',
+                                  style: FluentTheme.of(context)
+                                      .typography
+                                      .bodyStrong,
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  item.drill,
+                                  style: FluentTheme.of(context)
+                                      .typography
+                                      .caption,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  );
+                },
+                error: (_, __) => const SizedBox.shrink(),
+                loading: () => const Padding(
+                  padding: EdgeInsets.only(top: 6),
+                  child: ProgressRing(strokeWidth: 2),
                 ),
               ),
             ],
