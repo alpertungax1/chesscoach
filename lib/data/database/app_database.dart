@@ -20,8 +20,28 @@ class AppDatabase {
     await _executor.runCustom('PRAGMA foreign_keys = ON');
 
     await _executor.runCustom('''
+      CREATE TABLE IF NOT EXISTS profiles (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        username TEXT NOT NULL UNIQUE,
+        password TEXT,
+        display_name TEXT NOT NULL,
+        auth_provider TEXT NOT NULL,
+        google_email TEXT,
+        created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+      )
+    ''');
+
+    await _executor.runCustom('''
+      CREATE TABLE IF NOT EXISTS app_session (
+        id INTEGER PRIMARY KEY CHECK(id = 1),
+        current_profile_id INTEGER
+      )
+    ''');
+
+    await _executor.runCustom('''
       CREATE TABLE IF NOT EXISTS games (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
+        profile_id INTEGER,
         title TEXT NOT NULL,
         pgn TEXT NOT NULL,
         headers_json TEXT NOT NULL,
@@ -31,6 +51,16 @@ class AppDatabase {
         created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
       )
     ''');
+
+    final columns = await _executor.runSelect(
+      'PRAGMA table_info(games)',
+      const <Object?>[],
+    );
+    final hasProfileId = columns.any((row) => row['name'] == 'profile_id');
+    if (!hasProfileId) {
+      await _executor
+          .runCustom('ALTER TABLE games ADD COLUMN profile_id INTEGER');
+    }
 
     await _executor.runCustom('''
       CREATE TABLE IF NOT EXISTS moves (
@@ -71,14 +101,122 @@ class AppDatabase {
     ''');
 
     _initialized = true;
+    await _bootstrapProfiles();
+  }
+
+  Future<AppProfile> createLocalProfile({
+    required String username,
+    required String password,
+    String? displayName,
+  }) async {
+    await init();
+
+    final normalizedUsername = username.trim();
+    if (normalizedUsername.isEmpty || password.isEmpty) {
+      throw StateError('Kullanici adi ve sifre zorunludur.');
+    }
+
+    final existing = await _executor.runSelect(
+      'SELECT id FROM profiles WHERE lower(username) = lower(?) LIMIT 1',
+      <Object?>[normalizedUsername],
+    );
+    if (existing.isNotEmpty) {
+      throw StateError('Bu kullanici adi zaten kayitli.');
+    }
+
+    final profileId = await _executor.runInsert(
+      '''
+      INSERT INTO profiles (username, password, display_name, auth_provider)
+      VALUES (?, ?, ?, ?)
+      ''',
+      <Object?>[
+        normalizedUsername,
+        password,
+        displayName?.trim().isNotEmpty == true
+            ? displayName!.trim()
+            : normalizedUsername,
+        'local',
+      ],
+    );
+
+    await setActiveProfile(profileId);
+    final profile = await currentProfile();
+    return profile!;
+  }
+
+  Future<AppProfile> loginLocal({
+    required String username,
+    required String password,
+  }) async {
+    await init();
+
+    final rows = await _executor.runSelect(
+      '''
+      SELECT *
+      FROM profiles
+      WHERE lower(username) = lower(?) AND auth_provider = 'local'
+      LIMIT 1
+      ''',
+      <Object?>[username.trim()],
+    );
+    if (rows.isEmpty) {
+      throw StateError('Kullanici bulunamadi.');
+    }
+
+    final row = rows.first;
+    if ((row['password'] as String?) != password) {
+      throw StateError('Sifre hatali.');
+    }
+
+    final profile = _mapProfileRow(row);
+    await setActiveProfile(profile.id);
+    return profile;
+  }
+
+  Future<void> setActiveProfile(int? profileId) async {
+    await init();
+    await _executor.runCustom(
+      '''
+      INSERT INTO app_session (id, current_profile_id)
+      VALUES (1, ?)
+      ON CONFLICT(id) DO UPDATE SET current_profile_id = excluded.current_profile_id
+      ''',
+      <Object?>[profileId],
+    );
+  }
+
+  Future<AppProfile?> currentProfile() async {
+    await init();
+    final rows = await _executor.runSelect(
+      '''
+      SELECT p.*
+      FROM app_session s
+      JOIN profiles p ON p.id = s.current_profile_id
+      WHERE s.id = 1
+      LIMIT 1
+      ''',
+      const <Object?>[],
+    );
+    if (rows.isEmpty) {
+      return null;
+    }
+    return _mapProfileRow(rows.first);
+  }
+
+  Future<void> logout() async {
+    await setActiveProfile(null);
   }
 
   Future<int> insertGame(StoredGame game) async {
     await init();
+    final activeProfileId = await _currentProfileId();
+    if (activeProfileId == null) {
+      throw StateError('Oyun kaydetmek icin once bir profile giris yapin.');
+    }
 
     final existing = await _executor.runSelect(
-      'SELECT id FROM games WHERE pgn = ? LIMIT 1',
-      <Object?>[game.pgn],
+      'SELECT id FROM games WHERE profile_id = ? AND pgn = ? LIMIT 1',
+      <Object?>[activeProfileId, game.pgn],
     );
     if (existing.isNotEmpty) {
       final gameId = existing.first['id'] as int;
@@ -89,6 +227,7 @@ class AppDatabase {
         WHERE id = ?
         ''',
         <Object?>[
+          activeProfileId,
           game.title,
           jsonEncode(game.headers),
           game.result,
@@ -106,6 +245,7 @@ class AppDatabase {
       VALUES (?, ?, ?, ?, ?, ?)
       ''',
       <Object?>[
+        activeProfileId,
         game.title,
         game.pgn,
         jsonEncode(game.headers),
@@ -167,9 +307,19 @@ class AppDatabase {
 
   Future<List<StoredGame>> recentGames() async {
     await init();
+    final activeProfileId = await _currentProfileId();
+    if (activeProfileId == null) {
+      return const <StoredGame>[];
+    }
     final rows = await _executor.runSelect(
-      'SELECT * FROM games ORDER BY datetime(created_at) DESC LIMIT 20',
-      const <Object?>[],
+      '''
+      SELECT *
+      FROM games
+      WHERE profile_id = ?
+      ORDER BY datetime(created_at) DESC
+      LIMIT 20
+      ''',
+      <Object?>[activeProfileId],
     );
 
     return rows.map(_mapGameRow).toList();
@@ -177,15 +327,19 @@ class AppDatabase {
 
   Future<List<StoredGame>> recentLichessGames() async {
     await init();
+    final activeProfileId = await _currentProfileId();
+    if (activeProfileId == null) {
+      return const <StoredGame>[];
+    }
     final rows = await _executor.runSelect(
       '''
       SELECT *
       FROM games
-      WHERE headers_json LIKE ?
+      WHERE profile_id = ? AND headers_json LIKE ?
       ORDER BY datetime(created_at) DESC
       LIMIT 30
       ''',
-      const <Object?>['%lichess.org/%'],
+      <Object?>[activeProfileId, '%lichess.org/%'],
     );
 
     return rows.map(_mapGameRow).toList();
@@ -193,15 +347,19 @@ class AppDatabase {
 
   Future<List<StoredGame>> recentChessComGames() async {
     await init();
+    final activeProfileId = await _currentProfileId();
+    if (activeProfileId == null) {
+      return const <StoredGame>[];
+    }
     final rows = await _executor.runSelect(
       '''
       SELECT *
       FROM games
-      WHERE lower(headers_json) LIKE ?
+      WHERE profile_id = ? AND lower(headers_json) LIKE ?
       ORDER BY datetime(created_at) DESC
       LIMIT 30
       ''',
-      const <Object?>['%chess.com%'],
+      <Object?>[activeProfileId, '%chess.com%'],
     );
 
     return rows.map(_mapGameRow).toList();
@@ -212,12 +370,16 @@ class AppDatabase {
     DateTime? since,
   }) async {
     await init();
+    final activeProfileId = await _currentProfileId();
+    if (activeProfileId == null) {
+      return const <StoredAnalysisBundle>[];
+    }
     final queryBuffer = StringBuffer('''
       SELECT id
       FROM games
-      WHERE summary_json IS NOT NULL
+      WHERE profile_id = ? AND summary_json IS NOT NULL
     ''');
-    final params = <Object?>[];
+    final params = <Object?>[activeProfileId];
     if (since != null) {
       queryBuffer.write(' AND datetime(created_at) >= datetime(?)');
       params.add(since.toUtc().toIso8601String());
@@ -248,9 +410,13 @@ class AppDatabase {
 
   Future<StoredAnalysisBundle?> loadGameBundle(int gameId) async {
     await init();
+    final activeProfileId = await _currentProfileId();
+    if (activeProfileId == null) {
+      return null;
+    }
     final rows = await _executor.runSelect(
-      'SELECT * FROM games WHERE id = ? LIMIT 1',
-      <Object?>[gameId],
+      'SELECT * FROM games WHERE id = ? AND profile_id = ? LIMIT 1',
+      <Object?>[gameId, activeProfileId],
     );
     if (rows.isEmpty) {
       return null;
@@ -375,6 +541,66 @@ class AppDatabase {
           ? null
           : DateTime.tryParse(row['created_at'] as String),
     );
+  }
+
+  AppProfile _mapProfileRow(Map<String, Object?> row) {
+    return AppProfile(
+      id: row['id'] as int,
+      username: row['username'] as String,
+      displayName: row['display_name'] as String,
+      authProvider: row['auth_provider'] as String,
+      googleEmail: row['google_email'] as String?,
+    );
+  }
+
+  Future<int?> _currentProfileId() async {
+    final rows = await _executor.runSelect(
+      'SELECT current_profile_id FROM app_session WHERE id = 1 LIMIT 1',
+      const <Object?>[],
+    );
+    if (rows.isEmpty) {
+      return null;
+    }
+    return rows.first['current_profile_id'] as int?;
+  }
+
+  Future<void> _bootstrapProfiles() async {
+    final profileRows = await _executor.runSelect(
+      'SELECT id FROM profiles ORDER BY id ASC LIMIT 1',
+      const <Object?>[],
+    );
+    final gameRows = await _executor.runSelect(
+      'SELECT COUNT(*) AS total FROM games',
+      const <Object?>[],
+    );
+    final hasGames = ((gameRows.first['total'] as int?) ?? 0) > 0;
+
+    int? fallbackProfileId =
+        profileRows.isEmpty ? null : profileRows.first['id'] as int?;
+    if (fallbackProfileId == null && hasGames) {
+      fallbackProfileId = await _executor.runInsert(
+        '''
+        INSERT INTO profiles (username, password, display_name, auth_provider)
+        VALUES (?, ?, ?, ?)
+        ''',
+        <Object?>['legacy', null, 'Legacy Profile', 'local'],
+      );
+    }
+
+    if (fallbackProfileId != null) {
+      await _executor.runUpdate(
+        'UPDATE games SET profile_id = ? WHERE profile_id IS NULL',
+        <Object?>[fallbackProfileId],
+      );
+    }
+
+    final sessionRows = await _executor.runSelect(
+      'SELECT current_profile_id FROM app_session WHERE id = 1 LIMIT 1',
+      const <Object?>[],
+    );
+    if (sessionRows.isEmpty && fallbackProfileId != null) {
+      await setActiveProfile(fallbackProfileId);
+    }
   }
 }
 

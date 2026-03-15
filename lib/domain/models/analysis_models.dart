@@ -4,6 +4,24 @@ enum AnnotationSeverity { good, inaccuracy, mistake, blunder }
 
 enum GamePhase { opening, middlegame, endgame }
 
+class AppProfile {
+  const AppProfile({
+    required this.id,
+    required this.username,
+    required this.displayName,
+    required this.authProvider,
+    this.googleEmail,
+  });
+
+  final int id;
+  final String username;
+  final String displayName;
+  final String authProvider;
+  final String? googleEmail;
+
+  bool get isGoogleProfile => authProvider == 'google';
+}
+
 class AnalysisRequest {
   const AnalysisRequest({required this.fen, this.depth = 18, this.multiPv = 3});
 

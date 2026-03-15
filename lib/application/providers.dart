@@ -1,3 +1,4 @@
+import 'package:chesscoach/application/controllers/auth_controller.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:chesscoach/application/controllers/analysis_controller.dart';
@@ -22,6 +23,28 @@ import 'package:chesscoach/engine/chess_engine.dart';
 import 'package:chesscoach/engine/engine_factory.dart';
 
 final appDatabaseProvider = Provider<AppDatabase>((ref) => AppDatabase());
+
+final authProvider =
+    StateNotifierProvider<AuthController, AsyncValue<AppProfile?>>(
+  (ref) {
+    return AuthController(
+      database: ref.watch(appDatabaseProvider),
+      onAuthChanged: () async {
+        ref.invalidate(recentGamesProvider);
+        ref.invalidate(recentLichessGamesProvider);
+        ref.invalidate(recentChessComGamesProvider);
+        ref.invalidate(progressSnapshotsProvider);
+        ref.invalidate(progressSnapshotProvider);
+        ref.invalidate(openingProfileSnapshotProvider);
+        ref.invalidate(weeklyTrainingPlanProvider);
+        ref.invalidate(puzzleFocusSnapshotProvider);
+        ref.invalidate(puzzleWorkspaceSnapshotProvider);
+        ref.invalidate(weeklyReportSnapshotProvider);
+        ref.invalidate(analysisProvider);
+      },
+    );
+  },
+);
 
 final analysisRepositoryProvider = Provider<AnalysisRepository>((ref) {
   return DriftAnalysisRepository(ref.watch(appDatabaseProvider));

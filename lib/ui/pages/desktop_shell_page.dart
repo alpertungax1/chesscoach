@@ -33,6 +33,7 @@ class _DesktopShellPageState extends ConsumerState<DesktopShellPage> {
   @override
   Widget build(BuildContext context) {
     final analysisState = ref.watch(analysisProvider);
+    final activeProfile = ref.watch(authProvider).valueOrNull;
     final recentGames = ref.watch(recentGamesProvider);
     final progressSnapshot = ref.watch(progressSnapshotProvider);
     final selectedPeriod = ref.watch(selectedProgressPeriodProvider);
@@ -52,6 +53,7 @@ class _DesktopShellPageState extends ConsumerState<DesktopShellPage> {
               children: [
                 _buildShellHeader(
                   context,
+                  profileName: activeProfile?.displayName,
                   stockfishReady: stockfishLocation.exists,
                   isAnalyzing: analysisState.isAnalyzing,
                   compact: isCompactHeader,
@@ -101,6 +103,7 @@ class _DesktopShellPageState extends ConsumerState<DesktopShellPage> {
 
   Widget _buildShellHeader(
     BuildContext context, {
+    String? profileName,
     required bool stockfishReady,
     required bool isAnalyzing,
     bool compact = false,
@@ -193,6 +196,17 @@ class _DesktopShellPageState extends ConsumerState<DesktopShellPage> {
               Text(isAnalyzing ? 'Analiz Çalışıyor' : 'Analiz Et'),
             ],
           ),
+        ),
+      ),
+      Button(
+        onPressed: () => ref.read(authProvider.notifier).logout(),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(FluentIcons.sign_out, size: 14),
+            const SizedBox(width: 8),
+            Text(profileName ?? 'Cikis'),
+          ],
         ),
       ),
     ];
@@ -3655,8 +3669,11 @@ class _LibraryWorkspaceState extends ConsumerState<_LibraryWorkspace> {
               tabs: [
                 Tab(
                   text: const Text('Yerel'),
-                  body: _buildGameList(widget.recentGames,
-                      emptyText: 'Kayitli oyun bulunmuyor.'),
+                  body: _buildGameList(
+                    widget.recentGames,
+                    emptyText: 'Kayitli yerel oyun bulunmuyor.',
+                    localOnly: true,
+                  ),
                 ),
                 Tab(
                   text: const Text('Lichess'),
@@ -3807,18 +3824,24 @@ class _LibraryWorkspaceState extends ConsumerState<_LibraryWorkspace> {
     AsyncValue<List<StoredGame>> gamesValue, {
     required String emptyText,
     bool showSourceDetails = false,
+    bool localOnly = false,
   }) {
     return gamesValue.when(
       data: (games) {
-        if (games.isEmpty) {
+        final filteredGames = localOnly
+            ? games
+                .where((game) => !game.isLichessGame && !game.isChessComGame)
+                .toList()
+            : games;
+        if (filteredGames.isEmpty) {
           return Center(child: Text(emptyText));
         }
         return ListView.separated(
           physics: const ClampingScrollPhysics(),
-          itemCount: games.length,
+          itemCount: filteredGames.length,
           separatorBuilder: (_, __) => const Divider(),
           itemBuilder: (context, index) {
-            final game = games[index];
+            final game = filteredGames[index];
             final subtitle = showSourceDetails
                 ? '${game.whitePlayer} - ${game.blackPlayer} • ${game.opening?.localizedDisplayName ?? 'Acilis bilinmiyor'}'
                 : game.opening?.localizedDisplayName ?? 'Acilis bilinmiyor';
