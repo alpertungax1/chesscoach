@@ -2,7 +2,7 @@ import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:dartchess/dartchess.dart'
-    show Chess, NormalMove, PieceKind, Setup, Side;
+    show Chess, NormalMove, PieceKind, Position, Setup, Side;
 import 'package:file_picker/file_picker.dart';
 import 'package:fluent_ui/fluent_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -1848,7 +1848,7 @@ class _PuzzleWorkspaceState extends ConsumerState<_PuzzleWorkspace> {
     };
   }
 
-  Set<String> _legalTargetsFor(Chess position, String fromSquare) {
+  Set<String> _legalTargetsFor(Position position, String fromSquare) {
     final targets = <String>{};
     for (var rank = 8; rank >= 1; rank--) {
       for (var fileCode = 97; fileCode <= 104; fileCode++) {
@@ -1862,7 +1862,11 @@ class _PuzzleWorkspaceState extends ConsumerState<_PuzzleWorkspace> {
     return targets;
   }
 
-  NormalMove? _resolveMove(Chess position, String fromSquare, String toSquare) {
+  NormalMove? _resolveMove(
+    Position position,
+    String fromSquare,
+    String toSquare,
+  ) {
     final promotionSuffixes = _needsPromotion(fromSquare, toSquare)
         ? <String>['q', 'n', 'r', 'b']
         : <String>[''];
@@ -2096,6 +2100,17 @@ class _PuzzleWorkspaceState extends ConsumerState<_PuzzleWorkspace> {
         : _attemptMove == null
             ? null
             : _uciSquares(_attemptMove!);
+    final sideToMove = _sideToMoveLabel(exercise.fen);
+    final variationPreview = _formatPuzzleVariation(
+      exercise.fen,
+      exercise.principalVariation,
+    );
+    final whitePlayer = exercise.sourceGame.headers['White'] ?? 'Beyaz oyuncu';
+    final blackPlayer = exercise.sourceGame.headers['Black'] ?? 'Siyah oyuncu';
+    final eventName = exercise.sourceGame.headers['Event'] ?? '-';
+    final result = exercise.sourceGame.result ?? '-';
+    final openingName = exercise.sourceGame.opening?.localizedDisplayName ??
+        'Acilis bilinmiyor';
 
     return _PanelCard(
       title: 'Puzzle tahtasi',
@@ -2136,7 +2151,7 @@ class _PuzzleWorkspaceState extends ConsumerState<_PuzzleWorkspace> {
                   ),
                   const SizedBox(height: 6),
                   Text(
-                    exercise.prompt,
+                    '$sideToMove oynar. ${exercise.prompt}',
                     style:
                         FluentTheme.of(context).typography.bodyLarge?.copyWith(
                               fontWeight: FontWeight.w700,
@@ -2152,10 +2167,53 @@ class _PuzzleWorkspaceState extends ConsumerState<_PuzzleWorkspace> {
                         value: exercise.sourceGame.localizedTitle,
                       ),
                       _DesktopInsightPill(
+                        label: 'Sira',
+                        value: sideToMove,
+                      ),
+                      _DesktopInsightPill(
                         label: 'Hamle',
                         value: exercise.sourceMoveLabel,
                       ),
                     ],
+                  ),
+                  const SizedBox(height: 14),
+                  Text(
+                    'Kaynak oyun',
+                    style: FluentTheme.of(context).typography.bodyStrong,
+                  ),
+                  const SizedBox(height: 6),
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF343434),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: const Color(0xFF3A3A3A)),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          '$whitePlayer - $blackPlayer',
+                          style: FluentTheme.of(context).typography.bodyStrong,
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          'Etkinlik: $eventName',
+                          style: FluentTheme.of(context).typography.caption,
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          'Sonuc: $result',
+                          style: FluentTheme.of(context).typography.caption,
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          'Acilis: $openingName',
+                          style: FluentTheme.of(context).typography.caption,
+                        ),
+                      ],
+                    ),
                   ),
                   const SizedBox(height: 14),
                   Text(
@@ -2234,6 +2292,25 @@ class _PuzzleWorkspaceState extends ConsumerState<_PuzzleWorkspace> {
                     ),
                     child: Text(exercise.note),
                   ),
+                  const SizedBox(height: 14),
+                  Text(
+                    'Devam hamleleri',
+                    style: FluentTheme.of(context).typography.bodyStrong,
+                  ),
+                  const SizedBox(height: 6),
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF343434),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: const Color(0xFF3A3A3A)),
+                    ),
+                    child: Text(
+                      variationPreview,
+                      style: FluentTheme.of(context).typography.caption,
+                    ),
+                  ),
                   if (_revealed) ...[
                     const SizedBox(height: 14),
                     Text(
@@ -2285,6 +2362,36 @@ class _PuzzleWorkspaceState extends ConsumerState<_PuzzleWorkspace> {
       GamePhase.middlegame => 'Orta oyun',
       GamePhase.endgame => 'Oyun sonu',
     };
+  }
+
+  String _sideToMoveLabel(String fen) {
+    final parts = fen.split(' ');
+    if (parts.length < 2) {
+      return 'Beyaz';
+    }
+    return parts[1] == 'b' ? 'Siyah' : 'Beyaz';
+  }
+
+  String _formatPuzzleVariation(String fen, List<String> variation) {
+    if (variation.isEmpty) {
+      return 'Varyant bulunamadi.';
+    }
+
+    try {
+      Position position = Chess.fromSetup(Setup.parseFen(fen));
+      final moves = <String>[];
+      for (final uci in variation) {
+        final move = NormalMove.fromUci(uci);
+        final moveNumber = position.fullmoves;
+        final whiteToMove = position.turn == Side.white;
+        final (nextPosition, san) = position.makeSan(move);
+        moves.add(whiteToMove ? '$moveNumber. $san' : '$moveNumber... $san');
+        position = nextPosition;
+      }
+      return moves.join('   ');
+    } catch (_) {
+      return variation.join('  ');
+    }
   }
 }
 
