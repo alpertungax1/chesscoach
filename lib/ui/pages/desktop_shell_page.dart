@@ -515,6 +515,7 @@ class _DashboardWorkspace extends ConsumerWidget {
     final openingProfileSnapshot = ref.watch(openingProfileSnapshotProvider);
     final weeklyTrainingPlan = ref.watch(weeklyTrainingPlanProvider);
     final puzzleFocusSnapshot = ref.watch(puzzleFocusSnapshotProvider);
+    final weeklyReportSnapshot = ref.watch(weeklyReportSnapshotProvider);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -573,7 +574,22 @@ class _DashboardWorkspace extends ConsumerWidget {
                     const SizedBox(width: 12),
                     Expanded(
                       flex: 3,
-                      child: _buildRecentGamesCard(),
+                      child: Column(
+                        children: [
+                          Expanded(
+                            flex: 3,
+                            child: _buildWeeklyReportCard(
+                              context,
+                              weeklyReportSnapshot,
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          Expanded(
+                            flex: 4,
+                            child: _buildRecentGamesCard(),
+                          ),
+                        ],
+                      ),
                     ),
                   ],
                 );
@@ -582,7 +598,8 @@ class _DashboardWorkspace extends ConsumerWidget {
               final topCardHeight = isShort ? 280.0 : 320.0;
               final openingCardHeight = isShort ? 240.0 : 280.0;
               final bottomCardHeight = isShort ? 220.0 : 260.0;
-              final recentCardHeight = isShort ? 320.0 : 380.0;
+              final reportCardHeight = isShort ? 220.0 : 250.0;
+              final recentCardHeight = isShort ? 300.0 : 340.0;
 
               return SingleChildScrollView(
                 physics: const ClampingScrollPhysics(),
@@ -643,14 +660,34 @@ class _DashboardWorkspace extends ConsumerWidget {
                           ),
                           const SizedBox(width: 12),
                           Expanded(
-                            child: SizedBox(
-                              height: recentCardHeight,
-                              child: _buildRecentGamesCard(),
+                            child: Column(
+                              children: [
+                                SizedBox(
+                                  height: reportCardHeight,
+                                  child: _buildWeeklyReportCard(
+                                    context,
+                                    weeklyReportSnapshot,
+                                  ),
+                                ),
+                                const SizedBox(height: 12),
+                                SizedBox(
+                                  height: recentCardHeight,
+                                  child: _buildRecentGamesCard(),
+                                ),
+                              ],
                             ),
                           ),
                         ],
                       )
                     else ...<Widget>[
+                      SizedBox(
+                        height: reportCardHeight,
+                        child: _buildWeeklyReportCard(
+                          context,
+                          weeklyReportSnapshot,
+                        ),
+                      ),
+                      const SizedBox(height: 12),
                       SizedBox(
                         height: recentCardHeight,
                         child: _buildRecentGamesCard(),
@@ -1081,6 +1118,91 @@ class _DashboardWorkspace extends ConsumerWidget {
                   ),
                 ),
               ],
+            ],
+          );
+        },
+        error: (error, _) => Center(child: Text(error.toString())),
+        loading: () => const Center(child: ProgressRing()),
+      ),
+    );
+  }
+
+  Widget _buildWeeklyReportCard(
+    BuildContext context,
+    AsyncValue<WeeklyReportSnapshot?> snapshotValue,
+  ) {
+    return _PanelCard(
+      title: 'Haftalik rapor',
+      child: snapshotValue.when(
+        data: (snapshot) {
+          if (snapshot == null) {
+            return const Center(
+              child: Text(
+                'Rapor icin yeterli veri yok. Birkac analizden sonra haftalik ozet burada gorunecek.',
+              ),
+            );
+          }
+
+          return ListView(
+            physics: const ClampingScrollPhysics(),
+            children: [
+              Text(
+                snapshot.title,
+                style: FluentTheme.of(context).typography.bodyStrong?.copyWith(
+                      color: const Color(0xFF3FC9BC),
+                    ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                snapshot.headline,
+                style: FluentTheme.of(context).typography.bodyLarge?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+              ),
+              if (snapshot.summaryPoints.isNotEmpty) ...[
+                const SizedBox(height: 12),
+                ...snapshot.summaryPoints.map(
+                  (item) => Padding(
+                    padding: const EdgeInsets.only(bottom: 6),
+                    child: Text('• $item'),
+                  ),
+                ),
+              ],
+              if (snapshot.focusAreas.isNotEmpty) ...[
+                const SizedBox(height: 10),
+                Text(
+                  'Bu hafta odak',
+                  style: FluentTheme.of(context).typography.bodyStrong,
+                ),
+                const SizedBox(height: 6),
+                ...snapshot.focusAreas.map(
+                  (item) => Container(
+                    margin: const EdgeInsets.only(bottom: 8),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 10,
+                    ),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF343434),
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: const Color(0xFF3A3A3A)),
+                    ),
+                    child: Text(item),
+                  ),
+                ),
+              ],
+              const SizedBox(height: 2),
+              Text(
+                'Sonraki adim',
+                style: FluentTheme.of(context).typography.bodyStrong,
+              ),
+              const SizedBox(height: 6),
+              Text(
+                snapshot.nextStep,
+                style: FluentTheme.of(context).typography.caption?.copyWith(
+                      color: const Color(0xFFD9D9D9),
+                    ),
+              ),
             ],
           );
         },

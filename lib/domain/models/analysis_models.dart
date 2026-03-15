@@ -637,5 +637,21 @@ class PuzzleFocusSnapshot {
   final List<PuzzleFocusItem> items;
 }
 
+class WeeklyReportSnapshot {
+  const WeeklyReportSnapshot({
+    required this.title,
+    required this.headline,
+    required this.summaryPoints,
+    required this.focusAreas,
+    required this.nextStep,
+  });
+
+  final String title;
+  final String headline;
+  final List<String> summaryPoints;
+  final List<String> focusAreas;
+  final String nextStep;
+}
+
 const String kStartFen =
     'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
