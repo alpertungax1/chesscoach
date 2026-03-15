@@ -97,11 +97,11 @@ class _AnalysisPageState extends ConsumerState<AnalysisPage> {
             CommandBarButton(
               icon: const Icon(FluentIcons.processing),
               label: Text(
-                state.isAnalyzing ? 'Analiz ediyor' : 'Oyunu analiz et',
+                state.isAnalyzing
+                    ? 'Analiz %${state.analysisProgressPercent ?? 0}'
+                    : 'Oyunu analiz et',
               ),
-              onPressed: state.isAnalyzing || game == null
-                  ? null
-                  : controller.analyzeCurrentGame,
+              onPressed: game == null ? null : controller.analyzeCurrentGame,
             ),
           ],
         ),
@@ -688,6 +688,13 @@ class _AnalysisPageState extends ConsumerState<AnalysisPage> {
                                       ProgressBar(
                                           value: state.analysisProgress),
                                       const SizedBox(height: 8),
+                                      Text(
+                                        '%${state.analysisProgressPercent ?? 0} tamamlandi',
+                                        style: FluentTheme.of(context)
+                                            .typography
+                                            .bodyStrong,
+                                      ),
+                                      const SizedBox(height: 4),
                                       Text(
                                         state.analysisStepLabel ??
                                             'Analiz suruyor',

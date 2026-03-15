@@ -55,7 +55,7 @@ class _DesktopShellPageState extends ConsumerState<DesktopShellPage> {
                   context,
                   profileName: activeProfile?.displayName,
                   stockfishReady: stockfishLocation.exists,
-                  isAnalyzing: analysisState.isAnalyzing,
+                  analysisState: analysisState,
                   compact: isCompactHeader,
                 ),
                 Expanded(
@@ -105,9 +105,11 @@ class _DesktopShellPageState extends ConsumerState<DesktopShellPage> {
     BuildContext context, {
     String? profileName,
     required bool stockfishReady,
-    required bool isAnalyzing,
+    required AnalysisState analysisState,
     bool compact = false,
   }) {
+    final isAnalyzing = analysisState.isAnalyzing;
+    final progressPercent = analysisState.analysisProgressPercent;
     final navItems = [
       (
         section: _ShellSection.dashboard,
@@ -155,7 +157,7 @@ class _DesktopShellPageState extends ConsumerState<DesktopShellPage> {
         onPressed: _loadDemo,
       ),
       FilledButton(
-        onPressed: stockfishReady && !isAnalyzing ? _analyzeCurrentGame : null,
+        onPressed: stockfishReady ? _analyzeCurrentGame : null,
         style: ButtonStyle(
           padding: WidgetStatePropertyAll(
             EdgeInsets.symmetric(
@@ -181,7 +183,9 @@ class _DesktopShellPageState extends ConsumerState<DesktopShellPage> {
             child: ScaleTransition(scale: animation, child: child),
           ),
           child: Row(
-            key: ValueKey<bool>(isAnalyzing),
+            key: ValueKey<String>(
+              '${isAnalyzing}_${progressPercent ?? 0}',
+            ),
             mainAxisSize: MainAxisSize.min,
             children: [
               if (isAnalyzing)
@@ -193,7 +197,9 @@ class _DesktopShellPageState extends ConsumerState<DesktopShellPage> {
               else
                 const Icon(FluentIcons.process_meta_task, size: 14),
               const SizedBox(width: 8),
-              Text(isAnalyzing ? 'Analiz Çalışıyor' : 'Analiz Et'),
+              Text(
+                isAnalyzing ? 'Analiz %${progressPercent ?? 0}' : 'Analiz Et',
+              ),
             ],
           ),
         ),
@@ -245,7 +251,7 @@ class _DesktopShellPageState extends ConsumerState<DesktopShellPage> {
                   children: [
                     _buildBrand(context),
                     const Spacer(),
-                    _buildShellStatus(stockfishReady, isAnalyzing),
+                    _buildShellStatus(stockfishReady, analysisState),
                   ],
                 ),
                 const SizedBox(height: 12),
@@ -302,7 +308,7 @@ class _DesktopShellPageState extends ConsumerState<DesktopShellPage> {
                   ),
                 ),
                 const SizedBox(width: 18),
-                _buildShellStatus(stockfishReady, isAnalyzing),
+                _buildShellStatus(stockfishReady, analysisState),
                 const SizedBox(width: 12),
                 Wrap(
                   spacing: 10,
@@ -351,9 +357,11 @@ class _DesktopShellPageState extends ConsumerState<DesktopShellPage> {
     );
   }
 
-  Widget _buildShellStatus(bool stockfishReady, bool isAnalyzing) {
+  Widget _buildShellStatus(bool stockfishReady, AnalysisState analysisState) {
+    final isAnalyzing = analysisState.isAnalyzing;
+    final progressPercent = analysisState.analysisProgressPercent;
     final statusLabel = isAnalyzing
-        ? 'Analiz sürüyor'
+        ? 'Analiz %${progressPercent ?? 0}'
         : stockfishReady
             ? 'Motor hazır'
             : 'Motor eksik';

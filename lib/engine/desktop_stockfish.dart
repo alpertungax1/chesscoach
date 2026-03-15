@@ -57,6 +57,7 @@ class DesktopStockfish implements ChessEngine {
     if (_process == null) {
       return;
     }
+    _completeAnalysisWithCancellation();
     _send('quit');
     await _stdoutSubscription?.cancel();
     _process?.kill();
@@ -89,10 +90,20 @@ class DesktopStockfish implements ChessEngine {
   Future<PositionAnalysis> analyze({int depth = 18, int multiPv = 3}) async {
     await start();
     _pendingLines.clear();
+    _completeAnalysisWithCancellation();
     _analysisCompleter = Completer<PositionAnalysis>();
     _send('setoption name MultiPV value $multiPv');
     _send('go depth $depth');
     return _analysisCompleter!.future.timeout(const Duration(seconds: 30));
+  }
+
+  @override
+  Future<void> cancelAnalysis() async {
+    if (_analysisCompleter == null) {
+      return;
+    }
+    _send('stop');
+    _completeAnalysisWithCancellation();
   }
 
   void _handleLine(String line) {
@@ -139,7 +150,25 @@ class DesktopStockfish implements ChessEngine {
     _analysisCompleter = null;
   }
 
+  void _completeAnalysisWithCancellation() {
+    if (_analysisCompleter == null || _analysisCompleter!.isCompleted) {
+      return;
+    }
+    _analysisCompleter!.completeError(
+      const AnalysisCancelledException(),
+      StackTrace.current,
+    );
+    _analysisCompleter = null;
+  }
+
   void _send(String command) {
     _process?.stdin.writeln(command);
   }
+}
+
+class AnalysisCancelledException implements Exception {
+  const AnalysisCancelledException();
+
+  @override
+  String toString() => 'Analysis cancelled';
 }

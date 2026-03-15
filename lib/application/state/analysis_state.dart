@@ -4,6 +4,7 @@ class AnalysisState {
   const AnalysisState({
     this.isLoading = false,
     this.isAnalyzing = false,
+    this.analysisRunId = 0,
     this.error,
     this.analysisStepLabel,
     this.analysisCurrentStep = 0,
@@ -20,6 +21,7 @@ class AnalysisState {
 
   final bool isLoading;
   final bool isAnalyzing;
+  final int analysisRunId;
   final String? error;
   final String? analysisStepLabel;
   final int analysisCurrentStep;
@@ -36,6 +38,7 @@ class AnalysisState {
   AnalysisState copyWith({
     bool? isLoading,
     bool? isAnalyzing,
+    int? analysisRunId,
     String? error,
     bool clearError = false,
     String? analysisStepLabel,
@@ -54,13 +57,17 @@ class AnalysisState {
     return AnalysisState(
       isLoading: isLoading ?? this.isLoading,
       isAnalyzing: isAnalyzing ?? this.isAnalyzing,
+      analysisRunId: analysisRunId ?? this.analysisRunId,
       error: clearError ? null : error ?? this.error,
-      analysisStepLabel:
-          clearAnalysisProgress ? null : analysisStepLabel ?? this.analysisStepLabel,
-      analysisCurrentStep:
-          clearAnalysisProgress ? 0 : analysisCurrentStep ?? this.analysisCurrentStep,
-      analysisTotalSteps:
-          clearAnalysisProgress ? 0 : analysisTotalSteps ?? this.analysisTotalSteps,
+      analysisStepLabel: clearAnalysisProgress
+          ? null
+          : analysisStepLabel ?? this.analysisStepLabel,
+      analysisCurrentStep: clearAnalysisProgress
+          ? 0
+          : analysisCurrentStep ?? this.analysisCurrentStep,
+      analysisTotalSteps: clearAnalysisProgress
+          ? 0
+          : analysisTotalSteps ?? this.analysisTotalSteps,
       game: game ?? this.game,
       currentPly: currentPly ?? this.currentPly,
       analyses: analyses ?? this.analyses,
@@ -72,7 +79,6 @@ class AnalysisState {
     );
   }
 
-
   ParsedMove? get selectedMove {
     if (manualLine.isNotEmpty && currentManualPly > 0) {
       if (currentManualPly <= manualLine.length) {
@@ -81,7 +87,9 @@ class AnalysisState {
       return manualLine.last;
     }
     final currentGame = game;
-    if (currentGame == null || currentPly <= 0 || currentPly > currentGame.moves.length) {
+    if (currentGame == null ||
+        currentPly <= 0 ||
+        currentPly > currentGame.moves.length) {
       return null;
     }
     return currentGame.moves[currentPly - 1];
@@ -116,5 +124,13 @@ class AnalysisState {
       return 1;
     }
     return progress;
+  }
+
+  int? get analysisProgressPercent {
+    final progress = analysisProgress;
+    if (progress == null) {
+      return null;
+    }
+    return (progress * 100).round().clamp(0, 100);
   }
 }

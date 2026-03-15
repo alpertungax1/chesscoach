@@ -11,6 +11,7 @@ import 'package:chesscoach/domain/services/lichess_service.dart';
 import 'package:chesscoach/domain/services/opening_service.dart';
 import 'package:chesscoach/domain/services/pgn_service.dart';
 import 'package:chesscoach/engine/chess_engine.dart';
+import 'package:chesscoach/engine/desktop_stockfish.dart';
 
 class AnalysisController extends StateNotifier<AnalysisState> {
   AnalysisController({
@@ -32,6 +33,7 @@ class AnalysisController extends StateNotifier<AnalysisState> {
   final OpeningService openingService;
   final CoachService coachService;
   final Future<void> Function() onLibraryChanged;
+  int _analysisSequence = 0;
 
   Future<void> pickAndImportPgn() async {
     state = state.copyWith(isLoading: true, clearError: true);
@@ -180,8 +182,15 @@ class AnalysisController extends StateNotifier<AnalysisState> {
       return;
     }
 
+    final runId = ++_analysisSequence;
+    if (state.isAnalyzing) {
+      await engine.cancelAnalysis();
+      await engine.stop();
+    }
+
     state = state.copyWith(
       isAnalyzing: true,
+      analysisRunId: runId,
       clearError: true,
       analysisStepLabel: 'Motor hazirlaniyor',
       analysisCurrentStep: 0,
@@ -189,10 +198,19 @@ class AnalysisController extends StateNotifier<AnalysisState> {
     );
     try {
       await engine.start();
+      if (!_isActiveRun(runId)) {
+        return;
+      }
       await engine.newGame();
+      if (!_isActiveRun(runId)) {
+        return;
+      }
 
       final analyses = <PositionAnalysis>[];
       for (var index = 0; index < game.moves.length; index++) {
+        if (!_isActiveRun(runId)) {
+          return;
+        }
         final move = game.moves[index];
         state = state.copyWith(
           analysisStepLabel: '${move.ply}. ply analiz ediliyor',
@@ -200,7 +218,13 @@ class AnalysisController extends StateNotifier<AnalysisState> {
           analysisTotalSteps: game.moves.length,
         );
         await engine.setPosition(fen: move.fenBefore);
+        if (!_isActiveRun(runId)) {
+          return;
+        }
         analyses.add(await engine.analyze(depth: depth, multiPv: multiPv));
+        if (!_isActiveRun(runId)) {
+          return;
+        }
         state = state.copyWith(
           analysisCurrentStep: index + 1,
           analysisTotalSteps: game.moves.length,
@@ -226,6 +250,9 @@ class AnalysisController extends StateNotifier<AnalysisState> {
         await onLibraryChanged();
       }
 
+      if (!_isActiveRun(runId)) {
+        return;
+      }
       state = state.copyWith(
         isAnalyzing: false,
         analyses: analyses,
@@ -235,6 +262,18 @@ class AnalysisController extends StateNotifier<AnalysisState> {
         clearAnalysisProgress: true,
       );
     } catch (error) {
+      if (error is AnalysisCancelledException) {
+        if (_isActiveRun(runId)) {
+          state = state.copyWith(
+            isAnalyzing: false,
+            clearAnalysisProgress: true,
+          );
+        }
+        return;
+      }
+      if (!_isActiveRun(runId)) {
+        return;
+      }
       state = state.copyWith(
         isAnalyzing: false,
         error: _friendlyError(error),
@@ -244,8 +283,15 @@ class AnalysisController extends StateNotifier<AnalysisState> {
   }
 
   Future<void> analyzeStartPosition() async {
+    final runId = ++_analysisSequence;
+    if (state.isAnalyzing) {
+      await engine.cancelAnalysis();
+      await engine.stop();
+    }
+
     state = state.copyWith(
       isAnalyzing: true,
+      analysisRunId: runId,
       clearError: true,
       analysisStepLabel: 'Baslangic pozisyonu analiz ediliyor',
       analysisCurrentStep: 0,
@@ -253,8 +299,17 @@ class AnalysisController extends StateNotifier<AnalysisState> {
     );
     try {
       await engine.start();
+      if (!_isActiveRun(runId)) {
+        return;
+      }
       await engine.setPosition(fen: Chess.initial.fen);
+      if (!_isActiveRun(runId)) {
+        return;
+      }
       final analysis = await engine.analyze(depth: 18, multiPv: 3);
+      if (!_isActiveRun(runId)) {
+        return;
+      }
       state = state.copyWith(
         isAnalyzing: false,
         analyses: <PositionAnalysis>[analysis],
@@ -265,6 +320,18 @@ class AnalysisController extends StateNotifier<AnalysisState> {
         clearAnalysisProgress: true,
       );
     } catch (error) {
+      if (error is AnalysisCancelledException) {
+        if (_isActiveRun(runId)) {
+          state = state.copyWith(
+            isAnalyzing: false,
+            clearAnalysisProgress: true,
+          );
+        }
+        return;
+      }
+      if (!_isActiveRun(runId)) {
+        return;
+      }
       state = state.copyWith(
         isAnalyzing: false,
         error: _friendlyError(error),
@@ -474,6 +541,9 @@ class AnalysisController extends StateNotifier<AnalysisState> {
   }
 
   String _friendlyError(Object error) {
+    if (error is AnalysisCancelledException) {
+      return 'Analiz iptal edildi.';
+    }
     if (error is PgnImportException) {
       return error.message;
     }
@@ -527,4 +597,6 @@ class AnalysisController extends StateNotifier<AnalysisState> {
 
     return importedCount;
   }
+
+  bool _isActiveRun(int runId) => state.analysisRunId == runId;
 }

@@ -11,8 +11,10 @@ abstract class ChessEngine {
 
   Future<void> newGame();
 
-  Future<void> setPosition({String? fen, List<String> moves = const <String>[]});
+  Future<void> setPosition(
+      {String? fen, List<String> moves = const <String>[]});
 
   Future<PositionAnalysis> analyze({int depth = 18, int multiPv = 3});
-}
 
+  Future<void> cancelAnalysis();
+}
