@@ -4,6 +4,7 @@ import 'dart:io';
 import 'dart:math';
 
 import 'package:crypto/crypto.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 class GoogleOAuthService {
   const GoogleOAuthService();
@@ -66,10 +67,10 @@ class GoogleOAuthService {
   }
 
   Future<GoogleOAuthConfig> _loadConfig() async {
-    final configFile = File('google_oauth_client.json');
+    final configFile = await _findConfigFile();
     if (!await configFile.exists()) {
       throw const GoogleOAuthException(
-        'Google girisi icin proje kokune google_oauth_client.json ekleyin.',
+        'Google girisi icin google_oauth_client.json dosyasini uygulama exe dosyasinin yanina veya proje kokune ekleyin.',
       );
     }
 
@@ -111,6 +112,22 @@ class GoogleOAuthService {
       authUri: authUri,
       tokenUri: tokenUri,
     );
+  }
+
+  Future<File> _findConfigFile() async {
+    final candidatePaths = <String>{
+      '${Directory.current.path}${Platform.pathSeparator}google_oauth_client.json',
+      '${File(Platform.resolvedExecutable).parent.path}${Platform.pathSeparator}google_oauth_client.json',
+    };
+
+    for (final path in candidatePaths) {
+      final file = File(path);
+      if (await file.exists()) {
+        return file;
+      }
+    }
+
+    return File(candidatePaths.first);
   }
 
   Future<String> _waitForAuthorizationResponse({
@@ -185,20 +202,11 @@ class GoogleOAuthService {
   }
 
   Future<void> _openBrowser(Uri uri) async {
-    final command = Platform.isWindows
-        ? <String>['/c', 'start', '', uri.toString()]
-        : Platform.isMacOS
-            ? <String>['-a', 'Safari', uri.toString()]
-            : <String>[uri.toString()];
-    final executable = Platform.isWindows
-        ? 'cmd'
-        : Platform.isMacOS
-            ? 'open'
-            : 'xdg-open';
-
-    try {
-      await Process.start(executable, command, runInShell: true);
-    } on ProcessException {
+    final launched = await launchUrl(
+      uri,
+      mode: LaunchMode.externalApplication,
+    );
+    if (!launched) {
       throw GoogleOAuthException(
         'Tarayici otomatik acilamadi. Su baglantiyi acin: ${uri.toString()}',
       );
