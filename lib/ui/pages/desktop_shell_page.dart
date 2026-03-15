@@ -1,7 +1,8 @@
 import 'dart:io';
 import 'dart:math' as math;
 
-import 'package:dartchess/dartchess.dart' show PieceKind;
+import 'package:dartchess/dartchess.dart'
+    show Chess, NormalMove, PieceKind, Setup, Side;
 import 'package:file_picker/file_picker.dart';
 import 'package:fluent_ui/fluent_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -1728,45 +1729,174 @@ class _PuzzleWorkspace extends ConsumerStatefulWidget {
 }
 
 class _PuzzleWorkspaceState extends ConsumerState<_PuzzleWorkspace> {
-  final TextEditingController _answerController = TextEditingController();
   int _selectedIndex = 0;
   bool _revealed = false;
   String? _feedback;
+  String? _selectedSquare;
+  Set<String> _legalTargets = <String>{};
+  String? _attemptFen;
+  String? _attemptMove;
+  bool? _attemptCorrect;
 
   @override
   void dispose() {
-    _answerController.dispose();
     super.dispose();
   }
 
   void _selectPuzzle(int index) {
     setState(() {
       _selectedIndex = index;
-      _revealed = false;
-      _feedback = null;
-      _answerController.clear();
+      _resetAttemptState();
     });
   }
 
-  void _submitAnswer(PuzzleExercise exercise) {
-    final normalizedInput = _normalizeMove(_answerController.text);
-    final normalizedExpected = _normalizeMove(exercise.expectedMove);
-    if (normalizedInput.isEmpty) {
+  void _resetAttemptState() {
+    _revealed = false;
+    _feedback = null;
+    _selectedSquare = null;
+    _legalTargets = <String>{};
+    _attemptFen = null;
+    _attemptMove = null;
+    _attemptCorrect = null;
+  }
+
+  void _handleSquareTap(PuzzleExercise exercise, String square) {
+    if (_revealed || _attemptCorrect != null) {
+      return;
+    }
+
+    final position = Chess.fromSetup(Setup.parseFen(exercise.fen));
+    final pieces = _pieceMapForFen(exercise.fen);
+    final selectedPiece = pieces[square];
+    final sideToMove = position.turn;
+    final ownsSelectedPiece = selectedPiece != null &&
+        ((sideToMove == Side.white && _isWhitePiece(selectedPiece.kind)) ||
+            (sideToMove == Side.black && !_isWhitePiece(selectedPiece.kind)));
+
+    if (_selectedSquare == null) {
+      if (!ownsSelectedPiece) {
+        return;
+      }
+      final targets = _legalTargetsFor(position, square);
+      if (targets.isEmpty) {
+        return;
+      }
       setState(() {
-        _feedback = 'Bir hamle girin. Ornek bicim: ${exercise.expectedMove}';
+        _selectedSquare = square;
+        _legalTargets = targets;
       });
       return;
     }
 
-    setState(() {
-      _feedback = normalizedInput == normalizedExpected
-          ? 'Dogru. En iyi hamleyi buldunuz.'
-          : 'Tam isabet degil. Cevabi acip varyanti inceleyin.';
-    });
+    if (square == _selectedSquare) {
+      setState(() {
+        _selectedSquare = null;
+        _legalTargets = <String>{};
+      });
+      return;
+    }
+
+    if (_legalTargets.contains(square)) {
+      final move = _resolveMove(position, _selectedSquare!, square);
+      if (move == null) {
+        return;
+      }
+      final (nextPosition, _) = position.makeSan(move);
+      final attemptedMove = move.uci;
+      final isCorrect = attemptedMove == exercise.expectedMove;
+
+      setState(() {
+        _attemptFen = nextPosition.fen;
+        _attemptMove = attemptedMove;
+        _attemptCorrect = isCorrect;
+        _selectedSquare = null;
+        _legalTargets = <String>{};
+        _feedback = isCorrect
+            ? 'Dogru. En iyi hamle tahtada uygulandi.'
+            : 'Bu hamle oynanabilir ama en guclu devam bu degil. Tahtada sonucunu gorebilirsiniz.';
+      });
+      return;
+    }
+
+    if (ownsSelectedPiece) {
+      final targets = _legalTargetsFor(position, square);
+      setState(() {
+        _selectedSquare = targets.isEmpty ? null : square;
+        _legalTargets = targets;
+      });
+    }
   }
 
-  String _normalizeMove(String value) {
-    return value.trim().toLowerCase().replaceAll(' ', '');
+  Map<String, _WorkspaceBoardPiece> _pieceMapForFen(String fen) {
+    final map = <String, _WorkspaceBoardPiece>{};
+    for (final piece in _parseWorkspaceBoardPieces(fen.split(' ').first)) {
+      map[_boardSquareLabel(piece.file, piece.rank)] = piece;
+    }
+    return map;
+  }
+
+  bool _isWhitePiece(PieceKind kind) {
+    return switch (kind) {
+      PieceKind.whitePawn ||
+      PieceKind.whiteKnight ||
+      PieceKind.whiteBishop ||
+      PieceKind.whiteRook ||
+      PieceKind.whiteQueen ||
+      PieceKind.whiteKing =>
+        true,
+      _ => false,
+    };
+  }
+
+  Set<String> _legalTargetsFor(Chess position, String fromSquare) {
+    final targets = <String>{};
+    for (var rank = 8; rank >= 1; rank--) {
+      for (var fileCode = 97; fileCode <= 104; fileCode++) {
+        final toSquare = '${String.fromCharCode(fileCode)}$rank';
+        final move = _resolveMove(position, fromSquare, toSquare);
+        if (move != null) {
+          targets.add(toSquare);
+        }
+      }
+    }
+    return targets;
+  }
+
+  NormalMove? _resolveMove(Chess position, String fromSquare, String toSquare) {
+    final promotionSuffixes = _needsPromotion(fromSquare, toSquare)
+        ? <String>['q', 'n', 'r', 'b']
+        : <String>[''];
+
+    for (final suffix in promotionSuffixes) {
+      final candidate = NormalMove.fromUci('$fromSquare$toSquare$suffix');
+      if (position.isLegal(candidate)) {
+        return candidate;
+      }
+    }
+    return null;
+  }
+
+  bool _needsPromotion(String fromSquare, String toSquare) {
+    return (fromSquare.endsWith('7') && toSquare.endsWith('8')) ||
+        (fromSquare.endsWith('2') && toSquare.endsWith('1'));
+  }
+
+  String _applyMoveToFen(String fen, String uci) {
+    try {
+      final position = Chess.fromSetup(Setup.parseFen(fen));
+      final move = NormalMove.fromUci(uci);
+      final (nextPosition, _) = position.makeSan(move);
+      return nextPosition.fen;
+    } catch (_) {
+      return fen;
+    }
+  }
+
+  (String, String)? _uciSquares(String uci) {
+    if (uci.length < 4) {
+      return null;
+    }
+    return (uci.substring(0, 2), uci.substring(2, 4));
   }
 
   @override
@@ -1950,7 +2080,22 @@ class _PuzzleWorkspaceState extends ConsumerState<_PuzzleWorkspace> {
   }
 
   Widget _buildPuzzleDetail(BuildContext context, PuzzleExercise exercise) {
-    final boardFen = exercise.fen.split(' ').first;
+    final resolvedFen = _revealed
+        ? _applyMoveToFen(exercise.fen, exercise.expectedMove)
+        : _attemptFen ?? exercise.fen;
+    final boardFen = resolvedFen.split(' ').first;
+    final moveAccent = _revealed
+        ? const Color(0xFF3FC9BC)
+        : _attemptCorrect == null
+            ? null
+            : _attemptCorrect!
+                ? const Color(0xFF58B96E)
+                : const Color(0xFFEF5350);
+    final moveSquares = _revealed
+        ? _uciSquares(exercise.expectedMove)
+        : _attemptMove == null
+            ? null
+            : _uciSquares(_attemptMove!);
 
     return _PanelCard(
       title: 'Puzzle tahtasi',
@@ -1969,9 +2114,17 @@ class _PuzzleWorkspaceState extends ConsumerState<_PuzzleWorkspace> {
                       return Center(
                         child: Padding(
                           padding: const EdgeInsets.only(bottom: 18),
-                          child: _WorkspaceBoardPreview(
+                          child: _PuzzleBoardPreview(
                             size: boardSize,
                             fen: boardFen,
+                            sourceFen: exercise.fen,
+                            selectedSquare: _selectedSquare,
+                            targetSquares: _legalTargets,
+                            moveFromSquare: moveSquares?.$1,
+                            moveToSquare: moveSquares?.$2,
+                            moveAccent: moveAccent,
+                            onSquareTap: (square) =>
+                                _handleSquareTap(exercise, square),
                           ),
                         ),
                       );
@@ -2006,13 +2159,17 @@ class _PuzzleWorkspaceState extends ConsumerState<_PuzzleWorkspace> {
                   ),
                   const SizedBox(height: 14),
                   Text(
-                    'Hamleni gir',
+                    'Hamleni oyna',
                     style: FluentTheme.of(context).typography.bodyStrong,
                   ),
                   const SizedBox(height: 6),
-                  TextBox(
-                    controller: _answerController,
-                    placeholder: 'Ornek: ${exercise.expectedMove}',
+                  Text(
+                    _attemptCorrect == null
+                        ? 'Bir tas secin, sonra hedef kareye tiklayin.'
+                        : _attemptCorrect!
+                            ? 'Dogru hamle oynandi ve tahtada gosterildi.'
+                            : 'Yanlis hamle oynandi; sonuc konumu tahtada gosteriliyor.',
+                    style: FluentTheme.of(context).typography.caption,
                   ),
                   const SizedBox(height: 10),
                   Wrap(
@@ -2020,19 +2177,31 @@ class _PuzzleWorkspaceState extends ConsumerState<_PuzzleWorkspace> {
                     runSpacing: 10,
                     children: [
                       FilledButton(
-                        onPressed: () => _submitAnswer(exercise),
-                        child: const Text('Kontrol et'),
+                        onPressed: (_attemptCorrect == null || _revealed)
+                            ? null
+                            : () {
+                                setState(_resetAttemptState);
+                              },
+                        child: const Text('Tekrar dene'),
                       ),
                       Button(
                         onPressed: () {
                           setState(() {
                             _revealed = !_revealed;
-                            _feedback ??=
-                                'Varyanti actiktan sonra hamleyi tahtada tekrar inceleyin.';
+                            if (_revealed) {
+                              _selectedSquare = null;
+                              _legalTargets = <String>{};
+                              _feedback =
+                                  'Dogru hamle ve devam tahta uzerinde gosteriliyor.';
+                            } else {
+                              _feedback ??=
+                                  'Cozum gorunumu kapandi. Puzzle konumundan devam edebilirsiniz.';
+                            }
                           });
                         },
-                        child:
-                            Text(_revealed ? 'Varyanti gizle' : 'Varyanti ac'),
+                        child: Text(
+                          _revealed ? 'Cozumu kapat' : 'Dogru hamleyi goster',
+                        ),
                       ),
                       Button(
                         onPressed: () => widget.onOpenGame(exercise.sourceGame),
@@ -2648,6 +2817,201 @@ class _WorkspaceBoardPreview extends StatelessWidget {
       ),
     );
   }
+}
+
+class _PuzzleBoardPreview extends StatelessWidget {
+  const _PuzzleBoardPreview({
+    required this.size,
+    required this.fen,
+    required this.sourceFen,
+    required this.onSquareTap,
+    this.selectedSquare,
+    this.targetSquares = const <String>{},
+    this.moveFromSquare,
+    this.moveToSquare,
+    this.moveAccent,
+  });
+
+  final double size;
+  final String fen;
+  final String sourceFen;
+  final void Function(String square) onSquareTap;
+  final String? selectedSquare;
+  final Set<String> targetSquares;
+  final String? moveFromSquare;
+  final String? moveToSquare;
+  final Color? moveAccent;
+
+  @override
+  Widget build(BuildContext context) {
+    final boardPadding = math.max(10.0, size * 0.04);
+    final boardSize = size - (boardPadding * 2);
+    final squareSize = boardSize / 8;
+    final pieceSize = squareSize * 0.94;
+    final pieces = _parseWorkspaceBoardPieces(fen);
+    final sourcePieces = _parseWorkspaceBoardPieces(sourceFen.split(' ').first);
+    final sourceMap = <String, _WorkspaceBoardPiece>{
+      for (final piece in sourcePieces)
+        _boardSquareLabel(piece.file, piece.rank): piece,
+    };
+
+    return SizedBox(
+      width: size,
+      height: size,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: const Color(0xFF8E6442),
+          borderRadius: BorderRadius.circular(18),
+          boxShadow: const <BoxShadow>[
+            BoxShadow(
+              color: Color(0x22000000),
+              blurRadius: 18,
+              offset: Offset(0, 10),
+            ),
+          ],
+        ),
+        child: Stack(
+          children: <Widget>[
+            for (var rank = 0; rank < 8; rank++)
+              for (var file = 0; file < 8; file++)
+                Positioned(
+                  left: boardPadding + (file * squareSize),
+                  top: boardPadding + (rank * squareSize),
+                  width: squareSize,
+                  height: squareSize,
+                  child: _buildPuzzleSquare(
+                    context,
+                    file: file,
+                    rank: rank,
+                    squareSize: squareSize,
+                    sourceMap: sourceMap,
+                  ),
+                ),
+            for (final piece in pieces)
+              Positioned(
+                left: boardPadding + (piece.file * squareSize),
+                top: boardPadding + (piece.rank * squareSize),
+                width: squareSize,
+                height: squareSize,
+                child: IgnorePointer(
+                  child: Center(
+                    child: Transform.translate(
+                      offset: Offset(
+                        0,
+                        piece.kind == PieceKind.blackPawn ||
+                                piece.kind == PieceKind.whitePawn
+                            ? squareSize * 0.06
+                            : 0,
+                      ),
+                      child: Image(
+                        image: piece.asset,
+                        width: pieceSize,
+                        height: pieceSize,
+                        fit: BoxFit.contain,
+                        filterQuality: FilterQuality.high,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            for (var file = 0; file < 8; file++)
+              Positioned(
+                left: boardPadding + (file * squareSize) + 6,
+                bottom: 4,
+                child: Text(
+                  String.fromCharCode(97 + file),
+                  style: FluentTheme.of(context).typography.caption?.copyWith(
+                        color: const Color(0xFFF7EEE0),
+                        fontWeight: FontWeight.w700,
+                      ),
+                ),
+              ),
+            for (var rank = 0; rank < 8; rank++)
+              Positioned(
+                right: 6,
+                top: boardPadding + (rank * squareSize) + 4,
+                child: Text(
+                  '${8 - rank}',
+                  style: FluentTheme.of(context).typography.caption?.copyWith(
+                        color: const Color(0xFFF7EEE0),
+                        fontWeight: FontWeight.w700,
+                      ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildPuzzleSquare(
+    BuildContext context, {
+    required int file,
+    required int rank,
+    required double squareSize,
+    required Map<String, _WorkspaceBoardPiece> sourceMap,
+  }) {
+    final square = _boardSquareLabel(file, rank);
+    final isSelected = square == selectedSquare;
+    final isTarget = targetSquares.contains(square);
+    final isMoveFrom = square == moveFromSquare;
+    final isMoveTo = square == moveToSquare;
+    final piece = sourceMap[square];
+
+    final baseColor = (rank + file).isEven
+        ? const Color(0xFFE6D1AE)
+        : const Color(0xFFB98B63);
+    final overlayColor = isMoveFrom || isMoveTo
+        ? (moveAccent ?? const Color(0xFF3FC9BC)).withValues(alpha: 0.44)
+        : isSelected
+            ? const Color(0xFF3FC9BC).withValues(alpha: 0.34)
+            : isTarget
+                ? const Color(0xFFFFD166).withValues(alpha: 0.34)
+                : null;
+
+    final borderColor = isMoveFrom || isMoveTo
+        ? moveAccent ?? const Color(0xFF3FC9BC)
+        : isSelected
+            ? const Color(0xFF3FC9BC)
+            : isTarget
+                ? const Color(0xFFFFD166)
+                : Colors.transparent;
+
+    final canTap = piece != null || isTarget;
+
+    return GestureDetector(
+      onTap: canTap ? () => onSquareTap(square) : null,
+      child: Stack(
+        children: [
+          AnimatedContainer(
+            duration: const Duration(milliseconds: 160),
+            curve: Curves.easeOutCubic,
+            decoration: BoxDecoration(
+              color: overlayColor == null
+                  ? baseColor
+                  : Color.alphaBlend(overlayColor, baseColor),
+              border: Border.all(color: borderColor, width: isTarget ? 2 : 3),
+            ),
+          ),
+          if (isTarget)
+            Center(
+              child: Container(
+                width: squareSize * 0.22,
+                height: squareSize * 0.22,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFFD166).withValues(alpha: 0.9),
+                  shape: BoxShape.circle,
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+String _boardSquareLabel(int file, int rank) {
+  return '${String.fromCharCode(97 + file)}${8 - rank}';
 }
 
 List<_WorkspaceBoardPiece> _parseWorkspaceBoardPieces(String fen) {
