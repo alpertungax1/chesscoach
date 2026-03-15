@@ -350,6 +350,11 @@ class StoredGame {
     return site.contains('lichess.org/') || headers.containsKey('GameId');
   }
 
+  bool get isChessComGame {
+    final site = (headers['Site'] ?? '').toLowerCase();
+    return site.contains('chess.com') || site.contains('chesscom');
+  }
+
   StoredGame copyWith({
     int? id,
     String? title,

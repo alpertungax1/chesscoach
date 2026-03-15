@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:chesscoach/application/state/analysis_state.dart';
 import 'package:chesscoach/data/repositories/analysis_repository.dart';
 import 'package:chesscoach/domain/models/analysis_models.dart';
+import 'package:chesscoach/domain/services/chesscom_service.dart';
 import 'package:chesscoach/domain/services/coach_service.dart';
 import 'package:chesscoach/domain/services/lichess_service.dart';
 import 'package:chesscoach/domain/services/opening_service.dart';
@@ -16,6 +17,7 @@ class AnalysisController extends StateNotifier<AnalysisState> {
     required this.repository,
     required this.engine,
     required this.pgnImportService,
+    required this.chessComService,
     required this.lichessService,
     required this.openingService,
     required this.coachService,
@@ -25,6 +27,7 @@ class AnalysisController extends StateNotifier<AnalysisState> {
   final AnalysisRepository repository;
   final ChessEngine engine;
   final PgnImportService pgnImportService;
+  final ChessComService chessComService;
   final LichessService lichessService;
   final OpeningService openingService;
   final CoachService coachService;
@@ -105,48 +108,27 @@ class AnalysisController extends StateNotifier<AnalysisState> {
         username: username,
         maxGames: maxGames,
       );
-
-      StoredGame? latestImported;
-      var importedCount = 0;
-
-      for (final pgn in pgns) {
-        try {
-          final imported = pgnImportService.importSingleGame(pgn);
-          final opening = openingService.detect(
-            imported.moves.map((move) => move.uci).toList(),
-          );
-          final enriched = imported.copyWith(opening: opening);
-          final id = await repository.saveGame(enriched);
-          latestImported = enriched.copyWith(id: id);
-          importedCount++;
-        } on PgnImportException {
-          continue;
-        }
-      }
-
-      await onLibraryChanged();
-
+      return await _importFetchedPgns(pgns);
+    } catch (error) {
       state = state.copyWith(
         isLoading: false,
-        game: latestImported ?? state.game,
-        currentPly: latestImported == null ? state.currentPly : 0,
-        analyses: latestImported == null
-            ? state.analyses
-            : const <PositionAnalysis>[],
-        annotations: latestImported == null
-            ? state.annotations
-            : const <MoveAnnotation>[],
-        summary: latestImported == null ? state.summary : null,
-        clearAnalysisProgress: true,
+        error: _friendlyError(error),
       );
+      rethrow;
+    }
+  }
 
-      if (importedCount == 0) {
-        throw const LichessImportException(
-          'Lichess oyunlari alindi ama kayda uygun PGN bulunamadi.',
-        );
-      }
-
-      return importedCount;
+  Future<int> importChessComGames({
+    required String username,
+    int maxGames = 20,
+  }) async {
+    state = state.copyWith(isLoading: true, clearError: true);
+    try {
+      final pgns = await chessComService.fetchUserPgns(
+        username: username,
+        maxGames: maxGames,
+      );
+      return await _importFetchedPgns(pgns);
     } catch (error) {
       state = state.copyWith(
         isLoading: false,
@@ -495,9 +477,54 @@ class AnalysisController extends StateNotifier<AnalysisState> {
     if (error is PgnImportException) {
       return error.message;
     }
+    if (error is ChessComImportException) {
+      return error.message;
+    }
     if (error is LichessImportException) {
       return error.message;
     }
     return error.toString();
+  }
+
+  Future<int> _importFetchedPgns(List<String> pgns) async {
+    StoredGame? latestImported;
+    var importedCount = 0;
+
+    for (final pgn in pgns) {
+      try {
+        final imported = pgnImportService.importSingleGame(pgn);
+        final opening = openingService.detect(
+          imported.moves.map((move) => move.uci).toList(),
+        );
+        final enriched = imported.copyWith(opening: opening);
+        final id = await repository.saveGame(enriched);
+        latestImported = enriched.copyWith(id: id);
+        importedCount++;
+      } on PgnImportException {
+        continue;
+      }
+    }
+
+    await onLibraryChanged();
+
+    state = state.copyWith(
+      isLoading: false,
+      game: latestImported ?? state.game,
+      currentPly: latestImported == null ? state.currentPly : 0,
+      analyses:
+          latestImported == null ? state.analyses : const <PositionAnalysis>[],
+      annotations:
+          latestImported == null ? state.annotations : const <MoveAnnotation>[],
+      summary: latestImported == null ? state.summary : null,
+      clearAnalysisProgress: true,
+    );
+
+    if (importedCount == 0) {
+      throw const PgnImportException(
+        'Oyunlar alindi ama kayda uygun PGN bulunamadi.',
+      );
+    }
+
+    return importedCount;
   }
 }

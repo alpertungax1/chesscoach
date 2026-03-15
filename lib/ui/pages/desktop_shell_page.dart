@@ -421,6 +421,7 @@ class _DesktopShellPageState extends ConsumerState<DesktopShellPage> {
           key: const ValueKey('library'),
           recentGames: recentGames,
           onImportLichess: _importLichessGames,
+          onImportChessCom: _importChessComGames,
           onOpenGame: _openStoredGame,
         ),
       _ShellSection.settings => _SettingsWorkspace(
@@ -463,6 +464,13 @@ class _DesktopShellPageState extends ConsumerState<DesktopShellPage> {
 
   Future<int> _importLichessGames(String username, int maxGames) {
     return _controller.importLichessGames(
+      username: username,
+      maxGames: maxGames,
+    );
+  }
+
+  Future<int> _importChessComGames(String username, int maxGames) {
+    return _controller.importChessComGames(
       username: username,
       maxGames: maxGames,
     );
@@ -3513,11 +3521,13 @@ class _LibraryWorkspace extends ConsumerStatefulWidget {
     super.key,
     required this.recentGames,
     required this.onImportLichess,
+    required this.onImportChessCom,
     required this.onOpenGame,
   });
 
   final AsyncValue<List<StoredGame>> recentGames;
   final Future<int> Function(String username, int maxGames) onImportLichess;
+  final Future<int> Function(String username, int maxGames) onImportChessCom;
   final Future<void> Function(StoredGame game) onOpenGame;
 
   @override
@@ -3528,14 +3538,22 @@ class _LibraryWorkspaceState extends ConsumerState<_LibraryWorkspace> {
   final TextEditingController _usernameController = TextEditingController();
   final TextEditingController _countController =
       TextEditingController(text: '20');
+  final TextEditingController _chessComUsernameController =
+      TextEditingController();
+  final TextEditingController _chessComCountController =
+      TextEditingController(text: '20');
   int _tabIndex = 0;
   bool _isImporting = false;
+  bool _isChessComImporting = false;
   String? _importMessage;
+  String? _chessComImportMessage;
 
   @override
   void dispose() {
     _usernameController.dispose();
     _countController.dispose();
+    _chessComUsernameController.dispose();
+    _chessComCountController.dispose();
     super.dispose();
   }
 
@@ -3577,9 +3595,48 @@ class _LibraryWorkspaceState extends ConsumerState<_LibraryWorkspace> {
     }
   }
 
+  Future<void> _runChessComImport() async {
+    final username = _chessComUsernameController.text.trim();
+    final maxGames = int.tryParse(_chessComCountController.text.trim()) ?? 20;
+    if (username.isEmpty) {
+      setState(() {
+        _chessComImportMessage = 'Chess.com kullanici adi girin.';
+      });
+      return;
+    }
+
+    setState(() {
+      _isChessComImporting = true;
+      _chessComImportMessage = null;
+    });
+
+    try {
+      final importedCount =
+          await widget.onImportChessCom(username, maxGames.clamp(1, 100));
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _tabIndex = 2;
+        _isChessComImporting = false;
+        _chessComImportMessage =
+            '$username icin $importedCount oyun Chess.com\'dan ice aktarildi.';
+      });
+    } catch (error) {
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _isChessComImporting = false;
+        _chessComImportMessage = error.toString();
+      });
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final lichessGames = ref.watch(recentLichessGamesProvider);
+    final chessComGames = ref.watch(recentChessComGamesProvider);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -3661,6 +3718,77 @@ class _LibraryWorkspaceState extends ConsumerState<_LibraryWorkspace> {
                           lichessGames,
                           emptyText:
                               'Henuz Lichess oyunu yok. Kullanici adi girip oyunlari ice aktarabilirsiniz.',
+                          showSourceDetails: true,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Tab(
+                  text: const Text('Chess.com'),
+                  body: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Wrap(
+                        spacing: 10,
+                        runSpacing: 10,
+                        crossAxisAlignment: WrapCrossAlignment.end,
+                        children: [
+                          SizedBox(
+                            width: 220,
+                            child: TextBox(
+                              controller: _chessComUsernameController,
+                              placeholder: 'Chess.com kullanici adi',
+                            ),
+                          ),
+                          SizedBox(
+                            width: 100,
+                            child: TextBox(
+                              controller: _chessComCountController,
+                              placeholder: 'Oyun',
+                            ),
+                          ),
+                          FilledButton(
+                            onPressed: _isChessComImporting
+                                ? null
+                                : _runChessComImport,
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                if (_isChessComImporting)
+                                  const SizedBox(
+                                    width: 12,
+                                    height: 12,
+                                    child: ProgressRing(strokeWidth: 2),
+                                  )
+                                else
+                                  const Icon(
+                                    FluentIcons.cloud_download,
+                                    size: 14,
+                                  ),
+                                const SizedBox(width: 8),
+                                const Text('Chess.com ice aktar'),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                      if (_chessComImportMessage != null) ...[
+                        const SizedBox(height: 10),
+                        InfoBar(
+                          title: Text(_chessComImportMessage!),
+                          severity:
+                              _chessComImportMessage!.contains('ice aktarildi')
+                                  ? InfoBarSeverity.success
+                                  : InfoBarSeverity.info,
+                        ),
+                      ],
+                      const SizedBox(height: 12),
+                      Expanded(
+                        child: _buildGameList(
+                          chessComGames,
+                          emptyText:
+                              'Henuz Chess.com oyunu yok. Kullanici adi girip oyunlari ice aktarabilirsiniz.',
                           showSourceDetails: true,
                         ),
                       ),
