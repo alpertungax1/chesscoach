@@ -72,6 +72,7 @@ class OpeningIntelligenceService {
       distinctOpenings: entries.length,
       topOpenings: entries.take(3).toList(),
       weakestOpening: weakest,
+      repertoireTree: _buildRepertoireTree(filtered),
       headline: _buildHeadline(
         primaryShare: primaryShare,
         weakestOpening: weakest,
@@ -163,4 +164,46 @@ class OpeningIntelligenceService {
 
     return items.take(3).toList();
   }
+
+  List<OpeningTreeNode> _buildRepertoireTree(
+      List<StoredAnalysisBundle> bundles) {
+    final root = <String, _MutableOpeningTreeNode>{};
+
+    for (final bundle in bundles) {
+      final moves = bundle.game.moves.take(6).toList();
+      var currentLevel = root;
+
+      for (final move in moves) {
+        final key = move.san;
+        final node = currentLevel.putIfAbsent(
+          key,
+          () => _MutableOpeningTreeNode(move: move.san),
+        );
+        node.frequency += 1;
+        currentLevel = node.children;
+      }
+    }
+
+    final nodes = root.values.map(_toImmutableNode).toList()
+      ..sort((a, b) => b.frequency.compareTo(a.frequency));
+    return nodes.take(3).toList();
+  }
+
+  OpeningTreeNode _toImmutableNode(_MutableOpeningTreeNode node) {
+    final children = node.children.values.map(_toImmutableNode).toList()
+      ..sort((a, b) => b.frequency.compareTo(a.frequency));
+    return OpeningTreeNode(
+      move: node.move,
+      frequency: node.frequency,
+      children: children.take(3).toList(),
+    );
+  }
+}
+
+class _MutableOpeningTreeNode {
+  _MutableOpeningTreeNode({required this.move});
+
+  final String move;
+  int frequency = 0;
+  final Map<String, _MutableOpeningTreeNode> children = {};
 }

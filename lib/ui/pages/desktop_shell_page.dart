@@ -1056,6 +1056,17 @@ class _DashboardWorkspace extends ConsumerWidget {
                   ),
                 ),
               ),
+              if (snapshot.repertoireTree.isNotEmpty) ...[
+                const SizedBox(height: 10),
+                Text(
+                  'Repertuar agaci',
+                  style: FluentTheme.of(context).typography.bodyStrong,
+                ),
+                const SizedBox(height: 8),
+                ...snapshot.repertoireTree.map(
+                  (node) => _OpeningTreeBranch(node: node),
+                ),
+              ],
               if (snapshot.recommendations.isNotEmpty) ...[
                 const SizedBox(height: 8),
                 Text(
@@ -1144,6 +1155,63 @@ class _DashboardWorkspace extends ConsumerWidget {
         },
         error: (error, _) => Center(child: Text(error.toString())),
         loading: () => const Center(child: ProgressRing()),
+      ),
+    );
+  }
+}
+
+class _OpeningTreeBranch extends StatelessWidget {
+  const _OpeningTreeBranch({
+    required this.node,
+    this.depth = 0,
+  });
+
+  final OpeningTreeNode node;
+  final int depth;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.only(left: depth * 14.0, bottom: 6),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+            decoration: BoxDecoration(
+              color: depth == 0
+                  ? const Color(0xFF383838)
+                  : const Color(0xFF313131),
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: const Color(0xFF3A3A3A)),
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    node.move,
+                    style: FluentTheme.of(context).typography.bodyStrong,
+                  ),
+                ),
+                Text(
+                  '${node.frequency}x',
+                  style: FluentTheme.of(context).typography.caption?.copyWith(
+                        color: const Color(0xFF3FC9BC),
+                      ),
+                ),
+              ],
+            ),
+          ),
+          if (node.children.isNotEmpty) ...[
+            const SizedBox(height: 6),
+            ...node.children.map(
+              (child) => _OpeningTreeBranch(
+                node: child,
+                depth: depth + 1,
+              ),
+            ),
+          ],
+        ],
       ),
     );
   }

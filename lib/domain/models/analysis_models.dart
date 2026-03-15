@@ -551,6 +551,18 @@ class OpeningStanding {
   final double blunderRate;
 }
 
+class OpeningTreeNode {
+  const OpeningTreeNode({
+    required this.move,
+    required this.frequency,
+    required this.children,
+  });
+
+  final String move;
+  final int frequency;
+  final List<OpeningTreeNode> children;
+}
+
 class OpeningProfileSnapshot {
   const OpeningProfileSnapshot({
     required this.period,
@@ -558,6 +570,7 @@ class OpeningProfileSnapshot {
     required this.distinctOpenings,
     required this.topOpenings,
     required this.weakestOpening,
+    required this.repertoireTree,
     required this.headline,
     required this.recommendations,
   });
@@ -567,6 +580,7 @@ class OpeningProfileSnapshot {
   final int distinctOpenings;
   final List<OpeningStanding> topOpenings;
   final OpeningStanding? weakestOpening;
+  final List<OpeningTreeNode> repertoireTree;
   final String headline;
   final List<String> recommendations;
 }
