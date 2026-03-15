@@ -2,16 +2,19 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:chesscoach/data/database/app_database.dart';
 import 'package:chesscoach/domain/models/analysis_models.dart';
+import 'package:chesscoach/domain/services/google_oauth_service.dart';
 
 class AuthController extends StateNotifier<AsyncValue<AppProfile?>> {
   AuthController({
     required this.database,
+    required this.googleOAuthService,
     required this.onAuthChanged,
   }) : super(const AsyncValue.loading()) {
     _load();
   }
 
   final AppDatabase database;
+  final GoogleOAuthService googleOAuthService;
   final Future<void> Function() onAuthChanged;
 
   Future<void> _load() async {
@@ -72,11 +75,17 @@ class AuthController extends StateNotifier<AsyncValue<AppProfile?>> {
   }
 
   Future<void> loginWithGoogle() async {
-    state = AsyncValue.error(
-      StateError(
-        'Google girisi icin OAuth istemci bilgileri henuz yapilandirilmadi.',
-      ),
-      StackTrace.current,
-    );
+    state = const AsyncValue.loading();
+    try {
+      final googleProfile = await googleOAuthService.authenticate();
+      final profile = await database.loginGoogleProfile(
+        email: googleProfile.email,
+        displayName: googleProfile.displayName,
+      );
+      await onAuthChanged();
+      state = AsyncValue.data(profile);
+    } catch (error, stackTrace) {
+      state = AsyncValue.error(error, stackTrace);
+    }
   }
 }

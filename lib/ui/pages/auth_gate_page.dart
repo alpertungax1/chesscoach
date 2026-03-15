@@ -130,6 +130,11 @@ class _AuthGatePageState extends ConsumerState<AuthGatePage> {
                   },
                   child: const Text('Google hesabi ile giris'),
                 ),
+                const SizedBox(height: 10),
+                Text(
+                  'Google girisi icin proje kokundeki google_oauth_client.json dosyasi kullanilir.',
+                  style: FluentTheme.of(context).typography.caption,
+                ),
               ],
             ),
           ),

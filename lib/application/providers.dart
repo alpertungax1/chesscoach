@@ -11,6 +11,7 @@ import 'package:chesscoach/domain/services/chesscom_service.dart';
 import 'package:chesscoach/domain/services/coach_chat_service.dart';
 import 'package:chesscoach/domain/services/coach_service.dart';
 import 'package:chesscoach/domain/services/lichess_service.dart';
+import 'package:chesscoach/domain/services/google_oauth_service.dart';
 import 'package:chesscoach/domain/services/opening_service.dart';
 import 'package:chesscoach/domain/services/opening_intelligence_service.dart';
 import 'package:chesscoach/domain/services/pgn_service.dart';
@@ -29,6 +30,7 @@ final authProvider =
   (ref) {
     return AuthController(
       database: ref.watch(appDatabaseProvider),
+      googleOAuthService: ref.watch(googleOAuthServiceProvider),
       onAuthChanged: () async {
         ref.invalidate(recentGamesProvider);
         ref.invalidate(recentLichessGamesProvider);
@@ -78,6 +80,10 @@ final chessComServiceProvider = Provider<ChessComService>((ref) {
 
 final lichessServiceProvider = Provider<LichessService>((ref) {
   return const LichessService();
+});
+
+final googleOAuthServiceProvider = Provider<GoogleOAuthService>((ref) {
+  return const GoogleOAuthService();
 });
 
 final progressServiceProvider = Provider<ProgressService>((ref) {

@@ -18,3 +18,4 @@ windows/flutter/ephemeral/
 stockfish/*.exe
 stockfish/*
 !stockfish/README.md
+google_oauth_client.json

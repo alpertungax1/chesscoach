@@ -173,6 +173,77 @@ class AppDatabase {
     return profile;
   }
 
+  Future<AppProfile> loginGoogleProfile({
+    required String email,
+    required String displayName,
+  }) async {
+    await init();
+
+    final normalizedEmail = email.trim().toLowerCase();
+    if (normalizedEmail.isEmpty) {
+      throw StateError('Google e-posta bilgisi bos olamaz.');
+    }
+
+    final resolvedDisplayName = displayName.trim().isNotEmpty
+        ? displayName.trim()
+        : normalizedEmail.split('@').first;
+    final username = 'google:$normalizedEmail';
+
+    final rows = await _executor.runSelect(
+      '''
+      SELECT *
+      FROM profiles
+      WHERE lower(google_email) = lower(?) AND auth_provider = 'google'
+      LIMIT 1
+      ''',
+      <Object?>[normalizedEmail],
+    );
+
+    if (rows.isNotEmpty) {
+      final existingProfile = _mapProfileRow(rows.first);
+      await _executor.runUpdate(
+        '''
+        UPDATE profiles
+        SET username = ?, display_name = ?, google_email = ?
+        WHERE id = ?
+        ''',
+        <Object?>[
+          username,
+          resolvedDisplayName,
+          normalizedEmail,
+          existingProfile.id,
+        ],
+      );
+      await setActiveProfile(existingProfile.id);
+      final profile = await currentProfile();
+      return profile!;
+    }
+
+    final profileId = await _executor.runInsert(
+      '''
+      INSERT INTO profiles (
+        username,
+        password,
+        display_name,
+        auth_provider,
+        google_email
+      )
+      VALUES (?, ?, ?, ?, ?)
+      ''',
+      <Object?>[
+        username,
+        null,
+        resolvedDisplayName,
+        'google',
+        normalizedEmail,
+      ],
+    );
+
+    await setActiveProfile(profileId);
+    final profile = await currentProfile();
+    return profile!;
+  }
+
   Future<void> setActiveProfile(int? profileId) async {
     await init();
     await _executor.runCustom(
@@ -223,7 +294,7 @@ class AppDatabase {
       await _executor.runUpdate(
         '''
         UPDATE games
-        SET title = ?, headers_json = ?, result = ?, opening_json = ?
+        SET profile_id = ?, title = ?, headers_json = ?, result = ?, opening_json = ?
         WHERE id = ?
         ''',
         <Object?>[
@@ -241,8 +312,16 @@ class AppDatabase {
 
     final gameId = await _executor.runInsert(
       '''
-      INSERT INTO games (title, pgn, headers_json, result, opening_json, summary_json)
-      VALUES (?, ?, ?, ?, ?, ?)
+      INSERT INTO games (
+        profile_id,
+        title,
+        pgn,
+        headers_json,
+        result,
+        opening_json,
+        summary_json
+      )
+      VALUES (?, ?, ?, ?, ?, ?, ?)
       ''',
       <Object?>[
         activeProfileId,
