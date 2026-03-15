@@ -5,6 +5,7 @@ import 'package:dartchess/dartchess.dart'
     show Chess, NormalMove, PieceKind, Position, Setup, Side;
 import 'package:file_picker/file_picker.dart';
 import 'package:fluent_ui/fluent_ui.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:chesscoach/application/controllers/analysis_controller.dart';
@@ -2403,7 +2404,7 @@ class _PuzzleWorkspaceState extends ConsumerState<_PuzzleWorkspace> {
   }
 }
 
-class _AnalysisWorkspace extends StatelessWidget {
+class _AnalysisWorkspace extends ConsumerStatefulWidget {
   const _AnalysisWorkspace({
     super.key,
     required this.analysisState,
@@ -2416,14 +2417,60 @@ class _AnalysisWorkspace extends StatelessWidget {
   final Future<void> Function() onOpenAnalysis;
 
   @override
+  ConsumerState<_AnalysisWorkspace> createState() => _AnalysisWorkspaceState();
+}
+
+class _AnalysisWorkspaceState extends ConsumerState<_AnalysisWorkspace> {
+  final FocusNode _focusNode = FocusNode(debugLabel: 'analysis-workspace');
+  int _tabIndex = 0;
+
+  @override
+  void dispose() {
+    _focusNode.dispose();
+    super.dispose();
+  }
+
+  KeyEventResult _handleKeyEvent(KeyEvent event) {
+    if (event is! KeyDownEvent) {
+      return KeyEventResult.ignored;
+    }
+
+    final controller = ref.read(analysisProvider.notifier);
+    final maxPly = widget.analysisState.game?.moves.length ?? 0;
+
+    if (event.logicalKey == LogicalKeyboardKey.arrowLeft) {
+      controller.stepBackward();
+      return KeyEventResult.handled;
+    }
+    if (event.logicalKey == LogicalKeyboardKey.arrowRight) {
+      controller.stepForward();
+      return KeyEventResult.handled;
+    }
+    if (event.logicalKey == LogicalKeyboardKey.home) {
+      controller.jumpToPly(0);
+      return KeyEventResult.handled;
+    }
+    if (event.logicalKey == LogicalKeyboardKey.end) {
+      controller.jumpToPly(maxPly);
+      return KeyEventResult.handled;
+    }
+
+    return KeyEventResult.ignored;
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final annotations = analysisState.annotations.take(10).toList();
+    final analysisState = widget.analysisState;
+    final controller = ref.read(analysisProvider.notifier);
+    final game = analysisState.game;
+    final annotations = analysisState.annotations.take(12).toList();
     final topNotes = analysisState.summary?.trainingFocus ?? const <String>[];
     final boardFen = analysisState.currentFen.split(' ').first;
+    final maxPly = game?.moves.length ?? 0;
     final quickStats = <({String label, String value})>[
       (
         label: 'Oyun',
-        value: analysisState.game?.localizedTitle ?? 'Acik oyun yok',
+        value: game?.localizedTitle ?? 'Acik oyun yok',
       ),
       (
         label: 'Secili hamle',
@@ -2439,99 +2486,141 @@ class _AnalysisWorkspace extends StatelessWidget {
       ),
     ];
 
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final isWide = constraints.maxWidth >= 1180;
-        final isMedium = constraints.maxWidth >= 860;
-        final isShort = constraints.maxHeight < 760;
+    return Focus(
+      autofocus: true,
+      focusNode: _focusNode,
+      onKeyEvent: (_, event) => _handleKeyEvent(event),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final isWide = constraints.maxWidth >= 1180;
+          final isMedium = constraints.maxWidth >= 860;
+          final isShort = constraints.maxHeight < 760;
 
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
-            const _WorkspaceHeader(
-              title: 'Analiz masasi',
-              subtitle:
-                  'Oyun ozeti, motor notlari ve sonraki adimlar tek kabukta.',
-            ),
-            const SizedBox(height: 14),
-            Expanded(
-              child: isWide
-                  ? Row(
-                      children: <Widget>[
-                        Expanded(
-                          flex: 6,
-                          child: _buildPositionPanel(
-                            context,
-                            boardFen: boardFen,
-                            quickStats: quickStats,
-                            topNotes: topNotes,
-                            previewMaxSize: isShort ? 320 : 460,
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          flex: 4,
-                          child: _buildWorkspaceTabs(
-                            context,
-                            annotations: annotations,
-                            topNotes: topNotes,
-                          ),
-                        ),
-                      ],
-                    )
-                  : isMedium
-                      ? Column(
-                          children: <Widget>[
-                            Expanded(
-                              flex: 6,
-                              child: _buildPositionPanel(
-                                context,
-                                boardFen: boardFen,
-                                quickStats: quickStats,
-                                topNotes: topNotes,
-                                previewMaxSize: isShort ? 280 : 400,
-                              ),
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              const _WorkspaceHeader(
+                title: 'Analiz masasi',
+                subtitle:
+                    'Tahta, notasyon ve analiz notlari ayni calisma yüzeyinde.',
+              ),
+              const SizedBox(height: 10),
+              InfoBar(
+                title: const Text(
+                  'Ok tuslariyla gezin: sol/sağ ile hamleler, Home/End ile basa ve sona gidin.',
+                ),
+                severity: InfoBarSeverity.info,
+              ),
+              const SizedBox(height: 14),
+              Expanded(
+                child: isWide
+                    ? Row(
+                        children: <Widget>[
+                          Expanded(
+                            flex: 6,
+                            child: _buildPositionPanel(
+                              context,
+                              boardFen: boardFen,
+                              quickStats: quickStats,
+                              topNotes: topNotes,
+                              currentPly: analysisState.currentPly,
+                              maxPly: maxPly,
+                              selectedMove: analysisState.selectedMove,
+                              previewMaxSize: isShort ? 320 : 460,
+                              onStart: () => controller.jumpToPly(0),
+                              onPrevious: controller.stepBackward,
+                              onNext: controller.stepForward,
+                              onEnd: () => controller.jumpToPly(maxPly),
                             ),
-                            const SizedBox(height: 12),
-                            Expanded(
-                              flex: 5,
-                              child: _buildWorkspaceTabs(
-                                context,
-                                annotations: annotations,
-                                topNotes: topNotes,
-                              ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            flex: 4,
+                            child: _buildWorkspaceTabs(
+                              context,
+                              game: game,
+                              annotations: annotations,
+                              topNotes: topNotes,
+                              currentPly: analysisState.currentPly,
+                              onJumpToPly: controller.jumpToPly,
                             ),
-                          ],
-                        )
-                      : SingleChildScrollView(
-                          child: Column(
+                          ),
+                        ],
+                      )
+                    : isMedium
+                        ? Column(
                             children: <Widget>[
-                              SizedBox(
-                                height: isShort ? 640 : 760,
+                              Expanded(
+                                flex: 6,
                                 child: _buildPositionPanel(
                                   context,
                                   boardFen: boardFen,
                                   quickStats: quickStats,
                                   topNotes: topNotes,
-                                  previewMaxSize: isShort ? 300 : 360,
+                                  currentPly: analysisState.currentPly,
+                                  maxPly: maxPly,
+                                  selectedMove: analysisState.selectedMove,
+                                  previewMaxSize: isShort ? 280 : 400,
+                                  onStart: () => controller.jumpToPly(0),
+                                  onPrevious: controller.stepBackward,
+                                  onNext: controller.stepForward,
+                                  onEnd: () => controller.jumpToPly(maxPly),
                                 ),
                               ),
                               const SizedBox(height: 12),
-                              SizedBox(
-                                height: isShort ? 420 : 520,
+                              Expanded(
+                                flex: 5,
                                 child: _buildWorkspaceTabs(
                                   context,
+                                  game: game,
                                   annotations: annotations,
                                   topNotes: topNotes,
+                                  currentPly: analysisState.currentPly,
+                                  onJumpToPly: controller.jumpToPly,
                                 ),
                               ),
                             ],
+                          )
+                        : SingleChildScrollView(
+                            child: Column(
+                              children: <Widget>[
+                                SizedBox(
+                                  height: isShort ? 720 : 840,
+                                  child: _buildPositionPanel(
+                                    context,
+                                    boardFen: boardFen,
+                                    quickStats: quickStats,
+                                    topNotes: topNotes,
+                                    currentPly: analysisState.currentPly,
+                                    maxPly: maxPly,
+                                    selectedMove: analysisState.selectedMove,
+                                    previewMaxSize: isShort ? 300 : 360,
+                                    onStart: () => controller.jumpToPly(0),
+                                    onPrevious: controller.stepBackward,
+                                    onNext: controller.stepForward,
+                                    onEnd: () => controller.jumpToPly(maxPly),
+                                  ),
+                                ),
+                                const SizedBox(height: 12),
+                                SizedBox(
+                                  height: isShort ? 500 : 620,
+                                  child: _buildWorkspaceTabs(
+                                    context,
+                                    game: game,
+                                    annotations: annotations,
+                                    topNotes: topNotes,
+                                    currentPly: analysisState.currentPly,
+                                    onJumpToPly: controller.jumpToPly,
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
-                        ),
-            ),
-          ],
-        );
-      },
+              ),
+            ],
+          );
+        },
+      ),
     );
   }
 
@@ -2540,7 +2629,14 @@ class _AnalysisWorkspace extends StatelessWidget {
     required String boardFen,
     required List<({String label, String value})> quickStats,
     required List<String> topNotes,
+    required int currentPly,
+    required int maxPly,
+    required ParsedMove? selectedMove,
     required double previewMaxSize,
+    required VoidCallback onStart,
+    required VoidCallback onPrevious,
+    required VoidCallback onNext,
+    required VoidCallback onEnd,
   }) {
     return _PanelCard(
       title: 'Gecerli pozisyon',
@@ -2570,6 +2666,17 @@ class _AnalysisWorkspace extends StatelessWidget {
                       );
                     },
                   ),
+                  _buildNavigatorBar(
+                    context,
+                    currentPly: currentPly,
+                    maxPly: maxPly,
+                    selectedMove: selectedMove,
+                    onStart: onStart,
+                    onPrevious: onPrevious,
+                    onNext: onNext,
+                    onEnd: onEnd,
+                  ),
+                  const SizedBox(height: 14),
                   ...quickStats.map(
                     (item) => _SummaryLine(
                       label: item.label,
@@ -2590,7 +2697,7 @@ class _AnalysisWorkspace extends StatelessWidget {
                       ),
                     ),
                     child: Text(
-                      analysisState.summary?.summary ??
+                      widget.analysisState.summary?.summary ??
                           'Bir oyun secildiginde analiz ozeti ve koçluk notlari burada sabit panel olarak gorunecek.',
                       style: FluentTheme.of(context)
                           .typography
@@ -2614,7 +2721,7 @@ class _AnalysisWorkspace extends StatelessWidget {
                       _DesktopInsightPill(
                         label: 'Not',
                         value:
-                            '${analysisState.annotations.length} motor kaydi',
+                            '${widget.analysisState.annotations.length} motor kaydi',
                       ),
                       _DesktopInsightPill(
                         label: 'Odak',
@@ -2624,9 +2731,9 @@ class _AnalysisWorkspace extends StatelessWidget {
                       ),
                       _DesktopInsightPill(
                         label: 'Detay',
-                        value: analysisState.game == null
+                        value: widget.analysisState.game == null
                             ? 'Oyun bekleniyor'
-                            : 'Tam pencere analiz hazir',
+                            : 'Tahta ve notasyon hazir',
                       ),
                     ],
                   ),
@@ -2640,7 +2747,7 @@ class _AnalysisWorkspace extends StatelessWidget {
             runSpacing: 10,
             children: <Widget>[
               FilledButton(
-                onPressed: onOpenAnalysis,
+                onPressed: widget.onOpenAnalysis,
                 style: ButtonStyle(
                   padding: WidgetStateProperty.all(const EdgeInsets.symmetric(
                     horizontal: 14,
@@ -2657,10 +2764,10 @@ class _AnalysisWorkspace extends StatelessWidget {
                 ),
               ),
               Button(
-                onPressed:
-                    analysisState.game == null || analysisState.isAnalyzing
-                        ? null
-                        : onAnalyze,
+                onPressed: widget.analysisState.game == null ||
+                        widget.analysisState.isAnalyzing
+                    ? null
+                    : widget.onAnalyze,
                 style: ButtonStyle(
                   padding: WidgetStateProperty.all(const EdgeInsets.symmetric(
                     horizontal: 14,
@@ -2685,8 +2792,11 @@ class _AnalysisWorkspace extends StatelessWidget {
 
   Widget _buildWorkspaceTabs(
     BuildContext context, {
+    required StoredGame? game,
     required List<MoveAnnotation> annotations,
     required List<String> topNotes,
+    required int currentPly,
+    required void Function(int ply) onJumpToPly,
   }) {
     return _PanelCard(
       title: 'Calisma paneli',
@@ -2694,9 +2804,23 @@ class _AnalysisWorkspace extends StatelessWidget {
         children: <Widget>[
           Expanded(
             child: TabView(
-              currentIndex: 0,
-              onChanged: (index) {},
+              currentIndex: _tabIndex,
+              onChanged: (index) => setState(() => _tabIndex = index),
               tabs: [
+                Tab(
+                  text: const Text('Notasyon'),
+                  body: game == null || game.moves.isEmpty
+                      ? const Center(
+                          child: Text('Notasyon icin once bir oyun acin.'),
+                        )
+                      : _buildNotationTab(
+                          context,
+                          game: game,
+                          currentPly: currentPly,
+                          annotations: widget.analysisState.annotations,
+                          onJumpToPly: onJumpToPly,
+                        ),
+                ),
                 Tab(
                   text: const Text('Notlar'),
                   body: annotations.isEmpty
@@ -2786,11 +2910,11 @@ class _AnalysisWorkspace extends StatelessWidget {
                       const _NoteRow(
                         title: '2. Detay analizi kullan',
                         body:
-                            'Buyuk tahta, varyantlar ve koçluk kartlari icin "Analizi ac" eylemini kullan.',
+                            'Buradaki tahta ve notasyonla hizli tekrar yap; daha derin motor incelemesi icin "Analizi ac" eylemini kullan.',
                       ),
                       _NoteRow(
                         title: '3. Tekrar analiz',
-                        body: analysisState.game == null
+                        body: widget.analysisState.game == null
                             ? 'Yeni bir oyun secildiginde bu aksiyon aktif olur.'
                             : 'Motor ciktilarini guncelleyip notlari yeniden uretir.',
                       ),
@@ -2803,6 +2927,201 @@ class _AnalysisWorkspace extends StatelessWidget {
         ],
       ),
     );
+  }
+
+  Widget _buildNavigatorBar(
+    BuildContext context, {
+    required int currentPly,
+    required int maxPly,
+    required ParsedMove? selectedMove,
+    required VoidCallback onStart,
+    required VoidCallback onPrevious,
+    required VoidCallback onNext,
+    required VoidCallback onEnd,
+  }) {
+    final moveLabel = selectedMove == null
+        ? 'Baslangic pozisyonu'
+        : '${((selectedMove.ply + 1) ~/ 2)}. ${selectedMove.san}';
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: const Color(0xFF2A2A2A),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: const Color(0xFF404040)),
+      ),
+      child: Row(
+        children: [
+          IconButton(
+            icon: const Icon(FluentIcons.previous, size: 14),
+            onPressed: currentPly == 0 ? null : onStart,
+          ),
+          IconButton(
+            icon: const Icon(FluentIcons.chevron_left, size: 14),
+            onPressed: currentPly == 0 ? null : onPrevious,
+          ),
+          Expanded(
+            child: Center(
+              child: Text(
+                moveLabel,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: FluentTheme.of(context).typography.bodyStrong,
+              ),
+            ),
+          ),
+          IconButton(
+            icon: const Icon(FluentIcons.chevron_right, size: 14),
+            onPressed: currentPly >= maxPly ? null : onNext,
+          ),
+          IconButton(
+            icon: const Icon(FluentIcons.next, size: 14),
+            onPressed: currentPly >= maxPly ? null : onEnd,
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildNotationTab(
+    BuildContext context, {
+    required StoredGame game,
+    required int currentPly,
+    required List<MoveAnnotation> annotations,
+    required void Function(int ply) onJumpToPly,
+  }) {
+    final annotationMap = {
+      for (final annotation in annotations) annotation.ply: annotation,
+    };
+    final rows = <({int moveNumber, ParsedMove? white, ParsedMove? black})>[];
+    for (var index = 0; index < game.moves.length; index += 2) {
+      rows.add((
+        moveNumber: (index ~/ 2) + 1,
+        white: game.moves[index],
+        black: index + 1 < game.moves.length ? game.moves[index + 1] : null,
+      ));
+    }
+
+    return ListView.separated(
+      physics: const ClampingScrollPhysics(),
+      itemCount: rows.length,
+      separatorBuilder: (_, __) => const SizedBox(height: 8),
+      itemBuilder: (context, index) {
+        final row = rows[index];
+        return Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+          decoration: BoxDecoration(
+            color: const Color(0xFF343434),
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: const Color(0xFF3A3A3A)),
+          ),
+          child: Row(
+            children: [
+              SizedBox(
+                width: 36,
+                child: Text(
+                  '${row.moveNumber}.',
+                  style: FluentTheme.of(context).typography.bodyStrong,
+                ),
+              ),
+              Expanded(
+                child: _buildNotationMoveButton(
+                  context,
+                  move: row.white,
+                  annotation:
+                      row.white == null ? null : annotationMap[row.white!.ply],
+                  selected: row.white?.ply == currentPly,
+                  onTap: row.white == null
+                      ? null
+                      : () => onJumpToPly(row.white!.ply),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: _buildNotationMoveButton(
+                  context,
+                  move: row.black,
+                  annotation:
+                      row.black == null ? null : annotationMap[row.black!.ply],
+                  selected: row.black?.ply == currentPly,
+                  onTap: row.black == null
+                      ? null
+                      : () => onJumpToPly(row.black!.ply),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildNotationMoveButton(
+    BuildContext context, {
+    required ParsedMove? move,
+    required MoveAnnotation? annotation,
+    required bool selected,
+    required VoidCallback? onTap,
+  }) {
+    if (move == null) {
+      return const SizedBox.shrink();
+    }
+
+    final accent = annotation == null
+        ? const Color(0xFF4A4A4A)
+        : _severityAccent(annotation.severity);
+
+    return Button(
+      style: ButtonStyle(
+        padding: const WidgetStatePropertyAll(
+          EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+        ),
+        backgroundColor: WidgetStatePropertyAll(
+          selected ? accent.withValues(alpha: 0.20) : const Color(0xFF2F2F2F),
+        ),
+        shape: WidgetStatePropertyAll(
+          RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(10),
+            side: BorderSide(
+              color: selected ? accent : const Color(0xFF444444),
+            ),
+          ),
+        ),
+      ),
+      onPressed: onTap,
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Expanded(
+            child: Text(
+              move.san,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: FluentTheme.of(context).typography.bodyStrong,
+            ),
+          ),
+          if (annotation != null) ...[
+            const SizedBox(width: 8),
+            Text(
+              annotation.centipawnLoss.toString(),
+              style: FluentTheme.of(context).typography.caption?.copyWith(
+                    color: accent,
+                    fontWeight: FontWeight.w700,
+                  ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Color _severityAccent(AnnotationSeverity severity) {
+    return switch (severity) {
+      AnnotationSeverity.good => const Color(0xFF58B96E),
+      AnnotationSeverity.inaccuracy => const Color(0xFFE0A060),
+      AnnotationSeverity.mistake => const Color(0xFFFF9800),
+      AnnotationSeverity.blunder => const Color(0xFFEF5350),
+    };
   }
 }
 
@@ -3326,11 +3645,6 @@ class _LibraryWorkspaceState extends ConsumerState<_LibraryWorkspace> {
                             ),
                           ),
                         ],
-                      ),
-                      const SizedBox(height: 10),
-                      Text(
-                        'Resmi Lichess oyun export endpointi kullanilir. Tek istek akisi ve gecici oran sinirina gore calisir.',
-                        style: FluentTheme.of(context).typography.caption,
                       ),
                       if (_importMessage != null) ...[
                         const SizedBox(height: 10),
