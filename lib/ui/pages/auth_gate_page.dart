@@ -16,6 +16,7 @@ class _AuthGatePageState extends ConsumerState<AuthGatePage> {
   final TextEditingController _passwordController = TextEditingController();
   final TextEditingController _displayNameController = TextEditingController();
   bool _registerMode = false;
+  bool _rememberMe = true;
 
   @override
   void dispose() {
@@ -88,6 +89,12 @@ class _AuthGatePageState extends ConsumerState<AuthGatePage> {
                   placeholder: 'Sifre',
                   obscureText: true,
                 ),
+                const SizedBox(height: 10),
+                ToggleSwitch(
+                  checked: _rememberMe,
+                  onChanged: (value) => setState(() => _rememberMe = value),
+                  content: const Text('Beni hatirla'),
+                ),
                 if (errorText != null) ...[
                   const SizedBox(height: 12),
                   InfoBar(
@@ -103,11 +110,13 @@ class _AuthGatePageState extends ConsumerState<AuthGatePage> {
                         username: _usernameController.text,
                         password: _passwordController.text,
                         displayName: _displayNameController.text,
+                        rememberMe: _rememberMe,
                       );
                     } else {
                       await controller.loginLocal(
                         username: _usernameController.text,
                         password: _passwordController.text,
+                        rememberMe: _rememberMe,
                       );
                     }
                   },
@@ -126,7 +135,7 @@ class _AuthGatePageState extends ConsumerState<AuthGatePage> {
                 const SizedBox(height: 10),
                 Button(
                   onPressed: () async {
-                    await controller.loginWithGoogle();
+                    await controller.loginWithGoogle(rememberMe: _rememberMe);
                   },
                   child: const Text('Google hesabi ile giris'),
                 ),

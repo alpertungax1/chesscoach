@@ -34,9 +34,23 @@ class AppDatabase {
     await _executor.runCustom('''
       CREATE TABLE IF NOT EXISTS app_session (
         id INTEGER PRIMARY KEY CHECK(id = 1),
-        current_profile_id INTEGER
+        current_profile_id INTEGER,
+        remember_me INTEGER NOT NULL DEFAULT 1
       )
     ''');
+
+    final sessionColumns = await _executor.runSelect(
+      'PRAGMA table_info(app_session)',
+      const <Object?>[],
+    );
+    final hasRememberMe = sessionColumns.any(
+      (row) => row['name'] == 'remember_me',
+    );
+    if (!hasRememberMe) {
+      await _executor.runCustom(
+        'ALTER TABLE app_session ADD COLUMN remember_me INTEGER NOT NULL DEFAULT 1',
+      );
+    }
 
     await _executor.runCustom('''
       CREATE TABLE IF NOT EXISTS games (
@@ -108,6 +122,7 @@ class AppDatabase {
     required String username,
     required String password,
     String? displayName,
+    bool rememberMe = true,
   }) async {
     await init();
 
@@ -139,7 +154,7 @@ class AppDatabase {
       ],
     );
 
-    await setActiveProfile(profileId);
+    await setActiveProfile(profileId, rememberMe: rememberMe);
     final profile = await currentProfile();
     return profile!;
   }
@@ -147,6 +162,7 @@ class AppDatabase {
   Future<AppProfile> loginLocal({
     required String username,
     required String password,
+    bool rememberMe = true,
   }) async {
     await init();
 
@@ -169,13 +185,14 @@ class AppDatabase {
     }
 
     final profile = _mapProfileRow(row);
-    await setActiveProfile(profile.id);
+    await setActiveProfile(profile.id, rememberMe: rememberMe);
     return profile;
   }
 
   Future<AppProfile> loginGoogleProfile({
     required String email,
     required String displayName,
+    bool rememberMe = true,
   }) async {
     await init();
 
@@ -214,7 +231,7 @@ class AppDatabase {
           existingProfile.id,
         ],
       );
-      await setActiveProfile(existingProfile.id);
+      await setActiveProfile(existingProfile.id, rememberMe: rememberMe);
       final profile = await currentProfile();
       return profile!;
     }
@@ -239,21 +256,42 @@ class AppDatabase {
       ],
     );
 
-    await setActiveProfile(profileId);
+    await setActiveProfile(profileId, rememberMe: rememberMe);
     final profile = await currentProfile();
     return profile!;
   }
 
-  Future<void> setActiveProfile(int? profileId) async {
+  Future<void> setActiveProfile(int? profileId,
+      {bool rememberMe = true}) async {
     await init();
     await _executor.runCustom(
       '''
-      INSERT INTO app_session (id, current_profile_id)
-      VALUES (1, ?)
-      ON CONFLICT(id) DO UPDATE SET current_profile_id = excluded.current_profile_id
+      INSERT INTO app_session (id, current_profile_id, remember_me)
+      VALUES (1, ?, ?)
+      ON CONFLICT(id) DO UPDATE SET
+        current_profile_id = excluded.current_profile_id,
+        remember_me = excluded.remember_me
       ''',
-      <Object?>[profileId],
+      <Object?>[profileId, rememberMe ? 1 : 0],
     );
+  }
+
+  Future<AppProfile?> restoreRememberedProfile() async {
+    await init();
+    final rows = await _executor.runSelect(
+      '''
+      SELECT p.*
+      FROM app_session s
+      JOIN profiles p ON p.id = s.current_profile_id
+      WHERE s.id = 1 AND s.remember_me = 1
+      LIMIT 1
+      ''',
+      const <Object?>[],
+    );
+    if (rows.isEmpty) {
+      return null;
+    }
+    return _mapProfileRow(rows.first);
   }
 
   Future<AppProfile?> currentProfile() async {
@@ -275,7 +313,7 @@ class AppDatabase {
   }
 
   Future<void> logout() async {
-    await setActiveProfile(null);
+    await setActiveProfile(null, rememberMe: false);
   }
 
   Future<int> insertGame(StoredGame game) async {

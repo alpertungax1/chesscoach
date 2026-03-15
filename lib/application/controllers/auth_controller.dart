@@ -20,7 +20,7 @@ class AuthController extends StateNotifier<AsyncValue<AppProfile?>> {
   Future<void> _load() async {
     state = const AsyncValue.loading();
     try {
-      final profile = await database.currentProfile();
+      final profile = await database.restoreRememberedProfile();
       state = AsyncValue.data(profile);
     } catch (error, stackTrace) {
       state = AsyncValue.error(error, stackTrace);
@@ -30,12 +30,14 @@ class AuthController extends StateNotifier<AsyncValue<AppProfile?>> {
   Future<void> loginLocal({
     required String username,
     required String password,
+    bool rememberMe = true,
   }) async {
     state = const AsyncValue.loading();
     try {
       final profile = await database.loginLocal(
         username: username,
         password: password,
+        rememberMe: rememberMe,
       );
       await onAuthChanged();
       state = AsyncValue.data(profile);
@@ -48,6 +50,7 @@ class AuthController extends StateNotifier<AsyncValue<AppProfile?>> {
     required String username,
     required String password,
     String? displayName,
+    bool rememberMe = true,
   }) async {
     state = const AsyncValue.loading();
     try {
@@ -55,6 +58,7 @@ class AuthController extends StateNotifier<AsyncValue<AppProfile?>> {
         username: username,
         password: password,
         displayName: displayName,
+        rememberMe: rememberMe,
       );
       await onAuthChanged();
       state = AsyncValue.data(profile);
@@ -74,13 +78,14 @@ class AuthController extends StateNotifier<AsyncValue<AppProfile?>> {
     }
   }
 
-  Future<void> loginWithGoogle() async {
+  Future<void> loginWithGoogle({bool rememberMe = true}) async {
     state = const AsyncValue.loading();
     try {
       final googleProfile = await googleOAuthService.authenticate();
       final profile = await database.loginGoogleProfile(
         email: googleProfile.email,
         displayName: googleProfile.displayName,
+        rememberMe: rememberMe,
       );
       await onAuthChanged();
       state = AsyncValue.data(profile);
