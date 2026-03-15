@@ -535,5 +535,41 @@ class ProgressSnapshot {
   }
 }
 
+class OpeningStanding {
+  const OpeningStanding({
+    required this.eco,
+    required this.openingName,
+    required this.gamesCount,
+    required this.averageCentipawnLoss,
+    required this.blunderRate,
+  });
+
+  final String eco;
+  final String openingName;
+  final int gamesCount;
+  final double averageCentipawnLoss;
+  final double blunderRate;
+}
+
+class OpeningProfileSnapshot {
+  const OpeningProfileSnapshot({
+    required this.period,
+    required this.analyzedGames,
+    required this.distinctOpenings,
+    required this.topOpenings,
+    required this.weakestOpening,
+    required this.headline,
+    required this.recommendations,
+  });
+
+  final ProgressPeriod period;
+  final int analyzedGames;
+  final int distinctOpenings;
+  final List<OpeningStanding> topOpenings;
+  final OpeningStanding? weakestOpening;
+  final String headline;
+  final List<String> recommendations;
+}
+
 const String kStartFen =
     'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';

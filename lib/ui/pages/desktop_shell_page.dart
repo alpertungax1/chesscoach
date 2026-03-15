@@ -512,6 +512,8 @@ class _DashboardWorkspace extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final openingProfileSnapshot = ref.watch(openingProfileSnapshotProvider);
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
@@ -532,7 +534,7 @@ class _DashboardWorkspace extends ConsumerWidget {
                 return Row(
                   children: <Widget>[
                     Expanded(
-                      flex: 5,
+                      flex: 6,
                       child: Column(
                         children: <Widget>[
                           Expanded(
@@ -544,12 +546,19 @@ class _DashboardWorkspace extends ConsumerWidget {
                                 Expanded(
                                   child: _buildProgressCard(context, ref),
                                 ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: _buildOpeningCard(
+                                    context,
+                                    openingProfileSnapshot,
+                                  ),
+                                ),
                               ],
                             ),
                           ),
                           const SizedBox(height: 12),
                           Expanded(
-                            flex: 3,
+                            flex: 2,
                             child: _buildNotesCard(),
                           ),
                         ],
@@ -565,6 +574,7 @@ class _DashboardWorkspace extends ConsumerWidget {
               }
 
               final topCardHeight = isShort ? 280.0 : 320.0;
+              final openingCardHeight = isShort ? 240.0 : 280.0;
               final bottomCardHeight = isShort ? 220.0 : 260.0;
               final recentCardHeight = isShort ? 320.0 : 380.0;
 
@@ -602,6 +612,14 @@ class _DashboardWorkspace extends ConsumerWidget {
                         child: _buildProgressCard(context, ref),
                       ),
                     ],
+                    const SizedBox(height: 12),
+                    SizedBox(
+                      height: openingCardHeight,
+                      child: _buildOpeningCard(
+                        context,
+                        openingProfileSnapshot,
+                      ),
+                    ),
                     const SizedBox(height: 12),
                     if (isMedium)
                       Row(
@@ -780,6 +798,144 @@ class _DashboardWorkspace extends ConsumerWidget {
             body: 'Oyunlar panelinden son calismalari acip hizli tekrar yap.',
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildOpeningCard(
+    BuildContext context,
+    AsyncValue<OpeningProfileSnapshot?> snapshotValue,
+  ) {
+    return _PanelCard(
+      title: 'Acilis zekasi',
+      child: snapshotValue.when(
+        data: (snapshot) {
+          if (snapshot == null) {
+            return const Center(
+              child: Text(
+                'Acilis profili icin henuz yeterli analiz yok. Birkac analizden sonra repertuar karti dolacak.',
+              ),
+            );
+          }
+
+          final weakest = snapshot.weakestOpening;
+
+          return ListView(
+            physics: const ClampingScrollPhysics(),
+            children: <Widget>[
+              Text(
+                snapshot.headline,
+                style: FluentTheme.of(context).typography.bodyLarge?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+              ),
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  _DesktopInsightPill(
+                    label: 'Pencere',
+                    value: snapshot.period.label,
+                  ),
+                  _DesktopInsightPill(
+                    label: 'Acilis',
+                    value: '${snapshot.distinctOpenings}',
+                  ),
+                  _DesktopInsightPill(
+                    label: 'Analizli oyun',
+                    value: '${snapshot.analyzedGames}',
+                  ),
+                ],
+              ),
+              if (weakest != null) ...[
+                const SizedBox(height: 14),
+                Text(
+                  'En kirilgan cizgi',
+                  style: FluentTheme.of(context).typography.bodyStrong,
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  '${weakest.eco} ${weakest.openingName}',
+                  style: FluentTheme.of(context).typography.bodyLarge?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'Ort. CPL ${weakest.averageCentipawnLoss.toStringAsFixed(0)} • Agir hata %{(weakest.blunderRate * 100).toStringAsFixed(1)}',
+                  style: FluentTheme.of(context).typography.caption,
+                ),
+              ],
+              const SizedBox(height: 14),
+              Text(
+                'En cok oynananlar',
+                style: FluentTheme.of(context).typography.bodyStrong,
+              ),
+              const SizedBox(height: 8),
+              ...snapshot.topOpenings.map(
+                (entry) => Container(
+                  margin: const EdgeInsets.only(bottom: 8),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF383838),
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: const Color(0xFF3A3A3A)),
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              '${entry.eco} ${entry.openingName}',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style:
+                                  FluentTheme.of(context).typography.bodyStrong,
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              '${entry.gamesCount} oyun • CPL ${entry.averageCentipawnLoss.toStringAsFixed(0)}',
+                              style: FluentTheme.of(context).typography.caption,
+                            ),
+                          ],
+                        ),
+                      ),
+                      Text(
+                        '%${(entry.blunderRate * 100).toStringAsFixed(0)}',
+                        style: FluentTheme.of(context)
+                            .typography
+                            .bodyStrong
+                            ?.copyWith(
+                              color: const Color(0xFFE0A060),
+                            ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              if (snapshot.recommendations.isNotEmpty) ...[
+                const SizedBox(height: 8),
+                Text(
+                  'Sonraki calisma',
+                  style: FluentTheme.of(context).typography.bodyStrong,
+                ),
+                const SizedBox(height: 6),
+                ...snapshot.recommendations.map(
+                  (item) => Padding(
+                    padding: const EdgeInsets.only(bottom: 6),
+                    child: Text('• $item'),
+                  ),
+                ),
+              ],
+            ],
+          );
+        },
+        error: (error, _) => Center(child: Text(error.toString())),
+        loading: () => const Center(child: ProgressRing()),
       ),
     );
   }
