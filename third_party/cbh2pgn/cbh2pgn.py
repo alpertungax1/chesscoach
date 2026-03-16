@@ -57,10 +57,16 @@ f_cbp = open(CBP, "rb")
 f_cbt = open(CBT, "rb")
 f_cbg = open(CBG, "rb")
 
-cbh_file = mmap.mmap(f_cbh.fileno(), 0, prot=mmap.PROT_READ)
-cbp_file = mmap.mmap(f_cbp.fileno(), 0, prot=mmap.PROT_READ)
-cbt_file = mmap.mmap(f_cbt.fileno(), 0, prot=mmap.PROT_READ)
-cbg_file = mmap.mmap(f_cbg.fileno(), 0, prot=mmap.PROT_READ)
+if hasattr(mmap, "PROT_READ"):
+    cbh_file = mmap.mmap(f_cbh.fileno(), 0, prot=mmap.PROT_READ)
+    cbp_file = mmap.mmap(f_cbp.fileno(), 0, prot=mmap.PROT_READ)
+    cbt_file = mmap.mmap(f_cbt.fileno(), 0, prot=mmap.PROT_READ)
+    cbg_file = mmap.mmap(f_cbg.fileno(), 0, prot=mmap.PROT_READ)
+else:
+    cbh_file = mmap.mmap(f_cbh.fileno(), 0, access=mmap.ACCESS_READ)
+    cbp_file = mmap.mmap(f_cbp.fileno(), 0, access=mmap.ACCESS_READ)
+    cbt_file = mmap.mmap(f_cbt.fileno(), 0, access=mmap.ACCESS_READ)
+    cbg_file = mmap.mmap(f_cbg.fileno(), 0, access=mmap.ACCESS_READ)
 
 header_bytes = cbh_file[0:46]
 header_id = header_bytes[0:6]

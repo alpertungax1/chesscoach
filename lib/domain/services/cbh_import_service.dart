@@ -133,9 +133,6 @@ class CbhImportService {
       final destination = File(
         '${toolDirectory.path}${Platform.pathSeparator}$toolFile',
       );
-      if (await destination.exists()) {
-        continue;
-      }
 
       final assetPath = 'third_party/cbh2pgn/$toolFile';
       try {
