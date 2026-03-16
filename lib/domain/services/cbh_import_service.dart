@@ -1,5 +1,7 @@
 import 'dart:io';
 
+import 'package:flutter/services.dart';
+
 class CbhImportService {
   const CbhImportService();
 
@@ -13,7 +15,7 @@ class CbhImportService {
           'CBH ice aktarma icin .cbh dosyasi secin.');
     }
 
-    final scriptFile = await _findToolFile('cbh2pgn.py');
+    final scriptFile = await _prepareToolFile('cbh2pgn.py');
     final toolDirectory = scriptFile.parent;
 
     await _ensurePythonAvailable();
@@ -101,24 +103,53 @@ class CbhImportService {
     }
   }
 
-  Future<File> _findToolFile(String filename) async {
-    final baseDirectories = <String>{
-      Directory.current.path,
-      File(Platform.resolvedExecutable).parent.path,
-    };
+  Future<File> _prepareToolFile(String filename) async {
+    const toolFiles = <String>[
+      'cbh2pgn.py',
+      'game.py',
+      'header.py',
+      'player.py',
+      'tournament.py',
+    ];
 
-    for (final baseDirectory in baseDirectories) {
-      final file = File(
-        '$baseDirectory${Platform.pathSeparator}third_party${Platform.pathSeparator}cbh2pgn${Platform.pathSeparator}$filename',
+    final toolDirectory = Directory(
+      '${Directory.systemTemp.path}${Platform.pathSeparator}chesscoach_cbh2pgn',
+    );
+    if (!await toolDirectory.exists()) {
+      await toolDirectory.create(recursive: true);
+    }
+
+    for (final toolFile in toolFiles) {
+      final destination = File(
+        '${toolDirectory.path}${Platform.pathSeparator}$toolFile',
       );
-      if (await file.exists()) {
-        return file;
+      if (await destination.exists()) {
+        continue;
+      }
+
+      final assetPath = 'third_party/cbh2pgn/$toolFile';
+      try {
+        final bytes = await rootBundle.load(assetPath);
+        await destination.writeAsBytes(
+          bytes.buffer.asUint8List(),
+          flush: true,
+        );
+      } catch (_) {
+        throw CbhImportException(
+          'CBH donusturucu araci yuklenemedi: $assetPath bulunamadi.',
+        );
       }
     }
 
-    throw const CbhImportException(
-      'CBH donusturucu araci bulunamadi. third_party/cbh2pgn eksik gorunuyor.',
+    final scriptFile = File(
+      '${toolDirectory.path}${Platform.pathSeparator}$filename',
     );
+    if (!await scriptFile.exists()) {
+      throw const CbhImportException(
+        'CBH donusturucu araci hazirlanamadi.',
+      );
+    }
+    return scriptFile;
   }
 
   String get _pythonExecutable => Platform.isWindows ? 'py' : 'python3';
