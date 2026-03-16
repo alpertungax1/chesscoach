@@ -58,14 +58,18 @@ class AnalysisController extends StateNotifier<AnalysisState> {
       final extension = pickedFile.extension?.toLowerCase() ?? '';
       String raw;
       String? exportedPgnPath;
+      List<StoredGame>? cbhGames;
       if (extension == 'cbh') {
         final conversion = await cbhImportService.convertToPgn(filePath);
         raw = conversion.rawPgn;
         exportedPgnPath = conversion.exportedPgnPath;
+        cbhGames = conversion.games
+            .map(_buildStoredGameFromCbhGame)
+            .toList(growable: false);
       } else {
         raw = await io.File(filePath).readAsString();
       }
-      final importedGames = pgnImportService.importGames(raw);
+      final importedGames = cbhGames ?? pgnImportService.importGames(raw);
       StoredGame? latestImported;
       for (final imported in importedGames) {
         final opening = openingService.detect(
@@ -636,5 +640,41 @@ class AnalysisController extends StateNotifier<AnalysisState> {
 
   void dismissImportMessage() {
     state = state.copyWith(clearImportMessage: true);
+  }
+
+  StoredGame _buildStoredGameFromCbhGame(CbhStructuredGame game) {
+    final headers = Map<String, String>.from(game.headers);
+    final setup = headers['FEN'] != null
+        ? Setup.parseFen(headers['FEN']!)
+        : Setup.parseFen(kStartFen);
+    Position position = Chess.fromSetup(setup);
+    final moves = <ParsedMove>[];
+
+    for (var index = 0; index < game.uciMoves.length; index++) {
+      final uci = game.uciMoves[index];
+      final move = NormalMove.fromUci(uci);
+      final fenBefore = position.fen;
+      final (nextPosition, san) = position.makeSan(move);
+      moves.add(
+        ParsedMove(
+          ply: index + 1,
+          san: san,
+          uci: uci,
+          fenBefore: fenBefore,
+          fenAfter: nextPosition.fen,
+          whiteMove: position.turn == Side.white,
+        ),
+      );
+      position = nextPosition;
+    }
+
+    return StoredGame(
+      id: null,
+      title: '${headers['White'] ?? 'Beyaz'} - ${headers['Black'] ?? 'Siyah'}',
+      pgn: game.pgn,
+      moves: moves,
+      headers: headers,
+      result: headers['Result'],
+    );
   }
 }

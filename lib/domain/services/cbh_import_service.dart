@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:convert';
 
 import 'package:flutter/services.dart';
 
@@ -61,9 +62,16 @@ class CbhImportService {
         'CBH dosyasi okundu ancak aktarilabilir oyun bulunamadi.',
       );
     }
+    final structuredGames = await _extractStructuredGames(outputFile);
+    if (structuredGames.isEmpty) {
+      throw const CbhImportException(
+        'CBH donusumu tamamlandi ancak oynanmis hamle iceren oyun bulunamadi.',
+      );
+    }
     return CbhImportResult(
       rawPgn: rawPgn,
       exportedPgnPath: outputFile.path,
+      games: structuredGames,
     );
   }
 
@@ -157,6 +165,70 @@ with open(path, "w", encoding="utf-8", newline="\\n") as target:
     }
   }
 
+  Future<List<CbhStructuredGame>> _extractStructuredGames(
+      File outputFile) async {
+    final result = await Process.run(
+      _pythonExecutable,
+      <String>[
+        '-c',
+        '''
+import json
+import sys
+import chess.pgn
+
+path = sys.argv[1]
+with open(path, "r", encoding="utf-8", errors="ignore") as source:
+    while True:
+        game = chess.pgn.read_game(source)
+        if game is None:
+            break
+        moves = [str(move) for move in game.mainline_moves()]
+        if not moves:
+            continue
+        exporter = chess.pgn.StringExporter(headers=True, variations=False, comments=False)
+        payload = {
+            "headers": dict(game.headers),
+            "uciMoves": moves,
+            "pgn": game.accept(exporter).strip(),
+        }
+        print(json.dumps(payload, ensure_ascii=False))
+''',
+        outputFile.path,
+      ],
+      runInShell: true,
+    );
+
+    if (result.exitCode != 0) {
+      final message = '${result.stderr}'.trim();
+      throw CbhImportException(
+        message.isEmpty
+            ? 'CBH sonrasi hamle cikartma basarisiz oldu.'
+            : 'CBH sonrasi hamle cikartma basarisiz oldu: $message',
+      );
+    }
+
+    final stdout = '${result.stdout}';
+    final games = <CbhStructuredGame>[];
+    for (final rawLine in const LineSplitter().convert(stdout)) {
+      final line = rawLine.trim();
+      if (line.isEmpty) {
+        continue;
+      }
+      final json = jsonDecode(line);
+      if (json is! Map<String, dynamic>) {
+        continue;
+      }
+      games.add(
+        CbhStructuredGame(
+          headers: Map<String, String>.from(json['headers'] as Map),
+          uciMoves: List<String>.from(json['uciMoves'] as List<dynamic>),
+          pgn: json['pgn'] as String,
+        ),
+      );
+    }
+    return games;
+  }
+
   Future<File> _prepareToolFile(String filename) async {
     const toolFiles = <String>[
       'cbh2pgn.py',
@@ -219,8 +291,22 @@ class CbhImportResult {
   const CbhImportResult({
     required this.rawPgn,
     required this.exportedPgnPath,
+    required this.games,
   });
 
   final String rawPgn;
   final String exportedPgnPath;
+  final List<CbhStructuredGame> games;
+}
+
+class CbhStructuredGame {
+  const CbhStructuredGame({
+    required this.headers,
+    required this.uciMoves,
+    required this.pgn,
+  });
+
+  final Map<String, String> headers;
+  final List<String> uciMoves;
+  final String pgn;
 }
