@@ -55,7 +55,7 @@ class AnalysisController extends StateNotifier<AnalysisState> {
         return;
       }
 
-      final extension = pickedFile.extension?.toLowerCase() ?? '';
+      final extension = _detectFileExtension(filePath);
       String raw;
       String? exportedPgnPath;
       List<StoredGame>? cbhGames;
@@ -676,5 +676,14 @@ class AnalysisController extends StateNotifier<AnalysisState> {
       headers: headers,
       result: headers['Result'],
     );
+  }
+
+  String _detectFileExtension(String filePath) {
+    final normalized = filePath.trim().toLowerCase();
+    final dotIndex = normalized.lastIndexOf('.');
+    if (dotIndex == -1 || dotIndex == normalized.length - 1) {
+      return '';
+    }
+    return normalized.substring(dotIndex + 1);
   }
 }
