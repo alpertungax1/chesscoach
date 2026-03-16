@@ -460,6 +460,7 @@ class _DesktopShellPageState extends ConsumerState<DesktopShellPage> {
           key: const ValueKey('library'),
           recentGames: recentGames,
           importMessage: analysisState.importMessage,
+          errorMessage: analysisState.error,
           onDismissImportMessage: _controller.dismissImportMessage,
           onImportLichess: _importLichessGames,
           onImportChessCom: _importChessComGames,
@@ -3562,6 +3563,7 @@ class _LibraryWorkspace extends ConsumerStatefulWidget {
     super.key,
     required this.recentGames,
     required this.importMessage,
+    required this.errorMessage,
     required this.onDismissImportMessage,
     required this.onImportLichess,
     required this.onImportChessCom,
@@ -3570,6 +3572,7 @@ class _LibraryWorkspace extends ConsumerStatefulWidget {
 
   final AsyncValue<List<StoredGame>> recentGames;
   final String? importMessage;
+  final String? errorMessage;
   final VoidCallback onDismissImportMessage;
   final Future<int> Function(String username, int maxGames) onImportLichess;
   final Future<int> Function(String username, int maxGames) onImportChessCom;
@@ -3711,6 +3714,13 @@ class _LibraryWorkspaceState extends ConsumerState<_LibraryWorkspace> {
                             icon: const Icon(FluentIcons.chrome_close),
                             onPressed: widget.onDismissImportMessage,
                           ),
+                        ),
+                        const SizedBox(height: 12),
+                      ],
+                      if (widget.errorMessage != null) ...[
+                        InfoBar(
+                          title: Text(widget.errorMessage!),
+                          severity: InfoBarSeverity.error,
                         ),
                         const SizedBox(height: 12),
                       ],
