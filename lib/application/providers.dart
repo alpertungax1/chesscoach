@@ -8,6 +8,7 @@ import 'package:chesscoach/data/opening/opening_book.dart';
 import 'package:chesscoach/data/repositories/analysis_repository.dart';
 import 'package:chesscoach/domain/models/analysis_models.dart';
 import 'package:chesscoach/domain/services/chesscom_service.dart';
+import 'package:chesscoach/domain/services/cbh_import_service.dart';
 import 'package:chesscoach/domain/services/coach_chat_service.dart';
 import 'package:chesscoach/domain/services/coach_service.dart';
 import 'package:chesscoach/domain/services/lichess_service.dart';
@@ -64,6 +65,10 @@ final chessEngineProvider = Provider<ChessEngine>((ref) {
 
 final pgnImportProvider = Provider<PgnImportService>((ref) {
   return const PgnImportService();
+});
+
+final cbhImportProvider = Provider<CbhImportService>((ref) {
+  return const CbhImportService();
 });
 
 final coachServiceProvider = Provider<CoachService>((ref) {
@@ -127,6 +132,7 @@ final analysisProvider =
     repository: repository,
     engine: ref.watch(chessEngineProvider),
     pgnImportService: ref.watch(pgnImportProvider),
+    cbhImportService: ref.watch(cbhImportProvider),
     chessComService: ref.watch(chessComServiceProvider),
     lichessService: ref.watch(lichessServiceProvider),
     openingService: ref.watch(openingProvider),

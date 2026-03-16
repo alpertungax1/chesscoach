@@ -1,3 +1,5 @@
+import 'dart:io' as io;
+
 import 'package:dartchess/dartchess.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -5,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:chesscoach/application/state/analysis_state.dart';
 import 'package:chesscoach/data/repositories/analysis_repository.dart';
 import 'package:chesscoach/domain/models/analysis_models.dart';
+import 'package:chesscoach/domain/services/cbh_import_service.dart';
 import 'package:chesscoach/domain/services/chesscom_service.dart';
 import 'package:chesscoach/domain/services/coach_service.dart';
 import 'package:chesscoach/domain/services/lichess_service.dart';
@@ -18,6 +21,7 @@ class AnalysisController extends StateNotifier<AnalysisState> {
     required this.repository,
     required this.engine,
     required this.pgnImportService,
+    required this.cbhImportService,
     required this.chessComService,
     required this.lichessService,
     required this.openingService,
@@ -28,6 +32,7 @@ class AnalysisController extends StateNotifier<AnalysisState> {
   final AnalysisRepository repository;
   final ChessEngine engine;
   final PgnImportService pgnImportService;
+  final CbhImportService cbhImportService;
   final ChessComService chessComService;
   final LichessService lichessService;
   final OpeningService openingService;
@@ -40,25 +45,35 @@ class AnalysisController extends StateNotifier<AnalysisState> {
     try {
       final result = await FilePicker.platform.pickFiles(
         type: FileType.custom,
-        allowedExtensions: const <String>['pgn'],
-        withData: true,
+        allowedExtensions: const <String>['pgn', 'cbh'],
+        withData: false,
       );
-      if (result == null || result.files.single.bytes == null) {
+      final pickedFile = result?.files.single;
+      final filePath = pickedFile?.path;
+      if (pickedFile == null || filePath == null || filePath.trim().isEmpty) {
         state = state.copyWith(isLoading: false);
         return;
       }
 
-      final raw = String.fromCharCodes(result.files.single.bytes!);
-      final imported = pgnImportService.importSingleGame(raw);
-      final opening = openingService
-          .detect(imported.moves.map((move) => move.uci).toList());
-      final enriched = imported.copyWith(opening: opening);
-      final id = await repository.saveGame(enriched);
+      final extension = pickedFile.extension?.toLowerCase() ?? '';
+      final raw = extension == 'cbh'
+          ? await cbhImportService.convertToPgn(filePath)
+          : await io.File(filePath).readAsString();
+      final importedGames = pgnImportService.importGames(raw);
+      StoredGame? latestImported;
+      for (final imported in importedGames) {
+        final opening = openingService.detect(
+          imported.moves.map((move) => move.uci).toList(),
+        );
+        final enriched = imported.copyWith(opening: opening);
+        final id = await repository.saveGame(enriched);
+        latestImported = enriched.copyWith(id: id);
+      }
       await onLibraryChanged();
 
       state = state.copyWith(
         isLoading: false,
-        game: enriched.copyWith(id: id),
+        game: latestImported,
         currentPly: 0,
         analyses: const <PositionAnalysis>[],
         annotations: const <MoveAnnotation>[],
@@ -545,6 +560,9 @@ class AnalysisController extends StateNotifier<AnalysisState> {
       return 'Analiz iptal edildi.';
     }
     if (error is PgnImportException) {
+      return error.message;
+    }
+    if (error is CbhImportException) {
       return error.message;
     }
     if (error is ChessComImportException) {

@@ -99,4 +99,40 @@ cxb4 46. Ka5 b3 47. Kb4 b2 48. Nd2 Ne4 49. Nxe4+ Kxg4 50. Nxf2+ 1-0
       result: headers['Result'],
     );
   }
+
+  List<StoredGame> importGames(String rawPgn) {
+    final normalized = rawPgn.replaceAll('\r\n', '\n').trim();
+    if (normalized.isEmpty) {
+      throw const PgnImportException('PGN dosyasi bos görünüyor.');
+    }
+
+    final eventMatches = RegExp(
+      r'^\[Event\s+"',
+      multiLine: true,
+    ).allMatches(normalized).toList();
+    if (eventMatches.length <= 1) {
+      return <StoredGame>[importSingleGame(rawPgn)];
+    }
+
+    final games = <StoredGame>[];
+    for (var index = 0; index < eventMatches.length; index++) {
+      final start = eventMatches[index].start;
+      final end = index + 1 < eventMatches.length
+          ? eventMatches[index + 1].start
+          : normalized.length;
+      final chunk = normalized.substring(start, end).trim();
+      if (chunk.isEmpty) {
+        continue;
+      }
+      games.add(importSingleGame(chunk));
+    }
+
+    if (games.isEmpty) {
+      throw const PgnImportException(
+        'PGN icinde ice aktarilabilir oyun bulunamadi.',
+      );
+    }
+
+    return games;
+  }
 }

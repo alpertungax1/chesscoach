@@ -147,7 +147,7 @@ class _DesktopShellPageState extends ConsumerState<DesktopShellPage> {
       _buildHeaderAction(
         context,
         icon: FluentIcons.folder_open,
-        label: 'PGN Aç',
+        label: 'PGN/CBH Ac',
         onPressed: _pickPgn,
       ),
       _buildHeaderAction(
