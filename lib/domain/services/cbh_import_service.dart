@@ -53,6 +53,8 @@ class CbhImportService {
       );
     }
 
+    await _normalizePgn(outputFile);
+
     final rawPgn = await outputFile.readAsString();
     if (rawPgn.trim().isEmpty) {
       throw const CbhImportException(
@@ -110,6 +112,48 @@ class CbhImportService {
               : '${dependency.packageName} yuklenemedi: $message',
         );
       }
+    }
+  }
+
+  Future<void> _normalizePgn(File outputFile) async {
+    final result = await Process.run(
+      _pythonExecutable,
+      <String>[
+        '-c',
+        '''
+import io
+import sys
+import chess.pgn
+
+path = sys.argv[1]
+games = []
+with open(path, "r", encoding="utf-8", errors="ignore") as source:
+    while True:
+        game = chess.pgn.read_game(source)
+        if game is None:
+            break
+        if game.end().move is None:
+            continue
+        exporter = chess.pgn.StringExporter(headers=True, variations=False, comments=False)
+        games.append(game.accept(exporter).strip())
+
+with open(path, "w", encoding="utf-8", newline="\\n") as target:
+    if games:
+        target.write("\\n\\n".join(games))
+        target.write("\\n")
+''',
+        outputFile.path,
+      ],
+      runInShell: true,
+    );
+
+    if (result.exitCode != 0) {
+      final message = '${result.stderr}'.trim();
+      throw CbhImportException(
+        message.isEmpty
+            ? 'CBH sonrasi PGN normalizasyonu basarisiz oldu.'
+            : 'CBH sonrasi PGN normalizasyonu basarisiz oldu: $message',
+      );
     }
   }
 
