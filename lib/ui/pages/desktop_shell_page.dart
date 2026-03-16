@@ -2479,11 +2479,43 @@ class _AnalysisWorkspace extends ConsumerStatefulWidget {
 class _AnalysisWorkspaceState extends ConsumerState<_AnalysisWorkspace> {
   final FocusNode _focusNode = FocusNode(debugLabel: 'analysis-workspace');
   int _tabIndex = 0;
+  bool _autoLoadAttempted = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _tryAutoLoadLatest());
+  }
+
+  @override
+  void didUpdateWidget(covariant _AnalysisWorkspace oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.analysisState.game == null &&
+        oldWidget.recentGames != widget.recentGames) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _tryAutoLoadLatest());
+    }
+  }
 
   @override
   void dispose() {
     _focusNode.dispose();
     super.dispose();
+  }
+
+  Future<void> _tryAutoLoadLatest() async {
+    if (!mounted || _autoLoadAttempted || widget.analysisState.game != null) {
+      return;
+    }
+
+    final latestGame = widget.recentGames.valueOrNull?.isNotEmpty == true
+        ? widget.recentGames.valueOrNull!.first
+        : null;
+    if (latestGame == null) {
+      return;
+    }
+
+    _autoLoadAttempted = true;
+    await widget.onOpenGame(latestGame);
   }
 
   KeyEventResult _handleKeyEvent(KeyEvent event) {
