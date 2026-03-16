@@ -74,6 +74,8 @@ class AnalysisController extends StateNotifier<AnalysisState> {
       state = state.copyWith(
         isLoading: false,
         game: latestImported,
+        importMessage:
+            '${importedGames.length} oyun ${extension == 'cbh' ? 'CBH veritabanindan' : 'PGN dosyasindan'} ice aktarildi.',
         currentPly: 0,
         analyses: const <PositionAnalysis>[],
         annotations: const <MoveAnnotation>[],
@@ -84,6 +86,7 @@ class AnalysisController extends StateNotifier<AnalysisState> {
       state = state.copyWith(
         isLoading: false,
         error: _friendlyError(error),
+        clearImportMessage: true,
       );
     }
   }
@@ -101,6 +104,7 @@ class AnalysisController extends StateNotifier<AnalysisState> {
       state = state.copyWith(
         isLoading: false,
         game: enriched.copyWith(id: id),
+        importMessage: '1 ornek oyun yuklendi.',
         currentPly: 0,
         analyses: const <PositionAnalysis>[],
         annotations: const <MoveAnnotation>[],
@@ -111,6 +115,7 @@ class AnalysisController extends StateNotifier<AnalysisState> {
       state = state.copyWith(
         isLoading: false,
         error: _friendlyError(error),
+        clearImportMessage: true,
       );
     }
   }
@@ -130,6 +135,7 @@ class AnalysisController extends StateNotifier<AnalysisState> {
       state = state.copyWith(
         isLoading: false,
         error: _friendlyError(error),
+        clearImportMessage: true,
       );
       rethrow;
     }
@@ -150,6 +156,7 @@ class AnalysisController extends StateNotifier<AnalysisState> {
       state = state.copyWith(
         isLoading: false,
         error: _friendlyError(error),
+        clearImportMessage: true,
       );
       rethrow;
     }
@@ -187,6 +194,7 @@ class AnalysisController extends StateNotifier<AnalysisState> {
       annotations: annotations,
       summary: summary ?? game.summary,
       clearError: true,
+      clearImportMessage: true,
       clearAnalysisProgress: true,
     );
   }
@@ -598,6 +606,7 @@ class AnalysisController extends StateNotifier<AnalysisState> {
     state = state.copyWith(
       isLoading: false,
       game: latestImported ?? state.game,
+      importMessage: '$importedCount oyun ice aktarildi.',
       currentPly: latestImported == null ? state.currentPly : 0,
       analyses:
           latestImported == null ? state.analyses : const <PositionAnalysis>[],
@@ -617,4 +626,8 @@ class AnalysisController extends StateNotifier<AnalysisState> {
   }
 
   bool _isActiveRun(int runId) => state.analysisRunId == runId;
+
+  void dismissImportMessage() {
+    state = state.copyWith(clearImportMessage: true);
+  }
 }

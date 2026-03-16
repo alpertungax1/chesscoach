@@ -6,6 +6,7 @@ class AnalysisState {
     this.isAnalyzing = false,
     this.analysisRunId = 0,
     this.error,
+    this.importMessage,
     this.analysisStepLabel,
     this.analysisCurrentStep = 0,
     this.analysisTotalSteps = 0,
@@ -23,6 +24,7 @@ class AnalysisState {
   final bool isAnalyzing;
   final int analysisRunId;
   final String? error;
+  final String? importMessage;
   final String? analysisStepLabel;
   final int analysisCurrentStep;
   final int analysisTotalSteps;
@@ -41,6 +43,8 @@ class AnalysisState {
     int? analysisRunId,
     String? error,
     bool clearError = false,
+    String? importMessage,
+    bool clearImportMessage = false,
     String? analysisStepLabel,
     int? analysisCurrentStep,
     int? analysisTotalSteps,
@@ -59,6 +63,8 @@ class AnalysisState {
       isAnalyzing: isAnalyzing ?? this.isAnalyzing,
       analysisRunId: analysisRunId ?? this.analysisRunId,
       error: clearError ? null : error ?? this.error,
+      importMessage:
+          clearImportMessage ? null : importMessage ?? this.importMessage,
       analysisStepLabel: clearAnalysisProgress
           ? null
           : analysisStepLabel ?? this.analysisStepLabel,

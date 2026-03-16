@@ -459,6 +459,8 @@ class _DesktopShellPageState extends ConsumerState<DesktopShellPage> {
       _ShellSection.library => _LibraryWorkspace(
           key: const ValueKey('library'),
           recentGames: recentGames,
+          importMessage: analysisState.importMessage,
+          onDismissImportMessage: _controller.dismissImportMessage,
           onImportLichess: _importLichessGames,
           onImportChessCom: _importChessComGames,
           onOpenGame: _openStoredGame,
@@ -474,7 +476,7 @@ class _DesktopShellPageState extends ConsumerState<DesktopShellPage> {
   Future<void> _pickPgn() async {
     await _controller.pickAndImportPgn();
     if (!mounted) return;
-    setState(() => _section = _ShellSection.analysis);
+    setState(() => _section = _ShellSection.library);
   }
 
   Future<void> _loadDemo() async {
@@ -3559,12 +3561,16 @@ class _LibraryWorkspace extends ConsumerStatefulWidget {
   const _LibraryWorkspace({
     super.key,
     required this.recentGames,
+    required this.importMessage,
+    required this.onDismissImportMessage,
     required this.onImportLichess,
     required this.onImportChessCom,
     required this.onOpenGame,
   });
 
   final AsyncValue<List<StoredGame>> recentGames;
+  final String? importMessage;
+  final VoidCallback onDismissImportMessage;
   final Future<int> Function(String username, int maxGames) onImportLichess;
   final Future<int> Function(String username, int maxGames) onImportChessCom;
   final Future<void> Function(StoredGame game) onOpenGame;
@@ -3694,10 +3700,28 @@ class _LibraryWorkspaceState extends ConsumerState<_LibraryWorkspace> {
               tabs: [
                 Tab(
                   text: const Text('Yerel'),
-                  body: _buildGameList(
-                    widget.recentGames,
-                    emptyText: 'Kayitli yerel oyun bulunmuyor.',
-                    localOnly: true,
+                  body: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      if (widget.importMessage != null) ...[
+                        InfoBar(
+                          title: Text(widget.importMessage!),
+                          severity: InfoBarSeverity.success,
+                          action: IconButton(
+                            icon: const Icon(FluentIcons.chrome_close),
+                            onPressed: widget.onDismissImportMessage,
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                      ],
+                      Expanded(
+                        child: _buildGameList(
+                          widget.recentGames,
+                          emptyText: 'Kayitli yerel oyun bulunmuyor.',
+                          localOnly: true,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
                 Tab(
