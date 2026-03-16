@@ -3,7 +3,7 @@ import 'dart:io';
 class CbhImportService {
   const CbhImportService();
 
-  Future<String> convertToPgn(String cbhPath) async {
+  Future<CbhImportResult> convertToPgn(String cbhPath) async {
     final inputFile = File(cbhPath);
     if (!await inputFile.exists()) {
       throw const CbhImportException('Secilen CBH dosyasi bulunamadi.');
@@ -19,8 +19,8 @@ class CbhImportService {
     await _ensurePythonAvailable();
     await _ensurePythonChessInstalled();
 
-    final tempOutput = File(
-      '${Directory.systemTemp.path}${Platform.pathSeparator}chesscoach_${DateTime.now().millisecondsSinceEpoch}.pgn',
+    final outputFile = File(
+      cbhPath.replaceFirst(RegExp(r'\.cbh$', caseSensitive: false), '.pgn'),
     );
 
     final result = await Process.run(
@@ -30,7 +30,7 @@ class CbhImportService {
         '-i',
         inputFile.path,
         '-o',
-        tempOutput.path,
+        outputFile.path,
       ],
       workingDirectory: toolDirectory.path,
       runInShell: true,
@@ -45,25 +45,22 @@ class CbhImportService {
       );
     }
 
-    if (!await tempOutput.exists()) {
+    if (!await outputFile.exists()) {
       throw const CbhImportException(
         'CBH donusumu tamamlandi ancak PGN cikti dosyasi olusmadi.',
       );
     }
 
-    try {
-      final rawPgn = await tempOutput.readAsString();
-      if (rawPgn.trim().isEmpty) {
-        throw const CbhImportException(
-          'CBH dosyasi okundu ancak aktarilabilir oyun bulunamadi.',
-        );
-      }
-      return rawPgn;
-    } finally {
-      if (await tempOutput.exists()) {
-        await tempOutput.delete();
-      }
+    final rawPgn = await outputFile.readAsString();
+    if (rawPgn.trim().isEmpty) {
+      throw const CbhImportException(
+        'CBH dosyasi okundu ancak aktarilabilir oyun bulunamadi.',
+      );
     }
+    return CbhImportResult(
+      rawPgn: rawPgn,
+      exportedPgnPath: outputFile.path,
+    );
   }
 
   Future<void> _ensurePythonAvailable() async {
@@ -134,4 +131,14 @@ class CbhImportException implements Exception {
 
   @override
   String toString() => message;
+}
+
+class CbhImportResult {
+  const CbhImportResult({
+    required this.rawPgn,
+    required this.exportedPgnPath,
+  });
+
+  final String rawPgn;
+  final String exportedPgnPath;
 }

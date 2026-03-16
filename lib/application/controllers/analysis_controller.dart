@@ -56,9 +56,15 @@ class AnalysisController extends StateNotifier<AnalysisState> {
       }
 
       final extension = pickedFile.extension?.toLowerCase() ?? '';
-      final raw = extension == 'cbh'
-          ? await cbhImportService.convertToPgn(filePath)
-          : await io.File(filePath).readAsString();
+      String raw;
+      String? exportedPgnPath;
+      if (extension == 'cbh') {
+        final conversion = await cbhImportService.convertToPgn(filePath);
+        raw = conversion.rawPgn;
+        exportedPgnPath = conversion.exportedPgnPath;
+      } else {
+        raw = await io.File(filePath).readAsString();
+      }
       final importedGames = pgnImportService.importGames(raw);
       StoredGame? latestImported;
       for (final imported in importedGames) {
@@ -74,8 +80,9 @@ class AnalysisController extends StateNotifier<AnalysisState> {
       state = state.copyWith(
         isLoading: false,
         game: latestImported,
-        importMessage:
-            '${importedGames.length} oyun ${extension == 'cbh' ? 'CBH veritabanindan' : 'PGN dosyasindan'} ice aktarildi.',
+        importMessage: extension == 'cbh'
+            ? '${importedGames.length} oyun CBH veritabanindan ice aktarildi. PGN cikti: $exportedPgnPath'
+            : '${importedGames.length} oyun PGN dosyasindan ice aktarildi.',
         currentPly: 0,
         analyses: const <PositionAnalysis>[],
         annotations: const <MoveAnnotation>[],
