@@ -19,7 +19,7 @@ class CbhImportService {
     final toolDirectory = scriptFile.parent;
 
     await _ensurePythonAvailable();
-    await _ensurePythonChessInstalled();
+    await _ensurePythonDependencies();
 
     final outputFile = File(
       cbhPath.replaceFirst(RegExp(r'\.cbh$', caseSensitive: false), '.pgn'),
@@ -78,28 +78,38 @@ class CbhImportService {
     }
   }
 
-  Future<void> _ensurePythonChessInstalled() async {
-    final probe = await Process.run(
-      _pythonExecutable,
-      const <String>['-c', 'import chess'],
-      runInShell: true,
-    );
-    if (probe.exitCode == 0) {
-      return;
-    }
+  Future<void> _ensurePythonDependencies() async {
+    const dependencies = <({
+      String importName,
+      String packageName,
+    })>[
+      (importName: 'chess', packageName: 'python-chess'),
+      (importName: 'tqdm', packageName: 'tqdm'),
+    ];
 
-    final install = await Process.run(
-      _pythonExecutable,
-      const <String>['-m', 'pip', 'install', 'python-chess'],
-      runInShell: true,
-    );
-    if (install.exitCode != 0) {
-      final message = '${install.stderr}'.trim();
-      throw CbhImportException(
-        message.isEmpty
-            ? 'python-chess bagimliligi yuklenemedi.'
-            : 'python-chess yuklenemedi: $message',
+    for (final dependency in dependencies) {
+      final probe = await Process.run(
+        _pythonExecutable,
+        <String>['-c', 'import ${dependency.importName}'],
+        runInShell: true,
       );
+      if (probe.exitCode == 0) {
+        continue;
+      }
+
+      final install = await Process.run(
+        _pythonExecutable,
+        <String>['-m', 'pip', 'install', dependency.packageName],
+        runInShell: true,
+      );
+      if (install.exitCode != 0) {
+        final message = '${install.stderr}'.trim();
+        throw CbhImportException(
+          message.isEmpty
+              ? '${dependency.packageName} bagimliligi yuklenemedi.'
+              : '${dependency.packageName} yuklenemedi: $message',
+        );
+      }
     }
   }
 
