@@ -445,8 +445,10 @@ class _DesktopShellPageState extends ConsumerState<DesktopShellPage> {
       _ShellSection.analysis => _AnalysisWorkspace(
           key: const ValueKey('analysis'),
           analysisState: analysisState,
+          recentGames: recentGames,
           onAnalyze: _analyzeCurrentGame,
           onOpenAnalysis: _openAnalysis,
+          onOpenGame: _openStoredGame,
         ),
       _ShellSection.coach => _CoachWorkspace(
           key: const ValueKey('coach'),
@@ -2458,13 +2460,17 @@ class _AnalysisWorkspace extends ConsumerStatefulWidget {
   const _AnalysisWorkspace({
     super.key,
     required this.analysisState,
+    required this.recentGames,
     required this.onAnalyze,
     required this.onOpenAnalysis,
+    required this.onOpenGame,
   });
 
   final AnalysisState analysisState;
+  final AsyncValue<List<StoredGame>> recentGames;
   final Future<void> Function() onAnalyze;
   final Future<void> Function() onOpenAnalysis;
+  final Future<void> Function(StoredGame game) onOpenGame;
 
   @override
   ConsumerState<_AnalysisWorkspace> createState() => _AnalysisWorkspaceState();
@@ -2513,6 +2519,9 @@ class _AnalysisWorkspaceState extends ConsumerState<_AnalysisWorkspace> {
     final analysisState = widget.analysisState;
     final controller = ref.read(analysisProvider.notifier);
     final game = analysisState.game;
+    final latestGame = widget.recentGames.valueOrNull?.isNotEmpty == true
+        ? widget.recentGames.valueOrNull!.first
+        : null;
     final annotations = analysisState.annotations.take(12).toList();
     final topNotes = analysisState.summary?.trainingFocus ?? const <String>[];
     final boardFen = analysisState.currentFen.split(' ').first;
@@ -2573,6 +2582,7 @@ class _AnalysisWorkspaceState extends ConsumerState<_AnalysisWorkspace> {
                               boardFen: boardFen,
                               quickStats: quickStats,
                               topNotes: topNotes,
+                              latestGame: latestGame,
                               currentPly: analysisState.currentPly,
                               maxPly: maxPly,
                               selectedMove: analysisState.selectedMove,
@@ -2591,6 +2601,7 @@ class _AnalysisWorkspaceState extends ConsumerState<_AnalysisWorkspace> {
                               game: game,
                               annotations: annotations,
                               topNotes: topNotes,
+                              latestGame: latestGame,
                               currentPly: analysisState.currentPly,
                               onJumpToPly: controller.jumpToPly,
                             ),
@@ -2607,6 +2618,7 @@ class _AnalysisWorkspaceState extends ConsumerState<_AnalysisWorkspace> {
                                   boardFen: boardFen,
                                   quickStats: quickStats,
                                   topNotes: topNotes,
+                                  latestGame: latestGame,
                                   currentPly: analysisState.currentPly,
                                   maxPly: maxPly,
                                   selectedMove: analysisState.selectedMove,
@@ -2625,6 +2637,7 @@ class _AnalysisWorkspaceState extends ConsumerState<_AnalysisWorkspace> {
                                   game: game,
                                   annotations: annotations,
                                   topNotes: topNotes,
+                                  latestGame: latestGame,
                                   currentPly: analysisState.currentPly,
                                   onJumpToPly: controller.jumpToPly,
                                 ),
@@ -2641,6 +2654,7 @@ class _AnalysisWorkspaceState extends ConsumerState<_AnalysisWorkspace> {
                                     boardFen: boardFen,
                                     quickStats: quickStats,
                                     topNotes: topNotes,
+                                    latestGame: latestGame,
                                     currentPly: analysisState.currentPly,
                                     maxPly: maxPly,
                                     selectedMove: analysisState.selectedMove,
@@ -2659,6 +2673,7 @@ class _AnalysisWorkspaceState extends ConsumerState<_AnalysisWorkspace> {
                                     game: game,
                                     annotations: annotations,
                                     topNotes: topNotes,
+                                    latestGame: latestGame,
                                     currentPly: analysisState.currentPly,
                                     onJumpToPly: controller.jumpToPly,
                                   ),
@@ -2679,6 +2694,7 @@ class _AnalysisWorkspaceState extends ConsumerState<_AnalysisWorkspace> {
     required String boardFen,
     required List<({String label, String value})> quickStats,
     required List<String> topNotes,
+    required StoredGame? latestGame,
     required int currentPly,
     required int maxPly,
     required ParsedMove? selectedMove,
@@ -2833,6 +2849,24 @@ class _AnalysisWorkspaceState extends ConsumerState<_AnalysisWorkspace> {
                   ],
                 ),
               ),
+              if (widget.analysisState.game == null && latestGame != null)
+                Button(
+                  onPressed: () => widget.onOpenGame(latestGame),
+                  style: ButtonStyle(
+                    padding: WidgetStateProperty.all(const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 12,
+                    )),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(FluentIcons.history, size: 14),
+                      const SizedBox(width: 8),
+                      Text('Son oyunu ac: ${latestGame.localizedTitle}'),
+                    ],
+                  ),
+                ),
             ],
           ),
         ],
@@ -2845,6 +2879,7 @@ class _AnalysisWorkspaceState extends ConsumerState<_AnalysisWorkspace> {
     required StoredGame? game,
     required List<MoveAnnotation> annotations,
     required List<String> topNotes,
+    required StoredGame? latestGame,
     required int currentPly,
     required void Function(int ply) onJumpToPly,
   }) {
@@ -2860,8 +2895,23 @@ class _AnalysisWorkspaceState extends ConsumerState<_AnalysisWorkspace> {
                 Tab(
                   text: const Text('Notasyon'),
                   body: game == null || game.moves.isEmpty
-                      ? const Center(
-                          child: Text('Notasyon icin once bir oyun acin.'),
+                      ? Center(
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Text('Notasyon icin once bir oyun acin.'),
+                              if (latestGame != null) ...[
+                                const SizedBox(height: 12),
+                                Button(
+                                  onPressed: () =>
+                                      widget.onOpenGame(latestGame),
+                                  child: Text(
+                                    'Son kayitli oyunu ac: ${latestGame.localizedTitle}',
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ),
                         )
                       : _buildNotationTab(
                           context,
