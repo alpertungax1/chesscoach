@@ -63,7 +63,11 @@ class AnalysisController extends StateNotifier<AnalysisState> {
       String raw;
       String? exportedPgnPath;
       List<StoredGame>? cbhGames;
-      if (extension == 'cbh') {
+      final preferCbhImport = await _shouldUseCbhImport(
+        filePath: filePath,
+        extension: extension,
+      );
+      if (preferCbhImport) {
         final conversion = await cbhImportService.convertToPgn(filePath);
         raw = conversion.rawPgn;
         exportedPgnPath = conversion.exportedPgnPath;
@@ -73,7 +77,11 @@ class AnalysisController extends StateNotifier<AnalysisState> {
       } else {
         raw = await io.File(filePath).readAsString();
       }
-      final importedGames = cbhGames ?? pgnImportService.importGames(raw);
+      final importedGames = cbhGames ??
+          await _importPgnWithCbhFallback(
+            filePath: filePath,
+            rawPgn: raw,
+          );
       StoredGame? latestImported;
       for (final imported in importedGames) {
         final opening = openingService.detect(
@@ -702,5 +710,60 @@ class AnalysisController extends StateNotifier<AnalysisState> {
       return normalized.substring(dotIndex + 1);
     }
     return '';
+  }
+
+  Future<List<StoredGame>> _importPgnWithCbhFallback({
+    required String filePath,
+    required String rawPgn,
+  }) async {
+    try {
+      return pgnImportService.importGames(rawPgn);
+    } on PgnImportException {
+      final looksBinary = await _looksLikeBinaryFile(filePath);
+      if (!looksBinary) {
+        rethrow;
+      }
+
+      final conversion = await cbhImportService.convertToPgn(filePath);
+      return conversion.games
+          .map(_buildStoredGameFromCbhGame)
+          .toList(growable: false);
+    }
+  }
+
+  Future<bool> _shouldUseCbhImport({
+    required String filePath,
+    required String extension,
+  }) async {
+    if (extension == 'cbh') {
+      return true;
+    }
+    if (extension == 'pgn') {
+      return false;
+    }
+    return _looksLikeBinaryFile(filePath);
+  }
+
+  Future<bool> _looksLikeBinaryFile(String filePath) async {
+    final file = io.File(filePath);
+    if (!await file.exists()) {
+      return false;
+    }
+
+    final bytes = await file.openRead(0, 512).fold<List<int>>(
+      <int>[],
+      (buffer, chunk) => buffer..addAll(chunk),
+    );
+    if (bytes.isEmpty) {
+      return false;
+    }
+
+    for (final byte in bytes) {
+      if (byte == 0) {
+        return true;
+      }
+    }
+
+    return false;
   }
 }
