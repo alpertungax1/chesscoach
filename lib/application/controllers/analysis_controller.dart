@@ -79,6 +79,13 @@ class AnalysisController extends StateNotifier<AnalysisState> {
       );
       if (preferStructuredImport && extension == 'cbv') {
         importDebugLines.add('CBV arsivi aciliyor');
+        final inspection = await cbhImportService.inspectCbvArchive(filePath);
+        importDebugLines.add(
+          'CBV cikti uzantilari: ${inspection.extractedExtensions.isEmpty ? '-' : inspection.extractedExtensions.join(', ')}',
+        );
+        importDebugLines.add(
+          'CBV cikti dosyalari: ${inspection.extractedFiles.isEmpty ? '-' : inspection.extractedFiles.join(', ')}',
+        );
         final conversion = await cbhImportService.convertCbvToPgn(filePath);
         raw = conversion.rawPgn;
         exportedPgnPath = conversion.exportedPgnPath;

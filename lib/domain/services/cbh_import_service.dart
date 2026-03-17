@@ -100,7 +100,8 @@ class CbhImportService {
       );
     }
 
-    final extractionDirectory = await _extractCbvArchive(inputFile);
+    final inspection = await inspectCbvArchive(inputFile.path);
+    final extractionDirectory = Directory(inspection.extractionDirectoryPath);
     final cbhFiles = await extractionDirectory
         .list(recursive: true)
         .where((entity) => entity is File)
@@ -116,6 +117,41 @@ class CbhImportService {
 
     cbhFiles.sort((a, b) => a.path.compareTo(b.path));
     return convertToPgn(cbhFiles.first.path);
+  }
+
+  Future<CbvArchiveInspection> inspectCbvArchive(String cbvPath) async {
+    final inputFile = File(cbvPath);
+    if (!await inputFile.exists()) {
+      throw const CbhImportException('Secilen CBV dosyasi bulunamadi.');
+    }
+    if (!cbvPath.toLowerCase().endsWith('.cbv')) {
+      throw const CbhImportException(
+        'CBV inceleme icin .cbv dosyasi secin.',
+      );
+    }
+
+    final extractionDirectory = await _extractCbvArchive(inputFile);
+    final extractedFiles = await extractionDirectory
+        .list(recursive: true)
+        .where((entity) => entity is File)
+        .cast<File>()
+        .map((file) => file.path.substring(extractionDirectory.path.length + 1))
+        .toList();
+    extractedFiles.sort();
+
+    final extractedExtensions = extractedFiles
+        .map((path) =>
+            path.contains('.') ? path.split('.').last.toLowerCase() : '')
+        .where((extension) => extension.isNotEmpty)
+        .toSet()
+        .toList()
+      ..sort();
+
+    return CbvArchiveInspection(
+      extractionDirectoryPath: extractionDirectory.path,
+      extractedFiles: extractedFiles,
+      extractedExtensions: extractedExtensions,
+    );
   }
 
   Future<CbhDatabaseFamily> inspectDatabaseFamily(String cbhPath) async {
@@ -455,4 +491,16 @@ class CbhDatabaseFamily {
   final List<String> relatedFiles;
   final List<String> existingExtensions;
   final List<String> missingExtensions;
+}
+
+class CbvArchiveInspection {
+  const CbvArchiveInspection({
+    required this.extractionDirectoryPath,
+    required this.extractedFiles,
+    required this.extractedExtensions,
+  });
+
+  final String extractionDirectoryPath;
+  final List<String> extractedFiles;
+  final List<String> extractedExtensions;
 }
