@@ -55,7 +55,11 @@ class AnalysisController extends StateNotifier<AnalysisState> {
         return;
       }
 
-      final extension = _detectFileExtension(filePath);
+      final extension = _detectFileExtension(
+        filePath: filePath,
+        fileName: pickedFile.name,
+        pickerExtension: pickedFile.extension,
+      );
       String raw;
       String? exportedPgnPath;
       List<StoredGame>? cbhGames;
@@ -678,12 +682,25 @@ class AnalysisController extends StateNotifier<AnalysisState> {
     );
   }
 
-  String _detectFileExtension(String filePath) {
-    final normalized = filePath.trim().toLowerCase();
-    final dotIndex = normalized.lastIndexOf('.');
-    if (dotIndex == -1 || dotIndex == normalized.length - 1) {
-      return '';
+  String _detectFileExtension({
+    required String filePath,
+    required String fileName,
+    String? pickerExtension,
+  }) {
+    final directExtension = pickerExtension?.trim().toLowerCase();
+    if (directExtension != null && directExtension.isNotEmpty) {
+      return directExtension;
     }
-    return normalized.substring(dotIndex + 1);
+
+    final candidates = <String>[fileName, filePath];
+    for (final candidate in candidates) {
+      final normalized = candidate.trim().toLowerCase();
+      final dotIndex = normalized.lastIndexOf('.');
+      if (dotIndex == -1 || dotIndex == normalized.length - 1) {
+        continue;
+      }
+      return normalized.substring(dotIndex + 1);
+    }
+    return '';
   }
 }
