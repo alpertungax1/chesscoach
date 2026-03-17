@@ -78,6 +78,16 @@ class AnalysisController extends StateNotifier<AnalysisState> {
         'Secilen import modu: ${preferCbhImport ? 'cbh' : 'pgn'}',
       );
       if (preferCbhImport) {
+        final family = await cbhImportService.inspectDatabaseFamily(filePath);
+        importDebugLines.add(
+          'CBH ailesi uzantilari: ${family.existingExtensions.isEmpty ? '-' : family.existingExtensions.join(', ')}',
+        );
+        importDebugLines.add(
+          'CBH eksik uzantilari: ${family.missingExtensions.isEmpty ? '-' : family.missingExtensions.join(', ')}',
+        );
+        importDebugLines.add(
+          'CBH ilgili dosyalar: ${family.relatedFiles.isEmpty ? '-' : family.relatedFiles.join(', ')}',
+        );
         final conversion = await cbhImportService.convertToPgn(filePath);
         raw = conversion.rawPgn;
         exportedPgnPath = conversion.exportedPgnPath;

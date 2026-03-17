@@ -6,6 +6,16 @@ import 'package:flutter/services.dart';
 class CbhImportService {
   const CbhImportService();
 
+  static const List<String> expectedCompanionExtensions = <String>[
+    'cbh',
+    'cbg',
+    'cba',
+    'cbp',
+    'cbt',
+    'cbc',
+    'cbs',
+  ];
+
   Future<CbhImportResult> convertToPgn(String cbhPath) async {
     final inputFile = File(cbhPath);
     if (!await inputFile.exists()) {
@@ -16,7 +26,8 @@ class CbhImportService {
           'CBH ice aktarma icin .cbh dosyasi secin.');
     }
 
-    await _validateDatabaseFamily(inputFile);
+    final databaseFamily = await inspectDatabaseFamily(inputFile.path);
+    _validateDatabaseFamily(databaseFamily);
 
     final scriptFile = await _prepareToolFile('cbh2pgn.py');
     final toolDirectory = scriptFile.parent;
@@ -77,7 +88,8 @@ class CbhImportService {
     );
   }
 
-  Future<void> _validateDatabaseFamily(File cbhFile) async {
+  Future<CbhDatabaseFamily> inspectDatabaseFamily(String cbhPath) async {
+    final cbhFile = File(cbhPath);
     final directory = cbhFile.parent;
     final filename = cbhFile.uri.pathSegments.isEmpty
         ? cbhFile.path
@@ -89,22 +101,37 @@ class CbhImportService {
     final siblingFiles = await directory
         .list()
         .where((entity) => entity is File)
-        .map((entity) => entity.uri.pathSegments.last.toLowerCase())
-        .where((name) => name.startsWith('${basename.toLowerCase()}.'))
+        .map((entity) => entity.uri.pathSegments.last)
+        .where((name) =>
+            name.toLowerCase().startsWith('${basename.toLowerCase()}.'))
         .toList();
 
+    siblingFiles.sort();
     final existingExtensions = siblingFiles
-        .map((name) => name.substring(name.lastIndexOf('.') + 1))
+        .map((name) => name.substring(name.lastIndexOf('.') + 1).toLowerCase())
         .toSet();
 
-    if (!existingExtensions.contains('cbg')) {
-      final foundExtensions = existingExtensions.toList()..sort();
-      final foundLabel = foundExtensions.isEmpty
+    final missingExtensions = expectedCompanionExtensions
+        .where((extension) => !existingExtensions.contains(extension))
+        .toList(growable: false);
+
+    return CbhDatabaseFamily(
+      basename: basename,
+      directoryPath: directory.path,
+      relatedFiles: siblingFiles,
+      existingExtensions: existingExtensions.toList()..sort(),
+      missingExtensions: missingExtensions,
+    );
+  }
+
+  void _validateDatabaseFamily(CbhDatabaseFamily family) {
+    if (!family.existingExtensions.contains('cbg')) {
+      final foundLabel = family.existingExtensions.isEmpty
           ? 'yalnizca .cbh'
-          : foundExtensions.join(', ');
+          : family.existingExtensions.join(', ');
       throw CbhImportException(
         'CBH veritabani eksik gorunuyor. Hamleler icin ayni klasorde '
-        '`$basename.cbg` dosyasi da gerekli. Bulunan uzantilar: $foundLabel',
+        '`${family.basename}.cbg` dosyasi da gerekli. Bulunan uzantilar: $foundLabel',
       );
     }
   }
@@ -343,4 +370,20 @@ class CbhStructuredGame {
   final Map<String, String> headers;
   final List<String> uciMoves;
   final String pgn;
+}
+
+class CbhDatabaseFamily {
+  const CbhDatabaseFamily({
+    required this.basename,
+    required this.directoryPath,
+    required this.relatedFiles,
+    required this.existingExtensions,
+    required this.missingExtensions,
+  });
+
+  final String basename;
+  final String directoryPath;
+  final List<String> relatedFiles;
+  final List<String> existingExtensions;
+  final List<String> missingExtensions;
 }
