@@ -42,6 +42,7 @@ class AnalysisController extends StateNotifier<AnalysisState> {
 
   Future<void> pickAndImportPgn() async {
     state = state.copyWith(isLoading: true, clearError: true);
+    final importDebugLines = <String>[];
     try {
       final result = await FilePicker.platform.pickFiles(
         type: FileType.custom,
@@ -55,17 +56,26 @@ class AnalysisController extends StateNotifier<AnalysisState> {
         return;
       }
 
+      importDebugLines.add('Dosya: $filePath');
+      importDebugLines.add('Secilen ad: ${pickedFile.name}');
+      importDebugLines.add('Picker uzantisi: ${pickedFile.extension ?? '-'}');
       final extension = _detectFileExtension(
         filePath: filePath,
         fileName: pickedFile.name,
         pickerExtension: pickedFile.extension,
       );
+      importDebugLines.add('Algilanan uzanti: $extension');
       String raw;
       String? exportedPgnPath;
       List<StoredGame>? cbhGames;
+      final looksBinary = await _looksLikeBinaryFile(filePath);
+      importDebugLines.add('Binary dosya: ${looksBinary ? 'evet' : 'hayir'}');
       final preferCbhImport = await _shouldUseCbhImport(
         filePath: filePath,
         extension: extension,
+      );
+      importDebugLines.add(
+        'Secilen import modu: ${preferCbhImport ? 'cbh' : 'pgn'}',
       );
       if (preferCbhImport) {
         final conversion = await cbhImportService.convertToPgn(filePath);
@@ -74,14 +84,22 @@ class AnalysisController extends StateNotifier<AnalysisState> {
         cbhGames = conversion.games
             .map(_buildStoredGameFromCbhGame)
             .toList(growable: false);
+        importDebugLines.add(
+          'CBH donusumu tamamlandi: ${conversion.games.length} oyun',
+        );
+        importDebugLines.add('PGN cikti yolu: $exportedPgnPath');
       } else {
         raw = await io.File(filePath).readAsString();
+        importDebugLines.add('PGN metni okundu: ${raw.length} karakter');
       }
       final importedGames = cbhGames ??
           await _importPgnWithCbhFallback(
             filePath: filePath,
             rawPgn: raw,
+            debugLines: importDebugLines,
           );
+      importDebugLines
+          .add('Ice aktarilan oyun sayisi: ${importedGames.length}');
       StoredGame? latestImported;
       for (final imported in importedGames) {
         final opening = openingService.detect(
@@ -99,6 +117,7 @@ class AnalysisController extends StateNotifier<AnalysisState> {
         importMessage: extension == 'cbh'
             ? '${importedGames.length} oyun CBH veritabanindan ice aktarildi. PGN cikti: $exportedPgnPath'
             : '${importedGames.length} oyun PGN dosyasindan ice aktarildi.',
+        importDebugInfo: importDebugLines.join('\n'),
         currentPly: 0,
         analyses: const <PositionAnalysis>[],
         annotations: const <MoveAnnotation>[],
@@ -106,9 +125,11 @@ class AnalysisController extends StateNotifier<AnalysisState> {
         clearAnalysisProgress: true,
       );
     } catch (error) {
+      importDebugLines.add('Hata: ${error.toString()}');
       state = state.copyWith(
         isLoading: false,
         error: _friendlyError(error),
+        importDebugInfo: importDebugLines.join('\n'),
         clearImportMessage: true,
       );
     }
@@ -651,7 +672,10 @@ class AnalysisController extends StateNotifier<AnalysisState> {
   bool _isActiveRun(int runId) => state.analysisRunId == runId;
 
   void dismissImportMessage() {
-    state = state.copyWith(clearImportMessage: true);
+    state = state.copyWith(
+      clearImportMessage: true,
+      clearImportDebugInfo: true,
+    );
   }
 
   StoredGame _buildStoredGameFromCbhGame(CbhStructuredGame game) {
@@ -715,16 +739,26 @@ class AnalysisController extends StateNotifier<AnalysisState> {
   Future<List<StoredGame>> _importPgnWithCbhFallback({
     required String filePath,
     required String rawPgn,
+    required List<String> debugLines,
   }) async {
     try {
+      debugLines.add('PGN parser deneniyor');
       return pgnImportService.importGames(rawPgn);
-    } on PgnImportException {
+    } on PgnImportException catch (error) {
+      debugLines.add('PGN parser hatasi: ${error.message}');
       final looksBinary = await _looksLikeBinaryFile(filePath);
+      debugLines.add(
+        'PGN hatasi sonrasi binary kontrolu: ${looksBinary ? 'evet' : 'hayir'}',
+      );
       if (!looksBinary) {
         rethrow;
       }
 
+      debugLines.add('CBH fallback deneniyor');
       final conversion = await cbhImportService.convertToPgn(filePath);
+      debugLines.add(
+        'Fallback CBH donusumu tamamlandi: ${conversion.games.length} oyun',
+      );
       return conversion.games
           .map(_buildStoredGameFromCbhGame)
           .toList(growable: false);

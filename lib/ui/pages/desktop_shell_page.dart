@@ -462,6 +462,7 @@ class _DesktopShellPageState extends ConsumerState<DesktopShellPage> {
           key: const ValueKey('library'),
           recentGames: recentGames,
           importMessage: analysisState.importMessage,
+          importDebugInfo: analysisState.importDebugInfo,
           errorMessage: analysisState.error,
           onDismissImportMessage: _controller.dismissImportMessage,
           onImportLichess: _importLichessGames,
@@ -3645,6 +3646,7 @@ class _LibraryWorkspace extends ConsumerStatefulWidget {
     super.key,
     required this.recentGames,
     required this.importMessage,
+    required this.importDebugInfo,
     required this.errorMessage,
     required this.onDismissImportMessage,
     required this.onImportLichess,
@@ -3654,6 +3656,7 @@ class _LibraryWorkspace extends ConsumerStatefulWidget {
 
   final AsyncValue<List<StoredGame>> recentGames;
   final String? importMessage;
+  final String? importDebugInfo;
   final String? errorMessage;
   final VoidCallback onDismissImportMessage;
   final Future<int> Function(String username, int maxGames) onImportLichess;
@@ -3803,6 +3806,33 @@ class _LibraryWorkspaceState extends ConsumerState<_LibraryWorkspace> {
                         InfoBar(
                           title: Text(widget.errorMessage!),
                           severity: InfoBarSeverity.error,
+                        ),
+                        const SizedBox(height: 12),
+                      ],
+                      if (widget.importDebugInfo != null) ...[
+                        InfoLabel(
+                          label: 'Import debug',
+                          child: Container(
+                            width: double.infinity,
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(
+                              color: Colors.white.withValues(alpha: 0.02),
+                              borderRadius: BorderRadius.circular(10),
+                              border: Border.all(
+                                color: Colors.white.withValues(alpha: 0.06),
+                              ),
+                            ),
+                            child: SelectableText(
+                              widget.importDebugInfo!,
+                              style: FluentTheme.of(context)
+                                  .typography
+                                  .body
+                                  ?.copyWith(
+                                    fontFamily: 'Consolas',
+                                    height: 1.35,
+                                  ),
+                            ),
+                          ),
                         ),
                         const SizedBox(height: 12),
                       ],
