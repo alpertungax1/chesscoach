@@ -46,7 +46,7 @@ class AnalysisController extends StateNotifier<AnalysisState> {
     try {
       final result = await FilePicker.platform.pickFiles(
         type: FileType.custom,
-        allowedExtensions: const <String>['pgn', 'cbh'],
+        allowedExtensions: const <String>['pgn', 'cbh', 'cbv'],
         withData: false,
       );
       final pickedFile = result?.files.single;
@@ -70,14 +70,26 @@ class AnalysisController extends StateNotifier<AnalysisState> {
       List<StoredGame>? cbhGames;
       final looksBinary = await _looksLikeBinaryFile(filePath);
       importDebugLines.add('Binary dosya: ${looksBinary ? 'evet' : 'hayir'}');
-      final preferCbhImport = await _shouldUseCbhImport(
+      final preferStructuredImport = await _shouldUseStructuredImport(
         filePath: filePath,
         extension: extension,
       );
       importDebugLines.add(
-        'Secilen import modu: ${preferCbhImport ? 'cbh' : 'pgn'}',
+        'Secilen import modu: ${preferStructuredImport ? extension : 'pgn'}',
       );
-      if (preferCbhImport) {
+      if (preferStructuredImport && extension == 'cbv') {
+        importDebugLines.add('CBV arsivi aciliyor');
+        final conversion = await cbhImportService.convertCbvToPgn(filePath);
+        raw = conversion.rawPgn;
+        exportedPgnPath = conversion.exportedPgnPath;
+        cbhGames = conversion.games
+            .map(_buildStoredGameFromCbhGame)
+            .toList(growable: false);
+        importDebugLines.add(
+          'CBV donusumu tamamlandi: ${conversion.games.length} oyun',
+        );
+        importDebugLines.add('PGN cikti yolu: $exportedPgnPath');
+      } else if (preferStructuredImport) {
         final family = await cbhImportService.inspectDatabaseFamily(filePath);
         importDebugLines.add(
           'CBH ailesi uzantilari: ${family.existingExtensions.isEmpty ? '-' : family.existingExtensions.join(', ')}',
@@ -124,9 +136,13 @@ class AnalysisController extends StateNotifier<AnalysisState> {
       state = state.copyWith(
         isLoading: false,
         game: latestImported,
-        importMessage: extension == 'cbh'
-            ? '${importedGames.length} oyun CBH veritabanindan ice aktarildi. PGN cikti: $exportedPgnPath'
-            : '${importedGames.length} oyun PGN dosyasindan ice aktarildi.',
+        importMessage: switch (extension) {
+          'cbh' =>
+            '${importedGames.length} oyun CBH veritabanindan ice aktarildi. PGN cikti: $exportedPgnPath',
+          'cbv' =>
+            '${importedGames.length} oyun CBV arsivinden ice aktarildi. PGN cikti: $exportedPgnPath',
+          _ => '${importedGames.length} oyun PGN dosyasindan ice aktarildi.',
+        },
         importDebugInfo: importDebugLines.join('\n'),
         currentPly: 0,
         analyses: const <PositionAnalysis>[],
@@ -775,11 +791,11 @@ class AnalysisController extends StateNotifier<AnalysisState> {
     }
   }
 
-  Future<bool> _shouldUseCbhImport({
+  Future<bool> _shouldUseStructuredImport({
     required String filePath,
     required String extension,
   }) async {
-    if (extension == 'cbh') {
+    if (extension == 'cbh' || extension == 'cbv') {
       return true;
     }
     if (extension == 'pgn') {

@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'dart:convert';
 
+import 'package:archive/archive.dart';
 import 'package:flutter/services.dart';
 
 class CbhImportService {
@@ -86,6 +87,35 @@ class CbhImportService {
       exportedPgnPath: outputFile.path,
       games: structuredGames,
     );
+  }
+
+  Future<CbhImportResult> convertCbvToPgn(String cbvPath) async {
+    final inputFile = File(cbvPath);
+    if (!await inputFile.exists()) {
+      throw const CbhImportException('Secilen CBV dosyasi bulunamadi.');
+    }
+    if (!cbvPath.toLowerCase().endsWith('.cbv')) {
+      throw const CbhImportException(
+        'CBV ice aktarma icin .cbv dosyasi secin.',
+      );
+    }
+
+    final extractionDirectory = await _extractCbvArchive(inputFile);
+    final cbhFiles = await extractionDirectory
+        .list(recursive: true)
+        .where((entity) => entity is File)
+        .cast<File>()
+        .where((file) => file.path.toLowerCase().endsWith('.cbh'))
+        .toList();
+
+    if (cbhFiles.isEmpty) {
+      throw const CbhImportException(
+        'CBV arsivi acildi ancak icinde bir CBH veritabani bulunamadi.',
+      );
+    }
+
+    cbhFiles.sort((a, b) => a.path.compareTo(b.path));
+    return convertToPgn(cbhFiles.first.path);
   }
 
   Future<CbhDatabaseFamily> inspectDatabaseFamily(String cbhPath) async {
@@ -334,6 +364,45 @@ with open(path, "r", encoding="utf-8", errors="ignore") as source:
       );
     }
     return scriptFile;
+  }
+
+  Future<Directory> _extractCbvArchive(File cbvFile) async {
+    final bytes = await cbvFile.readAsBytes();
+    Archive archive;
+    try {
+      archive = ZipDecoder().decodeBytes(bytes, verify: true);
+    } catch (_) {
+      throw const CbhImportException(
+        'CBV arsivi standart ZIP olarak acilamadi. Lutfen ChessBase icinden PGN veya CBH ailesi olarak disa aktarın.',
+      );
+    }
+
+    final extractionDirectory = Directory(
+      '${Directory.systemTemp.path}${Platform.pathSeparator}chesscoach_cbv${Platform.pathSeparator}${cbvFile.uri.pathSegments.last.replaceAll('.', '_')}',
+    );
+    if (await extractionDirectory.exists()) {
+      await extractionDirectory.delete(recursive: true);
+    }
+    await extractionDirectory.create(recursive: true);
+
+    for (final entry in archive) {
+      final normalizedName = entry.name.replaceAll('\\', '/');
+      if (normalizedName.isEmpty) {
+        continue;
+      }
+
+      final outputPath =
+          '${extractionDirectory.path}${Platform.pathSeparator}${normalizedName.replaceAll('/', Platform.pathSeparator)}';
+      if (entry.isFile) {
+        final outputFile = File(outputPath);
+        await outputFile.parent.create(recursive: true);
+        await outputFile.writeAsBytes(entry.content as List<int>, flush: true);
+      } else {
+        await Directory(outputPath).create(recursive: true);
+      }
+    }
+
+    return extractionDirectory;
   }
 
   String get _pythonExecutable => Platform.isWindows ? 'py' : 'python3';
