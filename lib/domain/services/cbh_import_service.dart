@@ -16,6 +16,8 @@ class CbhImportService {
           'CBH ice aktarma icin .cbh dosyasi secin.');
     }
 
+    await _validateDatabaseFamily(inputFile);
+
     final scriptFile = await _prepareToolFile('cbh2pgn.py');
     final toolDirectory = scriptFile.parent;
 
@@ -73,6 +75,38 @@ class CbhImportService {
       exportedPgnPath: outputFile.path,
       games: structuredGames,
     );
+  }
+
+  Future<void> _validateDatabaseFamily(File cbhFile) async {
+    final directory = cbhFile.parent;
+    final filename = cbhFile.uri.pathSegments.isEmpty
+        ? cbhFile.path
+        : cbhFile.uri.pathSegments.last;
+    final dotIndex = filename.lastIndexOf('.');
+    final basename =
+        dotIndex == -1 ? filename : filename.substring(0, dotIndex);
+
+    final siblingFiles = await directory
+        .list()
+        .where((entity) => entity is File)
+        .map((entity) => entity.uri.pathSegments.last.toLowerCase())
+        .where((name) => name.startsWith('${basename.toLowerCase()}.'))
+        .toList();
+
+    final existingExtensions = siblingFiles
+        .map((name) => name.substring(name.lastIndexOf('.') + 1))
+        .toSet();
+
+    if (!existingExtensions.contains('cbg')) {
+      final foundExtensions = existingExtensions.toList()..sort();
+      final foundLabel = foundExtensions.isEmpty
+          ? 'yalnizca .cbh'
+          : foundExtensions.join(', ');
+      throw CbhImportException(
+        'CBH veritabani eksik gorunuyor. Hamleler icin ayni klasorde '
+        '`$basename.cbg` dosyasi da gerekli. Bulunan uzantilar: $foundLabel',
+      );
+    }
   }
 
   Future<void> _ensurePythonAvailable() async {
