@@ -185,7 +185,9 @@ class AnalysisState {
 
   bool get isBatchAnalyzing => batchAnalysisTotalGames > 1;
   bool get hasBatchSession =>
-      batchRequestedGamesCount > 1 || batchGames.length > 1;
+      batchRequestedGamesCount > 0 ||
+      batchGames.isNotEmpty ||
+      batchAnalysisTotalGames > 0;
 
   StoredGame? get selectedBatchGame {
     if (batchSelectedIndex < 0 || batchSelectedIndex >= batchGames.length) {
