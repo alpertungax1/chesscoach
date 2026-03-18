@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io' as io;
 
 import 'package:dartchess/dartchess.dart';
@@ -68,6 +69,7 @@ class AnalysisController extends StateNotifier<AnalysisState> {
       String raw;
       String? exportedPgnPath;
       List<StoredGame>? cbhGames;
+      PgnImportBatchResult? pgnBatchResult;
       final looksBinary = await _looksLikeBinaryFile(filePath);
       importDebugLines.add('Binary dosya: ${looksBinary ? 'evet' : 'hayir'}');
       final preferStructuredImport = await _shouldUseStructuredImport(
@@ -118,10 +120,18 @@ class AnalysisController extends StateNotifier<AnalysisState> {
         );
         importDebugLines.add('PGN cikti yolu: $exportedPgnPath');
       } else {
-        raw = await io.File(filePath).readAsString();
+        raw = await _readPgnText(filePath);
         importDebugLines.add('PGN metni okundu: ${raw.length} karakter');
+        pgnBatchResult = pgnImportService.importGamesWithReport(raw);
+        importDebugLines.add(
+          'PGN tespit edilen oyun bloklari: ${pgnBatchResult.detectedChunks}',
+        );
+        importDebugLines.add(
+          'PGN atlanan bloklar: ${pgnBatchResult.skippedChunks}',
+        );
       }
       final importedGames = cbhGames ??
+          pgnBatchResult?.games ??
           await _importPgnWithCbhFallback(
             filePath: filePath,
             rawPgn: raw,
@@ -148,7 +158,8 @@ class AnalysisController extends StateNotifier<AnalysisState> {
             '${importedGames.length} oyun CBH veritabanindan ice aktarildi. PGN cikti: $exportedPgnPath',
           'cbv' =>
             '${importedGames.length} oyun CBV arsivinden ice aktarildi. PGN cikti: $exportedPgnPath',
-          _ => '${importedGames.length} oyun PGN dosyasindan ice aktarildi.',
+          _ => '${importedGames.length} oyun PGN dosyasindan ice aktarildi.'
+              '${(pgnBatchResult?.skippedChunks ?? 0) > 0 ? ' ${pgnBatchResult!.skippedChunks} blok atlandi.' : ''}',
         },
         importDebugInfo: importDebugLines.join('\n'),
         currentPly: 0,
@@ -832,5 +843,21 @@ class AnalysisController extends StateNotifier<AnalysisState> {
     }
 
     return false;
+  }
+
+  Future<String> _readPgnText(String filePath) async {
+    final bytes = await io.File(filePath).readAsBytes();
+    final utf8Text = utf8.decode(bytes, allowMalformed: true);
+    final replacementCount = '�'.allMatches(utf8Text).length;
+    if (replacementCount == 0) {
+      return utf8Text;
+    }
+
+    final latinText = latin1.decode(bytes);
+    final utf8Events =
+        RegExp(r'^\[Event\s+"', multiLine: true).allMatches(utf8Text).length;
+    final latinEvents =
+        RegExp(r'^\[Event\s+"', multiLine: true).allMatches(latinText).length;
+    return latinEvents > utf8Events ? latinText : utf8Text;
   }
 }

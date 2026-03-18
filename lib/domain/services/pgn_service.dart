@@ -94,7 +94,7 @@ cxb4 46. Ka5 b3 47. Kb4 b2 48. Nd2 Ne4 49. Nxe4+ Kxg4 50. Nxf2+ 1-0
     );
   }
 
-  List<StoredGame> importGames(String rawPgn) {
+  PgnImportBatchResult importGamesWithReport(String rawPgn) {
     final normalized = rawPgn.replaceAll('\r\n', '\n').trim();
     if (normalized.isEmpty) {
       throw const PgnImportException('PGN dosyasi bos görünüyor.');
@@ -105,10 +105,15 @@ cxb4 46. Ka5 b3 47. Kb4 b2 48. Nd2 Ne4 49. Nxe4+ Kxg4 50. Nxf2+ 1-0
       multiLine: true,
     ).allMatches(normalized).toList();
     if (eventMatches.length <= 1) {
-      return <StoredGame>[importSingleGame(rawPgn)];
+      return PgnImportBatchResult(
+        games: <StoredGame>[importSingleGame(rawPgn)],
+        detectedChunks: 1,
+        skippedChunks: 0,
+      );
     }
 
     final games = <StoredGame>[];
+    var skippedChunks = 0;
     for (var index = 0; index < eventMatches.length; index++) {
       final start = eventMatches[index].start;
       final end = index + 1 < eventMatches.length
@@ -118,7 +123,11 @@ cxb4 46. Ka5 b3 47. Kb4 b2 48. Nd2 Ne4 49. Nxe4+ Kxg4 50. Nxf2+ 1-0
       if (chunk.isEmpty) {
         continue;
       }
-      games.add(importSingleGame(chunk));
+      try {
+        games.add(importSingleGame(chunk));
+      } on PgnImportException {
+        skippedChunks++;
+      }
     }
 
     if (games.isEmpty) {
@@ -127,6 +136,26 @@ cxb4 46. Ka5 b3 47. Kb4 b2 48. Nd2 Ne4 49. Nxe4+ Kxg4 50. Nxf2+ 1-0
       );
     }
 
-    return games;
+    return PgnImportBatchResult(
+      games: games,
+      detectedChunks: eventMatches.length,
+      skippedChunks: skippedChunks,
+    );
   }
+
+  List<StoredGame> importGames(String rawPgn) {
+    return importGamesWithReport(rawPgn).games;
+  }
+}
+
+class PgnImportBatchResult {
+  const PgnImportBatchResult({
+    required this.games,
+    required this.detectedChunks,
+    required this.skippedChunks,
+  });
+
+  final List<StoredGame> games;
+  final int detectedChunks;
+  final int skippedChunks;
 }
