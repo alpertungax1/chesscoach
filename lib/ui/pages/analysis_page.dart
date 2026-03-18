@@ -1460,79 +1460,45 @@ class _AnalysisDesktopLayout extends StatelessWidget {
     required List<EngineLine> lines,
     required List<CoachingInsight> insights,
   }) {
-    var activeTab = _DetailPanelTab.moves;
-
-    return StatefulBuilder(
-      builder: (context, setTabState) {
-        return _SectionCard(
-          title: 'Detay panelleri',
-          fillChild: true,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: <Widget>[
-              _DetailTabBar(
-                activeTab: activeTab,
-                onChanged: (tab) => setTabState(() => activeTab = tab),
-              ),
-              const SizedBox(height: 14),
-              Expanded(
-                child: LayoutBuilder(
-                  builder: (context, tabConstraints) {
-                    return AnimatedSwitcher(
-                      duration: const Duration(milliseconds: 180),
-                      layoutBuilder: (currentChild, previousChildren) {
-                        return currentChild ?? const SizedBox.shrink();
-                      },
-                      child: SizedBox(
-                        key: ValueKey<_DetailPanelTab>(activeTab),
-                        width: double.infinity,
-                        height: tabConstraints.maxHeight,
-                        child: switch (activeTab) {
-                          _DetailPanelTab.moves => Column(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: <Widget>[
-                                Expanded(
-                                  flex: 5,
-                                  child: _buildMovesPanel(context),
-                                ),
-                                const SizedBox(height: 12),
-                                Expanded(
-                                  flex: 2,
-                                  child: _buildSelectedMovePanel(context),
-                                ),
-                                const SizedBox(height: 12),
-                                Expanded(
-                                  flex: 3,
-                                  child: _buildVariationsPanel(context, lines),
-                                ),
-                              ],
-                            ),
-                          _DetailPanelTab.summary => Column(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: <Widget>[
-                                Expanded(
-                                  flex: 7,
-                                  child: _buildSummaryPanel(context),
-                                ),
-                                const SizedBox(height: 12),
-                                Expanded(
-                                  flex: 3,
-                                  child: _buildChartPanel(),
-                                ),
-                              ],
-                            ),
-                          _DetailPanelTab.coaching =>
-                            _buildCoachingPanel(context, insights),
-                        },
-                      ),
-                    );
-                  },
-                ),
-              ),
-            ],
-          ),
-        );
-      },
+    return _SectionCard(
+      title: 'Detay panelleri',
+      fillChild: true,
+      child: _DetailTabbedPanel(
+        movesView: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            Expanded(
+              flex: 5,
+              child: _buildMovesPanel(context),
+            ),
+            const SizedBox(height: 12),
+            Expanded(
+              flex: 2,
+              child: _buildSelectedMovePanel(context),
+            ),
+            const SizedBox(height: 12),
+            Expanded(
+              flex: 3,
+              child: _buildVariationsPanel(context, lines),
+            ),
+          ],
+        ),
+        summaryView: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            Expanded(
+              flex: 7,
+              child: _buildSummaryPanel(context),
+            ),
+            const SizedBox(height: 12),
+            Expanded(
+              flex: 3,
+              child: _buildChartPanel(),
+            ),
+          ],
+        ),
+        coachingView: _buildCoachingPanel(context, insights),
+      ),
     );
   }
 
@@ -3165,6 +3131,54 @@ class _DetailTabBar extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+class _DetailTabbedPanel extends StatefulWidget {
+  const _DetailTabbedPanel({
+    required this.movesView,
+    required this.summaryView,
+    required this.coachingView,
+  });
+
+  final Widget movesView;
+  final Widget summaryView;
+  final Widget coachingView;
+
+  @override
+  State<_DetailTabbedPanel> createState() => _DetailTabbedPanelState();
+}
+
+class _DetailTabbedPanelState extends State<_DetailTabbedPanel> {
+  _DetailPanelTab _activeTab = _DetailPanelTab.moves;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        _DetailTabBar(
+          activeTab: _activeTab,
+          onChanged: (tab) => setState(() => _activeTab = tab),
+        ),
+        const SizedBox(height: 14),
+        Expanded(
+          child: AnimatedSwitcher(
+            duration: const Duration(milliseconds: 180),
+            child: IndexedStack(
+              key: ValueKey<_DetailPanelTab>(_activeTab),
+              index: _DetailPanelTab.values.indexOf(_activeTab),
+              sizing: StackFit.expand,
+              children: <Widget>[
+                widget.movesView,
+                widget.summaryView,
+                widget.coachingView,
+              ],
+            ),
+          ),
+        ),
+      ],
     );
   }
 }
