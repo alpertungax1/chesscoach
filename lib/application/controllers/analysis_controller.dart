@@ -411,7 +411,7 @@ class AnalysisController extends StateNotifier<AnalysisState> {
     bool preserveProgress = false,
     bool protectSystem = false,
   }) async {
-    final game = await _resolveStoredGame(inputGame);
+    var game = await _resolveStoredGame(inputGame);
 
     final runId = ++_analysisSequence;
     if (state.isAnalyzing) {
@@ -496,16 +496,19 @@ class AnalysisController extends StateNotifier<AnalysisState> {
         opening: game.opening,
       );
 
-      if (game.id != null) {
-        await repository.saveAnalysisBundle(
-          gameId: game.id!,
-          moves: game.moves,
-          analyses: analyses,
-          annotations: annotations,
-          summary: summary,
-        );
-        await onLibraryChanged();
+      if (game.id == null) {
+        final id = await repository.saveGame(game);
+        game = game.copyWith(id: id);
       }
+
+      await repository.saveAnalysisBundle(
+        gameId: game.id!,
+        moves: game.moves,
+        analyses: analyses,
+        annotations: annotations,
+        summary: summary,
+      );
+      await onLibraryChanged();
 
       if (!_isActiveRun(runId)) {
         return;
