@@ -1,3 +1,5 @@
+import 'package:collection/collection.dart';
+
 import 'package:chesscoach/application/state/analysis_state.dart';
 import 'package:chesscoach/domain/models/analysis_models.dart';
 
@@ -10,14 +12,17 @@ class CoachChatService {
     required OpeningProfileSnapshot? opening,
     required WeeklyTrainingPlan? trainingPlan,
     required PuzzleFocusSnapshot? puzzleFocus,
+    required ProfileCoachSnapshot? profileCoach,
   }) {
     final focus = trainingPlan?.primaryFocus ??
+        profileCoach?.specialFocus.firstOrNull ??
         opening?.weakestOpening?.openingName ??
         'karar kalitesi';
     return CoachChatReply(
       answer:
           'Hazirim. Su an en mantikli baslangic noktasi $focus odagini netlestirmek ve bunu son analizlerle baglamak.',
       supportingPoints: [
+        if (profileCoach != null) profileCoach.headline,
         if (analysisState.summary != null) analysisState.summary!.summary,
         if (progress != null) progress.headline,
         if (opening != null) opening.headline,
@@ -37,6 +42,7 @@ class CoachChatService {
     required OpeningProfileSnapshot? opening,
     required WeeklyTrainingPlan? trainingPlan,
     required PuzzleFocusSnapshot? puzzleFocus,
+    required ProfileCoachSnapshot? profileCoach,
   }) {
     final normalized = query.toLowerCase();
 
@@ -52,6 +58,10 @@ class CoachChatService {
     if (_matches(normalized, ['gelisim', 'ilerleme', 'cpl', 'blunder'])) {
       return _progressReply(progress);
     }
+    if (_matches(
+        normalized, ['genel', 'profil', 'tekrar', 'hata', 'antrenor'])) {
+      return _profileReply(profileCoach);
+    }
     if (_matches(normalized, ['oyun', 'hamle', 'analiz', 'secili'])) {
       return _gameReply(analysisState);
     }
@@ -62,6 +72,7 @@ class CoachChatService {
       opening: opening,
       trainingPlan: trainingPlan,
       puzzleFocus: puzzleFocus,
+      profileCoach: profileCoach,
     );
   }
 
@@ -199,6 +210,34 @@ class CoachChatService {
     );
   }
 
+  CoachChatReply _profileReply(ProfileCoachSnapshot? profileCoach) {
+    if (profileCoach == null) {
+      return const CoachChatReply(
+        answer:
+            'Genel oyuncu profili icin yeterli analizli oyun yok. Birkaç tam analizden sonra tekrar eden hatalari guclu bicimde cikarabilirim.',
+        supportingPoints: <String>[],
+        followUpPrompts: <String>[
+          'Bu hafta neye calismaliyim?',
+          'Acilista en zayif noktam ne?',
+        ],
+      );
+    }
+
+    return CoachChatReply(
+      answer: profileCoach.overallAssessment,
+      supportingPoints: [
+        profileCoach.playerProfile,
+        ...profileCoach.recurringMistakes.take(2),
+        ...profileCoach.specialFocus.take(1),
+      ],
+      followUpPrompts: const [
+        'Tekrarlayan hatalari ozetle',
+        'Buna gore haftalik plan yap',
+        'Acilis tavsiyelerini ver',
+      ],
+    );
+  }
+
   CoachChatReply _gameReply(AnalysisState analysisState) {
     if (analysisState.game == null) {
       return const CoachChatReply(
@@ -234,8 +273,10 @@ class CoachChatService {
     required OpeningProfileSnapshot? opening,
     required WeeklyTrainingPlan? trainingPlan,
     required PuzzleFocusSnapshot? puzzleFocus,
+    required ProfileCoachSnapshot? profileCoach,
   }) {
     final focus = <String>[
+      if (profileCoach != null) profileCoach.headline,
       if (trainingPlan != null)
         'Ana odak ${trainingPlan.primaryFocus.toLowerCase()}.',
       if (opening?.weakestOpening != null)
@@ -246,7 +287,7 @@ class CoachChatService {
     ];
 
     return CoachChatReply(
-      answer:
+      answer: profileCoach?.overallAssessment ??
           'Genel tabloya gore tek noktaya vurmak daha dogru: once acilis veya orta oyun tarafindaki en pahali karar kalitesini temizleyelim.',
       supportingPoints: focus.take(4).toList(),
       followUpPrompts: const [

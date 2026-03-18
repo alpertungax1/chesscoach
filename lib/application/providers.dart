@@ -16,6 +16,7 @@ import 'package:chesscoach/domain/services/google_oauth_service.dart';
 import 'package:chesscoach/domain/services/opening_service.dart';
 import 'package:chesscoach/domain/services/opening_intelligence_service.dart';
 import 'package:chesscoach/domain/services/pgn_service.dart';
+import 'package:chesscoach/domain/services/profile_coach_service.dart';
 import 'package:chesscoach/domain/services/progress_service.dart';
 import 'package:chesscoach/domain/services/puzzle_focus_service.dart';
 import 'package:chesscoach/domain/services/puzzle_session_service.dart';
@@ -43,6 +44,7 @@ final authProvider =
         ref.invalidate(puzzleFocusSnapshotProvider);
         ref.invalidate(puzzleWorkspaceSnapshotProvider);
         ref.invalidate(weeklyReportSnapshotProvider);
+        ref.invalidate(profileCoachSnapshotProvider);
         ref.invalidate(analysisProvider);
       },
     );
@@ -112,6 +114,10 @@ final puzzleSessionServiceProvider = Provider<PuzzleSessionService>((ref) {
   return const PuzzleSessionService();
 });
 
+final profileCoachServiceProvider = Provider<ProfileCoachService>((ref) {
+  return const ProfileCoachService();
+});
+
 final weeklyReportServiceProvider = Provider<WeeklyReportService>((ref) {
   return const WeeklyReportService();
 });
@@ -143,6 +149,7 @@ final analysisProvider =
       ref.invalidate(recentChessComGamesProvider);
       ref.invalidate(progressSnapshotsProvider);
       ref.invalidate(progressSnapshotProvider);
+      ref.invalidate(profileCoachSnapshotProvider);
     },
   );
 });
@@ -228,6 +235,25 @@ final weeklyReportSnapshotProvider =
   final puzzleFocus = await ref.watch(puzzleFocusSnapshotProvider.future);
   final service = ref.watch(weeklyReportServiceProvider);
   return service.buildSnapshot(
+    progress: progress,
+    opening: opening,
+    trainingPlan: trainingPlan,
+    puzzleFocus: puzzleFocus,
+  );
+});
+
+final profileCoachSnapshotProvider =
+    FutureProvider<ProfileCoachSnapshot?>((ref) async {
+  final repository = ref.watch(analysisRepositoryProvider);
+  final service = ref.watch(profileCoachServiceProvider);
+  await repository.init();
+  final bundles = await repository.recentAnalysisBundles(limit: null);
+  final progress = await ref.watch(progressSnapshotProvider.future);
+  final opening = await ref.watch(openingProfileSnapshotProvider.future);
+  final trainingPlan = await ref.watch(weeklyTrainingPlanProvider.future);
+  final puzzleFocus = await ref.watch(puzzleFocusSnapshotProvider.future);
+  return service.buildSnapshot(
+    bundles: bundles,
     progress: progress,
     opening: opening,
     trainingPlan: trainingPlan,

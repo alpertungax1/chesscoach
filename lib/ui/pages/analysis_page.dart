@@ -27,6 +27,7 @@ class _AnalysisPageState extends ConsumerState<AnalysisPage> {
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(analysisProvider);
+    final profileCoach = ref.watch(profileCoachSnapshotProvider);
     final controller = ref.read(analysisProvider.notifier);
     final game = state.game;
     final selectedAnalysis =
@@ -219,6 +220,7 @@ class _AnalysisPageState extends ConsumerState<AnalysisPage> {
                             filter: _filter,
                             onFilterChanged: (value) =>
                                 setState(() => _filter = value),
+                            profileCoach: profileCoach.valueOrNull,
                           );
                         }
 
@@ -1281,6 +1283,7 @@ class _AnalysisDesktopLayout extends StatelessWidget {
     required this.selectedAnnotation,
     required this.filter,
     required this.onFilterChanged,
+    required this.profileCoach,
   });
 
   final BoxConstraints constraints;
@@ -1296,6 +1299,7 @@ class _AnalysisDesktopLayout extends StatelessWidget {
   final MoveAnnotation? selectedAnnotation;
   final _SeverityFilter filter;
   final ValueChanged<_SeverityFilter> onFilterChanged;
+  final ProfileCoachSnapshot? profileCoach;
 
   @override
   Widget build(BuildContext context) {
@@ -1487,6 +1491,58 @@ class _AnalysisDesktopLayout extends StatelessWidget {
             state.summary?.summary ??
                 'Bu oyun icin henuz tam analiz kaydi yok. "Oyunu analiz et" ile motor ve koçluk ciktilarini uretebilirsiniz.',
           ),
+          if (profileCoach != null) ...<Widget>[
+            Builder(
+              builder: (context) {
+                final snapshot = profileCoach;
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    const SizedBox(height: 16),
+                    Text(
+                      'Profil koçu raporu',
+                      style: FluentTheme.of(context).typography.bodyStrong,
+                    ),
+                    const SizedBox(height: 6),
+                    Text(snapshot!.headline),
+                    const SizedBox(height: 10),
+                    _ProfileCoachWrap(
+                      items: <_ProfileCoachBlock>[
+                        _ProfileCoachBlock(
+                          title: 'Genel durum',
+                          lines: <String>[
+                            snapshot.playerProfile,
+                            snapshot.overallAssessment,
+                          ],
+                        ),
+                        _ProfileCoachBlock(
+                          title: 'Tekrarlayan hatalar',
+                          lines: snapshot.recurringMistakes,
+                        ),
+                        _ProfileCoachBlock(
+                          title: 'Acilis tavsiyeleri',
+                          lines: snapshot.openingAdvice,
+                        ),
+                        _ProfileCoachBlock(
+                          title: 'Oyun ici tavsiyeler',
+                          lines: snapshot.gameAdvice,
+                        ),
+                        _ProfileCoachBlock(
+                          title: 'Antrenor plani',
+                          lines: snapshot.trainingBlueprint,
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      snapshot.confidenceNote,
+                      style: FluentTheme.of(context).typography.caption,
+                    ),
+                  ],
+                );
+              },
+            ),
+          ],
         ],
       ),
     );
@@ -2658,6 +2714,65 @@ class _SummaryPill extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+class _ProfileCoachBlock {
+  const _ProfileCoachBlock({
+    required this.title,
+    required this.lines,
+  });
+
+  final String title;
+  final List<String> lines;
+}
+
+class _ProfileCoachWrap extends StatelessWidget {
+  const _ProfileCoachWrap({
+    required this.items,
+  });
+
+  final List<_ProfileCoachBlock> items;
+
+  @override
+  Widget build(BuildContext context) {
+    final visibleItems = items.where((item) => item.lines.isNotEmpty).toList();
+    return Wrap(
+      spacing: 10,
+      runSpacing: 10,
+      children: visibleItems
+          .map(
+            (item) => Container(
+              width: 260,
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: const Color(0xFF343434),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: const Color(0xFF434343)),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text(
+                    item.title,
+                    style: FluentTheme.of(context).typography.bodyStrong,
+                  ),
+                  const SizedBox(height: 8),
+                  ...item.lines.take(3).map(
+                        (line) => Padding(
+                          padding: const EdgeInsets.only(bottom: 6),
+                          child: Text(
+                            '• $line',
+                            style: FluentTheme.of(context).typography.caption,
+                          ),
+                        ),
+                      ),
+                ],
+              ),
+            ),
+          )
+          .toList(),
     );
   }
 }

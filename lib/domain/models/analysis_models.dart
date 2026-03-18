@@ -682,6 +682,36 @@ class WeeklyReportSnapshot {
   final String nextStep;
 }
 
+class ProfileCoachSnapshot {
+  const ProfileCoachSnapshot({
+    required this.analyzedGames,
+    required this.totalAnnotatedMoves,
+    required this.headline,
+    required this.playerProfile,
+    required this.overallAssessment,
+    required this.recurringMistakes,
+    required this.strengths,
+    required this.openingAdvice,
+    required this.gameAdvice,
+    required this.trainingBlueprint,
+    required this.specialFocus,
+    required this.confidenceNote,
+  });
+
+  final int analyzedGames;
+  final int totalAnnotatedMoves;
+  final String headline;
+  final String playerProfile;
+  final String overallAssessment;
+  final List<String> recurringMistakes;
+  final List<String> strengths;
+  final List<String> openingAdvice;
+  final List<String> gameAdvice;
+  final List<String> trainingBlueprint;
+  final List<String> specialFocus;
+  final String confidenceNote;
+}
+
 class PuzzleExercise {
   const PuzzleExercise({
     required this.title,

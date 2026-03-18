@@ -1511,12 +1511,14 @@ class _CoachWorkspaceState extends ConsumerState<_CoachWorkspace> {
     final opening = ref.read(openingProfileSnapshotProvider).valueOrNull;
     final trainingPlan = ref.read(weeklyTrainingPlanProvider).valueOrNull;
     final puzzleFocus = ref.read(puzzleFocusSnapshotProvider).valueOrNull;
+    final profileCoach = ref.read(profileCoachSnapshotProvider).valueOrNull;
     final reply = ref.read(coachChatServiceProvider).buildWelcome(
           analysisState: widget.analysisState,
           progress: progress,
           opening: opening,
           trainingPlan: trainingPlan,
           puzzleFocus: puzzleFocus,
+          profileCoach: profileCoach,
         );
 
     if (!mounted) {
@@ -1538,6 +1540,7 @@ class _CoachWorkspaceState extends ConsumerState<_CoachWorkspace> {
     final opening = ref.read(openingProfileSnapshotProvider).valueOrNull;
     final trainingPlan = ref.read(weeklyTrainingPlanProvider).valueOrNull;
     final puzzleFocus = ref.read(puzzleFocusSnapshotProvider).valueOrNull;
+    final profileCoach = ref.read(profileCoachSnapshotProvider).valueOrNull;
     final reply = ref.read(coachChatServiceProvider).respond(
           query: trimmed,
           analysisState: widget.analysisState,
@@ -1545,6 +1548,7 @@ class _CoachWorkspaceState extends ConsumerState<_CoachWorkspace> {
           opening: opening,
           trainingPlan: trainingPlan,
           puzzleFocus: puzzleFocus,
+          profileCoach: profileCoach,
         );
 
     setState(() {
@@ -1560,6 +1564,7 @@ class _CoachWorkspaceState extends ConsumerState<_CoachWorkspace> {
     final opening = ref.watch(openingProfileSnapshotProvider);
     final trainingPlan = ref.watch(weeklyTrainingPlanProvider);
     final puzzleFocus = ref.watch(puzzleFocusSnapshotProvider);
+    final profileCoach = ref.watch(profileCoachSnapshotProvider);
     final latestReply = _messages.isEmpty ? null : _messages.last;
     final suggestionPrompts =
         latestReply?.reply?.followUpPrompts ?? const <String>[];
@@ -1585,6 +1590,7 @@ class _CoachWorkspaceState extends ConsumerState<_CoachWorkspace> {
                 opening: opening,
                 trainingPlan: trainingPlan,
                 puzzleFocus: puzzleFocus,
+                profileCoach: profileCoach,
               );
 
               if (isWide) {
@@ -1729,8 +1735,15 @@ class _CoachWorkspaceState extends ConsumerState<_CoachWorkspace> {
     required AsyncValue<OpeningProfileSnapshot?> opening,
     required AsyncValue<WeeklyTrainingPlan?> trainingPlan,
     required AsyncValue<PuzzleFocusSnapshot?> puzzleFocus,
+    required AsyncValue<ProfileCoachSnapshot?> profileCoach,
   }) {
     final quickContext = <Widget>[
+      _buildAsyncContextLine(
+        context,
+        title: 'Profil koçu',
+        body: profileCoach.valueOrNull?.headline ??
+            'Tüm analizli oyunlardan profil raporu bekleniyor.',
+      ),
       _buildAsyncContextLine(
         context,
         title: 'Gecerli oyun',
@@ -1762,6 +1775,18 @@ class _CoachWorkspaceState extends ConsumerState<_CoachWorkspace> {
         title: 'Puzzle',
         body: puzzleFocus.valueOrNull?.headline ?? 'Puzzle odagi bekleniyor.',
       ),
+      if (profileCoach.valueOrNull?.recurringMistakes.isNotEmpty ?? false)
+        _buildAsyncContextLine(
+          context,
+          title: 'Tekrarlayan hata',
+          body: profileCoach.valueOrNull!.recurringMistakes.first,
+        ),
+      if (profileCoach.valueOrNull?.openingAdvice.isNotEmpty ?? false)
+        _buildAsyncContextLine(
+          context,
+          title: 'Acilis tavsiyesi',
+          body: profileCoach.valueOrNull!.openingAdvice.first,
+        ),
     ];
 
     return _PanelCard(
