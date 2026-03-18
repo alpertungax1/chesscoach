@@ -138,25 +138,17 @@ class _AnalysisPageState extends ConsumerState<AnalysisPage> {
         },
         child: Column(
           children: [
-            InfoBar(
-              title: Text(
-                'Toplu oturum: secilen ${state.batchRequestedGamesCount}, kuyruk ${state.batchGames.length}, atlanan ${state.skippedBatchGamesCount}, hazir ${state.completedBatchGamesCount}, bekleyen ${state.pendingBatchGamesCount}, hata ${state.failedBatchGamesCount}',
+            if (state.hasBatchSession) ...[
+              InfoBar(
+                title: Text(
+                  'Toplu oturum: secilen ${state.batchRequestedGamesCount}, kuyruk ${state.batchGames.length}, atlanan ${state.skippedBatchGamesCount}, hazir ${state.completedBatchGamesCount}, bekleyen ${state.pendingBatchGamesCount}, hata ${state.failedBatchGamesCount}',
+                ),
+                severity: InfoBarSeverity.warning,
               ),
-              severity: state.hasBatchSession
-                  ? InfoBarSeverity.warning
-                  : InfoBarSeverity.info,
-            ),
-            if (state.hasBatchSession)
+              const SizedBox(height: 12),
               _BatchSessionCard(
                 state: state,
                 onSelectGame: controller.selectBatchGame,
-              ),
-            if (analyzedGames.isNotEmpty) ...[
-              const SizedBox(height: 12),
-              _AnalysisArchivePanel(
-                games: analyzedGames,
-                currentGame: game,
-                onOpenGame: (selectedGame) => controller.loadGame(selectedGame),
               ),
             ],
             Expanded(
@@ -234,6 +226,7 @@ class _AnalysisPageState extends ConsumerState<AnalysisPage> {
                             onFilterChanged: (value) =>
                                 setState(() => _filter = value),
                             profileCoach: profileCoach.valueOrNull,
+                            analyzedGames: analyzedGames,
                           );
                         }
 
@@ -243,6 +236,16 @@ class _AnalysisPageState extends ConsumerState<AnalysisPage> {
                             spacing: 20,
                             runSpacing: 20,
                             children: <Widget>[
+                              if (analyzedGames.isNotEmpty)
+                                SizedBox(
+                                  width: compactContentWidth,
+                                  child: _AnalysisArchivePanel(
+                                    games: analyzedGames,
+                                    currentGame: game,
+                                    onOpenGame: (selectedGame) =>
+                                        controller.loadGame(selectedGame),
+                                  ),
+                                ),
                               SizedBox(
                                 width: boardSize,
                                 child: Column(
@@ -1297,6 +1300,7 @@ class _AnalysisDesktopLayout extends StatelessWidget {
     required this.filter,
     required this.onFilterChanged,
     required this.profileCoach,
+    required this.analyzedGames,
   });
 
   final BoxConstraints constraints;
@@ -1313,6 +1317,7 @@ class _AnalysisDesktopLayout extends StatelessWidget {
   final _SeverityFilter filter;
   final ValueChanged<_SeverityFilter> onFilterChanged;
   final ProfileCoachSnapshot? profileCoach;
+  final List<StoredGame> analyzedGames;
 
   @override
   Widget build(BuildContext context) {
@@ -1333,10 +1338,26 @@ class _AnalysisDesktopLayout extends StatelessWidget {
           const SizedBox(width: 14),
           Expanded(
             flex: sideFlex,
-            child: _buildRightTabbedPanel(
-              context,
-              lines: lines,
-              insights: insights,
+            child: Column(
+              children: <Widget>[
+                if (analyzedGames.isNotEmpty) ...[
+                  _AnalysisArchivePanel(
+                    games: analyzedGames,
+                    currentGame: game,
+                    onOpenGame: (selectedGame) =>
+                        controller.loadGame(selectedGame),
+                    compact: true,
+                  ),
+                  const SizedBox(height: 14),
+                ],
+                Expanded(
+                  child: _buildRightTabbedPanel(
+                    context,
+                    lines: lines,
+                    insights: insights,
+                  ),
+                ),
+              ],
             ),
           ),
         ],
@@ -2795,11 +2816,13 @@ class _AnalysisArchivePanel extends StatelessWidget {
     required this.games,
     required this.currentGame,
     required this.onOpenGame,
+    this.compact = false,
   });
 
   final List<StoredGame> games;
   final StoredGame? currentGame;
   final ValueChanged<StoredGame> onOpenGame;
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
@@ -2809,15 +2832,35 @@ class _AnalysisArchivePanel extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: <Widget>[
+              _SummaryPill(
+                label: 'Arsiv',
+                value: '${games.length} oyun',
+                color: const Color(0xFF3FC9BC),
+              ),
+              if (currentGame != null)
+                _SummaryPill(
+                  label: 'Acik oyun',
+                  value: currentGame!.whitePlayer,
+                  color: const Color(0xFF7AA2F7),
+                ),
+            ],
+          ),
+          const SizedBox(height: 8),
           Text(
-            '${games.length} analizli oyun arasindan istediginizi secip ayni ekranda detaylari degistirebilirsiniz.',
+            compact
+                ? 'Kayitli analizler burada. Oyun degistirmek icin listeden secin.'
+                : '${games.length} analizli oyun arasindan istediginizi secip ayni ekranda detaylari degistirebilirsiniz.',
             style: FluentTheme.of(context).typography.caption,
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 8),
           const _AnalysisArchiveHeader(),
           const SizedBox(height: 6),
           SizedBox(
-            height: 176,
+            height: compact ? 154 : 176,
             child: ListView.separated(
               physics: const ClampingScrollPhysics(),
               itemCount: games.length,
