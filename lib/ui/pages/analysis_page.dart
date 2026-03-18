@@ -28,8 +28,13 @@ class _AnalysisPageState extends ConsumerState<AnalysisPage> {
   Widget build(BuildContext context) {
     final state = ref.watch(analysisProvider);
     final profileCoach = ref.watch(profileCoachSnapshotProvider);
+    final recentGames = ref.watch(recentGamesProvider);
     final controller = ref.read(analysisProvider.notifier);
     final game = state.game;
+    final analyzedGames = recentGames.valueOrNull
+            ?.where((item) => item.summary != null)
+            .toList() ??
+        const <StoredGame>[];
     final selectedAnalysis =
         state.currentPly > 0 && state.currentPly <= state.analyses.length
             ? state.analyses[state.currentPly - 1]
@@ -146,6 +151,14 @@ class _AnalysisPageState extends ConsumerState<AnalysisPage> {
                 state: state,
                 onSelectGame: controller.selectBatchGame,
               ),
+            if (analyzedGames.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              _AnalysisArchivePanel(
+                games: analyzedGames,
+                currentGame: game,
+                onOpenGame: (selectedGame) => controller.loadGame(selectedGame),
+              ),
+            ],
             Expanded(
               child: state.error != null
                   ? Center(
@@ -2773,6 +2786,168 @@ class _ProfileCoachWrap extends StatelessWidget {
             ),
           )
           .toList(),
+    );
+  }
+}
+
+class _AnalysisArchivePanel extends StatelessWidget {
+  const _AnalysisArchivePanel({
+    required this.games,
+    required this.currentGame,
+    required this.onOpenGame,
+  });
+
+  final List<StoredGame> games;
+  final StoredGame? currentGame;
+  final ValueChanged<StoredGame> onOpenGame;
+
+  @override
+  Widget build(BuildContext context) {
+    final currentKey = currentGame == null ? null : _gameKey(currentGame!);
+    return _SectionCard(
+      title: 'Analiz arsivi',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Text(
+            '${games.length} analizli oyun arasindan istediginizi secip ayni ekranda detaylari degistirebilirsiniz.',
+            style: FluentTheme.of(context).typography.caption,
+          ),
+          const SizedBox(height: 10),
+          const _AnalysisArchiveHeader(),
+          const SizedBox(height: 6),
+          SizedBox(
+            height: 176,
+            child: ListView.separated(
+              physics: const ClampingScrollPhysics(),
+              itemCount: games.length,
+              separatorBuilder: (_, __) => const SizedBox(height: 6),
+              itemBuilder: (context, index) {
+                final game = games[index];
+                final isCurrent = _gameKey(game) == currentKey;
+                return _AnalysisArchiveRow(
+                  game: game,
+                  isCurrent: isCurrent,
+                  onOpen: () => onOpenGame(game),
+                );
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  String _gameKey(StoredGame game) {
+    return '${game.id ?? '-'}|${game.title}|${game.createdAt?.toIso8601String() ?? '-'}';
+  }
+}
+
+class _AnalysisArchiveHeader extends StatelessWidget {
+  const _AnalysisArchiveHeader();
+
+  @override
+  Widget build(BuildContext context) {
+    final style = FluentTheme.of(context).typography.caption?.copyWith(
+          color: const Color(0xFF9F9F9F),
+          fontWeight: FontWeight.w700,
+        );
+    return DefaultTextStyle(
+      style: style ?? const TextStyle(),
+      child: const Row(
+        children: <Widget>[
+          Expanded(flex: 4, child: Text('Oyun')),
+          SizedBox(width: 12),
+          Expanded(flex: 3, child: Text('Acilis')),
+          SizedBox(width: 12),
+          Expanded(flex: 2, child: Text('Durum')),
+          SizedBox(width: 12),
+          Expanded(flex: 2, child: Text('Tarih')),
+          SizedBox(width: 12),
+          SizedBox(width: 64, child: Text('Ac')),
+        ],
+      ),
+    );
+  }
+}
+
+class _AnalysisArchiveRow extends StatelessWidget {
+  const _AnalysisArchiveRow({
+    required this.game,
+    required this.isCurrent,
+    required this.onOpen,
+  });
+
+  final StoredGame game;
+  final bool isCurrent;
+  final VoidCallback onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final dateLabel = game.createdAt == null
+        ? '-'
+        : '${game.createdAt!.day.toString().padLeft(2, '0')}.${game.createdAt!.month.toString().padLeft(2, '0')}.${game.createdAt!.year}';
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: isCurrent ? const Color(0xFF213836) : const Color(0xFF343434),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(
+          color: isCurrent ? const Color(0xFF3FC9BC) : const Color(0xFF434343),
+        ),
+      ),
+      child: Row(
+        children: <Widget>[
+          Expanded(
+            flex: 4,
+            child: Text(
+              game.localizedTitle,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            flex: 3,
+            child: Text(
+              game.opening?.localizedDisplayName ?? 'Acilis bilinmiyor',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            flex: 2,
+            child: Text(
+              isCurrent ? 'Acik' : 'Hazir',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: FluentTheme.of(context).typography.caption?.copyWith(
+                    color: isCurrent
+                        ? const Color(0xFF3FC9BC)
+                        : const Color(0xFFD0D0D0),
+                  ),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            flex: 2,
+            child: Text(
+              dateLabel,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+          const SizedBox(width: 12),
+          SizedBox(
+            width: 64,
+            child: Button(
+              onPressed: onOpen,
+              child: const Text('Ac'),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

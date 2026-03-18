@@ -2590,9 +2590,12 @@ class _AnalysisWorkspaceState extends ConsumerState<_AnalysisWorkspace> {
       return;
     }
 
-    final latestGame = widget.recentGames.valueOrNull?.isNotEmpty == true
-        ? widget.recentGames.valueOrNull!.first
-        : null;
+    final recentGames = widget.recentGames.valueOrNull ?? const <StoredGame>[];
+    final analyzedGames =
+        recentGames.where((game) => game.summary != null).toList();
+    final latestGame = analyzedGames.isNotEmpty
+        ? analyzedGames.first
+        : (recentGames.isNotEmpty ? recentGames.first : null);
     if (latestGame == null) {
       return;
     }
@@ -2634,9 +2637,12 @@ class _AnalysisWorkspaceState extends ConsumerState<_AnalysisWorkspace> {
     final analysisState = widget.analysisState;
     final controller = ref.read(analysisProvider.notifier);
     final game = analysisState.game;
-    final latestGame = widget.recentGames.valueOrNull?.isNotEmpty == true
-        ? widget.recentGames.valueOrNull!.first
-        : null;
+    final recentGames = widget.recentGames.valueOrNull ?? const <StoredGame>[];
+    final analyzedGames =
+        recentGames.where((item) => item.summary != null).toList();
+    final latestGame = analyzedGames.isNotEmpty
+        ? analyzedGames.first
+        : (recentGames.isNotEmpty ? recentGames.first : null);
     final annotations = analysisState.annotations.take(12).toList();
     final topNotes = analysisState.summary?.trainingFocus ?? const <String>[];
     final boardFen = analysisState.currentFen.split(' ').first;
@@ -2697,6 +2703,14 @@ class _AnalysisWorkspaceState extends ConsumerState<_AnalysisWorkspace> {
               if (analysisState.hasBatchSession) ...[
                 const SizedBox(height: 10),
                 _buildBatchSessionPanel(context, analysisState),
+              ],
+              if (analyzedGames.isNotEmpty) ...[
+                const SizedBox(height: 10),
+                _buildAnalyzedArchivePanel(
+                  context,
+                  analyzedGames: analyzedGames,
+                  currentGame: game,
+                ),
               ],
               const SizedBox(height: 14),
               Expanded(
@@ -3126,6 +3140,53 @@ class _AnalysisWorkspaceState extends ConsumerState<_AnalysisWorkspace> {
         ],
       ),
     );
+  }
+
+  Widget _buildAnalyzedArchivePanel(
+    BuildContext context, {
+    required List<StoredGame> analyzedGames,
+    required StoredGame? currentGame,
+  }) {
+    final currentKey =
+        currentGame == null ? null : _archiveGameKey(currentGame);
+    return _PanelCard(
+      title: 'Analiz arsivi',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            '${analyzedGames.length} analizli oyun hazir. Buradan secip analiz masasina veya detayli analize gecis yapabilirsiniz.',
+            style: FluentTheme.of(context).typography.caption,
+          ),
+          const SizedBox(height: 10),
+          _ArchiveTableHeader(showStatus: true),
+          const SizedBox(height: 4),
+          SizedBox(
+            height: 176,
+            child: ListView.separated(
+              physics: const ClampingScrollPhysics(),
+              itemCount: analyzedGames.length,
+              separatorBuilder: (_, __) => const SizedBox(height: 6),
+              itemBuilder: (context, index) {
+                final archiveGame = analyzedGames[index];
+                final isCurrent = _archiveGameKey(archiveGame) == currentKey;
+                return _ArchiveGameRow(
+                  game: archiveGame,
+                  isCurrent: isCurrent,
+                  statusLabel: isCurrent ? 'Acik' : 'Hazir',
+                  onOpen: () => widget.onOpenGame(archiveGame),
+                  actionLabel: 'Yukle',
+                );
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  String _archiveGameKey(StoredGame game) {
+    return '${game.id ?? '-'}|${game.title}|${game.createdAt?.toIso8601String() ?? '-'}';
   }
 
   Widget _buildWorkspaceTabs(
@@ -4601,6 +4662,133 @@ class _LibraryWorkspaceState extends ConsumerState<_LibraryWorkspace> {
     for (final game in games) {
       _toggleSelection(game, selected);
     }
+  }
+}
+
+class _ArchiveTableHeader extends StatelessWidget {
+  const _ArchiveTableHeader({
+    this.showStatus = false,
+  });
+
+  final bool showStatus;
+
+  @override
+  Widget build(BuildContext context) {
+    final textStyle = FluentTheme.of(context).typography.caption?.copyWith(
+          color: const Color(0xFF9F9F9F),
+          fontWeight: FontWeight.w700,
+        );
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      child: Row(
+        children: [
+          const Expanded(flex: 4, child: Text('Oyun')),
+          const SizedBox(width: 12),
+          const Expanded(flex: 3, child: Text('Acilis')),
+          const SizedBox(width: 12),
+          if (showStatus) ...[
+            const Expanded(flex: 2, child: Text('Durum')),
+            const SizedBox(width: 12),
+          ],
+          const Expanded(flex: 2, child: Text('Tarih')),
+          const SizedBox(width: 12),
+          const SizedBox(width: 70, child: Text('Islem')),
+        ].map((widget) {
+          if (widget is Text) {
+            return DefaultTextStyle(
+              style: textStyle ?? const TextStyle(),
+              child: widget,
+            );
+          }
+          return widget;
+        }).toList(),
+      ),
+    );
+  }
+}
+
+class _ArchiveGameRow extends StatelessWidget {
+  const _ArchiveGameRow({
+    required this.game,
+    required this.isCurrent,
+    required this.statusLabel,
+    required this.onOpen,
+    required this.actionLabel,
+  });
+
+  final StoredGame game;
+  final bool isCurrent;
+  final String statusLabel;
+  final VoidCallback onOpen;
+  final String actionLabel;
+
+  @override
+  Widget build(BuildContext context) {
+    final dateLabel = game.createdAt == null
+        ? '-'
+        : '${game.createdAt!.day.toString().padLeft(2, '0')}.${game.createdAt!.month.toString().padLeft(2, '0')}.${game.createdAt!.year}';
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: isCurrent ? const Color(0xFF213836) : const Color(0xFF343434),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(
+          color: isCurrent ? const Color(0xFF3FC9BC) : const Color(0xFF3A3A3A),
+        ),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            flex: 4,
+            child: Text(
+              game.localizedTitle,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            flex: 3,
+            child: Text(
+              game.opening?.localizedDisplayName ?? 'Acilis bilinmiyor',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            flex: 2,
+            child: Text(
+              statusLabel,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: FluentTheme.of(context).typography.caption?.copyWith(
+                    color: isCurrent
+                        ? const Color(0xFF3FC9BC)
+                        : const Color(0xFFD2D2D2),
+                  ),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            flex: 2,
+            child: Text(
+              dateLabel,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+          const SizedBox(width: 12),
+          SizedBox(
+            width: 70,
+            child: Button(
+              onPressed: onOpen,
+              child: Text(actionLabel),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }
 
