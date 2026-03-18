@@ -1115,6 +1115,33 @@ class _BatchSessionCard extends StatelessWidget {
             style: FluentTheme.of(context).typography.bodyStrong,
           ),
           const SizedBox(height: 10),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              _BatchCountPill(
+                label: 'Toplam',
+                value: '${state.batchGames.length}',
+                color: const Color(0xFF3FC9BC),
+              ),
+              _BatchCountPill(
+                label: 'Hazir',
+                value: '${state.completedBatchGamesCount}',
+                color: const Color(0xFF58B96E),
+              ),
+              _BatchCountPill(
+                label: 'Bekleyen',
+                value: '${state.pendingBatchGamesCount}',
+                color: const Color(0xFFE39A53),
+              ),
+              _BatchCountPill(
+                label: 'Hata',
+                value: '${state.failedBatchGamesCount}',
+                color: const Color(0xFFE06464),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
           SizedBox(
             height: 88,
             child: ListView.separated(
@@ -1126,6 +1153,9 @@ class _BatchSessionCard extends StatelessWidget {
                 final selected = state.batchSelectedIndex == index;
                 final isCurrent = state.batchAnalysisCurrentGame - 1 == index;
                 final ready = game.summary != null;
+                final failed = state.batchFailedGameKeys.contains(
+                  '${game.id ?? '-'}|${game.title}|${game.createdAt?.toIso8601String() ?? '-'}',
+                );
                 return SizedBox(
                   width: 210,
                   child: Button(
@@ -1154,18 +1184,22 @@ class _BatchSessionCard extends StatelessWidget {
                         Text(
                           isCurrent
                               ? 'Guncel oyun'
-                              : ready
-                                  ? 'Rapor hazir'
-                                  : 'Bekliyor',
+                              : failed
+                                  ? 'Hata aldi'
+                                  : ready
+                                      ? 'Rapor hazir'
+                                      : 'Bekliyor',
                           style: FluentTheme.of(context)
                               .typography
                               .caption
                               ?.copyWith(
                                 color: isCurrent
                                     ? const Color(0xFF3FC9BC)
-                                    : ready
-                                        ? const Color(0xFF58B96E)
-                                        : null,
+                                    : failed
+                                        ? const Color(0xFFE06464)
+                                        : ready
+                                            ? const Color(0xFF58B96E)
+                                            : null,
                               ),
                         ),
                       ],
@@ -1176,6 +1210,39 @@ class _BatchSessionCard extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _BatchCountPill extends StatelessWidget {
+  const _BatchCountPill({
+    required this.label,
+    required this.value,
+    required this.color,
+  });
+
+  final String label;
+  final String value;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.16),
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: color.withValues(alpha: 0.28)),
+      ),
+      child: Text(
+        '$label: $value',
+        style: FluentTheme.of(
+          context,
+        )
+            .typography
+            .caption
+            ?.copyWith(color: color, fontWeight: FontWeight.w700),
       ),
     );
   }

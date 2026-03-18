@@ -354,6 +354,7 @@ class AnalysisController extends StateNotifier<AnalysisState> {
     state = state.copyWith(
       batchGames: resolvedQueue,
       batchSelectedIndex: 0,
+      batchFailedGameKeys: const <String>[],
       clearError: true,
     );
 
@@ -497,6 +498,10 @@ class AnalysisController extends StateNotifier<AnalysisState> {
           state.batchGames,
           game.copyWith(summary: summary),
         ),
+        batchFailedGameKeys: _removeFailedBatchGameKey(
+          state.batchFailedGameKeys,
+          game,
+        ),
         clearAnalysisProgress: !preserveProgress,
         analysisStepLabel: preserveProgress
             ? _analysisLabel(
@@ -522,6 +527,10 @@ class AnalysisController extends StateNotifier<AnalysisState> {
       state = state.copyWith(
         isAnalyzing: false,
         error: _friendlyError(error),
+        batchFailedGameKeys: _appendFailedBatchGameKey(
+          state.batchFailedGameKeys,
+          game,
+        ),
         clearAnalysisProgress: true,
       );
     }
@@ -620,6 +629,23 @@ class AnalysisController extends StateNotifier<AnalysisState> {
     return left.title == right.title &&
         left.pgn == right.pgn &&
         left.createdAt == right.createdAt;
+  }
+
+  List<String> _appendFailedBatchGameKey(List<String> keys, StoredGame game) {
+    final key = _gameTrackingKey(game);
+    if (keys.contains(key)) {
+      return keys;
+    }
+    return [...keys, key];
+  }
+
+  List<String> _removeFailedBatchGameKey(List<String> keys, StoredGame game) {
+    final key = _gameTrackingKey(game);
+    return keys.where((item) => item != key).toList();
+  }
+
+  String _gameTrackingKey(StoredGame game) {
+    return '${game.id ?? '-'}|${game.title}|${game.createdAt?.toIso8601String() ?? '-'}';
   }
 
   Future<void> analyzeStartPosition() async {

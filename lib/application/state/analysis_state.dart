@@ -9,6 +9,7 @@ class AnalysisState {
     this.batchAnalysisTotalGames = 0,
     this.batchGames = const <StoredGame>[],
     this.batchSelectedIndex = -1,
+    this.batchFailedGameKeys = const <String>[],
     this.error,
     this.importMessage,
     this.importDebugInfo,
@@ -32,6 +33,7 @@ class AnalysisState {
   final int batchAnalysisTotalGames;
   final List<StoredGame> batchGames;
   final int batchSelectedIndex;
+  final List<String> batchFailedGameKeys;
   final String? error;
   final String? importMessage;
   final String? importDebugInfo;
@@ -55,6 +57,7 @@ class AnalysisState {
     int? batchAnalysisTotalGames,
     List<StoredGame>? batchGames,
     int? batchSelectedIndex,
+    List<String>? batchFailedGameKeys,
     String? error,
     bool clearError = false,
     String? importMessage,
@@ -91,6 +94,9 @@ class AnalysisState {
       batchSelectedIndex: clearBatchSession
           ? -1
           : batchSelectedIndex ?? this.batchSelectedIndex,
+      batchFailedGameKeys: clearBatchSession
+          ? const <String>[]
+          : batchFailedGameKeys ?? this.batchFailedGameKeys,
       error: clearError ? null : error ?? this.error,
       importMessage:
           clearImportMessage ? null : importMessage ?? this.importMessage,
@@ -180,6 +186,15 @@ class AnalysisState {
     }
     return batchGames[batchSelectedIndex];
   }
+
+  int get completedBatchGamesCount =>
+      batchGames.where((game) => game.summary != null).length;
+
+  int get failedBatchGamesCount => batchFailedGameKeys.length;
+
+  int get pendingBatchGamesCount =>
+      (batchGames.length - completedBatchGamesCount - failedBatchGamesCount)
+          .clamp(0, batchGames.length);
 
   double? get overallAnalysisProgress {
     if (batchAnalysisTotalGames <= 0) {

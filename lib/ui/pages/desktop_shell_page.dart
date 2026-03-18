@@ -2963,6 +2963,29 @@ class _AnalysisWorkspaceState extends ConsumerState<_AnalysisWorkspace> {
             style: FluentTheme.of(context).typography.bodyStrong,
           ),
           const SizedBox(height: 10),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              _DesktopInsightPill(
+                label: 'Toplam',
+                value: '${analysisState.batchGames.length}',
+              ),
+              _DesktopInsightPill(
+                label: 'Hazir',
+                value: '${analysisState.completedBatchGamesCount}',
+              ),
+              _DesktopInsightPill(
+                label: 'Bekleyen',
+                value: '${analysisState.pendingBatchGamesCount}',
+              ),
+              _DesktopInsightPill(
+                label: 'Hata',
+                value: '${analysisState.failedBatchGamesCount}',
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
           SizedBox(
             height: 96,
             child: ListView.separated(
@@ -2975,6 +2998,9 @@ class _AnalysisWorkspaceState extends ConsumerState<_AnalysisWorkspace> {
                 final isCurrent =
                     index == analysisState.batchAnalysisCurrentGame - 1;
                 final isDone = batchGame.summary != null;
+                final isFailed = analysisState.batchFailedGameKeys.contains(
+                  '${batchGame.id ?? '-'}|${batchGame.title}|${batchGame.createdAt?.toIso8601String() ?? '-'}',
+                );
                 return SizedBox(
                   width: 220,
                   child: Button(
@@ -3008,18 +3034,22 @@ class _AnalysisWorkspaceState extends ConsumerState<_AnalysisWorkspace> {
                         Text(
                           isCurrent
                               ? 'Analiz ediliyor'
-                              : isDone
-                                  ? 'Analiz hazir'
-                                  : 'Sirada',
+                              : isFailed
+                                  ? 'Hata aldi'
+                                  : isDone
+                                      ? 'Analiz hazir'
+                                      : 'Sirada',
                           style: FluentTheme.of(context)
                               .typography
                               .caption
                               ?.copyWith(
                                 color: isCurrent
                                     ? const Color(0xFF3FC9BC)
-                                    : isDone
-                                        ? const Color(0xFF58B96E)
-                                        : const Color(0xFFD0D0D0),
+                                    : isFailed
+                                        ? const Color(0xFFE06464)
+                                        : isDone
+                                            ? const Color(0xFF58B96E)
+                                            : const Color(0xFFD0D0D0),
                               ),
                         ),
                       ],
