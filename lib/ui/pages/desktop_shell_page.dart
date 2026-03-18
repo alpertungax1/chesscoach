@@ -156,6 +156,14 @@ class _DesktopShellPageState extends ConsumerState<DesktopShellPage> {
         label: 'Örnek Oyun',
         onPressed: _loadDemo,
       ),
+      _buildHeaderAction(
+        context,
+        icon: FluentIcons.settings,
+        label: stockfishReady ? 'Ayarlar' : 'Motor/Ayar',
+        onPressed: () async {
+          setState(() => _section = _ShellSection.settings);
+        },
+      ),
       FilledButton(
         onPressed: isAnalyzing
             ? _stopAnalysis
