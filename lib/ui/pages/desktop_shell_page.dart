@@ -3668,6 +3668,7 @@ class _LibraryWorkspace extends ConsumerStatefulWidget {
 }
 
 class _LibraryWorkspaceState extends ConsumerState<_LibraryWorkspace> {
+  static const int _pageSize = 15;
   final TextEditingController _usernameController = TextEditingController();
   final TextEditingController _countController =
       TextEditingController(text: '20');
@@ -3676,10 +3677,14 @@ class _LibraryWorkspaceState extends ConsumerState<_LibraryWorkspace> {
   final TextEditingController _chessComCountController =
       TextEditingController(text: '20');
   int _tabIndex = 0;
+  int _localPageIndex = 0;
+  int _lichessPageIndex = 0;
+  int _chessComPageIndex = 0;
   bool _isImporting = false;
   bool _isChessComImporting = false;
   String? _importMessage;
   String? _chessComImportMessage;
+  final Set<int> _selectedGameIds = <int>{};
 
   @override
   void dispose() {
@@ -3837,9 +3842,10 @@ class _LibraryWorkspaceState extends ConsumerState<_LibraryWorkspace> {
                         const SizedBox(height: 12),
                       ],
                       Expanded(
-                        child: _buildGameList(
+                        child: _buildGameTable(
                           widget.recentGames,
                           emptyText: 'Kayitli yerel oyun bulunmuyor.',
+                          tabIndex: 0,
                           localOnly: true,
                         ),
                       ),
@@ -3902,10 +3908,11 @@ class _LibraryWorkspaceState extends ConsumerState<_LibraryWorkspace> {
                       ],
                       const SizedBox(height: 12),
                       Expanded(
-                        child: _buildGameList(
+                        child: _buildGameTable(
                           lichessGames,
                           emptyText:
                               'Henuz Lichess oyunu yok. Kullanici adi girip oyunlari ice aktarabilirsiniz.',
+                          tabIndex: 1,
                           showSourceDetails: true,
                         ),
                       ),
@@ -3973,10 +3980,11 @@ class _LibraryWorkspaceState extends ConsumerState<_LibraryWorkspace> {
                       ],
                       const SizedBox(height: 12),
                       Expanded(
-                        child: _buildGameList(
+                        child: _buildGameTable(
                           chessComGames,
                           emptyText:
                               'Henuz Chess.com oyunu yok. Kullanici adi girip oyunlari ice aktarabilirsiniz.',
+                          tabIndex: 2,
                           showSourceDetails: true,
                         ),
                       ),
@@ -3991,9 +3999,10 @@ class _LibraryWorkspaceState extends ConsumerState<_LibraryWorkspace> {
     );
   }
 
-  Widget _buildGameList(
+  Widget _buildGameTable(
     AsyncValue<List<StoredGame>> gamesValue, {
     required String emptyText,
+    required int tabIndex,
     bool showSourceDetails = false,
     bool localOnly = false,
   }) {
@@ -4007,36 +4016,287 @@ class _LibraryWorkspaceState extends ConsumerState<_LibraryWorkspace> {
         if (filteredGames.isEmpty) {
           return Center(child: Text(emptyText));
         }
-        return ListView.separated(
-          physics: const ClampingScrollPhysics(),
-          itemCount: filteredGames.length,
-          separatorBuilder: (_, __) => const Divider(),
-          itemBuilder: (context, index) {
-            final game = filteredGames[index];
-            final subtitle = showSourceDetails
-                ? '${game.whitePlayer} - ${game.blackPlayer} • ${game.opening?.localizedDisplayName ?? 'Acilis bilinmiyor'}'
-                : game.opening?.localizedDisplayName ?? 'Acilis bilinmiyor';
-            return ListTile(
-              title: Text(
-                game.localizedTitle,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
+        final totalPages = (filteredGames.length / _pageSize).ceil();
+        final pageIndex = _pageIndexForTab(tabIndex).clamp(0, totalPages - 1);
+        if (pageIndex != _pageIndexForTab(tabIndex)) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted) {
+              setState(() => _setPageIndexForTab(tabIndex, pageIndex));
+            }
+          });
+        }
+        final start = pageIndex * _pageSize;
+        final end = (start + _pageSize).clamp(0, filteredGames.length);
+        final visibleGames = filteredGames.sublist(start, end);
+        final visibleKeys = visibleGames.map(_gameSelectionKey).toSet();
+        final selectedVisibleCount =
+            visibleKeys.where(_selectedGameIds.contains).length;
+
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Wrap(
+              spacing: 10,
+              runSpacing: 10,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                Text(
+                  'Toplam ${filteredGames.length} oyun • Sayfa ${pageIndex + 1}/$totalPages',
+                ),
+                if (_selectedGameIds.isNotEmpty)
+                  Text('${_selectedGameIds.length} oyun secili'),
+                Button(
+                  onPressed: visibleGames.isEmpty
+                      ? null
+                      : () => setState(
+                            () => _selectVisibleGames(
+                              visibleGames,
+                              selectedVisibleCount != visibleGames.length,
+                            ),
+                          ),
+                  child: Text(
+                    selectedVisibleCount == visibleGames.length
+                        ? 'Sayfadakileri kaldir'
+                        : 'Sayfadakileri sec',
+                  ),
+                ),
+                Button(
+                  onPressed: _selectedGameIds.isEmpty
+                      ? null
+                      : () => setState(_selectedGameIds.clear),
+                  child: const Text('Secimi temizle'),
+                ),
+                Button(
+                  onPressed: _selectedGameIds.isEmpty
+                      ? null
+                      : () async {
+                          final selected = filteredGames
+                              .where((game) => _selectedGameIds.contains(
+                                    _gameSelectionKey(game),
+                                  ))
+                              .toList();
+                          if (selected.isEmpty) {
+                            return;
+                          }
+                          await widget.onOpenGame(selected.first);
+                        },
+                  child: const Text('Secili ilk oyunu ac'),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Expanded(
+              child: Container(
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.02),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(
+                    color: Colors.white.withValues(alpha: 0.06),
+                  ),
+                ),
+                child: Column(
+                  children: [
+                    _GameTableHeader(showSourceDetails: showSourceDetails),
+                    const Divider(size: 1),
+                    Expanded(
+                      child: ListView.separated(
+                        physics: const ClampingScrollPhysics(),
+                        itemCount: visibleGames.length,
+                        separatorBuilder: (_, __) => const Divider(size: 1),
+                        itemBuilder: (context, index) {
+                          final game = visibleGames[index];
+                          return _GameTableRow(
+                            game: game,
+                            selected: _selectedGameIds.contains(
+                              _gameSelectionKey(game),
+                            ),
+                            showSourceDetails: showSourceDetails,
+                            onSelected: (value) => setState(
+                              () => _toggleSelection(game, value),
+                            ),
+                            onOpen: () => widget.onOpenGame(game),
+                          );
+                        },
+                      ),
+                    ),
+                  ],
+                ),
               ),
-              subtitle: Text(
-                subtitle,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-              ),
-              trailing: Button(
-                onPressed: () => widget.onOpenGame(game),
-                child: const Text('Ac'),
-              ),
-            );
-          },
+            ),
+            const SizedBox(height: 12),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                Button(
+                  onPressed: pageIndex <= 0
+                      ? null
+                      : () => setState(
+                            () => _setPageIndexForTab(tabIndex, pageIndex - 1),
+                          ),
+                  child: const Text('Onceki'),
+                ),
+                const SizedBox(width: 8),
+                Button(
+                  onPressed: pageIndex >= totalPages - 1
+                      ? null
+                      : () => setState(
+                            () => _setPageIndexForTab(tabIndex, pageIndex + 1),
+                          ),
+                  child: const Text('Sonraki'),
+                ),
+              ],
+            ),
+          ],
         );
       },
       error: (error, _) => Center(child: Text(error.toString())),
       loading: () => const Center(child: ProgressRing()),
+    );
+  }
+
+  int _pageIndexForTab(int tabIndex) {
+    return switch (tabIndex) {
+      0 => _localPageIndex,
+      1 => _lichessPageIndex,
+      2 => _chessComPageIndex,
+      _ => 0,
+    };
+  }
+
+  void _setPageIndexForTab(int tabIndex, int value) {
+    switch (tabIndex) {
+      case 0:
+        _localPageIndex = value;
+        return;
+      case 1:
+        _lichessPageIndex = value;
+        return;
+      case 2:
+        _chessComPageIndex = value;
+        return;
+      default:
+        return;
+    }
+  }
+
+  int _gameSelectionKey(StoredGame game) =>
+      game.id ?? Object.hash(game.title, game.createdAt?.toIso8601String());
+
+  void _toggleSelection(StoredGame game, bool selected) {
+    final key = _gameSelectionKey(game);
+    if (selected) {
+      _selectedGameIds.add(key);
+    } else {
+      _selectedGameIds.remove(key);
+    }
+  }
+
+  void _selectVisibleGames(List<StoredGame> games, bool selected) {
+    for (final game in games) {
+      _toggleSelection(game, selected);
+    }
+  }
+}
+
+class _GameTableHeader extends StatelessWidget {
+  const _GameTableHeader({required this.showSourceDetails});
+
+  final bool showSourceDetails;
+
+  @override
+  Widget build(BuildContext context) {
+    final textStyle = FluentTheme.of(context)
+        .typography
+        .caption
+        ?.copyWith(color: Colors.white.withValues(alpha: 0.7));
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      child: Row(
+        children: [
+          const SizedBox(width: 36),
+          Expanded(flex: 4, child: Text('Oyun', style: textStyle)),
+          Expanded(
+            flex: 3,
+            child: Text(showSourceDetails ? 'Oyuncular' : 'Acilis',
+                style: textStyle),
+          ),
+          Expanded(flex: 2, child: Text('Sonuc', style: textStyle)),
+          Expanded(flex: 3, child: Text('Tarih', style: textStyle)),
+          const SizedBox(width: 72),
+        ],
+      ),
+    );
+  }
+}
+
+class _GameTableRow extends StatelessWidget {
+  const _GameTableRow({
+    required this.game,
+    required this.selected,
+    required this.showSourceDetails,
+    required this.onSelected,
+    required this.onOpen,
+  });
+
+  final StoredGame game;
+  final bool selected;
+  final bool showSourceDetails;
+  final ValueChanged<bool> onSelected;
+  final VoidCallback onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final dateLabel = game.createdAt == null
+        ? '-'
+        : '${game.createdAt!.day.toString().padLeft(2, '0')}.${game.createdAt!.month.toString().padLeft(2, '0')}.${game.createdAt!.year}';
+    final secondaryText = showSourceDetails
+        ? '${game.whitePlayer} - ${game.blackPlayer}'
+        : game.opening?.localizedDisplayName ?? 'Acilis bilinmiyor';
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      child: Row(
+        children: [
+          SizedBox(
+            width: 36,
+            child: Checkbox(
+              checked: selected,
+              onChanged: (value) => onSelected(value ?? false),
+            ),
+          ),
+          Expanded(
+            flex: 4,
+            child: Text(
+              game.localizedTitle,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+          Expanded(
+            flex: 3,
+            child: Text(
+              secondaryText,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+          Expanded(
+            flex: 2,
+            child: Text(game.result ?? '-', maxLines: 1),
+          ),
+          Expanded(
+            flex: 3,
+            child: Text(dateLabel, maxLines: 1),
+          ),
+          SizedBox(
+            width: 72,
+            child: Button(
+              onPressed: onOpen,
+              child: const Text('Ac'),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

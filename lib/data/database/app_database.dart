@@ -434,7 +434,6 @@ class AppDatabase {
       FROM games
       WHERE profile_id = ?
       ORDER BY datetime(created_at) DESC
-      LIMIT 20
       ''',
       <Object?>[activeProfileId],
     );
@@ -454,7 +453,6 @@ class AppDatabase {
       FROM games
       WHERE profile_id = ? AND headers_json LIKE ?
       ORDER BY datetime(created_at) DESC
-      LIMIT 30
       ''',
       <Object?>[activeProfileId, '%lichess.org/%'],
     );
@@ -474,7 +472,6 @@ class AppDatabase {
       FROM games
       WHERE profile_id = ? AND lower(headers_json) LIKE ?
       ORDER BY datetime(created_at) DESC
-      LIMIT 30
       ''',
       <Object?>[activeProfileId, '%chess.com%'],
     );
