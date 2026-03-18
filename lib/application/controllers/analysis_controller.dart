@@ -325,11 +325,8 @@ class AnalysisController extends StateNotifier<AnalysisState> {
       onlyUnanalyzed: onlyUnanalyzed,
     );
 
-    final filteredGames = onlyUnanalyzed
-        ? games.where((game) => game.summary == null).toList()
-        : games;
-    final queue = filteredGames.where((game) => game.moves.isNotEmpty).toList();
-    if (queue.isEmpty) {
+    final resolvedQueue = state.batchGames;
+    if (resolvedQueue.isEmpty) {
       state = state.copyWith(
         error: onlyUnanalyzed
             ? 'Secili oyunlarin tamami zaten analizli ya da hamlesiz.'
@@ -337,8 +334,6 @@ class AnalysisController extends StateNotifier<AnalysisState> {
       );
       return;
     }
-
-    final resolvedQueue = state.batchGames;
 
     final effectiveDepth = protectSystem
         ? _protectedDepth(
@@ -386,10 +381,12 @@ class AnalysisController extends StateNotifier<AnalysisState> {
     final filteredGames = onlyUnanalyzed
         ? games.where((game) => game.summary == null).toList()
         : games;
-    final queue = filteredGames.where((game) => game.moves.isNotEmpty).toList();
     final resolvedQueue = <StoredGame>[];
-    for (final game in queue) {
-      resolvedQueue.add(await _resolveStoredGame(game));
+    for (final game in filteredGames) {
+      final resolved = await _resolveStoredGame(game);
+      if (resolved.moves.isNotEmpty) {
+        resolvedQueue.add(resolved);
+      }
     }
     state = state.copyWith(
       batchGames: resolvedQueue,
