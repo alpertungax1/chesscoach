@@ -2557,8 +2557,11 @@ class _AnalysisWorkspace extends ConsumerStatefulWidget {
 
 class _AnalysisWorkspaceState extends ConsumerState<_AnalysisWorkspace> {
   final FocusNode _focusNode = FocusNode(debugLabel: 'analysis-workspace');
+  final TextEditingController _archiveSearchController =
+      TextEditingController();
   int _tabIndex = 0;
   bool _autoLoadAttempted = false;
+  _ArchiveFilter _archiveFilter = _ArchiveFilter.all;
 
   @override
   void initState() {
@@ -2579,6 +2582,7 @@ class _AnalysisWorkspaceState extends ConsumerState<_AnalysisWorkspace> {
   @override
   void dispose() {
     _focusNode.dispose();
+    _archiveSearchController.dispose();
     super.dispose();
   }
 
@@ -2640,6 +2644,10 @@ class _AnalysisWorkspaceState extends ConsumerState<_AnalysisWorkspace> {
     final recentGames = widget.recentGames.valueOrNull ?? const <StoredGame>[];
     final analyzedGames =
         recentGames.where((item) => item.summary != null).toList();
+    final filteredAnalyzedGames = _filterAnalyzedGames(
+      analyzedGames,
+      currentGame: game,
+    );
     final latestGame = analyzedGames.isNotEmpty
         ? analyzedGames.first
         : (recentGames.isNotEmpty ? recentGames.first : null);
@@ -2702,14 +2710,6 @@ class _AnalysisWorkspaceState extends ConsumerState<_AnalysisWorkspace> {
                 const SizedBox(height: 10),
                 _buildBatchSessionPanel(context, analysisState),
               ],
-              if (analyzedGames.isNotEmpty) ...[
-                const SizedBox(height: 10),
-                _buildAnalyzedArchivePanel(
-                  context,
-                  analyzedGames: analyzedGames,
-                  currentGame: game,
-                ),
-              ],
               const SizedBox(height: 14),
               Expanded(
                 child: isWide
@@ -2736,14 +2736,30 @@ class _AnalysisWorkspaceState extends ConsumerState<_AnalysisWorkspace> {
                           const SizedBox(width: 12),
                           Expanded(
                             flex: 4,
-                            child: _buildWorkspaceTabs(
-                              context,
-                              game: game,
-                              annotations: annotations,
-                              topNotes: topNotes,
-                              latestGame: latestGame,
-                              currentPly: analysisState.currentPly,
-                              onJumpToPly: controller.jumpToPly,
+                            child: Column(
+                              children: <Widget>[
+                                if (analyzedGames.isNotEmpty) ...[
+                                  _buildAnalyzedArchivePanel(
+                                    context,
+                                    analyzedGames: filteredAnalyzedGames,
+                                    currentGame: game,
+                                    totalGamesCount: analyzedGames.length,
+                                    compact: true,
+                                  ),
+                                  const SizedBox(height: 12),
+                                ],
+                                Expanded(
+                                  child: _buildWorkspaceTabs(
+                                    context,
+                                    game: game,
+                                    annotations: annotations,
+                                    topNotes: topNotes,
+                                    latestGame: latestGame,
+                                    currentPly: analysisState.currentPly,
+                                    onJumpToPly: controller.jumpToPly,
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
                         ],
@@ -2772,14 +2788,30 @@ class _AnalysisWorkspaceState extends ConsumerState<_AnalysisWorkspace> {
                               const SizedBox(height: 12),
                               Expanded(
                                 flex: 5,
-                                child: _buildWorkspaceTabs(
-                                  context,
-                                  game: game,
-                                  annotations: annotations,
-                                  topNotes: topNotes,
-                                  latestGame: latestGame,
-                                  currentPly: analysisState.currentPly,
-                                  onJumpToPly: controller.jumpToPly,
+                                child: Column(
+                                  children: <Widget>[
+                                    if (analyzedGames.isNotEmpty) ...[
+                                      _buildAnalyzedArchivePanel(
+                                        context,
+                                        analyzedGames: filteredAnalyzedGames,
+                                        currentGame: game,
+                                        totalGamesCount: analyzedGames.length,
+                                        compact: true,
+                                      ),
+                                      const SizedBox(height: 12),
+                                    ],
+                                    Expanded(
+                                      child: _buildWorkspaceTabs(
+                                        context,
+                                        game: game,
+                                        annotations: annotations,
+                                        topNotes: topNotes,
+                                        latestGame: latestGame,
+                                        currentPly: analysisState.currentPly,
+                                        onJumpToPly: controller.jumpToPly,
+                                      ),
+                                    ),
+                                  ],
                                 ),
                               ),
                             ],
@@ -2787,6 +2819,15 @@ class _AnalysisWorkspaceState extends ConsumerState<_AnalysisWorkspace> {
                         : SingleChildScrollView(
                             child: Column(
                               children: <Widget>[
+                                if (analyzedGames.isNotEmpty) ...[
+                                  _buildAnalyzedArchivePanel(
+                                    context,
+                                    analyzedGames: filteredAnalyzedGames,
+                                    currentGame: game,
+                                    totalGamesCount: analyzedGames.length,
+                                  ),
+                                  const SizedBox(height: 12),
+                                ],
                                 SizedBox(
                                   height: isShort ? 720 : 840,
                                   child: _buildPositionPanel(
@@ -3144,6 +3185,8 @@ class _AnalysisWorkspaceState extends ConsumerState<_AnalysisWorkspace> {
     BuildContext context, {
     required List<StoredGame> analyzedGames,
     required StoredGame? currentGame,
+    required int totalGamesCount,
+    bool compact = false,
   }) {
     final currentKey =
         currentGame == null ? null : _archiveGameKey(currentGame);
@@ -3152,31 +3195,97 @@ class _AnalysisWorkspaceState extends ConsumerState<_AnalysisWorkspace> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: <Widget>[
+              _DesktopInsightPill(
+                label: 'Gorunen',
+                value: '${analyzedGames.length}/$totalGamesCount',
+              ),
+              _DesktopInsightPill(
+                label: 'Filtre',
+                value: _archiveFilter.label,
+              ),
+              if (currentGame?.opening != null)
+                _DesktopInsightPill(
+                  label: 'Acilis',
+                  value: currentGame!.opening!.eco,
+                ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              Expanded(
+                child: TextBox(
+                  controller: _archiveSearchController,
+                  placeholder: 'Oyuncu, acilis veya tarihe gore ara',
+                  onChanged: (_) => setState(() {}),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              _ArchiveFilterChip(
+                label: 'Tumu',
+                selected: _archiveFilter == _ArchiveFilter.all,
+                onTap: () =>
+                    setState(() => _archiveFilter = _ArchiveFilter.all),
+              ),
+              _ArchiveFilterChip(
+                label: 'Ayni acilis',
+                selected: _archiveFilter == _ArchiveFilter.sameOpening,
+                onTap: () => setState(
+                  () => _archiveFilter = _ArchiveFilter.sameOpening,
+                ),
+              ),
+              _ArchiveFilterChip(
+                label: 'Ayni rakip',
+                selected: _archiveFilter == _ArchiveFilter.sameOpponent,
+                onTap: () => setState(
+                  () => _archiveFilter = _ArchiveFilter.sameOpponent,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
           Text(
-            '${analyzedGames.length} analizli oyun hazir. Buradan secip analiz masasina veya detayli analize gecis yapabilirsiniz.',
+            compact
+                ? 'Kayitli analizlerden secip calisma panelini hizla degistirin.'
+                : '${analyzedGames.length} analizli oyun hazir. Buradan secip analiz masasina veya detayli analize gecis yapabilirsiniz.',
             style: FluentTheme.of(context).typography.caption,
           ),
           const SizedBox(height: 10),
           _ArchiveTableHeader(showStatus: true),
           const SizedBox(height: 4),
           SizedBox(
-            height: 176,
-            child: ListView.separated(
-              physics: const ClampingScrollPhysics(),
-              itemCount: analyzedGames.length,
-              separatorBuilder: (_, __) => const SizedBox(height: 6),
-              itemBuilder: (context, index) {
-                final archiveGame = analyzedGames[index];
-                final isCurrent = _archiveGameKey(archiveGame) == currentKey;
-                return _ArchiveGameRow(
-                  game: archiveGame,
-                  isCurrent: isCurrent,
-                  statusLabel: isCurrent ? 'Acik' : 'Hazir',
-                  onOpen: () => widget.onOpenGame(archiveGame),
-                  actionLabel: 'Yukle',
-                );
-              },
-            ),
+            height: compact ? 156 : 176,
+            child: analyzedGames.isEmpty
+                ? const Center(
+                    child: Text('Filtreye uyan analizli oyun bulunamadi.'),
+                  )
+                : ListView.separated(
+                    physics: const ClampingScrollPhysics(),
+                    itemCount: analyzedGames.length,
+                    separatorBuilder: (_, __) => const SizedBox(height: 6),
+                    itemBuilder: (context, index) {
+                      final archiveGame = analyzedGames[index];
+                      final isCurrent =
+                          _archiveGameKey(archiveGame) == currentKey;
+                      return _ArchiveGameRow(
+                        game: archiveGame,
+                        isCurrent: isCurrent,
+                        statusLabel: isCurrent ? 'Acik' : 'Hazir',
+                        onOpen: () => widget.onOpenGame(archiveGame),
+                        actionLabel: 'Yukle',
+                      );
+                    },
+                  ),
           ),
         ],
       ),
@@ -3185,6 +3294,43 @@ class _AnalysisWorkspaceState extends ConsumerState<_AnalysisWorkspace> {
 
   String _archiveGameKey(StoredGame game) {
     return '${game.id ?? '-'}|${game.title}|${game.createdAt?.toIso8601String() ?? '-'}';
+  }
+
+  List<StoredGame> _filterAnalyzedGames(
+    List<StoredGame> games, {
+    required StoredGame? currentGame,
+  }) {
+    final query = _archiveSearchController.text.trim().toLowerCase();
+    return games.where((game) {
+      final matchesFilter = switch (_archiveFilter) {
+        _ArchiveFilter.all => true,
+        _ArchiveFilter.sameOpening => currentGame?.opening?.eco != null &&
+            game.opening?.eco == currentGame!.opening!.eco,
+        _ArchiveFilter.sameOpponent => currentGame != null &&
+            (game.whitePlayer == currentGame.whitePlayer ||
+                game.blackPlayer == currentGame.blackPlayer ||
+                game.whitePlayer == currentGame.blackPlayer ||
+                game.blackPlayer == currentGame.whitePlayer),
+      };
+      if (!matchesFilter) {
+        return false;
+      }
+      if (query.isEmpty) {
+        return true;
+      }
+      final dateLabel = game.createdAt == null
+          ? ''
+          : '${game.createdAt!.day.toString().padLeft(2, '0')}.${game.createdAt!.month.toString().padLeft(2, '0')}.${game.createdAt!.year}';
+      final haystack = [
+        game.localizedTitle,
+        game.whitePlayer,
+        game.blackPlayer,
+        game.opening?.localizedDisplayName ?? '',
+        game.opening?.eco ?? '',
+        dateLabel,
+      ].join(' ').toLowerCase();
+      return haystack.contains(query);
+    }).toList();
   }
 
   Widget _buildWorkspaceTabs(
@@ -3536,6 +3682,16 @@ class _AnalysisWorkspaceState extends ConsumerState<_AnalysisWorkspace> {
       AnnotationSeverity.blunder => const Color(0xFFEF5350),
     };
   }
+}
+
+enum _ArchiveFilter {
+  all('Tum analizler'),
+  sameOpening('Ayni acilis'),
+  sameOpponent('Ayni rakip');
+
+  const _ArchiveFilter(this.label);
+
+  final String label;
 }
 
 class _DesktopInsightPill extends StatelessWidget {
@@ -4700,6 +4856,49 @@ class _ArchiveTableHeader extends StatelessWidget {
           }
           return widget;
         }).toList(),
+      ),
+    );
+  }
+}
+
+class _ArchiveFilterChip extends StatelessWidget {
+  const _ArchiveFilterChip({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Button(
+      onPressed: onTap,
+      style: ButtonStyle(
+        padding: WidgetStateProperty.all(
+          const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        ),
+        backgroundColor: WidgetStatePropertyAll(
+          selected ? const Color(0xFF213836) : const Color(0xFF343434),
+        ),
+        shape: WidgetStatePropertyAll(
+          RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+            side: BorderSide(
+              color:
+                  selected ? const Color(0xFF3FC9BC) : const Color(0xFF4A4A4A),
+            ),
+          ),
+        ),
+      ),
+      child: Text(
+        label,
+        style: FluentTheme.of(context).typography.caption?.copyWith(
+              color: selected ? const Color(0xFF3FC9BC) : null,
+              fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+            ),
       ),
     );
   }
