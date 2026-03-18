@@ -4682,7 +4682,7 @@ class _GameTableRow extends StatelessWidget {
   }
 }
 
-class _SettingsWorkspace extends StatelessWidget {
+class _SettingsWorkspace extends StatefulWidget {
   const _SettingsWorkspace({
     super.key,
     required this.stockfishLocation,
@@ -4691,6 +4691,13 @@ class _SettingsWorkspace extends StatelessWidget {
 
   final StockfishLocation stockfishLocation;
   final VoidCallback onEngineUpdated;
+
+  @override
+  State<_SettingsWorkspace> createState() => _SettingsWorkspaceState();
+}
+
+class _SettingsWorkspaceState extends State<_SettingsWorkspace> {
+  String? _engineMessage;
 
   @override
   Widget build(BuildContext context) {
@@ -4702,6 +4709,13 @@ class _SettingsWorkspace extends StatelessWidget {
           subtitle: 'Motor yolu ve masaustu arayuz notlari.',
         ),
         const SizedBox(height: 14),
+        if (_engineMessage != null) ...[
+          InfoBar(
+            title: Text(_engineMessage!),
+            severity: InfoBarSeverity.success,
+          ),
+          const SizedBox(height: 12),
+        ],
         Expanded(
           child: LayoutBuilder(
             builder: (context, constraints) {
@@ -4714,15 +4728,17 @@ class _SettingsWorkspace extends StatelessWidget {
                       children: <Widget>[
                         _SummaryLine(
                           label: 'Durum',
-                          value: stockfishLocation.exists ? 'Hazir' : 'Eksik',
+                          value: widget.stockfishLocation.exists
+                              ? 'Hazir'
+                              : 'Eksik',
                         ),
                         _SummaryLine(
                           label: 'Beklenen yol',
-                          value: stockfishLocation.expectedRelativePath,
+                          value: widget.stockfishLocation.expectedRelativePath,
                         ),
                         _SummaryLine(
                           label: 'Bulunan yol',
-                          value: stockfishLocation.resolvedPath ?? '-',
+                          value: widget.stockfishLocation.resolvedPath ?? '-',
                         ),
                         const SizedBox(height: 16),
                         FilledButton(
@@ -4742,7 +4758,14 @@ class _SettingsWorkspace extends StatelessWidget {
                                 ].join(Platform.pathSeparator);
                                 final envFile = File(pathString);
                                 envFile.writeAsStringSync(path);
-                                onEngineUpdated();
+                                widget.onEngineUpdated();
+                                if (!mounted) {
+                                  return;
+                                }
+                                setState(() {
+                                  _engineMessage =
+                                      'Motor kaydedildi: ${file.path}';
+                                });
                               }
                             }
                           },
