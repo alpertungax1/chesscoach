@@ -1742,6 +1742,7 @@ class _AnalysisDesktopLayout extends StatelessWidget {
       title: 'Hamle listesi',
       fillChild: true,
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
           Wrap(
             spacing: 8,
@@ -1773,86 +1774,116 @@ class _AnalysisDesktopLayout extends StatelessWidget {
           Expanded(
             child: game == null || game!.moves.isEmpty
                 ? const Center(child: Text('Hamle listesi bulunmuyor.'))
-                : ListView.builder(
-                    itemCount: moveRows.length,
-                    itemBuilder: (context, index) {
-                      final row = moveRows[index];
-                      return Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          ListTile(
-                            leading: Text('${row.moveNumber}.'),
-                            title: Row(
-                              children: <Widget>[
-                                Expanded(
-                                  child: _MoveCell(
-                                    move: row.white,
-                                    annotation: row.whiteAnnotation,
-                                    selected:
-                                        row.white?.ply == state.currentPly,
-                                    onTap: row.white == null
-                                        ? null
-                                        : () => controller
-                                            .jumpToPly(row.white!.ply),
+                : Scrollbar(
+                    child: ListView.builder(
+                      itemCount: moveRows.length,
+                      itemBuilder: (context, index) {
+                        final row = moveRows[index];
+                        return Container(
+                          width: double.infinity,
+                          margin: const EdgeInsets.only(bottom: 10),
+                          padding: const EdgeInsets.all(10),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF313131),
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(color: const Color(0xFF404040)),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: <Widget>[
+                                  SizedBox(
+                                    width: 34,
+                                    child: Padding(
+                                      padding: const EdgeInsets.only(top: 10),
+                                      child: Text(
+                                        '${row.moveNumber}.',
+                                        style: FluentTheme.of(context)
+                                            .typography
+                                            .bodyStrong,
+                                      ),
+                                    ),
                                   ),
-                                ),
-                                const SizedBox(width: 8),
-                                Expanded(
-                                  child: _MoveCell(
-                                    move: row.black,
-                                    annotation: row.blackAnnotation,
-                                    selected:
-                                        row.black?.ply == state.currentPly,
-                                    onTap: row.black == null
-                                        ? null
-                                        : () => controller
-                                            .jumpToPly(row.black!.ply),
+                                  Expanded(
+                                    child: _MoveCell(
+                                      move: row.white,
+                                      annotation: row.whiteAnnotation,
+                                      selected:
+                                          row.white?.ply == state.currentPly,
+                                      onTap: row.white == null
+                                          ? null
+                                          : () => controller
+                                              .jumpToPly(row.white!.ply),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: _MoveCell(
+                                      move: row.black,
+                                      annotation: row.blackAnnotation,
+                                      selected:
+                                          row.black?.ply == state.currentPly,
+                                      onTap: row.black == null
+                                          ? null
+                                          : () => controller
+                                              .jumpToPly(row.black!.ply),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              if (row.whiteVariations != null &&
+                                  row.whiteVariations!.isNotEmpty) ...[
+                                const SizedBox(height: 8),
+                                GestureDetector(
+                                  onSecondaryTap: () {
+                                    if (row.white != null) {
+                                      controller
+                                          .deleteVariation(row.white!.ply);
+                                    }
+                                  },
+                                  child: VariationTreeWidget(
+                                    variations: row.whiteVariations!,
+                                    currentPath:
+                                        state.currentPly == row.white?.ply
+                                            ? state.manualLine
+                                            : const [],
+                                    basePath: const [],
+                                    onNodeTap: (path, manualPly) =>
+                                        controller.jumpToVariation(
+                                            row.white!.ply, path, manualPly),
                                   ),
                                 ),
                               ],
-                            ),
+                              if (row.blackVariations != null &&
+                                  row.blackVariations!.isNotEmpty) ...[
+                                const SizedBox(height: 8),
+                                GestureDetector(
+                                  onSecondaryTap: () {
+                                    if (row.black != null) {
+                                      controller
+                                          .deleteVariation(row.black!.ply);
+                                    }
+                                  },
+                                  child: VariationTreeWidget(
+                                    variations: row.blackVariations!,
+                                    currentPath:
+                                        state.currentPly == row.black?.ply
+                                            ? state.manualLine
+                                            : const [],
+                                    basePath: const [],
+                                    onNodeTap: (path, manualPly) =>
+                                        controller.jumpToVariation(
+                                            row.black!.ply, path, manualPly),
+                                  ),
+                                ),
+                              ],
+                            ],
                           ),
-                          if (row.whiteVariations != null &&
-                              row.whiteVariations!.isNotEmpty)
-                            GestureDetector(
-                              onSecondaryTap: () {
-                                if (row.white != null) {
-                                  controller.deleteVariation(row.white!.ply);
-                                }
-                              },
-                              child: VariationTreeWidget(
-                                variations: row.whiteVariations!,
-                                currentPath: state.currentPly == row.white?.ply
-                                    ? state.manualLine
-                                    : const [],
-                                basePath: const [],
-                                onNodeTap: (path, manualPly) =>
-                                    controller.jumpToVariation(
-                                        row.white!.ply, path, manualPly),
-                              ),
-                            ),
-                          if (row.blackVariations != null &&
-                              row.blackVariations!.isNotEmpty)
-                            GestureDetector(
-                              onSecondaryTap: () {
-                                if (row.black != null) {
-                                  controller.deleteVariation(row.black!.ply);
-                                }
-                              },
-                              child: VariationTreeWidget(
-                                variations: row.blackVariations!,
-                                currentPath: state.currentPly == row.black?.ply
-                                    ? state.manualLine
-                                    : const [],
-                                basePath: const [],
-                                onNodeTap: (path, manualPly) =>
-                                    controller.jumpToVariation(
-                                        row.black!.ply, path, manualPly),
-                              ),
-                            ),
-                        ],
-                      );
-                    },
+                        );
+                      },
+                    ),
                   ),
           ),
         ],
@@ -1869,51 +1900,63 @@ class _AnalysisDesktopLayout extends StatelessWidget {
       fillChild: true,
       child: lines.isEmpty
           ? const Center(child: Text('Motor varyanti henuz yok.'))
-          : ListView(
-              physics: const ClampingScrollPhysics(),
-              children: lines.map((line) {
-                final variationRows = _buildVariationRows(
-                  fen: selectedAnalysis?.fen ?? state.currentFen,
-                  principalVariation: line.principalVariation,
-                );
-                return ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: Text(
-                    '#${line.multiPv} ${line.score.label}',
-                    style: const TextStyle(fontWeight: FontWeight.w700),
-                  ),
-                  subtitle: variationRows.isEmpty
-                      ? Text(line.principalVariation.join(' '))
-                      : Padding(
-                          padding: const EdgeInsets.only(top: 6),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: variationRows.map((row) {
-                              return Padding(
-                                padding: const EdgeInsets.only(bottom: 4),
-                                child: RichText(
-                                  text: TextSpan(
-                                    style:
-                                        FluentTheme.of(context).typography.body,
-                                    children: <InlineSpan>[
-                                      TextSpan(
-                                        text: '${row.moveNumber}. ',
-                                        style: const TextStyle(
-                                          fontWeight: FontWeight.w700,
-                                        ),
-                                      ),
-                                      TextSpan(text: row.whiteSan ?? '...'),
-                                      if (row.blackSan != null)
-                                        TextSpan(text: ' ${row.blackSan!}'),
-                                    ],
-                                  ),
-                                ),
-                              );
-                            }).toList(),
-                          ),
+          : Scrollbar(
+              child: ListView(
+                physics: const ClampingScrollPhysics(),
+                children: lines.map((line) {
+                  final variationRows = _buildVariationRows(
+                    fen: selectedAnalysis?.fen ?? state.currentFen,
+                    principalVariation: line.principalVariation,
+                  );
+                  return Container(
+                    margin: const EdgeInsets.only(bottom: 10),
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF313131),
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: const Color(0xFF404040)),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Text(
+                          '#${line.multiPv} ${line.score.label}',
+                          style: const TextStyle(fontWeight: FontWeight.w700),
                         ),
-                );
-              }).toList(),
+                        const SizedBox(height: 6),
+                        variationRows.isEmpty
+                            ? Text(line.principalVariation.join(' '))
+                            : Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: variationRows.map((row) {
+                                  return Padding(
+                                    padding: const EdgeInsets.only(bottom: 4),
+                                    child: RichText(
+                                      text: TextSpan(
+                                        style: FluentTheme.of(context)
+                                            .typography
+                                            .body,
+                                        children: <InlineSpan>[
+                                          TextSpan(
+                                            text: '${row.moveNumber}. ',
+                                            style: const TextStyle(
+                                              fontWeight: FontWeight.w700,
+                                            ),
+                                          ),
+                                          TextSpan(text: row.whiteSan ?? '...'),
+                                          if (row.blackSan != null)
+                                            TextSpan(text: ' ${row.blackSan!}'),
+                                        ],
+                                      ),
+                                    ),
+                                  );
+                                }).toList(),
+                              ),
+                      ],
+                    ),
+                  );
+                }).toList(),
+              ),
             ),
     );
   }
@@ -1928,47 +1971,51 @@ class _AnalysisDesktopLayout extends StatelessWidget {
                 'Bir hamle sectiginizde burada o hamlenin kayip, faz ve koçluk notu gorunur.',
               ),
             )
-          : ListView(
-              physics: const ClampingScrollPhysics(),
-              children: <Widget>[
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: <Widget>[
-                    _SummaryPill(
-                      label: 'Hamle',
-                      value: selectedAnnotation!.san,
-                      color: _severityColor(selectedAnnotation!.severity),
-                    ),
-                    _SummaryPill(
-                      label: 'Faz',
-                      value: _phaseLabel(selectedAnnotation!.phase),
-                      color: const Color(0xFF2E7D32),
-                    ),
-                    _SummaryPill(
-                      label: 'CPL',
-                      value: '${selectedAnnotation!.centipawnLoss}',
-                      color: _severityColor(selectedAnnotation!.severity),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                Text(
-                  _severityLabel(selectedAnnotation!.severity),
-                  style:
-                      FluentTheme.of(context).typography.bodyStrong?.copyWith(
-                            fontWeight: FontWeight.w700,
-                            color: _severityColor(selectedAnnotation!.severity),
-                          ),
-                ),
-                const SizedBox(height: 6),
-                Text(selectedAnnotation!.note),
-                const SizedBox(height: 8),
-                Text(
-                  'Degerlendirme: ${selectedAnnotation!.evalBefore / 100} -> ${selectedAnnotation!.evalAfter / 100}',
-                  style: FluentTheme.of(context).typography.caption,
-                ),
-              ],
+          : Scrollbar(
+              child: ListView(
+                physics: const ClampingScrollPhysics(),
+                children: <Widget>[
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: <Widget>[
+                      _SummaryPill(
+                        label: 'Hamle',
+                        value: selectedAnnotation!.san,
+                        color: _severityColor(selectedAnnotation!.severity),
+                      ),
+                      _SummaryPill(
+                        label: 'Faz',
+                        value: _phaseLabel(selectedAnnotation!.phase),
+                        color: const Color(0xFF2E7D32),
+                      ),
+                      _SummaryPill(
+                        label: 'CPL',
+                        value: '${selectedAnnotation!.centipawnLoss}',
+                        color: _severityColor(selectedAnnotation!.severity),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    _severityLabel(selectedAnnotation!.severity),
+                    style: FluentTheme.of(context)
+                        .typography
+                        .bodyStrong
+                        ?.copyWith(
+                          fontWeight: FontWeight.w700,
+                          color: _severityColor(selectedAnnotation!.severity),
+                        ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(selectedAnnotation!.note),
+                  const SizedBox(height: 8),
+                  Text(
+                    'Degerlendirme: ${selectedAnnotation!.evalBefore / 100} -> ${selectedAnnotation!.evalAfter / 100}',
+                    style: FluentTheme.of(context).typography.caption,
+                  ),
+                ],
+              ),
             ),
     );
   }
@@ -2022,134 +2069,148 @@ class _AnalysisDesktopLayout extends StatelessWidget {
     return _SectionCard(
       title: 'Koçluk ve kritik anlar',
       fillChild: true,
-      child: ListView(
-        physics: const ClampingScrollPhysics(),
-        children: <Widget>[
-          Text(
-            selectedAnalysis == null
-                ? 'Motor ciktisi bekleniyor.'
-                : 'Derinlik ${selectedAnalysis!.depth} • En iyi ${_formatEngineBestMove(selectedAnalysis!)}',
-          ),
-          const SizedBox(height: 8),
-          if (state.isAnalyzing) ...<Widget>[
-            ProgressBar(value: state.analysisProgress),
+      child: Scrollbar(
+        child: ListView(
+          physics: const ClampingScrollPhysics(),
+          children: <Widget>[
             const SizedBox(height: 8),
-            Text(state.analysisStepLabel ?? 'Analiz suruyor'),
-            if (state.analysisTotalSteps > 0)
+            Text(
+              selectedAnalysis == null
+                  ? 'Motor ciktisi bekleniyor.'
+                  : 'Derinlik ${selectedAnalysis!.depth} • En iyi ${_formatEngineBestMove(selectedAnalysis!)}',
+            ),
+            const SizedBox(height: 8),
+            if (state.isAnalyzing) ...<Widget>[
+              ProgressBar(value: state.analysisProgress),
+              const SizedBox(height: 8),
+              Text(state.analysisStepLabel ?? 'Analiz suruyor'),
+              if (state.analysisTotalSteps > 0)
+                Text(
+                  '${state.analysisCurrentStep}/${state.analysisTotalSteps} adim',
+                  style: FluentTheme.of(context).typography.caption,
+                ),
+              const SizedBox(height: 12),
+            ],
+            Text(
+              'Koçluk ozeti',
+              style: FluentTheme.of(context).typography.bodyStrong?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
+            ),
+            const SizedBox(height: 8),
+            Text(state.summary?.summary ?? 'Henuz koçluk ozeti yok.'),
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: AnnotationSeverity.values.map((severity) {
+                return _SummaryPill(
+                  label: _severityLabel(severity),
+                  value: '${severityCounts[severity] ?? 0}',
+                  color: _severityColor(severity),
+                );
+              }).toList(),
+            ),
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: GamePhase.values.map((phase) {
+                return _SummaryPill(
+                  label: _phaseLabel(phase),
+                  value: '${phaseCounts[phase] ?? 0}',
+                  color: const Color(0xFF2E7D32),
+                );
+              }).toList(),
+            ),
+            if (topMistakes.isNotEmpty) ...<Widget>[
+              const SizedBox(height: 12),
               Text(
-                '${state.analysisCurrentStep}/${state.analysisTotalSteps} adim',
-                style: FluentTheme.of(context).typography.caption,
-              ),
-            const SizedBox(height: 12),
-          ],
-          Text(
-            'Koçluk ozeti',
-            style: FluentTheme.of(context).typography.bodyStrong?.copyWith(
-                  fontWeight: FontWeight.w700,
-                ),
-          ),
-          const SizedBox(height: 8),
-          Text(state.summary?.summary ?? 'Henuz koçluk ozeti yok.'),
-          const SizedBox(height: 12),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: AnnotationSeverity.values.map((severity) {
-              return _SummaryPill(
-                label: _severityLabel(severity),
-                value: '${severityCounts[severity] ?? 0}',
-                color: _severityColor(severity),
-              );
-            }).toList(),
-          ),
-          const SizedBox(height: 12),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: GamePhase.values.map((phase) {
-              return _SummaryPill(
-                label: _phaseLabel(phase),
-                value: '${phaseCounts[phase] ?? 0}',
-                color: const Color(0xFF2E7D32),
-              );
-            }).toList(),
-          ),
-          if (topMistakes.isNotEmpty) ...<Widget>[
-            const SizedBox(height: 12),
-            Text(
-              'Kritik anlar',
-              style: FluentTheme.of(context).typography.bodyStrong?.copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
-            ),
-            const SizedBox(height: 8),
-            ...topMistakes.take(3).map((annotation) {
-              final tone = _severityColor(annotation.severity);
-              return GestureDetector(
-                onTap: () => controller.jumpToPly(annotation.ply),
-                child: Container(
-                  margin: const EdgeInsets.only(bottom: 10),
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: tone.withValues(alpha: 0.10),
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: tone.withValues(alpha: 0.25)),
-                  ),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: <Widget>[
-                      Icon(FluentIcons.flag, color: tone),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: <Widget>[
-                            Text(
-                              '${annotation.ply}. ${annotation.san} • ${_severityLabel(annotation.severity)}',
-                              style: TextStyle(
-                                fontWeight: FontWeight.w700,
-                                color: tone,
-                              ),
-                            ),
-                            const SizedBox(height: 4),
-                            Text('CPL kaybi: ${annotation.centipawnLoss}'),
-                            const SizedBox(height: 4),
-                            Text(annotation.note),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              );
-            }),
-          ],
-          if (insights.isNotEmpty) ...<Widget>[
-            const SizedBox(height: 12),
-            Text(
-              'Icgoruler',
-              style: FluentTheme.of(context).typography.bodyStrong?.copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
-            ),
-            const SizedBox(height: 8),
-            ...insights.map(
-              (insight) => Padding(
-                padding: const EdgeInsets.only(bottom: 10),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    Text(
-                      insight.title,
-                      style: const TextStyle(fontWeight: FontWeight.w700),
+                'Kritik anlar',
+                style: FluentTheme.of(context).typography.bodyStrong?.copyWith(
+                      fontWeight: FontWeight.w700,
                     ),
-                    Text(insight.body),
-                  ],
+              ),
+              const SizedBox(height: 8),
+              ...topMistakes.take(3).map((annotation) {
+                final tone = _severityColor(annotation.severity);
+                return GestureDetector(
+                  onTap: () => controller.jumpToPly(annotation.ply),
+                  child: Container(
+                    width: double.infinity,
+                    margin: const EdgeInsets.only(bottom: 10),
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: tone.withValues(alpha: 0.10),
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: tone.withValues(alpha: 0.25)),
+                    ),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        Icon(FluentIcons.flag, color: tone),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: <Widget>[
+                              Text(
+                                '${annotation.ply}. ${annotation.san} • ${_severityLabel(annotation.severity)}',
+                                style: TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                  color: tone,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Text('CPL kaybi: ${annotation.centipawnLoss}'),
+                              const SizedBox(height: 4),
+                              Text(annotation.note),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              }),
+            ],
+            if (insights.isNotEmpty) ...<Widget>[
+              const SizedBox(height: 12),
+              Text(
+                'Icgoruler',
+                style: FluentTheme.of(context).typography.bodyStrong?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+              ),
+              const SizedBox(height: 8),
+              ...insights.map(
+                (insight) => Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF313131),
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: const Color(0xFF404040)),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        Text(
+                          insight.title,
+                          style: const TextStyle(fontWeight: FontWeight.w700),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(insight.body),
+                      ],
+                    ),
+                  ),
                 ),
               ),
-            ),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }
