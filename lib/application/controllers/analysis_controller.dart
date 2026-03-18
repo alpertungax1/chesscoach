@@ -263,7 +263,11 @@ class AnalysisController extends StateNotifier<AnalysisState> {
     }
   }
 
-  Future<void> loadGame(StoredGame storedGame) async {
+  Future<void> loadGame(
+    StoredGame storedGame, {
+    bool preserveBatchSession = false,
+    int? batchSelectedIndex,
+  }) async {
     final game = await _resolveStoredGame(storedGame);
     var analyses = const <PositionAnalysis>[];
     var annotations = const <MoveAnnotation>[];
@@ -287,6 +291,10 @@ class AnalysisController extends StateNotifier<AnalysisState> {
       clearError: true,
       clearImportMessage: true,
       clearAnalysisProgress: true,
+      clearBatchSession: !preserveBatchSession,
+      batchSelectedIndex: preserveBatchSession
+          ? batchSelectedIndex ?? state.batchSelectedIndex
+          : state.batchSelectedIndex,
     );
   }
 
@@ -325,27 +333,38 @@ class AnalysisController extends StateNotifier<AnalysisState> {
       return;
     }
 
+    final resolvedQueue = <StoredGame>[];
+    for (final game in queue) {
+      resolvedQueue.add(await _resolveStoredGame(game));
+    }
+
     final effectiveDepth = protectSystem
         ? _protectedDepth(
             requestedDepth: depth,
-            batchSize: queue.length,
+            batchSize: resolvedQueue.length,
           )
         : depth;
     final effectiveMultiPv = protectSystem
         ? _protectedMultiPv(
             requestedMultiPv: multiPv,
-            batchSize: queue.length,
+            batchSize: resolvedQueue.length,
           )
         : multiPv;
 
-    for (var index = 0; index < queue.length; index++) {
-      final isLastGame = index == queue.length - 1;
+    state = state.copyWith(
+      batchGames: resolvedQueue,
+      batchSelectedIndex: 0,
+      clearError: true,
+    );
+
+    for (var index = 0; index < resolvedQueue.length; index++) {
+      final isLastGame = index == resolvedQueue.length - 1;
       await _analyzeGame(
-        queue[index],
+        resolvedQueue[index],
         depth: effectiveDepth,
         multiPv: effectiveMultiPv,
         batchCurrentGame: index + 1,
-        batchTotalGames: queue.length,
+        batchTotalGames: resolvedQueue.length,
         preserveProgress: !isLastGame,
         protectSystem: protectSystem,
       );
@@ -385,6 +404,8 @@ class AnalysisController extends StateNotifier<AnalysisState> {
       analyses: const <PositionAnalysis>[],
       annotations: const <MoveAnnotation>[],
       summary: null,
+      batchGames: _updateBatchGameInList(state.batchGames, game),
+      batchSelectedIndex: batchCurrentGame - 1,
       batchAnalysisCurrentGame: batchCurrentGame,
       batchAnalysisTotalGames: batchTotalGames,
       clearError: true,
@@ -472,6 +493,10 @@ class AnalysisController extends StateNotifier<AnalysisState> {
         annotations: annotations,
         summary: summary,
         game: game.copyWith(summary: summary),
+        batchGames: _updateBatchGameInList(
+          state.batchGames,
+          game.copyWith(summary: summary),
+        ),
         clearAnalysisProgress: !preserveProgress,
         analysisStepLabel: preserveProgress
             ? _analysisLabel(
@@ -526,6 +551,20 @@ class AnalysisController extends StateNotifier<AnalysisState> {
     return game.copyWith(summary: summary ?? game.summary);
   }
 
+  Future<void> selectBatchGame(int index) async {
+    if (index < 0 || index >= state.batchGames.length) {
+      return;
+    }
+    if (state.isAnalyzing && index != state.batchSelectedIndex) {
+      return;
+    }
+    await loadGame(
+      state.batchGames[index],
+      preserveBatchSession: true,
+      batchSelectedIndex: index,
+    );
+  }
+
   String _analysisLabel({
     required int batchCurrentGame,
     required int batchTotalGames,
@@ -564,6 +603,23 @@ class AnalysisController extends StateNotifier<AnalysisState> {
       return math.min(requestedMultiPv, 2);
     }
     return math.min(requestedMultiPv, 3);
+  }
+
+  List<StoredGame> _updateBatchGameInList(
+      List<StoredGame> games, StoredGame game) {
+    if (games.isEmpty) {
+      return games;
+    }
+    return games.map((item) => _isSameGame(item, game) ? game : item).toList();
+  }
+
+  bool _isSameGame(StoredGame left, StoredGame right) {
+    if (left.id != null && right.id != null) {
+      return left.id == right.id;
+    }
+    return left.title == right.title &&
+        left.pgn == right.pgn &&
+        left.createdAt == right.createdAt;
   }
 
   Future<void> analyzeStartPosition() async {

@@ -7,6 +7,8 @@ class AnalysisState {
     this.analysisRunId = 0,
     this.batchAnalysisCurrentGame = 0,
     this.batchAnalysisTotalGames = 0,
+    this.batchGames = const <StoredGame>[],
+    this.batchSelectedIndex = -1,
     this.error,
     this.importMessage,
     this.importDebugInfo,
@@ -28,6 +30,8 @@ class AnalysisState {
   final int analysisRunId;
   final int batchAnalysisCurrentGame;
   final int batchAnalysisTotalGames;
+  final List<StoredGame> batchGames;
+  final int batchSelectedIndex;
   final String? error;
   final String? importMessage;
   final String? importDebugInfo;
@@ -49,6 +53,8 @@ class AnalysisState {
     int? analysisRunId,
     int? batchAnalysisCurrentGame,
     int? batchAnalysisTotalGames,
+    List<StoredGame>? batchGames,
+    int? batchSelectedIndex,
     String? error,
     bool clearError = false,
     String? importMessage,
@@ -59,6 +65,7 @@ class AnalysisState {
     int? analysisCurrentStep,
     int? analysisTotalSteps,
     bool clearAnalysisProgress = false,
+    bool clearBatchSession = false,
     StoredGame? game,
     int? currentPly,
     List<PositionAnalysis>? analyses,
@@ -78,6 +85,12 @@ class AnalysisState {
       batchAnalysisTotalGames: clearAnalysisProgress
           ? 0
           : batchAnalysisTotalGames ?? this.batchAnalysisTotalGames,
+      batchGames: clearBatchSession
+          ? const <StoredGame>[]
+          : batchGames ?? this.batchGames,
+      batchSelectedIndex: clearBatchSession
+          ? -1
+          : batchSelectedIndex ?? this.batchSelectedIndex,
       error: clearError ? null : error ?? this.error,
       importMessage:
           clearImportMessage ? null : importMessage ?? this.importMessage,
@@ -159,6 +172,14 @@ class AnalysisState {
   }
 
   bool get isBatchAnalyzing => batchAnalysisTotalGames > 1;
+  bool get hasBatchSession => batchGames.length > 1;
+
+  StoredGame? get selectedBatchGame {
+    if (batchSelectedIndex < 0 || batchSelectedIndex >= batchGames.length) {
+      return null;
+    }
+    return batchGames[batchSelectedIndex];
+  }
 
   double? get overallAnalysisProgress {
     if (batchAnalysisTotalGames <= 0) {

@@ -130,828 +130,894 @@ class _AnalysisPageState extends ConsumerState<AnalysisPage> {
           }
           return KeyEventResult.ignored;
         },
-        child: state.error != null
-            ? Center(
-                child: Padding(
-                  padding: const EdgeInsets.all(24),
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 560),
-                    child: Card(
+        child: Column(
+          children: [
+            if (state.hasBatchSession)
+              _BatchSessionCard(
+                state: state,
+                onSelectGame: controller.selectBatchGame,
+              ),
+            Expanded(
+              child: state.error != null
+                  ? Center(
                       child: Padding(
-                        padding: const EdgeInsets.all(20),
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: <Widget>[
-                            Text(
-                              'Analiz hatasi',
-                              style: FluentTheme.of(context)
-                                  .typography
-                                  .title
-                                  ?.copyWith(
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                            ),
-                            const SizedBox(height: 12),
-                            Text(state.error!),
-                            const SizedBox(height: 16),
-                            FilledButton(
-                              onPressed: game == null
-                                  ? null
-                                  : controller.analyzeCurrentGame,
-                              child: const Row(
+                        padding: const EdgeInsets.all(24),
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 560),
+                          child: Card(
+                            child: Padding(
+                              padding: const EdgeInsets.all(20),
+                              child: Column(
                                 mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Icon(FluentIcons.refresh, size: 14),
-                                  SizedBox(width: 6),
-                                  Text('Tekrar dene'),
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: <Widget>[
+                                  Text(
+                                    'Analiz hatasi',
+                                    style: FluentTheme.of(context)
+                                        .typography
+                                        .title
+                                        ?.copyWith(
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                  ),
+                                  const SizedBox(height: 12),
+                                  Text(state.error!),
+                                  const SizedBox(height: 16),
+                                  FilledButton(
+                                    onPressed: game == null
+                                        ? null
+                                        : controller.analyzeCurrentGame,
+                                    child: const Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Icon(FluentIcons.refresh, size: 14),
+                                        SizedBox(width: 6),
+                                        Text('Tekrar dene'),
+                                      ],
+                                    ),
+                                  ),
                                 ],
                               ),
                             ),
-                          ],
+                          ),
                         ),
                       ),
-                    ),
-                  ),
-                ),
-              )
-            : LayoutBuilder(
-                builder: (context, constraints) {
-                  final isCompact = constraints.maxWidth <= 940;
-                  final horizontalPadding =
-                      constraints.maxWidth < 520 ? 12.0 : 20.0;
-                  final compactContentWidth = math.max(
-                      280.0, constraints.maxWidth - (horizontalPadding * 2));
-                  final boardSize = isCompact
-                      ? math.min(compactContentWidth,
-                          constraints.maxWidth < 560 ? 360.0 : 440.0)
-                      : (constraints.maxWidth > 1200 ? 520.0 : 420.0);
+                    )
+                  : LayoutBuilder(
+                      builder: (context, constraints) {
+                        final isCompact = constraints.maxWidth <= 940;
+                        final horizontalPadding =
+                            constraints.maxWidth < 520 ? 12.0 : 20.0;
+                        final compactContentWidth = math.max(280.0,
+                            constraints.maxWidth - (horizontalPadding * 2));
+                        final boardSize = isCompact
+                            ? math.min(compactContentWidth,
+                                constraints.maxWidth < 560 ? 360.0 : 440.0)
+                            : (constraints.maxWidth > 1200 ? 520.0 : 420.0);
 
-                  if (!isCompact) {
-                    return _AnalysisDesktopLayout(
-                      constraints: constraints,
-                      game: game,
-                      state: state,
-                      controller: controller,
-                      boardFen: boardFen,
-                      selectedAnalysis: selectedAnalysis,
-                      topMistakes: topMistakes,
-                      severityCounts: severityCounts,
-                      phaseCounts: phaseCounts,
-                      moveRows: moveRows,
-                      selectedAnnotation: selectedAnnotation,
-                      filter: _filter,
-                      onFilterChanged: (value) =>
-                          setState(() => _filter = value),
-                    );
-                  }
+                        if (!isCompact) {
+                          return _AnalysisDesktopLayout(
+                            constraints: constraints,
+                            game: game,
+                            state: state,
+                            controller: controller,
+                            boardFen: boardFen,
+                            selectedAnalysis: selectedAnalysis,
+                            topMistakes: topMistakes,
+                            severityCounts: severityCounts,
+                            phaseCounts: phaseCounts,
+                            moveRows: moveRows,
+                            selectedAnnotation: selectedAnnotation,
+                            filter: _filter,
+                            onFilterChanged: (value) =>
+                                setState(() => _filter = value),
+                          );
+                        }
 
-                  return SingleChildScrollView(
-                    padding: EdgeInsets.all(horizontalPadding),
-                    child: Wrap(
-                      spacing: 20,
-                      runSpacing: 20,
-                      children: <Widget>[
-                        SizedBox(
-                          width: boardSize,
-                          child: Column(
+                        return SingleChildScrollView(
+                          padding: EdgeInsets.all(horizontalPadding),
+                          child: Wrap(
+                            spacing: 20,
+                            runSpacing: 20,
                             children: <Widget>[
-                              _SectionCard(
-                                title: 'Acilis',
+                              SizedBox(
+                                width: boardSize,
                                 child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
                                   children: <Widget>[
-                                    Row(
-                                      mainAxisAlignment:
-                                          MainAxisAlignment.spaceBetween,
-                                      children: <Widget>[
-                                        Expanded(
-                                          child: Column(
-                                            crossAxisAlignment:
-                                                CrossAxisAlignment.start,
+                                    _SectionCard(
+                                      title: 'Acilis',
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: <Widget>[
+                                          Row(
+                                            mainAxisAlignment:
+                                                MainAxisAlignment.spaceBetween,
                                             children: <Widget>[
-                                              Text(
-                                                game?.opening
-                                                        ?.localizedDisplayName ??
-                                                    'Acilis tespit edilmedi',
-                                                style: FluentTheme.of(context)
-                                                    .typography
-                                                    .subtitle
-                                                    ?.copyWith(
-                                                        fontWeight:
-                                                            FontWeight.w700),
-                                              ),
-                                              Text(game?.opening?.eco ??
-                                                  'Yerel eslesme'),
-                                            ],
-                                          ),
-                                        ),
-                                        _EvalBadge(
-                                          label: selectedAnalysis
-                                                  ?.primaryLine?.score.label ??
-                                              '--',
-                                        ),
-                                      ],
-                                    ),
-                                    if (state.summary != null) ...<Widget>[
-                                      const SizedBox(height: 12),
-                                      Text(state.summary!.summary),
-                                    ] else ...<Widget>[
-                                      const SizedBox(height: 12),
-                                      const Text(
-                                        'Bu oyun icin henuz tam analiz kaydi yok. "Oyunu analiz et" ile motor ve koçluk ciktilarini uretebilirsiniz.',
-                                      ),
-                                    ],
-                                  ],
-                                ),
-                              ),
-                              const SizedBox(height: 16),
-                              _SectionCard(
-                                title: 'Tahta',
-                                child: Column(
-                                  children: <Widget>[
-                                    Center(
-                                      child: _AnalysisBoard(
-                                        size: boardSize - 32,
-                                        fen: state.currentFen,
-                                        onMove: controller.playManualMove,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 16),
-                                    _BoardNavigator(
-                                      currentPly: state.currentPly,
-                                      maxPly: game?.moves.length ?? 0,
-                                      selectedMove: state.selectedMove,
-                                      onStart: () => controller.jumpToPly(0),
-                                      onPrevious: controller.stepBackward,
-                                      onNext: controller.stepForward,
-                                      onEnd: () => controller
-                                          .jumpToPly(game?.moves.length ?? 0),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              const SizedBox(height: 16),
-                              _SectionCard(
-                                title: 'Motor varyantlari',
-                                child: Column(
-                                  children: (selectedAnalysis?.lines ??
-                                          const <EngineLine>[])
-                                      .map(
-                                    (line) {
-                                      final variationRows = _buildVariationRows(
-                                        fen: selectedAnalysis?.fen ??
-                                            state.currentFen,
-                                        principalVariation:
-                                            line.principalVariation,
-                                      );
-                                      return ListTile(
-                                        contentPadding: EdgeInsets.zero,
-                                        title: Text(
-                                          '#${line.multiPv} ${line.score.label}',
-                                          style: const TextStyle(
-                                              fontWeight: FontWeight.w700),
-                                        ),
-                                        subtitle: variationRows.isEmpty
-                                            ? Text(line.principalVariation
-                                                .join(' '))
-                                            : Padding(
-                                                padding: const EdgeInsets.only(
-                                                    top: 6),
+                                              Expanded(
                                                 child: Column(
                                                   crossAxisAlignment:
                                                       CrossAxisAlignment.start,
-                                                  children: variationRows
-                                                      .map(
-                                                        (row) => Padding(
-                                                          padding:
-                                                              const EdgeInsets
-                                                                  .only(
-                                                                  bottom: 4),
-                                                          child: RichText(
-                                                            text: TextSpan(
-                                                              style: FluentTheme
-                                                                      .of(context)
-                                                                  .typography
-                                                                  .body,
-                                                              children: <InlineSpan>[
-                                                                TextSpan(
-                                                                  text:
-                                                                      '${row.moveNumber}. ',
-                                                                  style:
-                                                                      const TextStyle(
-                                                                    fontWeight:
-                                                                        FontWeight
-                                                                            .w700,
-                                                                  ),
-                                                                ),
-                                                                TextSpan(
-                                                                  text:
-                                                                      row.whiteSan ??
-                                                                          '...',
-                                                                ),
-                                                                if (row.blackSan !=
-                                                                    null)
-                                                                  TextSpan(
-                                                                    text:
-                                                                        ' ${row.blackSan!}',
-                                                                  ),
-                                                              ],
-                                                            ),
-                                                          ),
-                                                        ),
-                                                      )
-                                                      .toList(),
+                                                  children: <Widget>[
+                                                    Text(
+                                                      game?.opening
+                                                              ?.localizedDisplayName ??
+                                                          'Acilis tespit edilmedi',
+                                                      style: FluentTheme.of(
+                                                              context)
+                                                          .typography
+                                                          .subtitle
+                                                          ?.copyWith(
+                                                              fontWeight:
+                                                                  FontWeight
+                                                                      .w700),
+                                                    ),
+                                                    Text(game?.opening?.eco ??
+                                                        'Yerel eslesme'),
+                                                  ],
                                                 ),
                                               ),
-                                      );
-                                    },
-                                  ).toList(),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        SizedBox(
-                          width: compactContentWidth,
-                          child: Column(
-                            children: <Widget>[
-                              _SectionCard(
-                                title: 'Hamle listesi',
-                                child: Column(
-                                  children: <Widget>[
-                                    Wrap(
-                                      spacing: 8,
-                                      runSpacing: 8,
-                                      children: <Widget>[
-                                        _FilterChip(
-                                          label: 'Tumu',
-                                          selected:
-                                              _filter == _SeverityFilter.all,
-                                          onTap: () => setState(() =>
-                                              _filter = _SeverityFilter.all),
-                                        ),
-                                        _FilterChip(
-                                          label: 'Agir hata',
-                                          selected: _filter ==
-                                              _SeverityFilter.blunder,
-                                          onTap: () => setState(() => _filter =
-                                              _SeverityFilter.blunder),
-                                        ),
-                                        _FilterChip(
-                                          label: 'Hata',
-                                          selected: _filter ==
-                                              _SeverityFilter.mistake,
-                                          onTap: () => setState(() => _filter =
-                                              _SeverityFilter.mistake),
-                                        ),
-                                        _FilterChip(
-                                          label: 'Isabetsizlik',
-                                          selected: _filter ==
-                                              _SeverityFilter.inaccuracy,
-                                          onTap: () => setState(() => _filter =
-                                              _SeverityFilter.inaccuracy),
-                                        ),
-                                      ],
+                                              _EvalBadge(
+                                                label: selectedAnalysis
+                                                        ?.primaryLine
+                                                        ?.score
+                                                        .label ??
+                                                    '--',
+                                              ),
+                                            ],
+                                          ),
+                                          if (state.summary !=
+                                              null) ...<Widget>[
+                                            const SizedBox(height: 12),
+                                            Text(state.summary!.summary),
+                                          ] else ...<Widget>[
+                                            const SizedBox(height: 12),
+                                            const Text(
+                                              'Bu oyun icin henuz tam analiz kaydi yok. "Oyunu analiz et" ile motor ve koçluk ciktilarini uretebilirsiniz.',
+                                            ),
+                                          ],
+                                        ],
+                                      ),
                                     ),
-                                    const SizedBox(height: 12),
-                                    SizedBox(
-                                      height: 220,
-                                      child: game == null || game.moves.isEmpty
-                                          ? const Center(
-                                              child: Text(
-                                                  'Hamle listesi bulunmuyor.'))
-                                          : ListView.builder(
-                                              itemCount: moveRows.length,
-                                              itemBuilder: (context, index) {
-                                                final row = moveRows[index];
-                                                return Column(
-                                                  crossAxisAlignment:
-                                                      CrossAxisAlignment.start,
-                                                  children: [
-                                                    ListTile(
-                                                      leading: Text(
-                                                          '${row.moveNumber}.'),
-                                                      title: Row(
-                                                        children: <Widget>[
-                                                          Expanded(
-                                                            child: _MoveCell(
-                                                              move: row.white,
-                                                              annotation: row
-                                                                  .whiteAnnotation,
-                                                              selected: row
-                                                                      .white
-                                                                      ?.ply ==
-                                                                  state
-                                                                      .currentPly,
-                                                              onTap: row.white ==
-                                                                      null
-                                                                  ? null
-                                                                  : () => controller
-                                                                      .jumpToPly(row
-                                                                          .white!
-                                                                          .ply),
-                                                            ),
-                                                          ),
-                                                          const SizedBox(
-                                                              width: 8),
-                                                          Expanded(
-                                                            child: _MoveCell(
-                                                              move: row.black,
-                                                              annotation: row
-                                                                  .blackAnnotation,
-                                                              selected: row
-                                                                      .black
-                                                                      ?.ply ==
-                                                                  state
-                                                                      .currentPly,
-                                                              onTap: row.black ==
-                                                                      null
-                                                                  ? null
-                                                                  : () => controller
-                                                                      .jumpToPly(row
-                                                                          .black!
-                                                                          .ply),
-                                                            ),
-                                                          ),
-                                                        ],
+                                    const SizedBox(height: 16),
+                                    _SectionCard(
+                                      title: 'Tahta',
+                                      child: Column(
+                                        children: <Widget>[
+                                          Center(
+                                            child: _AnalysisBoard(
+                                              size: boardSize - 32,
+                                              fen: state.currentFen,
+                                              onMove: controller.playManualMove,
+                                            ),
+                                          ),
+                                          const SizedBox(height: 16),
+                                          _BoardNavigator(
+                                            currentPly: state.currentPly,
+                                            maxPly: game?.moves.length ?? 0,
+                                            selectedMove: state.selectedMove,
+                                            onStart: () =>
+                                                controller.jumpToPly(0),
+                                            onPrevious: controller.stepBackward,
+                                            onNext: controller.stepForward,
+                                            onEnd: () => controller.jumpToPly(
+                                                game?.moves.length ?? 0),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                    const SizedBox(height: 16),
+                                    _SectionCard(
+                                      title: 'Motor varyantlari',
+                                      child: Column(
+                                        children: (selectedAnalysis?.lines ??
+                                                const <EngineLine>[])
+                                            .map(
+                                          (line) {
+                                            final variationRows =
+                                                _buildVariationRows(
+                                              fen: selectedAnalysis?.fen ??
+                                                  state.currentFen,
+                                              principalVariation:
+                                                  line.principalVariation,
+                                            );
+                                            return ListTile(
+                                              contentPadding: EdgeInsets.zero,
+                                              title: Text(
+                                                '#${line.multiPv} ${line.score.label}',
+                                                style: const TextStyle(
+                                                    fontWeight:
+                                                        FontWeight.w700),
+                                              ),
+                                              subtitle: variationRows.isEmpty
+                                                  ? Text(line.principalVariation
+                                                      .join(' '))
+                                                  : Padding(
+                                                      padding:
+                                                          const EdgeInsets.only(
+                                                              top: 6),
+                                                      child: Column(
+                                                        crossAxisAlignment:
+                                                            CrossAxisAlignment
+                                                                .start,
+                                                        children: variationRows
+                                                            .map(
+                                                              (row) => Padding(
+                                                                padding:
+                                                                    const EdgeInsets
+                                                                        .only(
+                                                                        bottom:
+                                                                            4),
+                                                                child: RichText(
+                                                                  text:
+                                                                      TextSpan(
+                                                                    style: FluentTheme.of(
+                                                                            context)
+                                                                        .typography
+                                                                        .body,
+                                                                    children: <InlineSpan>[
+                                                                      TextSpan(
+                                                                        text:
+                                                                            '${row.moveNumber}. ',
+                                                                        style:
+                                                                            const TextStyle(
+                                                                          fontWeight:
+                                                                              FontWeight.w700,
+                                                                        ),
+                                                                      ),
+                                                                      TextSpan(
+                                                                        text: row.whiteSan ??
+                                                                            '...',
+                                                                      ),
+                                                                      if (row.blackSan !=
+                                                                          null)
+                                                                        TextSpan(
+                                                                          text:
+                                                                              ' ${row.blackSan!}',
+                                                                        ),
+                                                                    ],
+                                                                  ),
+                                                                ),
+                                                              ),
+                                                            )
+                                                            .toList(),
                                                       ),
                                                     ),
-                                                    if (row.whiteVariations !=
-                                                            null &&
-                                                        row.whiteVariations!
-                                                            .isNotEmpty)
-                                                      GestureDetector(
-                                                        onSecondaryTap: () {
-                                                          if (row.white !=
-                                                              null) {
-                                                            controller
-                                                                .deleteVariation(
-                                                                    row.white!
-                                                                        .ply);
-                                                          }
-                                                        },
-                                                        child:
-                                                            VariationTreeWidget(
-                                                          variations: row
-                                                              .whiteVariations!,
-                                                          currentPath:
-                                                              state.currentPly ==
-                                                                      row.white
-                                                                          ?.ply
-                                                                  ? state
-                                                                      .manualLine
-                                                                  : const [],
-                                                          basePath: const [],
-                                                          onNodeTap: (path,
-                                                                  manualPly) =>
-                                                              controller
-                                                                  .jumpToVariation(
-                                                                      row.white!
-                                                                          .ply,
-                                                                      path,
-                                                                      manualPly),
-                                                        ),
-                                                      ),
-                                                    if (row.blackVariations !=
-                                                            null &&
-                                                        row.blackVariations!
-                                                            .isNotEmpty)
-                                                      GestureDetector(
-                                                        onSecondaryTap: () {
-                                                          if (row.black !=
-                                                              null) {
-                                                            controller
-                                                                .deleteVariation(
-                                                                    row.black!
-                                                                        .ply);
-                                                          }
-                                                        },
-                                                        child:
-                                                            VariationTreeWidget(
-                                                          variations: row
-                                                              .blackVariations!,
-                                                          currentPath:
-                                                              state.currentPly ==
-                                                                      row.black
-                                                                          ?.ply
-                                                                  ? state
-                                                                      .manualLine
-                                                                  : const [],
-                                                          basePath: const [],
-                                                          onNodeTap: (path,
-                                                                  manualPly) =>
-                                                              controller
-                                                                  .jumpToVariation(
-                                                                      row.black!
-                                                                          .ply,
-                                                                      path,
-                                                                      manualPly),
-                                                        ),
-                                                      ),
-                                                  ],
-                                                );
-                                              },
-                                            ),
+                                            );
+                                          },
+                                        ).toList(),
+                                      ),
                                     ),
                                   ],
                                 ),
                               ),
-                              const SizedBox(height: 16),
-                              _SectionCard(
-                                title: 'Secili hamle',
-                                child: selectedAnnotation == null
-                                    ? const Text(
-                                        'Bir hamle sectiginizde burada o hamlenin kayip, faz ve koçluk notu gorunur.',
-                                      )
-                                    : Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
+                              SizedBox(
+                                width: compactContentWidth,
+                                child: Column(
+                                  children: <Widget>[
+                                    _SectionCard(
+                                      title: 'Hamle listesi',
+                                      child: Column(
                                         children: <Widget>[
                                           Wrap(
                                             spacing: 8,
                                             runSpacing: 8,
                                             children: <Widget>[
-                                              _SummaryPill(
-                                                label: 'Hamle',
-                                                value: selectedAnnotation.san,
-                                                color: _severityColor(
-                                                    selectedAnnotation
-                                                        .severity),
+                                              _FilterChip(
+                                                label: 'Tumu',
+                                                selected: _filter ==
+                                                    _SeverityFilter.all,
+                                                onTap: () => setState(() =>
+                                                    _filter =
+                                                        _SeverityFilter.all),
                                               ),
-                                              _SummaryPill(
-                                                label: 'Faz',
-                                                value: _phaseLabel(
-                                                  selectedAnnotation.phase,
-                                                ),
-                                                color: const Color(0xFF2E7D32),
+                                              _FilterChip(
+                                                label: 'Agir hata',
+                                                selected: _filter ==
+                                                    _SeverityFilter.blunder,
+                                                onTap: () => setState(() =>
+                                                    _filter = _SeverityFilter
+                                                        .blunder),
                                               ),
-                                              _SummaryPill(
-                                                label: 'CPL',
-                                                value:
-                                                    '${selectedAnnotation.centipawnLoss}',
-                                                color: _severityColor(
-                                                    selectedAnnotation
-                                                        .severity),
+                                              _FilterChip(
+                                                label: 'Hata',
+                                                selected: _filter ==
+                                                    _SeverityFilter.mistake,
+                                                onTap: () => setState(() =>
+                                                    _filter = _SeverityFilter
+                                                        .mistake),
+                                              ),
+                                              _FilterChip(
+                                                label: 'Isabetsizlik',
+                                                selected: _filter ==
+                                                    _SeverityFilter.inaccuracy,
+                                                onTap: () => setState(() =>
+                                                    _filter = _SeverityFilter
+                                                        .inaccuracy),
                                               ),
                                             ],
                                           ),
                                           const SizedBox(height: 12),
-                                          Text(
-                                            _severityLabel(
-                                              selectedAnnotation.severity,
-                                            ),
-                                            style: FluentTheme.of(context)
-                                                .typography
-                                                .subtitle
-                                                ?.copyWith(
-                                                  fontWeight: FontWeight.w700,
-                                                  color: _severityColor(
-                                                      selectedAnnotation
-                                                          .severity),
-                                                ),
-                                          ),
-                                          const SizedBox(height: 6),
-                                          Text(selectedAnnotation.note),
-                                          const SizedBox(height: 8),
-                                          Text(
-                                            'Degerlendirme: ${selectedAnnotation.evalBefore / 100} -> ${selectedAnnotation.evalAfter / 100}',
-                                            style: FluentTheme.of(context)
-                                                .typography
-                                                .caption,
+                                          SizedBox(
+                                            height: 220,
+                                            child: game == null ||
+                                                    game.moves.isEmpty
+                                                ? const Center(
+                                                    child: Text(
+                                                        'Hamle listesi bulunmuyor.'))
+                                                : ListView.builder(
+                                                    itemCount: moveRows.length,
+                                                    itemBuilder:
+                                                        (context, index) {
+                                                      final row =
+                                                          moveRows[index];
+                                                      return Column(
+                                                        crossAxisAlignment:
+                                                            CrossAxisAlignment
+                                                                .start,
+                                                        children: [
+                                                          ListTile(
+                                                            leading: Text(
+                                                                '${row.moveNumber}.'),
+                                                            title: Row(
+                                                              children: <Widget>[
+                                                                Expanded(
+                                                                  child:
+                                                                      _MoveCell(
+                                                                    move: row
+                                                                        .white,
+                                                                    annotation:
+                                                                        row.whiteAnnotation,
+                                                                    selected: row
+                                                                            .white
+                                                                            ?.ply ==
+                                                                        state
+                                                                            .currentPly,
+                                                                    onTap: row.white ==
+                                                                            null
+                                                                        ? null
+                                                                        : () => controller.jumpToPly(row
+                                                                            .white!
+                                                                            .ply),
+                                                                  ),
+                                                                ),
+                                                                const SizedBox(
+                                                                    width: 8),
+                                                                Expanded(
+                                                                  child:
+                                                                      _MoveCell(
+                                                                    move: row
+                                                                        .black,
+                                                                    annotation:
+                                                                        row.blackAnnotation,
+                                                                    selected: row
+                                                                            .black
+                                                                            ?.ply ==
+                                                                        state
+                                                                            .currentPly,
+                                                                    onTap: row.black ==
+                                                                            null
+                                                                        ? null
+                                                                        : () => controller.jumpToPly(row
+                                                                            .black!
+                                                                            .ply),
+                                                                  ),
+                                                                ),
+                                                              ],
+                                                            ),
+                                                          ),
+                                                          if (row.whiteVariations !=
+                                                                  null &&
+                                                              row.whiteVariations!
+                                                                  .isNotEmpty)
+                                                            GestureDetector(
+                                                              onSecondaryTap:
+                                                                  () {
+                                                                if (row.white !=
+                                                                    null) {
+                                                                  controller
+                                                                      .deleteVariation(row
+                                                                          .white!
+                                                                          .ply);
+                                                                }
+                                                              },
+                                                              child:
+                                                                  VariationTreeWidget(
+                                                                variations: row
+                                                                    .whiteVariations!,
+                                                                currentPath: state
+                                                                            .currentPly ==
+                                                                        row.white
+                                                                            ?.ply
+                                                                    ? state
+                                                                        .manualLine
+                                                                    : const [],
+                                                                basePath: const [],
+                                                                onNodeTap: (path,
+                                                                        manualPly) =>
+                                                                    controller.jumpToVariation(
+                                                                        row.white!
+                                                                            .ply,
+                                                                        path,
+                                                                        manualPly),
+                                                              ),
+                                                            ),
+                                                          if (row.blackVariations !=
+                                                                  null &&
+                                                              row.blackVariations!
+                                                                  .isNotEmpty)
+                                                            GestureDetector(
+                                                              onSecondaryTap:
+                                                                  () {
+                                                                if (row.black !=
+                                                                    null) {
+                                                                  controller
+                                                                      .deleteVariation(row
+                                                                          .black!
+                                                                          .ply);
+                                                                }
+                                                              },
+                                                              child:
+                                                                  VariationTreeWidget(
+                                                                variations: row
+                                                                    .blackVariations!,
+                                                                currentPath: state
+                                                                            .currentPly ==
+                                                                        row.black
+                                                                            ?.ply
+                                                                    ? state
+                                                                        .manualLine
+                                                                    : const [],
+                                                                basePath: const [],
+                                                                onNodeTap: (path,
+                                                                        manualPly) =>
+                                                                    controller.jumpToVariation(
+                                                                        row.black!
+                                                                            .ply,
+                                                                        path,
+                                                                        manualPly),
+                                                              ),
+                                                            ),
+                                                        ],
+                                                      );
+                                                    },
+                                                  ),
                                           ),
                                         ],
                                       ),
-                              ),
-                              const SizedBox(height: 16),
-                              _SectionCard(
-                                title: 'Degerlendirme grafigi',
-                                child: SizedBox(
-                                  height: 220,
-                                  child: LineChart(
-                                    LineChartData(
-                                      titlesData:
-                                          const FlTitlesData(show: false),
-                                      gridData: const FlGridData(show: true),
-                                      borderData: FlBorderData(show: false),
-                                      lineBarsData: <LineChartBarData>[
-                                        LineChartBarData(
-                                          color: const Color(0xFF2E7D32),
-                                          isCurved: true,
-                                          dotData: FlDotData(
-                                            show: true,
-                                            checkToShowDot: (spot, barData) {
-                                              return state.currentPly > 0 &&
-                                                  spot.x.toInt() ==
-                                                      state.currentPly - 1;
-                                            },
-                                          ),
-                                          spots: <FlSpot>[
-                                            for (var i = 0;
-                                                i < state.annotations.length;
-                                                i++)
-                                              FlSpot(
-                                                i.toDouble(),
-                                                state.annotations[i].evalAfter /
-                                                    100,
+                                    ),
+                                    const SizedBox(height: 16),
+                                    _SectionCard(
+                                      title: 'Secili hamle',
+                                      child: selectedAnnotation == null
+                                          ? const Text(
+                                              'Bir hamle sectiginizde burada o hamlenin kayip, faz ve koçluk notu gorunur.',
+                                            )
+                                          : Column(
+                                              crossAxisAlignment:
+                                                  CrossAxisAlignment.start,
+                                              children: <Widget>[
+                                                Wrap(
+                                                  spacing: 8,
+                                                  runSpacing: 8,
+                                                  children: <Widget>[
+                                                    _SummaryPill(
+                                                      label: 'Hamle',
+                                                      value: selectedAnnotation
+                                                          .san,
+                                                      color: _severityColor(
+                                                          selectedAnnotation
+                                                              .severity),
+                                                    ),
+                                                    _SummaryPill(
+                                                      label: 'Faz',
+                                                      value: _phaseLabel(
+                                                        selectedAnnotation
+                                                            .phase,
+                                                      ),
+                                                      color: const Color(
+                                                          0xFF2E7D32),
+                                                    ),
+                                                    _SummaryPill(
+                                                      label: 'CPL',
+                                                      value:
+                                                          '${selectedAnnotation.centipawnLoss}',
+                                                      color: _severityColor(
+                                                          selectedAnnotation
+                                                              .severity),
+                                                    ),
+                                                  ],
+                                                ),
+                                                const SizedBox(height: 12),
+                                                Text(
+                                                  _severityLabel(
+                                                    selectedAnnotation.severity,
+                                                  ),
+                                                  style: FluentTheme.of(context)
+                                                      .typography
+                                                      .subtitle
+                                                      ?.copyWith(
+                                                        fontWeight:
+                                                            FontWeight.w700,
+                                                        color: _severityColor(
+                                                            selectedAnnotation
+                                                                .severity),
+                                                      ),
+                                                ),
+                                                const SizedBox(height: 6),
+                                                Text(selectedAnnotation.note),
+                                                const SizedBox(height: 8),
+                                                Text(
+                                                  'Degerlendirme: ${selectedAnnotation.evalBefore / 100} -> ${selectedAnnotation.evalAfter / 100}',
+                                                  style: FluentTheme.of(context)
+                                                      .typography
+                                                      .caption,
+                                                ),
+                                              ],
+                                            ),
+                                    ),
+                                    const SizedBox(height: 16),
+                                    _SectionCard(
+                                      title: 'Degerlendirme grafigi',
+                                      child: SizedBox(
+                                        height: 220,
+                                        child: LineChart(
+                                          LineChartData(
+                                            titlesData:
+                                                const FlTitlesData(show: false),
+                                            gridData:
+                                                const FlGridData(show: true),
+                                            borderData:
+                                                FlBorderData(show: false),
+                                            lineBarsData: <LineChartBarData>[
+                                              LineChartBarData(
+                                                color: const Color(0xFF2E7D32),
+                                                isCurved: true,
+                                                dotData: FlDotData(
+                                                  show: true,
+                                                  checkToShowDot:
+                                                      (spot, barData) {
+                                                    return state.currentPly >
+                                                            0 &&
+                                                        spot.x.toInt() ==
+                                                            state.currentPly -
+                                                                1;
+                                                  },
+                                                ),
+                                                spots: <FlSpot>[
+                                                  for (var i = 0;
+                                                      i <
+                                                          state.annotations
+                                                              .length;
+                                                      i++)
+                                                    FlSpot(
+                                                      i.toDouble(),
+                                                      state.annotations[i]
+                                                              .evalAfter /
+                                                          100,
+                                                    ),
+                                                ],
                                               ),
-                                          ],
-                                        ),
-                                      ],
-                                      lineTouchData: LineTouchData(
-                                        handleBuiltInTouches: true,
-                                        touchCallback: (event, response) {
-                                          final spots = response?.lineBarSpots;
-                                          final spot =
-                                              spots != null && spots.isNotEmpty
-                                                  ? spots.first
-                                                  : null;
-                                          if (spot != null) {
-                                            controller
-                                                .jumpToPly(spot.x.toInt() + 1);
-                                          }
-                                        },
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(height: 16),
-                              _SectionCard(
-                                title: 'Motor paneli',
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: <Widget>[
-                                    Text(
-                                      selectedAnalysis == null
-                                          ? 'Motor ciktisi bekleniyor.'
-                                          : 'Derinlik ${selectedAnalysis.depth} • En iyi ${_formatEngineBestMove(selectedAnalysis)}',
-                                    ),
-                                    const SizedBox(height: 8),
-                                    if (state.isAnalyzing) ...<Widget>[
-                                      if (state.isBatchAnalyzing) ...<Widget>[
-                                        ProgressBar(
-                                          value: state.overallAnalysisProgress,
-                                        ),
-                                        const SizedBox(height: 8),
-                                        Text(
-                                          'Toplam ilerleme %${state.overallAnalysisProgressPercent ?? 0}',
-                                          style: FluentTheme.of(context)
-                                              .typography
-                                              .bodyStrong,
-                                        ),
-                                        const SizedBox(height: 8),
-                                      ],
-                                      ProgressBar(
-                                          value: state.analysisProgress),
-                                      const SizedBox(height: 8),
-                                      Text(
-                                        '%${state.analysisProgressPercent ?? 0} tamamlandi',
-                                        style: FluentTheme.of(context)
-                                            .typography
-                                            .bodyStrong,
-                                      ),
-                                      const SizedBox(height: 4),
-                                      Text(
-                                        state.analysisStepLabel ??
-                                            'Analiz suruyor',
-                                        style: FluentTheme.of(context)
-                                            .typography
-                                            .body,
-                                      ),
-                                      if (state.analysisTotalSteps > 0)
-                                        Text(
-                                          '${state.analysisCurrentStep}/${state.analysisTotalSteps} adim',
-                                          style: FluentTheme.of(context)
-                                              .typography
-                                              .caption,
-                                        ),
-                                    ],
-                                    const SizedBox(height: 12),
-                                    ...state.annotations.take(4).map(
-                                          (annotation) => Padding(
-                                            padding: const EdgeInsets.only(
-                                                bottom: 8),
-                                            child: Text(
-                                              '${annotation.ply}. ${annotation.san}: ${annotation.note}',
+                                            ],
+                                            lineTouchData: LineTouchData(
+                                              handleBuiltInTouches: true,
+                                              touchCallback: (event, response) {
+                                                final spots =
+                                                    response?.lineBarSpots;
+                                                final spot = spots != null &&
+                                                        spots.isNotEmpty
+                                                    ? spots.first
+                                                    : null;
+                                                if (spot != null) {
+                                                  controller.jumpToPly(
+                                                      spot.x.toInt() + 1);
+                                                }
+                                              },
                                             ),
                                           ),
                                         ),
-                                  ],
-                                ),
-                              ),
-                              const SizedBox(height: 16),
-                              _SectionCard(
-                                title: 'Analiz Ozeti',
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: <Widget>[
-                                    Text(
-                                      'Hata Siddeti',
-                                      style: FluentTheme.of(context)
-                                          .typography
-                                          .bodyStrong
-                                          ?.copyWith(
-                                            fontWeight: FontWeight.w700,
-                                          ),
-                                    ),
-                                    const SizedBox(height: 8),
-                                    Wrap(
-                                      spacing: 8,
-                                      runSpacing: 8,
-                                      children: AnnotationSeverity.values
-                                          .map((severity) {
-                                        return _SummaryPill(
-                                          label: _severityLabel(severity),
-                                          value:
-                                              '${severityCounts[severity] ?? 0}',
-                                          color: _severityColor(severity),
-                                        );
-                                      }).toList(),
+                                      ),
                                     ),
                                     const SizedBox(height: 16),
-                                    Text(
-                                      'Oyun Fazlari',
-                                      style: FluentTheme.of(context)
-                                          .typography
-                                          .bodyStrong
-                                          ?.copyWith(
-                                            fontWeight: FontWeight.w700,
+                                    _SectionCard(
+                                      title: 'Motor paneli',
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: <Widget>[
+                                          Text(
+                                            selectedAnalysis == null
+                                                ? 'Motor ciktisi bekleniyor.'
+                                                : 'Derinlik ${selectedAnalysis.depth} • En iyi ${_formatEngineBestMove(selectedAnalysis)}',
                                           ),
-                                    ),
-                                    const SizedBox(height: 8),
-                                    Wrap(
-                                      spacing: 8,
-                                      runSpacing: 8,
-                                      children: GamePhase.values.map((phase) {
-                                        return _SummaryPill(
-                                          label: _phaseLabel(phase),
-                                          value: '${phaseCounts[phase] ?? 0}',
-                                          color: const Color(0xFF2E7D32),
-                                        );
-                                      }).toList(),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              const SizedBox(height: 16),
-                              _SectionCard(
-                                title: 'Kritik Anlar',
-                                child: topMistakes.isEmpty
-                                    ? const Text(
-                                        'Analiz sonrasinda kritik hata kartlari burada gorunecek.')
-                                    : Column(
-                                        children: topMistakes
-                                            .take(3)
-                                            .map((annotation) {
-                                          final tone = _severityColor(
-                                              annotation.severity);
-                                          return GestureDetector(
-                                            onTap: () => controller
-                                                .jumpToPly(annotation.ply),
-                                            child: Container(
-                                              margin: const EdgeInsets.only(
-                                                  bottom: 10),
-                                              padding: const EdgeInsets.all(12),
-                                              decoration: BoxDecoration(
-                                                color: tone.withValues(
-                                                    alpha: 0.10),
-                                                borderRadius:
-                                                    BorderRadius.circular(16),
-                                                border: Border.all(
-                                                    color: tone.withValues(
-                                                        alpha: 0.25)),
+                                          const SizedBox(height: 8),
+                                          if (state.isAnalyzing) ...<Widget>[
+                                            if (state
+                                                .isBatchAnalyzing) ...<Widget>[
+                                              ProgressBar(
+                                                value: state
+                                                    .overallAnalysisProgress,
                                               ),
-                                              child: Row(
-                                                crossAxisAlignment:
-                                                    CrossAxisAlignment.start,
-                                                children: <Widget>[
-                                                  Icon(FluentIcons.flag,
-                                                      color: tone),
-                                                  const SizedBox(width: 12),
-                                                  Expanded(
-                                                    child: Column(
+                                              const SizedBox(height: 8),
+                                              Text(
+                                                'Toplam ilerleme %${state.overallAnalysisProgressPercent ?? 0}',
+                                                style: FluentTheme.of(context)
+                                                    .typography
+                                                    .bodyStrong,
+                                              ),
+                                              const SizedBox(height: 8),
+                                            ],
+                                            ProgressBar(
+                                                value: state.analysisProgress),
+                                            const SizedBox(height: 8),
+                                            Text(
+                                              '%${state.analysisProgressPercent ?? 0} tamamlandi',
+                                              style: FluentTheme.of(context)
+                                                  .typography
+                                                  .bodyStrong,
+                                            ),
+                                            const SizedBox(height: 4),
+                                            Text(
+                                              state.analysisStepLabel ??
+                                                  'Analiz suruyor',
+                                              style: FluentTheme.of(context)
+                                                  .typography
+                                                  .body,
+                                            ),
+                                            if (state.analysisTotalSteps > 0)
+                                              Text(
+                                                '${state.analysisCurrentStep}/${state.analysisTotalSteps} adim',
+                                                style: FluentTheme.of(context)
+                                                    .typography
+                                                    .caption,
+                                              ),
+                                          ],
+                                          const SizedBox(height: 12),
+                                          ...state.annotations.take(4).map(
+                                                (annotation) => Padding(
+                                                  padding:
+                                                      const EdgeInsets.only(
+                                                          bottom: 8),
+                                                  child: Text(
+                                                    '${annotation.ply}. ${annotation.san}: ${annotation.note}',
+                                                  ),
+                                                ),
+                                              ),
+                                        ],
+                                      ),
+                                    ),
+                                    const SizedBox(height: 16),
+                                    _SectionCard(
+                                      title: 'Analiz Ozeti',
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: <Widget>[
+                                          Text(
+                                            'Hata Siddeti',
+                                            style: FluentTheme.of(context)
+                                                .typography
+                                                .bodyStrong
+                                                ?.copyWith(
+                                                  fontWeight: FontWeight.w700,
+                                                ),
+                                          ),
+                                          const SizedBox(height: 8),
+                                          Wrap(
+                                            spacing: 8,
+                                            runSpacing: 8,
+                                            children: AnnotationSeverity.values
+                                                .map((severity) {
+                                              return _SummaryPill(
+                                                label: _severityLabel(severity),
+                                                value:
+                                                    '${severityCounts[severity] ?? 0}',
+                                                color: _severityColor(severity),
+                                              );
+                                            }).toList(),
+                                          ),
+                                          const SizedBox(height: 16),
+                                          Text(
+                                            'Oyun Fazlari',
+                                            style: FluentTheme.of(context)
+                                                .typography
+                                                .bodyStrong
+                                                ?.copyWith(
+                                                  fontWeight: FontWeight.w700,
+                                                ),
+                                          ),
+                                          const SizedBox(height: 8),
+                                          Wrap(
+                                            spacing: 8,
+                                            runSpacing: 8,
+                                            children:
+                                                GamePhase.values.map((phase) {
+                                              return _SummaryPill(
+                                                label: _phaseLabel(phase),
+                                                value:
+                                                    '${phaseCounts[phase] ?? 0}',
+                                                color: const Color(0xFF2E7D32),
+                                              );
+                                            }).toList(),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                    const SizedBox(height: 16),
+                                    _SectionCard(
+                                      title: 'Kritik Anlar',
+                                      child: topMistakes.isEmpty
+                                          ? const Text(
+                                              'Analiz sonrasinda kritik hata kartlari burada gorunecek.')
+                                          : Column(
+                                              children: topMistakes
+                                                  .take(3)
+                                                  .map((annotation) {
+                                                final tone = _severityColor(
+                                                    annotation.severity);
+                                                return GestureDetector(
+                                                  onTap: () =>
+                                                      controller.jumpToPly(
+                                                          annotation.ply),
+                                                  child: Container(
+                                                    margin:
+                                                        const EdgeInsets.only(
+                                                            bottom: 10),
+                                                    padding:
+                                                        const EdgeInsets.all(
+                                                            12),
+                                                    decoration: BoxDecoration(
+                                                      color: tone.withValues(
+                                                          alpha: 0.10),
+                                                      borderRadius:
+                                                          BorderRadius.circular(
+                                                              16),
+                                                      border: Border.all(
+                                                          color:
+                                                              tone.withValues(
+                                                                  alpha: 0.25)),
+                                                    ),
+                                                    child: Row(
                                                       crossAxisAlignment:
                                                           CrossAxisAlignment
                                                               .start,
                                                       children: <Widget>[
-                                                        Text(
-                                                          '${annotation.ply}. ${annotation.san} • ${_severityLabel(annotation.severity)}',
-                                                          style: TextStyle(
-                                                            fontWeight:
-                                                                FontWeight.w700,
-                                                            color: tone,
+                                                        Icon(FluentIcons.flag,
+                                                            color: tone),
+                                                        const SizedBox(
+                                                            width: 12),
+                                                        Expanded(
+                                                          child: Column(
+                                                            crossAxisAlignment:
+                                                                CrossAxisAlignment
+                                                                    .start,
+                                                            children: <Widget>[
+                                                              Text(
+                                                                '${annotation.ply}. ${annotation.san} • ${_severityLabel(annotation.severity)}',
+                                                                style:
+                                                                    TextStyle(
+                                                                  fontWeight:
+                                                                      FontWeight
+                                                                          .w700,
+                                                                  color: tone,
+                                                                ),
+                                                              ),
+                                                              const SizedBox(
+                                                                  height: 4),
+                                                              Text(
+                                                                  'CPL kaybi: ${annotation.centipawnLoss}'),
+                                                              const SizedBox(
+                                                                  height: 4),
+                                                              Text(annotation
+                                                                  .note),
+                                                            ],
                                                           ),
                                                         ),
-                                                        const SizedBox(
-                                                            height: 4),
-                                                        Text(
-                                                            'CPL kaybi: ${annotation.centipawnLoss}'),
-                                                        const SizedBox(
-                                                            height: 4),
-                                                        Text(annotation.note),
                                                       ],
                                                     ),
                                                   ),
-                                                ],
+                                                );
+                                              }).toList(),
+                                            ),
+                                    ),
+                                    const SizedBox(height: 16),
+                                    _SectionCard(
+                                      title: 'Koçluk Özeti',
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: <Widget>[
+                                          Text(state.summary?.summary ??
+                                              'Henuz koçluk ozeti yok.'),
+                                          const SizedBox(height: 12),
+                                          if (state.summary != null)
+                                            ...state.summary!.insights.map(
+                                              (insight) => Padding(
+                                                padding: const EdgeInsets.only(
+                                                    bottom: 10),
+                                                child: Column(
+                                                  crossAxisAlignment:
+                                                      CrossAxisAlignment.start,
+                                                  children: <Widget>[
+                                                    Text(
+                                                      insight.title,
+                                                      style: const TextStyle(
+                                                          fontWeight:
+                                                              FontWeight.w700),
+                                                    ),
+                                                    Text(insight.body),
+                                                  ],
+                                                ),
                                               ),
                                             ),
-                                          );
-                                        }).toList(),
-                                      ),
-                              ),
-                              const SizedBox(height: 16),
-                              _SectionCard(
-                                title: 'Koçluk Özeti',
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: <Widget>[
-                                    Text(state.summary?.summary ??
-                                        'Henuz koçluk ozeti yok.'),
-                                    const SizedBox(height: 12),
-                                    if (state.summary != null)
-                                      ...state.summary!.insights.map(
-                                        (insight) => Padding(
-                                          padding:
-                                              const EdgeInsets.only(bottom: 10),
-                                          child: Column(
-                                            crossAxisAlignment:
-                                                CrossAxisAlignment.start,
-                                            children: <Widget>[
-                                              Text(
-                                                insight.title,
-                                                style: const TextStyle(
-                                                    fontWeight:
-                                                        FontWeight.w700),
+                                          if (state.summary !=
+                                              null) ...<Widget>[
+                                            const SizedBox(height: 8),
+                                            Text(
+                                              'Guven notu',
+                                              style: FluentTheme.of(context)
+                                                  .typography
+                                                  .bodyStrong
+                                                  ?.copyWith(
+                                                    fontWeight: FontWeight.w700,
+                                                  ),
+                                            ),
+                                            const SizedBox(height: 8),
+                                            Text(state.summary!.confidenceNote),
+                                          ],
+                                          if (state.summary !=
+                                              null) ...<Widget>[
+                                            const SizedBox(height: 8),
+                                            Text(
+                                              'Sonraki oyun kurallari',
+                                              style: FluentTheme.of(context)
+                                                  .typography
+                                                  .bodyStrong
+                                                  ?.copyWith(
+                                                    fontWeight: FontWeight.w700,
+                                                  ),
+                                            ),
+                                            const SizedBox(height: 8),
+                                            ...state.summary!.nextGameRules.map(
+                                              (rule) => Padding(
+                                                padding: const EdgeInsets.only(
+                                                    bottom: 6),
+                                                child: Text('• $rule'),
                                               ),
-                                              Text(insight.body),
-                                            ],
-                                          ),
-                                        ),
-                                      ),
-                                    if (state.summary != null) ...<Widget>[
-                                      const SizedBox(height: 8),
-                                      Text(
-                                        'Guven notu',
-                                        style: FluentTheme.of(context)
-                                            .typography
-                                            .bodyStrong
-                                            ?.copyWith(
-                                              fontWeight: FontWeight.w700,
                                             ),
-                                      ),
-                                      const SizedBox(height: 8),
-                                      Text(state.summary!.confidenceNote),
-                                    ],
-                                    if (state.summary != null) ...<Widget>[
-                                      const SizedBox(height: 8),
-                                      Text(
-                                        'Sonraki oyun kurallari',
-                                        style: FluentTheme.of(context)
-                                            .typography
-                                            .bodyStrong
-                                            ?.copyWith(
-                                              fontWeight: FontWeight.w700,
+                                            const SizedBox(height: 8),
+                                            Text(
+                                              'Antrenman odagi',
+                                              style: FluentTheme.of(context)
+                                                  .typography
+                                                  .bodyStrong
+                                                  ?.copyWith(
+                                                    fontWeight: FontWeight.w700,
+                                                  ),
                                             ),
-                                      ),
-                                      const SizedBox(height: 8),
-                                      ...state.summary!.nextGameRules.map(
-                                        (rule) => Padding(
-                                          padding:
-                                              const EdgeInsets.only(bottom: 6),
-                                          child: Text('• $rule'),
-                                        ),
-                                      ),
-                                      const SizedBox(height: 8),
-                                      Text(
-                                        'Antrenman odagi',
-                                        style: FluentTheme.of(context)
-                                            .typography
-                                            .bodyStrong
-                                            ?.copyWith(
-                                              fontWeight: FontWeight.w700,
+                                            const SizedBox(height: 8),
+                                            ...state.summary!.trainingFocus.map(
+                                              (focus) => Padding(
+                                                padding: const EdgeInsets.only(
+                                                    bottom: 6),
+                                                child: Text('• $focus'),
+                                              ),
                                             ),
+                                          ],
+                                        ],
                                       ),
-                                      const SizedBox(height: 8),
-                                      ...state.summary!.trainingFocus.map(
-                                        (focus) => Padding(
-                                          padding:
-                                              const EdgeInsets.only(bottom: 6),
-                                          child: Text('• $focus'),
-                                        ),
-                                      ),
-                                    ],
+                                    ),
                                   ],
                                 ),
                               ),
                             ],
                           ),
-                        ),
-                      ],
+                        );
+                      },
                     ),
-                  );
-                },
-              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -1016,6 +1082,103 @@ MoveAnnotation? _annotationForPly(List<MoveAnnotation> annotations, int ply) {
     }
   }
   return null;
+}
+
+class _BatchSessionCard extends StatelessWidget {
+  const _BatchSessionCard({
+    required this.state,
+    required this.onSelectGame,
+  });
+
+  final AnalysisState state;
+  final Future<void> Function(int index) onSelectGame;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(20, 14, 20, 12),
+      decoration: BoxDecoration(
+        color: const Color(0xFF1D2625),
+        border: Border(
+          bottom: BorderSide(
+            color: Colors.white.withValues(alpha: 0.08),
+          ),
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            state.isAnalyzing
+                ? state.analysisStepLabel ?? 'Toplu analiz suruyor'
+                : '${state.batchGames.length} oyunluk analiz oturumu',
+            style: FluentTheme.of(context).typography.bodyStrong,
+          ),
+          const SizedBox(height: 10),
+          SizedBox(
+            height: 88,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              itemCount: state.batchGames.length,
+              separatorBuilder: (_, __) => const SizedBox(width: 10),
+              itemBuilder: (context, index) {
+                final game = state.batchGames[index];
+                final selected = state.batchSelectedIndex == index;
+                final isCurrent = state.batchAnalysisCurrentGame - 1 == index;
+                final ready = game.summary != null;
+                return SizedBox(
+                  width: 210,
+                  child: Button(
+                    onPressed: state.isAnalyzing && !selected
+                        ? null
+                        : () => onSelectGame(index),
+                    style: ButtonStyle(
+                      padding: WidgetStateProperty.all(
+                        const EdgeInsets.all(12),
+                      ),
+                      backgroundColor: WidgetStatePropertyAll(
+                        selected
+                            ? const Color(0xFF213836)
+                            : const Color(0xFF2A2A2A),
+                      ),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          '${index + 1}. ${game.localizedTitle}',
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        Text(
+                          isCurrent
+                              ? 'Guncel oyun'
+                              : ready
+                                  ? 'Rapor hazir'
+                                  : 'Bekliyor',
+                          style: FluentTheme.of(context)
+                              .typography
+                              .caption
+                              ?.copyWith(
+                                color: isCurrent
+                                    ? const Color(0xFF3FC9BC)
+                                    : ready
+                                        ? const Color(0xFF58B96E)
+                                        : null,
+                              ),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 class _AnalysisDesktopLayout extends StatelessWidget {

@@ -2638,6 +2638,10 @@ class _AnalysisWorkspaceState extends ConsumerState<_AnalysisWorkspace> {
                 ),
                 severity: InfoBarSeverity.info,
               ),
+              if (analysisState.hasBatchSession) ...[
+                const SizedBox(height: 10),
+                _buildBatchSessionPanel(context, analysisState),
+              ],
               const SizedBox(height: 14),
               Expanded(
                 child: isWide
@@ -2936,6 +2940,94 @@ class _AnalysisWorkspaceState extends ConsumerState<_AnalysisWorkspace> {
                   ),
                 ),
             ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildBatchSessionPanel(
+    BuildContext context,
+    AnalysisState analysisState,
+  ) {
+    final controller = ref.read(analysisProvider.notifier);
+    return _PanelCard(
+      title: 'Toplu analiz oturumu',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            analysisState.isAnalyzing
+                ? analysisState.analysisStepLabel ?? 'Toplu analiz suruyor'
+                : '${analysisState.batchGames.length} oyun hazir',
+            style: FluentTheme.of(context).typography.bodyStrong,
+          ),
+          const SizedBox(height: 10),
+          SizedBox(
+            height: 96,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              itemCount: analysisState.batchGames.length,
+              separatorBuilder: (_, __) => const SizedBox(width: 10),
+              itemBuilder: (context, index) {
+                final batchGame = analysisState.batchGames[index];
+                final selected = index == analysisState.batchSelectedIndex;
+                final isCurrent =
+                    index == analysisState.batchAnalysisCurrentGame - 1;
+                final isDone = batchGame.summary != null;
+                return SizedBox(
+                  width: 220,
+                  child: Button(
+                    onPressed: analysisState.isAnalyzing && !selected
+                        ? null
+                        : () => controller.selectBatchGame(index),
+                    style: ButtonStyle(
+                      padding: WidgetStateProperty.all(
+                        const EdgeInsets.all(12),
+                      ),
+                      backgroundColor: WidgetStatePropertyAll(
+                        selected
+                            ? const Color(0xFF213836)
+                            : const Color(0xFF2A2A2A),
+                      ),
+                      shape: WidgetStatePropertyAll(
+                        RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          '${index + 1}. ${batchGame.localizedTitle}',
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        Text(
+                          isCurrent
+                              ? 'Analiz ediliyor'
+                              : isDone
+                                  ? 'Analiz hazir'
+                                  : 'Sirada',
+                          style: FluentTheme.of(context)
+                              .typography
+                              .caption
+                              ?.copyWith(
+                                color: isCurrent
+                                    ? const Color(0xFF3FC9BC)
+                                    : isDone
+                                        ? const Color(0xFF58B96E)
+                                        : const Color(0xFFD0D0D0),
+                              ),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              },
+            ),
           ),
         ],
       ),
