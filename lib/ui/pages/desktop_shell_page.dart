@@ -2533,6 +2533,7 @@ class _AnalysisWorkspaceState extends ConsumerState<_AnalysisWorkspace> {
   void didUpdateWidget(covariant _AnalysisWorkspace oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (widget.analysisState.game == null &&
+        !widget.analysisState.hasBatchSession &&
         oldWidget.recentGames != widget.recentGames) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _tryAutoLoadLatest());
     }
@@ -2545,7 +2546,10 @@ class _AnalysisWorkspaceState extends ConsumerState<_AnalysisWorkspace> {
   }
 
   Future<void> _tryAutoLoadLatest() async {
-    if (!mounted || _autoLoadAttempted || widget.analysisState.game != null) {
+    if (!mounted ||
+        _autoLoadAttempted ||
+        widget.analysisState.game != null ||
+        widget.analysisState.hasBatchSession) {
       return;
     }
 

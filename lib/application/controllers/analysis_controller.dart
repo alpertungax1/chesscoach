@@ -396,6 +396,11 @@ class AnalysisController extends StateNotifier<AnalysisState> {
       batchSelectedIndex: resolvedQueue.isEmpty ? -1 : 0,
       batchFailedGameKeys: const <String>[],
       batchRequestedGamesCount: games.length,
+      game: resolvedQueue.isEmpty ? state.game : resolvedQueue.first,
+      currentPly: 0,
+      analyses: const <PositionAnalysis>[],
+      annotations: const <MoveAnnotation>[],
+      summary: null,
       clearError: true,
     );
   }
