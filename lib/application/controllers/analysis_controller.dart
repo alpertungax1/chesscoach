@@ -355,6 +355,7 @@ class AnalysisController extends StateNotifier<AnalysisState> {
       batchGames: resolvedQueue,
       batchSelectedIndex: 0,
       batchFailedGameKeys: const <String>[],
+      batchRequestedGamesCount: games.length,
       clearError: true,
     );
 

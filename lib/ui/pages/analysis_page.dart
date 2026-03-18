@@ -1111,7 +1111,7 @@ class _BatchSessionCard extends StatelessWidget {
           Text(
             state.isAnalyzing
                 ? state.analysisStepLabel ?? 'Toplu analiz suruyor'
-                : '${state.batchGames.length} oyunluk analiz oturumu',
+                : '${state.batchRequestedGamesCount} secimlik analiz oturumu',
             style: FluentTheme.of(context).typography.bodyStrong,
           ),
           const SizedBox(height: 10),
@@ -1120,9 +1120,19 @@ class _BatchSessionCard extends StatelessWidget {
             runSpacing: 8,
             children: [
               _BatchCountPill(
-                label: 'Toplam',
-                value: '${state.batchGames.length}',
+                label: 'Secilen',
+                value: '${state.batchRequestedGamesCount}',
                 color: const Color(0xFF3FC9BC),
+              ),
+              _BatchCountPill(
+                label: 'Kuyruk',
+                value: '${state.batchGames.length}',
+                color: const Color(0xFF6FA8FF),
+              ),
+              _BatchCountPill(
+                label: 'Atlanan',
+                value: '${state.skippedBatchGamesCount}',
+                color: const Color(0xFFD9A441),
               ),
               _BatchCountPill(
                 label: 'Hazir',

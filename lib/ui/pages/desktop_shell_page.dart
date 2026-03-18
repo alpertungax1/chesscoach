@@ -2959,7 +2959,7 @@ class _AnalysisWorkspaceState extends ConsumerState<_AnalysisWorkspace> {
           Text(
             analysisState.isAnalyzing
                 ? analysisState.analysisStepLabel ?? 'Toplu analiz suruyor'
-                : '${analysisState.batchGames.length} oyun hazir',
+                : '${analysisState.batchRequestedGamesCount} secimlik oturum',
             style: FluentTheme.of(context).typography.bodyStrong,
           ),
           const SizedBox(height: 10),
@@ -2968,8 +2968,16 @@ class _AnalysisWorkspaceState extends ConsumerState<_AnalysisWorkspace> {
             runSpacing: 8,
             children: [
               _DesktopInsightPill(
-                label: 'Toplam',
+                label: 'Secilen',
+                value: '${analysisState.batchRequestedGamesCount}',
+              ),
+              _DesktopInsightPill(
+                label: 'Kuyruk',
                 value: '${analysisState.batchGames.length}',
+              ),
+              _DesktopInsightPill(
+                label: 'Atlanan',
+                value: '${analysisState.skippedBatchGamesCount}',
               ),
               _DesktopInsightPill(
                 label: 'Hazir',
@@ -3891,7 +3899,7 @@ class _LibraryWorkspaceState extends ConsumerState<_LibraryWorkspace> {
   String? _chessComImportMessage;
   final Set<int> _selectedGameIds = <int>{};
   _BatchAnalysisPreset _batchPreset = _BatchAnalysisPreset.balanced;
-  bool _onlyUnanalyzed = true;
+  bool _onlyUnanalyzed = false;
   bool _protectSystem = true;
 
   @override

@@ -10,6 +10,7 @@ class AnalysisState {
     this.batchGames = const <StoredGame>[],
     this.batchSelectedIndex = -1,
     this.batchFailedGameKeys = const <String>[],
+    this.batchRequestedGamesCount = 0,
     this.error,
     this.importMessage,
     this.importDebugInfo,
@@ -34,6 +35,7 @@ class AnalysisState {
   final List<StoredGame> batchGames;
   final int batchSelectedIndex;
   final List<String> batchFailedGameKeys;
+  final int batchRequestedGamesCount;
   final String? error;
   final String? importMessage;
   final String? importDebugInfo;
@@ -58,6 +60,7 @@ class AnalysisState {
     List<StoredGame>? batchGames,
     int? batchSelectedIndex,
     List<String>? batchFailedGameKeys,
+    int? batchRequestedGamesCount,
     String? error,
     bool clearError = false,
     String? importMessage,
@@ -97,6 +100,9 @@ class AnalysisState {
       batchFailedGameKeys: clearBatchSession
           ? const <String>[]
           : batchFailedGameKeys ?? this.batchFailedGameKeys,
+      batchRequestedGamesCount: clearBatchSession
+          ? 0
+          : batchRequestedGamesCount ?? this.batchRequestedGamesCount,
       error: clearError ? null : error ?? this.error,
       importMessage:
           clearImportMessage ? null : importMessage ?? this.importMessage,
@@ -178,7 +184,8 @@ class AnalysisState {
   }
 
   bool get isBatchAnalyzing => batchAnalysisTotalGames > 1;
-  bool get hasBatchSession => batchGames.length > 1;
+  bool get hasBatchSession =>
+      batchRequestedGamesCount > 1 || batchGames.length > 1;
 
   StoredGame? get selectedBatchGame {
     if (batchSelectedIndex < 0 || batchSelectedIndex >= batchGames.length) {
@@ -191,6 +198,12 @@ class AnalysisState {
       batchGames.where((game) => game.summary != null).length;
 
   int get failedBatchGamesCount => batchFailedGameKeys.length;
+
+  int get skippedBatchGamesCount =>
+      (batchRequestedGamesCount - batchGames.length).clamp(
+        0,
+        batchRequestedGamesCount,
+      );
 
   int get pendingBatchGamesCount =>
       (batchGames.length - completedBatchGamesCount - failedBatchGamesCount)
