@@ -1468,6 +1468,7 @@ class _AnalysisDesktopLayout extends StatelessWidget {
           title: 'Detay panelleri',
           fillChild: true,
           child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
               _DetailTabBar(
                 activeTab: activeTab,
@@ -1475,47 +1476,57 @@ class _AnalysisDesktopLayout extends StatelessWidget {
               ),
               const SizedBox(height: 14),
               Expanded(
-                child: AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 180),
-                  child: KeyedSubtree(
-                    key: ValueKey<_DetailPanelTab>(activeTab),
-                    child: switch (activeTab) {
-                      _DetailPanelTab.moves => Column(
-                          children: <Widget>[
-                            Expanded(
-                              flex: 4,
-                              child: _buildMovesPanel(context),
+                child: LayoutBuilder(
+                  builder: (context, tabConstraints) {
+                    return AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 180),
+                      layoutBuilder: (currentChild, previousChildren) {
+                        return currentChild ?? const SizedBox.shrink();
+                      },
+                      child: SizedBox(
+                        key: ValueKey<_DetailPanelTab>(activeTab),
+                        width: double.infinity,
+                        height: tabConstraints.maxHeight,
+                        child: switch (activeTab) {
+                          _DetailPanelTab.moves => Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: <Widget>[
+                                Expanded(
+                                  flex: 5,
+                                  child: _buildMovesPanel(context),
+                                ),
+                                const SizedBox(height: 12),
+                                Expanded(
+                                  flex: 2,
+                                  child: _buildSelectedMovePanel(context),
+                                ),
+                                const SizedBox(height: 12),
+                                Expanded(
+                                  flex: 3,
+                                  child: _buildVariationsPanel(context, lines),
+                                ),
+                              ],
                             ),
-                            const SizedBox(height: 12),
-                            Expanded(
-                              flex: 2,
-                              child: _buildSelectedMovePanel(context),
+                          _DetailPanelTab.summary => Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: <Widget>[
+                                Expanded(
+                                  flex: 7,
+                                  child: _buildSummaryPanel(context),
+                                ),
+                                const SizedBox(height: 12),
+                                Expanded(
+                                  flex: 3,
+                                  child: _buildChartPanel(),
+                                ),
+                              ],
                             ),
-                            const SizedBox(height: 12),
-                            Expanded(
-                              flex: 3,
-                              child: _buildVariationsPanel(context, lines),
-                            ),
-                          ],
-                        ),
-                      _DetailPanelTab.summary => ListView(
-                          physics: const ClampingScrollPhysics(),
-                          children: <Widget>[
-                            SizedBox(
-                              height: 540,
-                              child: _buildSummaryPanel(context),
-                            ),
-                            const SizedBox(height: 12),
-                            SizedBox(
-                              height: 260,
-                              child: _buildChartPanel(),
-                            ),
-                          ],
-                        ),
-                      _DetailPanelTab.coaching =>
-                        _buildCoachingPanel(context, insights),
-                    },
-                  ),
+                          _DetailPanelTab.coaching =>
+                            _buildCoachingPanel(context, insights),
+                        },
+                      ),
+                    );
+                  },
                 ),
               ),
             ],
@@ -1526,10 +1537,11 @@ class _AnalysisDesktopLayout extends StatelessWidget {
   }
 
   Widget _buildSummaryPanel(BuildContext context) {
-    return _SectionCard(
+    return _DetailSurfaceCard(
       title: 'Acilis ve ozet',
       fillChild: true,
       child: ListView(
+        padding: EdgeInsets.zero,
         physics: const ClampingScrollPhysics(),
         children: <Widget>[
           Wrap(
@@ -1738,7 +1750,7 @@ class _AnalysisDesktopLayout extends StatelessWidget {
   }
 
   Widget _buildMovesPanel(BuildContext context) {
-    return _SectionCard(
+    return _DetailSurfaceCard(
       title: 'Hamle listesi',
       fillChild: true,
       child: Column(
@@ -1775,7 +1787,9 @@ class _AnalysisDesktopLayout extends StatelessWidget {
             child: game == null || game!.moves.isEmpty
                 ? const Center(child: Text('Hamle listesi bulunmuyor.'))
                 : Scrollbar(
+                    thumbVisibility: true,
                     child: ListView.builder(
+                      padding: EdgeInsets.zero,
                       itemCount: moveRows.length,
                       itemBuilder: (context, index) {
                         final row = moveRows[index];
@@ -1895,13 +1909,15 @@ class _AnalysisDesktopLayout extends StatelessWidget {
     BuildContext context,
     List<EngineLine> lines,
   ) {
-    return _SectionCard(
+    return _DetailSurfaceCard(
       title: 'Motor varyantlari',
       fillChild: true,
       child: lines.isEmpty
           ? const Center(child: Text('Motor varyanti henuz yok.'))
           : Scrollbar(
+              thumbVisibility: true,
               child: ListView(
+                padding: EdgeInsets.zero,
                 physics: const ClampingScrollPhysics(),
                 children: lines.map((line) {
                   final variationRows = _buildVariationRows(
@@ -1962,7 +1978,7 @@ class _AnalysisDesktopLayout extends StatelessWidget {
   }
 
   Widget _buildSelectedMovePanel(BuildContext context) {
-    return _SectionCard(
+    return _DetailSurfaceCard(
       title: 'Secili hamle',
       fillChild: true,
       child: selectedAnnotation == null
@@ -1972,7 +1988,9 @@ class _AnalysisDesktopLayout extends StatelessWidget {
               ),
             )
           : Scrollbar(
+              thumbVisibility: true,
               child: ListView(
+                padding: EdgeInsets.zero,
                 physics: const ClampingScrollPhysics(),
                 children: <Widget>[
                   Wrap(
@@ -2021,7 +2039,7 @@ class _AnalysisDesktopLayout extends StatelessWidget {
   }
 
   Widget _buildChartPanel() {
-    return _SectionCard(
+    return _DetailSurfaceCard(
       title: 'Degerlendirme grafigi',
       fillChild: true,
       child: LineChart(
@@ -2066,11 +2084,13 @@ class _AnalysisDesktopLayout extends StatelessWidget {
     BuildContext context,
     List<CoachingInsight> insights,
   ) {
-    return _SectionCard(
+    return _DetailSurfaceCard(
       title: 'Koçluk ve kritik anlar',
       fillChild: true,
       child: Scrollbar(
+        thumbVisibility: true,
         child: ListView(
+          padding: EdgeInsets.zero,
           physics: const ClampingScrollPhysics(),
           children: <Widget>[
             const SizedBox(height: 8),
@@ -3107,13 +3127,15 @@ class _DetailTabBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(6),
+      width: double.infinity,
+      padding: const EdgeInsets.all(8),
       decoration: BoxDecoration(
         color: const Color(0xFF232323),
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(color: const Color(0xFF3F3F3F)),
       ),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
           Expanded(
             child: _DetailTabChip(
@@ -3165,27 +3187,30 @@ class _DetailTabChip extends StatelessWidget {
     return Button(
       onPressed: onTap,
       style: ButtonStyle(
-        padding: WidgetStateProperty.all(const EdgeInsets.all(12)),
+        padding: WidgetStateProperty.all(const EdgeInsets.all(14)),
         backgroundColor: WidgetStatePropertyAll(
-          selected ? const Color(0xFF213836) : const Color(0xFF2E2E2E),
+          selected ? const Color(0xFF1F3D3B) : const Color(0xFF303030),
         ),
         shape: WidgetStatePropertyAll(
           RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(14),
             side: BorderSide(
               color:
-                  selected ? const Color(0xFF3FC9BC) : const Color(0xFF474747),
+                  selected ? const Color(0xFF46DACD) : const Color(0xFF4B4B4B),
             ),
           ),
         ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.center,
         children: <Widget>[
           Text(
             label,
             style: FluentTheme.of(context).typography.bodyStrong?.copyWith(
                   color: selected ? const Color(0xFFF2FFFD) : Colors.white,
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
                 ),
           ),
           const SizedBox(height: 3),
@@ -3193,8 +3218,8 @@ class _DetailTabChip extends StatelessWidget {
             subtitle,
             style: FluentTheme.of(context).typography.caption?.copyWith(
                   color: selected
-                      ? const Color(0xFF9DE2DA)
-                      : const Color(0xFFB6B6B6),
+                      ? const Color(0xFFB5F0EA)
+                      : const Color(0xFFC9C9C9),
                 ),
           ),
         ],
@@ -3241,6 +3266,50 @@ class _AnalysisArchiveFilterChip extends StatelessWidget {
               color: selected ? const Color(0xFF3FC9BC) : null,
               fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
             ),
+      ),
+    );
+  }
+}
+
+class _DetailSurfaceCard extends StatelessWidget {
+  const _DetailSurfaceCard({
+    required this.title,
+    required this.child,
+    this.fillChild = false,
+  });
+
+  final String title;
+  final Widget child;
+  final bool fillChild;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: const Color(0xFF2F2F2F),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFF434343)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Text(
+            title,
+            style: FluentTheme.of(context).typography.bodyStrong?.copyWith(
+                  fontWeight: FontWeight.w700,
+                  color: Colors.white,
+                ),
+          ),
+          const SizedBox(height: 10),
+          Container(
+            height: 1,
+            color: const Color(0xFF434343),
+          ),
+          const SizedBox(height: 12),
+          if (fillChild) Expanded(child: child) else child,
+        ],
       ),
     );
   }
