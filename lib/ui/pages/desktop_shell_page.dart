@@ -531,6 +531,12 @@ class _DesktopShellPageState extends ConsumerState<DesktopShellPage> {
     required bool onlyUnanalyzed,
     required bool protectSystem,
   }) async {
+    await _controller.primeBatchSession(
+      games,
+      onlyUnanalyzed: onlyUnanalyzed,
+    );
+    if (!mounted) return;
+    setState(() => _section = _ShellSection.analysis);
     await _controller.analyzeGames(
       games,
       depth: depth,
@@ -2638,14 +2644,16 @@ class _AnalysisWorkspaceState extends ConsumerState<_AnalysisWorkspace> {
                 ),
                 severity: InfoBarSeverity.info,
               ),
-              if (analysisState.hasBatchSession) ...[
-                const SizedBox(height: 10),
-                InfoBar(
-                  title: Text(
-                    'Toplu oturum: secilen ${analysisState.batchRequestedGamesCount}, kuyruk ${analysisState.batchGames.length}, atlanan ${analysisState.skippedBatchGamesCount}, hazir ${analysisState.completedBatchGamesCount}, bekleyen ${analysisState.pendingBatchGamesCount}, hata ${analysisState.failedBatchGamesCount}',
-                  ),
-                  severity: InfoBarSeverity.warning,
+              const SizedBox(height: 10),
+              InfoBar(
+                title: Text(
+                  'Toplu oturum: secilen ${analysisState.batchRequestedGamesCount}, kuyruk ${analysisState.batchGames.length}, atlanan ${analysisState.skippedBatchGamesCount}, hazir ${analysisState.completedBatchGamesCount}, bekleyen ${analysisState.pendingBatchGamesCount}, hata ${analysisState.failedBatchGamesCount}',
                 ),
+                severity: analysisState.hasBatchSession
+                    ? InfoBarSeverity.warning
+                    : InfoBarSeverity.info,
+              ),
+              if (analysisState.hasBatchSession) ...[
                 const SizedBox(height: 10),
                 _buildBatchSessionPanel(context, analysisState),
               ],

@@ -132,13 +132,14 @@ class _AnalysisPageState extends ConsumerState<AnalysisPage> {
         },
         child: Column(
           children: [
-            if (state.hasBatchSession)
-              InfoBar(
-                title: Text(
-                  'Toplu oturum: secilen ${state.batchRequestedGamesCount}, kuyruk ${state.batchGames.length}, atlanan ${state.skippedBatchGamesCount}, hazir ${state.completedBatchGamesCount}, bekleyen ${state.pendingBatchGamesCount}, hata ${state.failedBatchGamesCount}',
-                ),
-                severity: InfoBarSeverity.warning,
+            InfoBar(
+              title: Text(
+                'Toplu oturum: secilen ${state.batchRequestedGamesCount}, kuyruk ${state.batchGames.length}, atlanan ${state.skippedBatchGamesCount}, hazir ${state.completedBatchGamesCount}, bekleyen ${state.pendingBatchGamesCount}, hata ${state.failedBatchGamesCount}',
               ),
+              severity: state.hasBatchSession
+                  ? InfoBarSeverity.warning
+                  : InfoBarSeverity.info,
+            ),
             if (state.hasBatchSession)
               _BatchSessionCard(
                 state: state,

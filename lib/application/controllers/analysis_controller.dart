@@ -320,6 +320,11 @@ class AnalysisController extends StateNotifier<AnalysisState> {
     bool onlyUnanalyzed = false,
     bool protectSystem = true,
   }) async {
+    await primeBatchSession(
+      games,
+      onlyUnanalyzed: onlyUnanalyzed,
+    );
+
     final filteredGames = onlyUnanalyzed
         ? games.where((game) => game.summary == null).toList()
         : games;
@@ -333,10 +338,7 @@ class AnalysisController extends StateNotifier<AnalysisState> {
       return;
     }
 
-    final resolvedQueue = <StoredGame>[];
-    for (final game in queue) {
-      resolvedQueue.add(await _resolveStoredGame(game));
-    }
+    final resolvedQueue = state.batchGames;
 
     final effectiveDepth = protectSystem
         ? _protectedDepth(
@@ -352,10 +354,6 @@ class AnalysisController extends StateNotifier<AnalysisState> {
         : multiPv;
 
     state = state.copyWith(
-      batchGames: resolvedQueue,
-      batchSelectedIndex: 0,
-      batchFailedGameKeys: const <String>[],
-      batchRequestedGamesCount: games.length,
       clearError: true,
     );
 
@@ -379,6 +377,27 @@ class AnalysisController extends StateNotifier<AnalysisState> {
         await Future<void>.delayed(const Duration(milliseconds: 450));
       }
     }
+  }
+
+  Future<void> primeBatchSession(
+    List<StoredGame> games, {
+    required bool onlyUnanalyzed,
+  }) async {
+    final filteredGames = onlyUnanalyzed
+        ? games.where((game) => game.summary == null).toList()
+        : games;
+    final queue = filteredGames.where((game) => game.moves.isNotEmpty).toList();
+    final resolvedQueue = <StoredGame>[];
+    for (final game in queue) {
+      resolvedQueue.add(await _resolveStoredGame(game));
+    }
+    state = state.copyWith(
+      batchGames: resolvedQueue,
+      batchSelectedIndex: resolvedQueue.isEmpty ? -1 : 0,
+      batchFailedGameKeys: const <String>[],
+      batchRequestedGamesCount: games.length,
+      clearError: true,
+    );
   }
 
   Future<void> _analyzeGame(
