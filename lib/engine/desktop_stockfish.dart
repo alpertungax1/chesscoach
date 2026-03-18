@@ -50,6 +50,11 @@ class DesktopStockfish implements ChessEngine {
     _send('uci');
     _send('isready');
     await _readyCompleter!.future.timeout(const Duration(seconds: 10));
+    _send('setoption name Threads value 1');
+    _send('setoption name Hash value 64');
+    _readyCompleter = Completer<void>();
+    _send('isready');
+    await _readyCompleter!.future.timeout(const Duration(seconds: 10));
   }
 
   @override

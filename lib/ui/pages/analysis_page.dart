@@ -95,13 +95,17 @@ class _AnalysisPageState extends ConsumerState<AnalysisPage> {
               },
             ),
             CommandBarButton(
-              icon: const Icon(FluentIcons.processing),
-              label: Text(
-                state.isAnalyzing
-                    ? 'Analiz %${state.analysisProgressPercent ?? 0}'
-                    : 'Oyunu analiz et',
+              icon: Icon(
+                state.isAnalyzing ? FluentIcons.stop : FluentIcons.processing,
               ),
-              onPressed: game == null ? null : controller.analyzeCurrentGame,
+              label: Text(
+                state.isAnalyzing ? 'Analizi durdur' : 'Oyunu analiz et',
+              ),
+              onPressed: state.isAnalyzing
+                  ? controller.stopActiveAnalysis
+                  : game == null
+                      ? null
+                      : controller.analyzeCurrentGame,
             ),
           ],
         ),
@@ -685,6 +689,19 @@ class _AnalysisPageState extends ConsumerState<AnalysisPage> {
                                     ),
                                     const SizedBox(height: 8),
                                     if (state.isAnalyzing) ...<Widget>[
+                                      if (state.isBatchAnalyzing) ...<Widget>[
+                                        ProgressBar(
+                                          value: state.overallAnalysisProgress,
+                                        ),
+                                        const SizedBox(height: 8),
+                                        Text(
+                                          'Toplam ilerleme %${state.overallAnalysisProgressPercent ?? 0}',
+                                          style: FluentTheme.of(context)
+                                              .typography
+                                              .bodyStrong,
+                                        ),
+                                        const SizedBox(height: 8),
+                                      ],
                                       ProgressBar(
                                           value: state.analysisProgress),
                                       const SizedBox(height: 8),

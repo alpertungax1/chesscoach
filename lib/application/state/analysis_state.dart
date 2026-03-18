@@ -5,6 +5,8 @@ class AnalysisState {
     this.isLoading = false,
     this.isAnalyzing = false,
     this.analysisRunId = 0,
+    this.batchAnalysisCurrentGame = 0,
+    this.batchAnalysisTotalGames = 0,
     this.error,
     this.importMessage,
     this.importDebugInfo,
@@ -24,6 +26,8 @@ class AnalysisState {
   final bool isLoading;
   final bool isAnalyzing;
   final int analysisRunId;
+  final int batchAnalysisCurrentGame;
+  final int batchAnalysisTotalGames;
   final String? error;
   final String? importMessage;
   final String? importDebugInfo;
@@ -43,6 +47,8 @@ class AnalysisState {
     bool? isLoading,
     bool? isAnalyzing,
     int? analysisRunId,
+    int? batchAnalysisCurrentGame,
+    int? batchAnalysisTotalGames,
     String? error,
     bool clearError = false,
     String? importMessage,
@@ -66,6 +72,12 @@ class AnalysisState {
       isLoading: isLoading ?? this.isLoading,
       isAnalyzing: isAnalyzing ?? this.isAnalyzing,
       analysisRunId: analysisRunId ?? this.analysisRunId,
+      batchAnalysisCurrentGame: clearAnalysisProgress
+          ? 0
+          : batchAnalysisCurrentGame ?? this.batchAnalysisCurrentGame,
+      batchAnalysisTotalGames: clearAnalysisProgress
+          ? 0
+          : batchAnalysisTotalGames ?? this.batchAnalysisTotalGames,
       error: clearError ? null : error ?? this.error,
       importMessage:
           clearImportMessage ? null : importMessage ?? this.importMessage,
@@ -140,6 +152,36 @@ class AnalysisState {
 
   int? get analysisProgressPercent {
     final progress = analysisProgress;
+    if (progress == null) {
+      return null;
+    }
+    return (progress * 100).round().clamp(0, 100);
+  }
+
+  bool get isBatchAnalyzing => batchAnalysisTotalGames > 1;
+
+  double? get overallAnalysisProgress {
+    if (batchAnalysisTotalGames <= 0) {
+      return analysisProgress;
+    }
+    final currentProgress = analysisProgress ?? 0;
+    final completedGames = (batchAnalysisCurrentGame - 1).clamp(
+      0,
+      batchAnalysisTotalGames,
+    );
+    final progress =
+        (completedGames + currentProgress) / batchAnalysisTotalGames;
+    if (progress < 0) {
+      return 0;
+    }
+    if (progress > 1) {
+      return 1;
+    }
+    return progress;
+  }
+
+  int? get overallAnalysisProgressPercent {
+    final progress = overallAnalysisProgress;
     if (progress == null) {
       return null;
     }

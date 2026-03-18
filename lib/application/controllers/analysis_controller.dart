@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io' as io;
+import 'dart:math' as math;
 
 import 'package:dartchess/dartchess.dart';
 import 'package:file_picker/file_picker.dart';
@@ -40,6 +41,18 @@ class AnalysisController extends StateNotifier<AnalysisState> {
   final CoachService coachService;
   final Future<void> Function() onLibraryChanged;
   int _analysisSequence = 0;
+
+  Future<void> stopActiveAnalysis() async {
+    _analysisSequence++;
+    await engine.cancelAnalysis();
+    await engine.stop();
+    state = state.copyWith(
+      isAnalyzing: false,
+      analysisStepLabel: 'Analiz durduruldu',
+      clearError: true,
+      clearAnalysisProgress: true,
+    );
+  }
 
   Future<void> pickAndImportPgn() async {
     state = state.copyWith(isLoading: true, clearError: true);
@@ -251,28 +264,18 @@ class AnalysisController extends StateNotifier<AnalysisState> {
   }
 
   Future<void> loadGame(StoredGame storedGame) async {
-    StoredGame game = storedGame;
-    List<PositionAnalysis> analyses = const <PositionAnalysis>[];
-    List<MoveAnnotation> annotations = const <MoveAnnotation>[];
-    GameAnalysisSummary? summary = storedGame.summary;
+    final game = await _resolveStoredGame(storedGame);
+    var analyses = const <PositionAnalysis>[];
+    var annotations = const <MoveAnnotation>[];
+    var summary = game.summary;
 
     if (storedGame.id != null) {
       final bundle = await repository.loadGameBundle(storedGame.id!);
       if (bundle != null) {
-        game = bundle.game;
         analyses = bundle.analyses;
         annotations = bundle.annotations;
         summary = bundle.summary;
       }
-    }
-
-    if (game.moves.isEmpty) {
-      game = pgnImportService.importSingleGame(storedGame.pgn).copyWith(
-            id: storedGame.id,
-            opening: storedGame.opening,
-            summary: summary ?? storedGame.summary,
-            createdAt: storedGame.createdAt,
-          );
     }
 
     state = state.copyWith(
@@ -293,6 +296,81 @@ class AnalysisController extends StateNotifier<AnalysisState> {
       return;
     }
 
+    await _analyzeGame(
+      game,
+      depth: depth,
+      multiPv: multiPv,
+      batchCurrentGame: 1,
+      batchTotalGames: 1,
+    );
+  }
+
+  Future<void> analyzeGames(
+    List<StoredGame> games, {
+    int depth = 18,
+    int multiPv = 3,
+    bool onlyUnanalyzed = false,
+    bool protectSystem = true,
+  }) async {
+    final filteredGames = onlyUnanalyzed
+        ? games.where((game) => game.summary == null).toList()
+        : games;
+    final queue = filteredGames.where((game) => game.moves.isNotEmpty).toList();
+    if (queue.isEmpty) {
+      state = state.copyWith(
+        error: onlyUnanalyzed
+            ? 'Secili oyunlarin tamami zaten analizli ya da hamlesiz.'
+            : 'Analiz icin hamlesi olan en az bir oyun secin.',
+      );
+      return;
+    }
+
+    final effectiveDepth = protectSystem
+        ? _protectedDepth(
+            requestedDepth: depth,
+            batchSize: queue.length,
+          )
+        : depth;
+    final effectiveMultiPv = protectSystem
+        ? _protectedMultiPv(
+            requestedMultiPv: multiPv,
+            batchSize: queue.length,
+          )
+        : multiPv;
+
+    for (var index = 0; index < queue.length; index++) {
+      final isLastGame = index == queue.length - 1;
+      await _analyzeGame(
+        queue[index],
+        depth: effectiveDepth,
+        multiPv: effectiveMultiPv,
+        batchCurrentGame: index + 1,
+        batchTotalGames: queue.length,
+        preserveProgress: !isLastGame,
+        protectSystem: protectSystem,
+      );
+
+      if (state.error != null) {
+        return;
+      }
+
+      if (protectSystem && !isLastGame) {
+        await Future<void>.delayed(const Duration(milliseconds: 450));
+      }
+    }
+  }
+
+  Future<void> _analyzeGame(
+    StoredGame inputGame, {
+    required int depth,
+    required int multiPv,
+    required int batchCurrentGame,
+    required int batchTotalGames,
+    bool preserveProgress = false,
+    bool protectSystem = false,
+  }) async {
+    final game = await _resolveStoredGame(inputGame);
+
     final runId = ++_analysisSequence;
     if (state.isAnalyzing) {
       await engine.cancelAnalysis();
@@ -302,8 +380,19 @@ class AnalysisController extends StateNotifier<AnalysisState> {
     state = state.copyWith(
       isAnalyzing: true,
       analysisRunId: runId,
+      game: game,
+      currentPly: 0,
+      analyses: const <PositionAnalysis>[],
+      annotations: const <MoveAnnotation>[],
+      summary: null,
+      batchAnalysisCurrentGame: batchCurrentGame,
+      batchAnalysisTotalGames: batchTotalGames,
       clearError: true,
-      analysisStepLabel: 'Motor hazirlaniyor',
+      analysisStepLabel: _analysisLabel(
+        batchCurrentGame: batchCurrentGame,
+        batchTotalGames: batchTotalGames,
+        detail: 'Motor hazirlaniyor',
+      ),
       analysisCurrentStep: 0,
       analysisTotalSteps: game.moves.length,
     );
@@ -324,7 +413,11 @@ class AnalysisController extends StateNotifier<AnalysisState> {
         }
         final move = game.moves[index];
         state = state.copyWith(
-          analysisStepLabel: '${move.ply}. ply analiz ediliyor',
+          analysisStepLabel: _analysisLabel(
+            batchCurrentGame: batchCurrentGame,
+            batchTotalGames: batchTotalGames,
+            detail: '${move.ply}. ply analiz ediliyor',
+          ),
           analysisCurrentStep: index,
           analysisTotalSteps: game.moves.length,
         );
@@ -340,9 +433,18 @@ class AnalysisController extends StateNotifier<AnalysisState> {
           analysisCurrentStep: index + 1,
           analysisTotalSteps: game.moves.length,
         );
+        if (protectSystem && (index + 1) % 4 == 0) {
+          await Future<void>.delayed(const Duration(milliseconds: 35));
+        }
       }
 
-      state = state.copyWith(analysisStepLabel: 'Koçluk ozeti hazirlaniyor');
+      state = state.copyWith(
+        analysisStepLabel: _analysisLabel(
+          batchCurrentGame: batchCurrentGame,
+          batchTotalGames: batchTotalGames,
+          detail: 'Koçluk ozeti hazirlaniyor',
+        ),
+      );
       final annotations = _buildAnnotations(game.moves, analyses);
       final summary = coachService.buildSummary(
         game: game,
@@ -370,7 +472,14 @@ class AnalysisController extends StateNotifier<AnalysisState> {
         annotations: annotations,
         summary: summary,
         game: game.copyWith(summary: summary),
-        clearAnalysisProgress: true,
+        clearAnalysisProgress: !preserveProgress,
+        analysisStepLabel: preserveProgress
+            ? _analysisLabel(
+                batchCurrentGame: batchCurrentGame,
+                batchTotalGames: batchTotalGames,
+                detail: 'Tamamlandi, siradaki oyun hazirlaniyor',
+              )
+            : null,
       );
     } catch (error) {
       if (error is AnalysisCancelledException) {
@@ -391,6 +500,70 @@ class AnalysisController extends StateNotifier<AnalysisState> {
         clearAnalysisProgress: true,
       );
     }
+  }
+
+  Future<StoredGame> _resolveStoredGame(StoredGame storedGame) async {
+    StoredGame game = storedGame;
+    GameAnalysisSummary? summary = storedGame.summary;
+
+    if (storedGame.id != null) {
+      final bundle = await repository.loadGameBundle(storedGame.id!);
+      if (bundle != null) {
+        game = bundle.game;
+        summary = bundle.summary;
+      }
+    }
+
+    if (game.moves.isEmpty) {
+      game = pgnImportService.importSingleGame(storedGame.pgn).copyWith(
+            id: storedGame.id,
+            opening: storedGame.opening,
+            summary: summary ?? storedGame.summary,
+            createdAt: storedGame.createdAt,
+          );
+    }
+
+    return game.copyWith(summary: summary ?? game.summary);
+  }
+
+  String _analysisLabel({
+    required int batchCurrentGame,
+    required int batchTotalGames,
+    required String detail,
+  }) {
+    if (batchTotalGames <= 1) {
+      return detail;
+    }
+    return 'Oyun $batchCurrentGame/$batchTotalGames • $detail';
+  }
+
+  int _protectedDepth({
+    required int requestedDepth,
+    required int batchSize,
+  }) {
+    if (batchSize >= 12) {
+      return math.min(requestedDepth, 10);
+    }
+    if (batchSize >= 6) {
+      return math.min(requestedDepth, 12);
+    }
+    if (batchSize >= 3) {
+      return math.min(requestedDepth, 14);
+    }
+    return math.min(requestedDepth, 16);
+  }
+
+  int _protectedMultiPv({
+    required int requestedMultiPv,
+    required int batchSize,
+  }) {
+    if (batchSize >= 12) {
+      return 1;
+    }
+    if (batchSize >= 6) {
+      return math.min(requestedMultiPv, 2);
+    }
+    return math.min(requestedMultiPv, 3);
   }
 
   Future<void> analyzeStartPosition() async {

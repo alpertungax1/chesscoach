@@ -157,7 +157,11 @@ class _DesktopShellPageState extends ConsumerState<DesktopShellPage> {
         onPressed: _loadDemo,
       ),
       FilledButton(
-        onPressed: stockfishReady ? _analyzeCurrentGame : null,
+        onPressed: isAnalyzing
+            ? _stopAnalysis
+            : stockfishReady
+                ? _analyzeCurrentGame
+                : null,
         style: ButtonStyle(
           padding: WidgetStatePropertyAll(
             EdgeInsets.symmetric(
@@ -198,7 +202,9 @@ class _DesktopShellPageState extends ConsumerState<DesktopShellPage> {
                 const Icon(FluentIcons.process_meta_task, size: 14),
               const SizedBox(width: 8),
               Text(
-                isAnalyzing ? 'Analiz %${progressPercent ?? 0}' : 'Analiz Et',
+                isAnalyzing
+                    ? 'Durdur %${analysisState.overallAnalysisProgressPercent ?? progressPercent ?? 0}'
+                    : 'Analiz Et',
               ),
             ],
           ),
@@ -359,7 +365,9 @@ class _DesktopShellPageState extends ConsumerState<DesktopShellPage> {
 
   Widget _buildShellStatus(bool stockfishReady, AnalysisState analysisState) {
     final isAnalyzing = analysisState.isAnalyzing;
-    final progressPercent = analysisState.analysisProgressPercent;
+    final progressPercent = analysisState.isBatchAnalyzing
+        ? analysisState.overallAnalysisProgressPercent
+        : analysisState.analysisProgressPercent;
     final statusLabel = isAnalyzing
         ? 'Analiz %${progressPercent ?? 0}'
         : stockfishReady
@@ -461,6 +469,7 @@ class _DesktopShellPageState extends ConsumerState<DesktopShellPage> {
       _ShellSection.library => _LibraryWorkspace(
           key: const ValueKey('library'),
           recentGames: recentGames,
+          analysisState: analysisState,
           importMessage: analysisState.importMessage,
           importDebugInfo: analysisState.importDebugInfo,
           errorMessage: analysisState.error,
@@ -468,6 +477,8 @@ class _DesktopShellPageState extends ConsumerState<DesktopShellPage> {
           onImportLichess: _importLichessGames,
           onImportChessCom: _importChessComGames,
           onOpenGame: _openStoredGame,
+          onAnalyzeGames: _analyzeStoredGames,
+          onStopAnalysis: _stopAnalysis,
         ),
       _ShellSection.settings => _SettingsWorkspace(
           key: const ValueKey('settings'),
@@ -495,6 +506,12 @@ class _DesktopShellPageState extends ConsumerState<DesktopShellPage> {
     setState(() => _section = _ShellSection.analysis);
   }
 
+  Future<void> _stopAnalysis() async {
+    await _controller.stopActiveAnalysis();
+    if (!mounted) return;
+    setState(() {});
+  }
+
   Future<void> _openAnalysis() async {
     await Navigator.of(context).push(
       FluentPageRoute<void>(builder: (_) => const AnalysisPage()),
@@ -503,6 +520,24 @@ class _DesktopShellPageState extends ConsumerState<DesktopShellPage> {
 
   Future<void> _openStoredGame(StoredGame game) async {
     await _controller.loadGame(game);
+    if (!mounted) return;
+    setState(() => _section = _ShellSection.analysis);
+  }
+
+  Future<void> _analyzeStoredGames(
+    List<StoredGame> games, {
+    required int depth,
+    required int multiPv,
+    required bool onlyUnanalyzed,
+    required bool protectSystem,
+  }) async {
+    await _controller.analyzeGames(
+      games,
+      depth: depth,
+      multiPv: multiPv,
+      onlyUnanalyzed: onlyUnanalyzed,
+      protectSystem: protectSystem,
+    );
     if (!mounted) return;
     setState(() => _section = _ShellSection.analysis);
   }
@@ -3641,10 +3676,47 @@ class _WorkspaceBoardPiece {
   final AssetImage asset;
 }
 
+enum _BatchAnalysisPreset { light, balanced, deep }
+
+extension on _BatchAnalysisPreset {
+  String get label {
+    return switch (this) {
+      _BatchAnalysisPreset.light => 'Hafif',
+      _BatchAnalysisPreset.balanced => 'Dengeli',
+      _BatchAnalysisPreset.deep => 'Derin',
+    };
+  }
+
+  String get description {
+    return switch (this) {
+      _BatchAnalysisPreset.light => 'Depth 10, MultiPV 1',
+      _BatchAnalysisPreset.balanced => 'Depth 14, MultiPV 2',
+      _BatchAnalysisPreset.deep => 'Depth 18, MultiPV 3',
+    };
+  }
+
+  int get depth {
+    return switch (this) {
+      _BatchAnalysisPreset.light => 10,
+      _BatchAnalysisPreset.balanced => 14,
+      _BatchAnalysisPreset.deep => 18,
+    };
+  }
+
+  int get multiPv {
+    return switch (this) {
+      _BatchAnalysisPreset.light => 1,
+      _BatchAnalysisPreset.balanced => 2,
+      _BatchAnalysisPreset.deep => 3,
+    };
+  }
+}
+
 class _LibraryWorkspace extends ConsumerStatefulWidget {
   const _LibraryWorkspace({
     super.key,
     required this.recentGames,
+    required this.analysisState,
     required this.importMessage,
     required this.importDebugInfo,
     required this.errorMessage,
@@ -3652,9 +3724,12 @@ class _LibraryWorkspace extends ConsumerStatefulWidget {
     required this.onImportLichess,
     required this.onImportChessCom,
     required this.onOpenGame,
+    required this.onAnalyzeGames,
+    required this.onStopAnalysis,
   });
 
   final AsyncValue<List<StoredGame>> recentGames;
+  final AnalysisState analysisState;
   final String? importMessage;
   final String? importDebugInfo;
   final String? errorMessage;
@@ -3662,6 +3737,14 @@ class _LibraryWorkspace extends ConsumerStatefulWidget {
   final Future<int> Function(String username, int maxGames) onImportLichess;
   final Future<int> Function(String username, int maxGames) onImportChessCom;
   final Future<void> Function(StoredGame game) onOpenGame;
+  final Future<void> Function(
+    List<StoredGame> games, {
+    required int depth,
+    required int multiPv,
+    required bool onlyUnanalyzed,
+    required bool protectSystem,
+  }) onAnalyzeGames;
+  final Future<void> Function() onStopAnalysis;
 
   @override
   ConsumerState<_LibraryWorkspace> createState() => _LibraryWorkspaceState();
@@ -3685,6 +3768,9 @@ class _LibraryWorkspaceState extends ConsumerState<_LibraryWorkspace> {
   String? _importMessage;
   String? _chessComImportMessage;
   final Set<int> _selectedGameIds = <int>{};
+  _BatchAnalysisPreset _batchPreset = _BatchAnalysisPreset.balanced;
+  bool _onlyUnanalyzed = true;
+  bool _protectSystem = true;
 
   @override
   void dispose() {
@@ -3771,6 +3857,16 @@ class _LibraryWorkspaceState extends ConsumerState<_LibraryWorkspace> {
     }
   }
 
+  Future<void> _runBatchAnalysis(List<StoredGame> games) {
+    return widget.onAnalyzeGames(
+      games,
+      depth: _batchPreset.depth,
+      multiPv: _batchPreset.multiPv,
+      onlyUnanalyzed: _onlyUnanalyzed,
+      protectSystem: _protectSystem,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final lichessGames = ref.watch(recentLichessGamesProvider);
@@ -3784,6 +3880,39 @@ class _LibraryWorkspaceState extends ConsumerState<_LibraryWorkspace> {
           subtitle: 'Kayitli oyunlari sabit liste paneliyle yonet.',
         ),
         const SizedBox(height: 14),
+        if (widget.analysisState.isAnalyzing) ...[
+          InfoBar(
+            title: Text(
+              widget.analysisState.analysisStepLabel ??
+                  'Toplu analiz calisiyor',
+            ),
+            content: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (widget.analysisState.isBatchAnalyzing)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: ProgressBar(
+                      value: widget.analysisState.overallAnalysisProgress,
+                    ),
+                  ),
+                if (widget.analysisState.isBatchAnalyzing)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 6),
+                    child: Text(
+                      'Toplam %${widget.analysisState.overallAnalysisProgressPercent ?? 0} • Oyun ${widget.analysisState.batchAnalysisCurrentGame}/${widget.analysisState.batchAnalysisTotalGames}',
+                    ),
+                  ),
+              ],
+            ),
+            severity: InfoBarSeverity.info,
+            action: Button(
+              onPressed: widget.onStopAnalysis,
+              child: const Text('Durdur'),
+            ),
+          ),
+          const SizedBox(height: 12),
+        ],
         Expanded(
           child: _PanelCard(
             title: 'Kayitli oyunlar',
@@ -4028,13 +4157,62 @@ class _LibraryWorkspaceState extends ConsumerState<_LibraryWorkspace> {
         final start = pageIndex * _pageSize;
         final end = (start + _pageSize).clamp(0, filteredGames.length);
         final visibleGames = filteredGames.sublist(start, end);
+        final filteredKeys = filteredGames.map(_gameSelectionKey).toSet();
         final visibleKeys = visibleGames.map(_gameSelectionKey).toSet();
+        final selectedFilteredCount =
+            filteredKeys.where(_selectedGameIds.contains).length;
         final selectedVisibleCount =
             visibleKeys.where(_selectedGameIds.contains).length;
 
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            Wrap(
+              spacing: 12,
+              runSpacing: 10,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                SizedBox(
+                  width: 190,
+                  child: ComboBox<_BatchAnalysisPreset>(
+                    value: _batchPreset,
+                    items: _BatchAnalysisPreset.values
+                        .map(
+                          (preset) => ComboBoxItem<_BatchAnalysisPreset>(
+                            value: preset,
+                            child: Text(
+                              '${preset.label} • ${preset.description}',
+                            ),
+                          ),
+                        )
+                        .toList(growable: false),
+                    onChanged: widget.analysisState.isAnalyzing
+                        ? null
+                        : (value) {
+                            if (value == null) {
+                              return;
+                            }
+                            setState(() => _batchPreset = value);
+                          },
+                  ),
+                ),
+                ToggleSwitch(
+                  checked: _onlyUnanalyzed,
+                  onChanged: widget.analysisState.isAnalyzing
+                      ? null
+                      : (value) => setState(() => _onlyUnanalyzed = value),
+                  content: const Text('Sadece analizsizler'),
+                ),
+                ToggleSwitch(
+                  checked: _protectSystem,
+                  onChanged: widget.analysisState.isAnalyzing
+                      ? null
+                      : (value) => setState(() => _protectSystem = value),
+                  content: const Text('Sistem korumasi'),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
             Wrap(
               spacing: 10,
               runSpacing: 10,
@@ -4043,17 +4221,34 @@ class _LibraryWorkspaceState extends ConsumerState<_LibraryWorkspace> {
                 Text(
                   'Toplam ${filteredGames.length} oyun • Sayfa ${pageIndex + 1}/$totalPages',
                 ),
-                if (_selectedGameIds.isNotEmpty)
-                  Text('${_selectedGameIds.length} oyun secili'),
+                if (selectedFilteredCount > 0)
+                  Text('$selectedFilteredCount oyun secili'),
                 Button(
-                  onPressed: visibleGames.isEmpty
-                      ? null
-                      : () => setState(
-                            () => _selectVisibleGames(
-                              visibleGames,
-                              selectedVisibleCount != visibleGames.length,
-                            ),
-                          ),
+                  onPressed:
+                      filteredGames.isEmpty || widget.analysisState.isAnalyzing
+                          ? null
+                          : () => setState(
+                                () => _selectAllGames(
+                                  filteredGames,
+                                  selectedFilteredCount != filteredGames.length,
+                                ),
+                              ),
+                  child: Text(
+                    selectedFilteredCount == filteredGames.length
+                        ? 'Tumunu kaldir'
+                        : 'Tumunu sec',
+                  ),
+                ),
+                Button(
+                  onPressed:
+                      visibleGames.isEmpty || widget.analysisState.isAnalyzing
+                          ? null
+                          : () => setState(
+                                () => _selectVisibleGames(
+                                  visibleGames,
+                                  selectedVisibleCount != visibleGames.length,
+                                ),
+                              ),
                   child: Text(
                     selectedVisibleCount == visibleGames.length
                         ? 'Sayfadakileri kaldir'
@@ -4061,13 +4256,32 @@ class _LibraryWorkspaceState extends ConsumerState<_LibraryWorkspace> {
                   ),
                 ),
                 Button(
-                  onPressed: _selectedGameIds.isEmpty
+                  onPressed: _selectedGameIds.isEmpty ||
+                          widget.analysisState.isAnalyzing
                       ? null
                       : () => setState(_selectedGameIds.clear),
                   child: const Text('Secimi temizle'),
                 ),
                 Button(
-                  onPressed: _selectedGameIds.isEmpty
+                  onPressed: selectedFilteredCount == 0 ||
+                          widget.analysisState.isAnalyzing
+                      ? null
+                      : () async {
+                          final selected = filteredGames
+                              .where((game) => _selectedGameIds.contains(
+                                    _gameSelectionKey(game),
+                                  ))
+                              .toList();
+                          if (selected.isEmpty) {
+                            return;
+                          }
+                          await _runBatchAnalysis(selected);
+                        },
+                  child: const Text('Secili oyunlari analiz et'),
+                ),
+                Button(
+                  onPressed: selectedFilteredCount == 0 ||
+                          widget.analysisState.isAnalyzing
                       ? null
                       : () async {
                           final selected = filteredGames
@@ -4192,6 +4406,12 @@ class _LibraryWorkspaceState extends ConsumerState<_LibraryWorkspace> {
   }
 
   void _selectVisibleGames(List<StoredGame> games, bool selected) {
+    for (final game in games) {
+      _toggleSelection(game, selected);
+    }
+  }
+
+  void _selectAllGames(List<StoredGame> games, bool selected) {
     for (final game in games) {
       _toggleSelection(game, selected);
     }
