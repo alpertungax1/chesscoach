@@ -491,7 +491,11 @@ class _DesktopShellPageState extends ConsumerState<DesktopShellPage> {
       _ShellSection.settings => _SettingsWorkspace(
           key: const ValueKey('settings'),
           stockfishLocation: stockfishLocation,
-          onEngineUpdated: () => setState(() {}),
+          onEngineUpdated: () {
+            ref.invalidate(chessEngineProvider);
+            ref.invalidate(analysisProvider);
+            setState(() {});
+          },
         ),
     };
   }
