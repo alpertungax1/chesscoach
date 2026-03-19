@@ -2897,42 +2897,58 @@ class _AnalysisWorkspaceState extends ConsumerState<_AnalysisWorkspace> {
                     onNext: onNext,
                     onEnd: onEnd,
                   ),
-                  const SizedBox(height: 14),
-                  Wrap(
-                    spacing: 10,
-                    runSpacing: 10,
-                    children: <Widget>[
-                      ...quickStats.map(
-                        (item) => _DesktopInsightPill(
-                          label: item.label,
-                          value: item.value,
+                  const SizedBox(height: 10),
+                  SizedBox(
+                    height: 44,
+                    child: ListView(
+                      scrollDirection: Axis.horizontal,
+                      physics: const ClampingScrollPhysics(),
+                      children: <Widget>[
+                        ...quickStats.map(
+                          (item) => Padding(
+                            padding: const EdgeInsets.only(right: 8),
+                            child: _DesktopInsightPill(
+                              label: item.label,
+                              value: item.value,
+                              compact: true,
+                            ),
+                          ),
                         ),
-                      ),
-                      _DesktopInsightPill(
-                        label: 'Not',
-                        value:
-                            '${widget.analysisState.annotations.length} motor kaydi',
-                      ),
-                      _DesktopInsightPill(
-                        label: 'Odak',
-                        value: topNotes.isEmpty
-                            ? 'Hazirlaniyor'
-                            : '${topNotes.length} madde',
-                      ),
-                      _DesktopInsightPill(
-                        label: 'Detay',
-                        value: widget.analysisState.game == null
-                            ? 'Oyun bekleniyor'
-                            : 'Tahta ve notasyon hazir',
-                      ),
-                    ],
+                        Padding(
+                          padding: const EdgeInsets.only(right: 8),
+                          child: _DesktopInsightPill(
+                            label: 'Not',
+                            value:
+                                '${widget.analysisState.annotations.length} motor kaydi',
+                            compact: true,
+                          ),
+                        ),
+                        Padding(
+                          padding: const EdgeInsets.only(right: 8),
+                          child: _DesktopInsightPill(
+                            label: 'Odak',
+                            value: topNotes.isEmpty
+                                ? 'Hazirlaniyor'
+                                : '${topNotes.length} madde',
+                            compact: true,
+                          ),
+                        ),
+                        _DesktopInsightPill(
+                          label: 'Detay',
+                          value: widget.analysisState.game == null
+                              ? 'Oyun bekleniyor'
+                              : 'Tahta ve notasyon hazir',
+                          compact: true,
+                        ),
+                      ],
+                    ),
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 10),
                   Container(
                     width: double.infinity,
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 12,
+                      horizontal: 12,
+                      vertical: 10,
                     ),
                     decoration: BoxDecoration(
                       color: const Color(0xFF313131),
@@ -2944,7 +2960,7 @@ class _AnalysisWorkspaceState extends ConsumerState<_AnalysisWorkspace> {
                         widget.analysisState.summary?.summary ??
                             'Bir oyun secildiginde analiz ozeti ve koçluk notlari burada gorunecek.',
                       ),
-                      maxLines: 3,
+                      maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: FluentTheme.of(context)
                           .typography
@@ -4042,15 +4058,20 @@ class _DesktopInsightPill extends StatelessWidget {
   const _DesktopInsightPill({
     required this.label,
     required this.value,
+    this.compact = false,
   });
 
   final String label;
   final String value;
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      padding: EdgeInsets.symmetric(
+        horizontal: compact ? 10 : 12,
+        vertical: compact ? 4 : 6,
+      ),
       decoration: BoxDecoration(
         color: const Color(0xFF383838),
         borderRadius: BorderRadius.circular(6),
@@ -4058,7 +4079,11 @@ class _DesktopInsightPill extends StatelessWidget {
       ),
       child: Text(
         '$label: $value',
-        style: FluentTheme.of(context).typography.caption,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: FluentTheme.of(context).typography.caption?.copyWith(
+              fontSize: compact ? 11.5 : null,
+            ),
       ),
     );
   }
