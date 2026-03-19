@@ -60,7 +60,7 @@ class _DesktopShellPageState extends ConsumerState<DesktopShellPage> {
                 ),
                 Expanded(
                   child: Padding(
-                    padding: const EdgeInsets.fromLTRB(18, 14, 18, 18),
+                    padding: const EdgeInsets.fromLTRB(18, 8, 18, 18),
                     child: DecoratedBox(
                       decoration: BoxDecoration(
                         color: const Color(0xFF242424),
@@ -75,7 +75,7 @@ class _DesktopShellPageState extends ConsumerState<DesktopShellPage> {
                         ],
                       ),
                       child: Padding(
-                        padding: const EdgeInsets.all(18),
+                        padding: const EdgeInsets.fromLTRB(18, 12, 18, 18),
                         child: AnimatedSwitcher(
                           duration: const Duration(milliseconds: 180),
                           switchInCurve: Curves.easeOutCubic,
@@ -2867,7 +2867,7 @@ class _AnalysisWorkspaceState extends ConsumerState<_AnalysisWorkspace> {
                       );
                       return Center(
                         child: Padding(
-                          padding: const EdgeInsets.only(bottom: 18),
+                          padding: const EdgeInsets.only(bottom: 10),
                           child: _WorkspaceBoardPreview(
                             size: boardSize,
                             fen: boardFen,
@@ -2906,6 +2906,7 @@ class _AnalysisWorkspaceState extends ConsumerState<_AnalysisWorkspace> {
                               ?.copyWith(
                                 color: const Color(0xFFE2E2E2),
                                 fontWeight: FontWeight.w600,
+                                height: 1.25,
                               ),
                         ),
                         const SizedBox(height: 4),
@@ -2922,6 +2923,7 @@ class _AnalysisWorkspaceState extends ConsumerState<_AnalysisWorkspace> {
                               .caption
                               ?.copyWith(
                                 color: const Color(0xFFBFC3C9),
+                                height: 1.25,
                               ),
                         ),
                       ],
