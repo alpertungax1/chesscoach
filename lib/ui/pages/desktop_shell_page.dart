@@ -2110,7 +2110,11 @@ class _PuzzleWorkspaceState extends ConsumerState<_PuzzleWorkspace> {
     }
     final (nextPosition, _) = position.makeSan(move);
     final attemptedMove = move.uci;
-    final isCorrect = attemptedMove == exercise.expectedMove;
+    final isCorrect = _matchesExpectedPuzzleMove(
+      exercise: exercise,
+      attemptedMove: attemptedMove,
+      attemptedFen: nextPosition.fen,
+    );
 
     setState(() {
       _attemptFen = nextPosition.fen;
@@ -2123,6 +2127,41 @@ class _PuzzleWorkspaceState extends ConsumerState<_PuzzleWorkspace> {
           ? 'Dogru. En iyi hamle tahtada uygulandi.'
           : 'Bu hamle oynanabilir ama en guclu devam bu degil. Tahtada sonucunu gorebilirsiniz.';
     });
+  }
+
+  bool _matchesExpectedPuzzleMove({
+    required PuzzleExercise exercise,
+    required String attemptedMove,
+    required String attemptedFen,
+  }) {
+    final normalizedAttempt = attemptedMove.trim().toLowerCase();
+    final normalizedExpected = exercise.expectedMove.trim().toLowerCase();
+    if (normalizedAttempt == normalizedExpected) {
+      return true;
+    }
+
+    final shortAttempt =
+        normalizedAttempt.length >= 4 ? normalizedAttempt.substring(0, 4) : '';
+    final shortExpected = normalizedExpected.length >= 4
+        ? normalizedExpected.substring(0, 4)
+        : '';
+    if (shortAttempt.isNotEmpty && shortAttempt == shortExpected) {
+      return true;
+    }
+
+    final expectedFen = _applyMoveToFen(exercise.fen, exercise.expectedMove);
+    return _normalizeFenPosition(expectedFen) ==
+        _normalizeFenPosition(attemptedFen);
+  }
+
+  String _normalizeFenPosition(String fen) {
+    final parts = fen.split(' ');
+    if (parts.length < 4) {
+      return fen.trim().toLowerCase();
+    }
+    return '${parts[0]} ${parts[1]} ${parts[2]} ${parts[3]}'
+        .trim()
+        .toLowerCase();
   }
 
   Map<String, _WorkspaceBoardPiece> _pieceMapForFen(String fen) {
