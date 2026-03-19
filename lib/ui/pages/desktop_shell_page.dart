@@ -2690,14 +2690,7 @@ class _AnalysisWorkspaceState extends ConsumerState<_AnalysisWorkspace> {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
-              InfoBar(
-                title: const Text(
-                  'Ok tuslariyla gezin: sol/sağ ile hamleler, Home/End ile basa ve sona gidin.',
-                ),
-                severity: InfoBarSeverity.info,
-              ),
               if (analysisState.hasBatchSession) ...[
-                const SizedBox(height: 10),
                 InfoBar(
                   title: Text(
                     'Toplu oturum: secilen ${analysisState.batchRequestedGamesCount}, kuyruk ${analysisState.batchGames.length}, atlanan ${analysisState.skippedBatchGamesCount}, hazir ${analysisState.completedBatchGamesCount}, bekleyen ${analysisState.pendingBatchGamesCount}, hata ${analysisState.failedBatchGamesCount}',
@@ -2707,7 +2700,7 @@ class _AnalysisWorkspaceState extends ConsumerState<_AnalysisWorkspace> {
                 const SizedBox(height: 10),
                 _buildBatchSessionPanel(context, analysisState),
               ],
-              const SizedBox(height: 8),
+              if (analysisState.hasBatchSession) const SizedBox(height: 8),
               Expanded(
                 child: isWide
                     ? Row(
@@ -2896,20 +2889,42 @@ class _AnalysisWorkspaceState extends ConsumerState<_AnalysisWorkspace> {
                   const SizedBox(height: 10),
                   SizedBox(
                     width: double.infinity,
-                    child: Text(
-                      [
-                        ...quickStats
-                            .map((item) => '${item.label}: ${item.value}'),
-                        'Not: ${widget.analysisState.annotations.length} motor kaydi',
-                        'Odak: ${topNotes.isEmpty ? 'Hazirlaniyor' : '${topNotes.length} madde'}',
-                        'Detay: ${widget.analysisState.game == null ? 'Oyun bekleniyor' : 'Tahta ve notasyon hazir'}',
-                      ].join('  •  '),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style:
-                          FluentTheme.of(context).typography.caption?.copyWith(
-                                color: const Color(0xFFD0D0D0),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        Text(
+                          [
+                            'Secili hamle: ${selectedMove?.san ?? 'Baslangic pozisyonu'}',
+                            'Hamle adimi: ${_formatMoveStepValue(currentPly)}',
+                            'Durum: ${widget.analysisState.isAnalyzing ? 'Analiz calisiyor' : 'Hazir'}',
+                          ].join('  •  '),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: FluentTheme.of(context)
+                              .typography
+                              .caption
+                              ?.copyWith(
+                                color: const Color(0xFFE2E2E2),
+                                fontWeight: FontWeight.w600,
                               ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          [
+                            'Not: ${widget.analysisState.annotations.length} motor kaydi',
+                            'Odak: ${topNotes.isEmpty ? 'Hazirlaniyor' : '${topNotes.length} madde'}',
+                            'Detay: ${widget.analysisState.game == null ? 'Oyun bekleniyor' : 'Tahta ve notasyon hazir'}',
+                          ].join('  •  '),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: FluentTheme.of(context)
+                              .typography
+                              .caption
+                              ?.copyWith(
+                                color: const Color(0xFFBFC3C9),
+                              ),
+                        ),
+                      ],
                     ),
                   ),
                   const SizedBox(height: 10),
