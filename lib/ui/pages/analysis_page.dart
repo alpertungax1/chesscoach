@@ -1455,12 +1455,12 @@ class _AnalysisDesktopLayout extends StatelessWidget {
             ),
             const SizedBox(height: 12),
             SizedBox(
-              height: 250,
+              height: 132,
               child: _buildVariationsPanel(context, lines),
             ),
             const SizedBox(height: 12),
             SizedBox(
-              height: 210,
+              height: 132,
               child: _buildSelectedMovePanel(context),
             ),
           ],
@@ -1982,65 +1982,87 @@ class _AnalysisDesktopLayout extends StatelessWidget {
       fillChild: true,
       child: lines.isEmpty
           ? const Center(child: Text('Motor varyanti henuz yok.'))
-          : Scrollbar(
-              thumbVisibility: true,
-              child: ListView(
-                padding: EdgeInsets.zero,
-                physics: const ClampingScrollPhysics(),
-                children: lines.map((line) {
-                  final variationRows = _buildVariationRows(
-                    fen: selectedAnalysis?.fen ?? state.currentFen,
-                    principalVariation: line.principalVariation,
-                  );
-                  return Container(
-                    margin: const EdgeInsets.only(bottom: 10),
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF313131),
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(color: const Color(0xFF404040)),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Text(
-                          '#${line.multiPv} ${line.score.label}',
-                          style: const TextStyle(fontWeight: FontWeight.w700),
-                        ),
-                        const SizedBox(height: 6),
-                        variationRows.isEmpty
-                            ? Text(line.principalVariation.join(' '))
-                            : Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: variationRows.map((row) {
-                                  return Padding(
-                                    padding: const EdgeInsets.only(bottom: 4),
-                                    child: RichText(
-                                      text: TextSpan(
-                                        style: FluentTheme.of(context)
-                                            .typography
-                                            .body,
-                                        children: <InlineSpan>[
-                                          TextSpan(
-                                            text: '${row.moveNumber}. ',
-                                            style: const TextStyle(
-                                              fontWeight: FontWeight.w700,
-                                            ),
-                                          ),
-                                          TextSpan(text: row.whiteSan ?? '...'),
-                                          if (row.blackSan != null)
-                                            TextSpan(text: ' ${row.blackSan!}'),
-                                        ],
-                                      ),
-                                    ),
-                                  );
-                                }).toList(),
-                              ),
-                      ],
-                    ),
-                  );
-                }).toList(),
-              ),
+          : ListView.separated(
+              scrollDirection: Axis.horizontal,
+              padding: EdgeInsets.zero,
+              physics: const ClampingScrollPhysics(),
+              itemCount: lines.length,
+              separatorBuilder: (_, __) => const SizedBox(width: 10),
+              itemBuilder: (context, index) {
+                final line = lines[index];
+                final variationRows = _buildVariationRows(
+                  fen: selectedAnalysis?.fen ?? state.currentFen,
+                  principalVariation: line.principalVariation,
+                );
+                final variationText = variationRows.isEmpty
+                    ? line.principalVariation.join(' ')
+                    : variationRows.take(4).map((row) {
+                        final buffer = StringBuffer('${row.moveNumber}. ');
+                        buffer.write(row.whiteSan ?? '...');
+                        if (row.blackSan != null) {
+                          buffer.write(' ${row.blackSan!}');
+                        }
+                        return buffer.toString();
+                      }).join('   ');
+
+                return Container(
+                  width: 240,
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF313131),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: const Color(0xFF404040)),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Row(
+                        children: <Widget>[
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 4,
+                            ),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFF213836),
+                              borderRadius: BorderRadius.circular(999),
+                            ),
+                            child: Text(
+                              '#${line.multiPv}',
+                              style: FluentTheme.of(context)
+                                  .typography
+                                  .caption
+                                  ?.copyWith(
+                                    color: const Color(0xFF9EF0E4),
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              line.score.label,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: FluentTheme.of(context)
+                                  .typography
+                                  .bodyStrong
+                                  ?.copyWith(fontWeight: FontWeight.w700),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        variationText,
+                        maxLines: 3,
+                        overflow: TextOverflow.ellipsis,
+                        style: FluentTheme.of(context).typography.caption,
+                      ),
+                    ],
+                  ),
+                );
+              },
             ),
     );
   }
@@ -2055,11 +2077,15 @@ class _AnalysisDesktopLayout extends StatelessWidget {
                 'Bir hamle sectiginizde burada o hamlenin kayip, faz ve koçluk notu gorunur.',
               ),
             )
-          : Scrollbar(
-              thumbVisibility: true,
-              child: ListView(
-                padding: EdgeInsets.zero,
-                physics: const ClampingScrollPhysics(),
+          : Container(
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: const Color(0xFF313131),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: const Color(0xFF404040)),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
                   Wrap(
                     spacing: 8,
@@ -2080,24 +2106,18 @@ class _AnalysisDesktopLayout extends StatelessWidget {
                         value: '${selectedAnnotation!.centipawnLoss}',
                         color: _severityColor(selectedAnnotation!.severity),
                       ),
+                      _SummaryPill(
+                        label: 'Durum',
+                        value: _severityLabel(selectedAnnotation!.severity),
+                        color: _severityColor(selectedAnnotation!.severity),
+                      ),
                     ],
                   ),
-                  const SizedBox(height: 12),
-                  Text(
-                    _severityLabel(selectedAnnotation!.severity),
-                    style: FluentTheme.of(context)
-                        .typography
-                        .bodyStrong
-                        ?.copyWith(
-                          fontWeight: FontWeight.w700,
-                          color: _severityColor(selectedAnnotation!.severity),
-                        ),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(selectedAnnotation!.note),
                   const SizedBox(height: 8),
                   Text(
-                    'Degerlendirme: ${selectedAnnotation!.evalBefore / 100} -> ${selectedAnnotation!.evalAfter / 100}',
+                    selectedAnnotation!.note,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
                     style: FluentTheme.of(context).typography.caption,
                   ),
                 ],
