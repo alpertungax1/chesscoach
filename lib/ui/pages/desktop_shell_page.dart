@@ -118,7 +118,7 @@ class _DesktopShellPageState extends ConsumerState<DesktopShellPage> {
       ),
       (
         section: _ShellSection.analysis,
-        label: 'Analiz',
+        label: 'Coklu Analiz',
         icon: FluentIcons.timeline_delivery,
       ),
       (
