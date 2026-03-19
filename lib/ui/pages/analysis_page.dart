@@ -1780,118 +1780,182 @@ class _AnalysisDesktopLayout extends StatelessWidget {
                 ? const Center(child: Text('Hamle listesi bulunmuyor.'))
                 : Scrollbar(
                     thumbVisibility: true,
-                    child: ListView.builder(
-                      padding: EdgeInsets.zero,
-                      itemCount: moveRows.length,
-                      itemBuilder: (context, index) {
-                        final row = moveRows[index];
-                        return Container(
-                          width: double.infinity,
-                          margin: const EdgeInsets.only(bottom: 10),
-                          padding: const EdgeInsets.all(10),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFF313131),
-                            borderRadius: BorderRadius.circular(14),
-                            border: Border.all(color: const Color(0xFF404040)),
-                          ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              Row(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: <Widget>[
-                                  SizedBox(
-                                    width: 34,
-                                    child: Padding(
-                                      padding: const EdgeInsets.only(top: 10),
-                                      child: Text(
-                                        '${row.moveNumber}.',
-                                        style: FluentTheme.of(context)
-                                            .typography
-                                            .bodyStrong,
+                    child: LayoutBuilder(
+                      builder: (context, constraints) {
+                        const paperColor = Color(0xFFF1EBD8);
+                        const paperBorder = Color(0xFFD8CCAA);
+                        final columnCount = constraints.maxWidth >= 920
+                            ? 3
+                            : constraints.maxWidth >= 620
+                                ? 2
+                                : 1;
+                        final rowsPerColumn =
+                            (moveRows.length / columnCount).ceil();
+                        final columns = List<List<_MoveRow>>.generate(
+                          columnCount,
+                          (columnIndex) {
+                            final start = columnIndex * rowsPerColumn;
+                            if (start >= moveRows.length) {
+                              return const <_MoveRow>[];
+                            }
+                            final end = math.min(
+                                start + rowsPerColumn, moveRows.length);
+                            return moveRows.sublist(start, end);
+                          },
+                        ).where((column) => column.isNotEmpty).toList();
+
+                        return SingleChildScrollView(
+                          padding: EdgeInsets.zero,
+                          physics: const ClampingScrollPhysics(),
+                          child: Container(
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(
+                              color: paperColor,
+                              borderRadius: BorderRadius.circular(10),
+                              border: Border.all(color: paperBorder),
+                            ),
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                for (var columnIndex = 0;
+                                    columnIndex < columns.length;
+                                    columnIndex++) ...[
+                                  Expanded(
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(
+                                          horizontal: 6),
+                                      decoration: BoxDecoration(
+                                        border:
+                                            columnIndex == columns.length - 1
+                                                ? null
+                                                : const Border(
+                                                    right: BorderSide(
+                                                        color: paperBorder),
+                                                  ),
+                                      ),
+                                      child: Column(
+                                        children: [
+                                          for (var rowIndex = 0;
+                                              rowIndex <
+                                                  columns[columnIndex].length;
+                                              rowIndex++)
+                                            _buildPaperMoveRow(
+                                              context,
+                                              columns[columnIndex][rowIndex],
+                                              striped: rowIndex.isOdd,
+                                            ),
+                                        ],
                                       ),
                                     ),
                                   ),
-                                  Expanded(
-                                    child: _MoveCell(
-                                      move: row.white,
-                                      annotation: row.whiteAnnotation,
-                                      selected:
-                                          row.white?.ply == state.currentPly,
-                                      onTap: row.white == null
-                                          ? null
-                                          : () => controller
-                                              .jumpToPly(row.white!.ply),
-                                    ),
-                                  ),
-                                  const SizedBox(width: 8),
-                                  Expanded(
-                                    child: _MoveCell(
-                                      move: row.black,
-                                      annotation: row.blackAnnotation,
-                                      selected:
-                                          row.black?.ply == state.currentPly,
-                                      onTap: row.black == null
-                                          ? null
-                                          : () => controller
-                                              .jumpToPly(row.black!.ply),
-                                    ),
-                                  ),
+                                  if (columnIndex != columns.length - 1)
+                                    const SizedBox(width: 8),
                                 ],
-                              ),
-                              if (row.whiteVariations != null &&
-                                  row.whiteVariations!.isNotEmpty) ...[
-                                const SizedBox(height: 8),
-                                GestureDetector(
-                                  onSecondaryTap: () {
-                                    if (row.white != null) {
-                                      controller
-                                          .deleteVariation(row.white!.ply);
-                                    }
-                                  },
-                                  child: VariationTreeWidget(
-                                    variations: row.whiteVariations!,
-                                    currentPath:
-                                        state.currentPly == row.white?.ply
-                                            ? state.manualLine
-                                            : const [],
-                                    basePath: const [],
-                                    onNodeTap: (path, manualPly) =>
-                                        controller.jumpToVariation(
-                                            row.white!.ply, path, manualPly),
-                                  ),
-                                ),
                               ],
-                              if (row.blackVariations != null &&
-                                  row.blackVariations!.isNotEmpty) ...[
-                                const SizedBox(height: 8),
-                                GestureDetector(
-                                  onSecondaryTap: () {
-                                    if (row.black != null) {
-                                      controller
-                                          .deleteVariation(row.black!.ply);
-                                    }
-                                  },
-                                  child: VariationTreeWidget(
-                                    variations: row.blackVariations!,
-                                    currentPath:
-                                        state.currentPly == row.black?.ply
-                                            ? state.manualLine
-                                            : const [],
-                                    basePath: const [],
-                                    onNodeTap: (path, manualPly) =>
-                                        controller.jumpToVariation(
-                                            row.black!.ply, path, manualPly),
-                                  ),
-                                ),
-                              ],
-                            ],
+                            ),
                           ),
                         );
                       },
                     ),
                   ),
           ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildPaperMoveRow(
+    BuildContext context,
+    _MoveRow row, {
+    required bool striped,
+  }) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+      decoration: BoxDecoration(
+        color: striped ? const Color(0xFFF7F2E3) : Colors.transparent,
+        border: const Border(
+          bottom: BorderSide(color: Color(0xFFD8CCAA)),
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              SizedBox(
+                width: 30,
+                child: Text(
+                  '${row.moveNumber}.',
+                  style: FluentTheme.of(context).typography.caption?.copyWith(
+                        color: const Color(0xFF6D6248),
+                        fontWeight: FontWeight.w700,
+                      ),
+                ),
+              ),
+              Expanded(
+                child: _PaperMoveCell(
+                  move: row.white,
+                  annotation: row.whiteAnnotation,
+                  selected: row.white?.ply == state.currentPly,
+                  onTap: row.white == null
+                      ? null
+                      : () => controller.jumpToPly(row.white!.ply),
+                ),
+              ),
+              const SizedBox(width: 6),
+              Expanded(
+                child: _PaperMoveCell(
+                  move: row.black,
+                  annotation: row.blackAnnotation,
+                  selected: row.black?.ply == state.currentPly,
+                  onTap: row.black == null
+                      ? null
+                      : () => controller.jumpToPly(row.black!.ply),
+                ),
+              ),
+            ],
+          ),
+          if (row.whiteVariations != null &&
+              row.whiteVariations!.isNotEmpty) ...[
+            const SizedBox(height: 6),
+            GestureDetector(
+              onSecondaryTap: () {
+                if (row.white != null) {
+                  controller.deleteVariation(row.white!.ply);
+                }
+              },
+              child: VariationTreeWidget(
+                variations: row.whiteVariations!,
+                currentPath: state.currentPly == row.white?.ply
+                    ? state.manualLine
+                    : const [],
+                basePath: const [],
+                onNodeTap: (path, manualPly) =>
+                    controller.jumpToVariation(row.white!.ply, path, manualPly),
+              ),
+            ),
+          ],
+          if (row.blackVariations != null &&
+              row.blackVariations!.isNotEmpty) ...[
+            const SizedBox(height: 6),
+            GestureDetector(
+              onSecondaryTap: () {
+                if (row.black != null) {
+                  controller.deleteVariation(row.black!.ply);
+                }
+              },
+              child: VariationTreeWidget(
+                variations: row.blackVariations!,
+                currentPath: state.currentPly == row.black?.ply
+                    ? state.manualLine
+                    : const [],
+                basePath: const [],
+                onNodeTap: (path, manualPly) =>
+                    controller.jumpToVariation(row.black!.ply, path, manualPly),
+              ),
+            ),
+          ],
         ],
       ),
     );
@@ -2783,6 +2847,79 @@ class _MoveCell extends StatelessWidget {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _PaperMoveCell extends StatelessWidget {
+  const _PaperMoveCell({
+    required this.move,
+    required this.annotation,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final ParsedMove? move;
+  final MoveAnnotation? annotation;
+  final bool selected;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    if (move == null) {
+      return const SizedBox.shrink();
+    }
+
+    final accent = annotation == null
+        ? const Color(0xFF6D6248)
+        : _severityColor(annotation!.severity);
+
+    return Button(
+      onPressed: onTap,
+      style: ButtonStyle(
+        padding: const WidgetStatePropertyAll(
+          EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+        ),
+        backgroundColor: WidgetStatePropertyAll(
+          selected ? const Color(0xFF232645) : Colors.transparent,
+        ),
+        shape: WidgetStatePropertyAll(
+          RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(4),
+            side: BorderSide(
+              color: selected ? const Color(0xFF232645) : Colors.transparent,
+            ),
+          ),
+        ),
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Expanded(
+            child: Text(
+              move!.san,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: FluentTheme.of(context).typography.bodyStrong?.copyWith(
+                    color: selected
+                        ? const Color(0xFFF7F2E3)
+                        : const Color(0xFF243A86),
+                    fontStyle: FontStyle.italic,
+                  ),
+            ),
+          ),
+          if (annotation != null) ...[
+            const SizedBox(width: 8),
+            Text(
+              annotation!.centipawnLoss.toString(),
+              style: FluentTheme.of(context).typography.caption?.copyWith(
+                    color: selected ? const Color(0xFFF7F2E3) : accent,
+                    fontWeight: FontWeight.w700,
+                  ),
+            ),
+          ],
+        ],
       ),
     );
   }
