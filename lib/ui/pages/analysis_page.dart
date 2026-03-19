@@ -1450,18 +1450,18 @@ class _AnalysisDesktopLayout extends StatelessWidget {
           physics: const ClampingScrollPhysics(),
           children: <Widget>[
             SizedBox(
-              height: 520,
-              child: _buildMovesPanel(context),
-            ),
-            const SizedBox(height: 12),
-            SizedBox(
-              height: 190,
-              child: _buildSelectedMovePanel(context),
+              height: 360,
+              child: _buildInlineMovesPanel(context),
             ),
             const SizedBox(height: 12),
             SizedBox(
               height: 250,
               child: _buildVariationsPanel(context, lines),
+            ),
+            const SizedBox(height: 12),
+            SizedBox(
+              height: 210,
+              child: _buildSelectedMovePanel(context),
             ),
           ],
         ),
@@ -1485,6 +1485,7 @@ class _AnalysisDesktopLayout extends StatelessWidget {
         ),
       ),
       coachingView: _buildCoachingPanel(context, insights),
+      notationPaperView: _buildMovesPanel(context),
     );
   }
 
@@ -1748,6 +1749,77 @@ class _AnalysisDesktopLayout extends StatelessWidget {
       child: game == null || game!.moves.isEmpty
           ? const Center(child: Text('Hamle listesi bulunmuyor.'))
           : _buildScoreSheetSurface(context, moveRows),
+    );
+  }
+
+  Widget _buildInlineMovesPanel(BuildContext context) {
+    if (game == null || game!.moves.isEmpty) {
+      return _DetailSurfaceCard(
+        fillChild: true,
+        child: const Center(child: Text('Hamle listesi bulunmuyor.')),
+      );
+    }
+
+    return _DetailSurfaceCard(
+      fillChild: true,
+      child: Scrollbar(
+        thumbVisibility: true,
+        child: SingleChildScrollView(
+          padding: EdgeInsets.zero,
+          physics: const ClampingScrollPhysics(),
+          child: Container(
+            width: double.infinity,
+            padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
+            decoration: BoxDecoration(
+              color: const Color(0xFFF8F7F1),
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: const Color(0xFFCFD3DB)),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text(
+                  game!.localizedTitle,
+                  style: FluentTheme.of(context).typography.subtitle?.copyWith(
+                        color: const Color(0xFF101625),
+                        fontWeight: FontWeight.w700,
+                      ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  '${game?.opening?.localizedDisplayName ?? 'Acilis bilinmiyor'}  ${game?.createdAt == null ? '' : '${game!.createdAt!.day.toString().padLeft(2, '0')}.${game!.createdAt!.month.toString().padLeft(2, '0')}.${game!.createdAt!.year}'}',
+                  style: FluentTheme.of(context).typography.caption?.copyWith(
+                        color: const Color(0xFF5C6476),
+                      ),
+                ),
+                const SizedBox(height: 10),
+                Container(height: 1, color: const Color(0xFFCFD3DB)),
+                const SizedBox(height: 12),
+                Wrap(
+                  spacing: 14,
+                  runSpacing: 10,
+                  children: moveRows.map((row) {
+                    return _InlineNotationPair(
+                      row: row,
+                      currentPly: state.currentPly,
+                      onJumpToPly: controller.jumpToPly,
+                    );
+                  }).toList(),
+                ),
+                const SizedBox(height: 16),
+                Text(
+                  game!.result ?? '-',
+                  style:
+                      FluentTheme.of(context).typography.bodyStrong?.copyWith(
+                            color: const Color(0xFF101625),
+                            fontWeight: FontWeight.w700,
+                          ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 
@@ -2835,6 +2907,48 @@ class _ScoreSheetMoveToken extends StatelessWidget {
   }
 }
 
+class _InlineNotationPair extends StatelessWidget {
+  const _InlineNotationPair({
+    required this.row,
+    required this.currentPly,
+    required this.onJumpToPly,
+  });
+
+  final _MoveRow row;
+  final int currentPly;
+  final ValueChanged<int> onJumpToPly;
+
+  @override
+  Widget build(BuildContext context) {
+    return Wrap(
+      crossAxisAlignment: WrapCrossAlignment.center,
+      spacing: 6,
+      runSpacing: 4,
+      children: <Widget>[
+        Text(
+          '${row.moveNumber}.',
+          style: FluentTheme.of(context).typography.body?.copyWith(
+                color: const Color(0xFF151A28),
+                fontWeight: FontWeight.w700,
+              ),
+        ),
+        if (row.white != null)
+          _ScoreSheetMoveToken(
+            move: row.white!,
+            selected: row.white!.ply == currentPly,
+            onTap: () => onJumpToPly(row.white!.ply),
+          ),
+        if (row.black != null)
+          _ScoreSheetMoveToken(
+            move: row.black!,
+            selected: row.black!.ply == currentPly,
+            onTap: () => onJumpToPly(row.black!.ply),
+          ),
+      ],
+    );
+  }
+}
+
 Color _severityColor(AnnotationSeverity severity) {
   switch (severity) {
     case AnnotationSeverity.good:
@@ -3136,6 +3250,7 @@ class _AnalysisRightWorkspace extends StatefulWidget {
     required this.movesView,
     required this.summaryView,
     required this.coachingView,
+    required this.notationPaperView,
   });
 
   final TextEditingController searchController;
@@ -3146,6 +3261,7 @@ class _AnalysisRightWorkspace extends StatefulWidget {
   final Widget movesView;
   final Widget summaryView;
   final Widget coachingView;
+  final Widget notationPaperView;
 
   @override
   State<_AnalysisRightWorkspace> createState() =>
@@ -3192,29 +3308,38 @@ class _AnalysisRightWorkspaceState extends State<_AnalysisRightWorkspace> {
                 selected: _tabIndex == 3,
                 onTap: () => setState(() => _tabIndex = 3),
               ),
+              const SizedBox(width: 8),
+              _TopTabButton(
+                label: 'Notasyon Kagidi',
+                selected: _tabIndex == 4,
+                onTap: () => setState(() => _tabIndex = 4),
+              ),
             ],
           ),
-          const SizedBox(height: 12),
-          TextBox(
-            controller: widget.searchController,
-            placeholder: 'Oyuncu, acilis veya tarihe gore ara',
-            onChanged: (_) => widget.onSearchChanged(),
-          ),
-          const SizedBox(height: 10),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: _AnalysisArchiveFilter.values
-                .map(
-                  (filter) => _AnalysisArchiveFilterChip(
-                    label: filter.label,
-                    selected: widget.archiveFilter == filter,
-                    onTap: () => widget.onArchiveFilterChanged(filter),
-                  ),
-                )
-                .toList(),
-          ),
-          const SizedBox(height: 12),
+          if (_tabIndex == 3) ...<Widget>[
+            const SizedBox(height: 12),
+            TextBox(
+              controller: widget.searchController,
+              placeholder: 'Oyuncu, acilis veya tarihe gore ara',
+              onChanged: (_) => widget.onSearchChanged(),
+            ),
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: _AnalysisArchiveFilter.values
+                  .map(
+                    (filter) => _AnalysisArchiveFilterChip(
+                      label: filter.label,
+                      selected: widget.archiveFilter == filter,
+                      onTap: () => widget.onArchiveFilterChanged(filter),
+                    ),
+                  )
+                  .toList(),
+            ),
+            const SizedBox(height: 12),
+          ] else
+            const SizedBox(height: 12),
           Expanded(
             child: IndexedStack(
               index: _tabIndex,
@@ -3223,6 +3348,7 @@ class _AnalysisRightWorkspaceState extends State<_AnalysisRightWorkspace> {
                 widget.summaryView,
                 widget.coachingView,
                 widget.archiveView,
+                widget.notationPaperView,
               ],
             ),
           ),
