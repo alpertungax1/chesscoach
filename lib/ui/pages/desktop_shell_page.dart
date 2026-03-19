@@ -407,6 +407,7 @@ class _DesktopShellPageState extends ConsumerState<DesktopShellPage> {
           stockfishReady: stockfishReady,
           analysisState: analysisState,
           onOpenAnalysis: _openAnalysis,
+          onOpenDetailedGame: _openStoredGameInDetail,
         ),
       _ShellSection.analysis => _AnalysisWorkspace(
           key: const ValueKey('analysis'),
@@ -482,6 +483,14 @@ class _DesktopShellPageState extends ConsumerState<DesktopShellPage> {
     await _controller.loadGame(game);
     if (!mounted) return;
     setState(() => _section = _ShellSection.analysis);
+  }
+
+  Future<void> _openStoredGameInDetail(StoredGame game) async {
+    await _controller.loadGame(game);
+    if (!mounted) return;
+    await Navigator.of(context).push(
+      FluentPageRoute<void>(builder: (_) => const AnalysisPage()),
+    );
   }
 
   Future<void> _analyzeStoredGames(
@@ -585,6 +594,7 @@ class _DashboardWorkspace extends ConsumerStatefulWidget {
     required this.stockfishReady,
     required this.analysisState,
     required this.onOpenAnalysis,
+    required this.onOpenDetailedGame,
   });
 
   final AsyncValue<List<StoredGame>> recentGames;
@@ -593,6 +603,7 @@ class _DashboardWorkspace extends ConsumerStatefulWidget {
   final bool stockfishReady;
   final AnalysisState analysisState;
   final Future<void> Function() onOpenAnalysis;
+  final Future<void> Function(StoredGame game) onOpenDetailedGame;
 
   @override
   ConsumerState<_DashboardWorkspace> createState() =>
@@ -910,43 +921,71 @@ class _DashboardWorkspaceState extends ConsumerState<_DashboardWorkspace> {
                     label: 'Sure',
                     value: '${plan.totalMinutes} dk',
                   ),
+                  _DesktopInsightPill(
+                    label: 'Seans',
+                    value: '${plan.sessions.length}',
+                  ),
                 ],
               ),
               const SizedBox(height: 12),
-              ...plan.sessions.map(
-                (session) => Padding(
-                  padding: const EdgeInsets.only(bottom: 10),
-                  child: Container(
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF383838),
-                      borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: const Color(0xFF3A3A3A)),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          '${session.title} • ${session.durationMinutes} dk',
-                          style: FluentTheme.of(context).typography.bodyStrong,
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          session.focus,
-                          style: FluentTheme.of(context)
-                              .typography
-                              .caption
-                              ?.copyWith(
-                                color: const Color(0xFF3FC9BC),
-                              ),
-                        ),
-                        const SizedBox(height: 6),
-                        Text(session.drill),
-                      ],
+              ...plan.sessions.take(3).map(
+                    (session) => Container(
+                      margin: const EdgeInsets.only(bottom: 8),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 12, vertical: 10),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF383838),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: const Color(0xFF3A3A3A)),
+                      ),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  session.title,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: FluentTheme.of(context)
+                                      .typography
+                                      .bodyStrong,
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  session.focus,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: FluentTheme.of(context)
+                                      .typography
+                                      .caption
+                                      ?.copyWith(
+                                        color: const Color(0xFF3FC9BC),
+                                      ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  session.drill,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: FluentTheme.of(context)
+                                      .typography
+                                      .caption,
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Text(
+                            '${session.durationMinutes} dk',
+                            style:
+                                FluentTheme.of(context).typography.bodyStrong,
+                          ),
+                        ],
+                      ),
                     ),
                   ),
-                ),
-              ),
               const SizedBox(height: 6),
               puzzleFocusValue.when(
                 data: (snapshot) {
@@ -958,49 +997,57 @@ class _DashboardWorkspaceState extends ConsumerState<_DashboardWorkspace> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Kisisel taktik odaklari',
-                        style: FluentTheme.of(context).typography.bodyStrong,
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
                         snapshot.headline,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
                         style: FluentTheme.of(context).typography.caption,
                       ),
                       const SizedBox(height: 8),
-                      ...snapshot.items.map(
-                        (item) => Padding(
-                          padding: const EdgeInsets.only(bottom: 8),
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 12,
-                              vertical: 10,
-                            ),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFF343434),
-                              borderRadius: BorderRadius.circular(10),
-                              border:
-                                  Border.all(color: const Color(0xFF3A3A3A)),
-                            ),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  '${item.title} - ${item.sampleMove}',
-                                  style: FluentTheme.of(context)
-                                      .typography
-                                      .bodyStrong,
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: snapshot.items
+                            .take(3)
+                            .map(
+                              (item) => Container(
+                                constraints:
+                                    const BoxConstraints(minWidth: 180),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                  vertical: 10,
                                 ),
-                                const SizedBox(height: 4),
-                                Text(
-                                  item.drill,
-                                  style: FluentTheme.of(context)
-                                      .typography
-                                      .caption,
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFF343434),
+                                  borderRadius: BorderRadius.circular(10),
+                                  border: Border.all(
+                                    color: const Color(0xFF3A3A3A),
+                                  ),
                                 ),
-                              ],
-                            ),
-                          ),
-                        ),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      '${item.title} - ${item.sampleMove}',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: FluentTheme.of(context)
+                                          .typography
+                                          .bodyStrong,
+                                    ),
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      item.drill,
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: FluentTheme.of(context)
+                                          .typography
+                                          .caption,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            )
+                            .toList(),
                       ),
                     ],
                   );
@@ -1037,6 +1084,8 @@ class _DashboardWorkspaceState extends ConsumerState<_DashboardWorkspace> {
           }
 
           final weakest = snapshot.weakestOpening;
+          final topOpenings = snapshot.topOpenings.take(4).toList();
+          final recommendations = snapshot.recommendations.take(3).toList();
 
           return ListView(
             physics: const ClampingScrollPhysics(),
@@ -1067,35 +1116,42 @@ class _DashboardWorkspaceState extends ConsumerState<_DashboardWorkspace> {
                 ],
               ),
               if (weakest != null) ...[
-                const SizedBox(height: 14),
-                Text(
-                  'En kirilgan cizgi',
-                  style: FluentTheme.of(context).typography.bodyStrong,
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  '${weakest.eco} ${weakest.openingName}',
-                  style: FluentTheme.of(context).typography.bodyLarge?.copyWith(
-                        fontWeight: FontWeight.w700,
+                const SizedBox(height: 12),
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF383838),
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: const Color(0xFF3A3A3A)),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Zayif cizgi: ${weakest.eco} ${weakest.openingName}',
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: FluentTheme.of(context)
+                            .typography
+                            .bodyStrong
+                            ?.copyWith(fontWeight: FontWeight.w700),
                       ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  'Ort. CPL ${weakest.averageCentipawnLoss.toStringAsFixed(0)} • Agir hata %{(weakest.blunderRate * 100).toStringAsFixed(1)}',
-                  style: FluentTheme.of(context).typography.caption,
+                      const SizedBox(height: 4),
+                      Text(
+                        'Kayip ${weakest.averageCentipawnLoss.toStringAsFixed(0)} • Agir hata %{(weakest.blunderRate * 100).toStringAsFixed(1)}',
+                        style: FluentTheme.of(context).typography.caption,
+                      ),
+                    ],
+                  ),
                 ),
               ],
-              const SizedBox(height: 14),
-              Text(
-                'En cok oynananlar',
-                style: FluentTheme.of(context).typography.bodyStrong,
-              ),
-              const SizedBox(height: 8),
-              ...snapshot.topOpenings.map(
+              const SizedBox(height: 12),
+              ...topOpenings.map(
                 (entry) => Container(
                   margin: const EdgeInsets.only(bottom: 8),
                   padding:
-                      const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
                   decoration: BoxDecoration(
                     color: const Color(0xFF383838),
                     borderRadius: BorderRadius.circular(10),
@@ -1109,14 +1165,14 @@ class _DashboardWorkspaceState extends ConsumerState<_DashboardWorkspace> {
                           children: [
                             Text(
                               '${entry.eco} ${entry.openingName}',
-                              maxLines: 1,
+                              maxLines: 2,
                               overflow: TextOverflow.ellipsis,
                               style:
                                   FluentTheme.of(context).typography.bodyStrong,
                             ),
                             const SizedBox(height: 2),
                             Text(
-                              '${entry.gamesCount} oyun • CPL ${entry.averageCentipawnLoss.toStringAsFixed(0)}',
+                              '${entry.gamesCount} oyun • Kayip ${entry.averageCentipawnLoss.toStringAsFixed(0)}',
                               style: FluentTheme.of(context).typography.caption,
                             ),
                           ],
@@ -1135,29 +1191,33 @@ class _DashboardWorkspaceState extends ConsumerState<_DashboardWorkspace> {
                   ),
                 ),
               ),
-              if (snapshot.repertoireTree.isNotEmpty) ...[
-                const SizedBox(height: 10),
-                Text(
-                  'Repertuar agaci',
-                  style: FluentTheme.of(context).typography.bodyStrong,
-                ),
+              if (recommendations.isNotEmpty) ...[
                 const SizedBox(height: 8),
-                ...snapshot.repertoireTree.map(
-                  (node) => _OpeningTreeBranch(node: node),
-                ),
-              ],
-              if (snapshot.recommendations.isNotEmpty) ...[
-                const SizedBox(height: 8),
-                Text(
-                  'Sonraki calisma',
-                  style: FluentTheme.of(context).typography.bodyStrong,
-                ),
-                const SizedBox(height: 6),
-                ...snapshot.recommendations.map(
-                  (item) => Padding(
-                    padding: const EdgeInsets.only(bottom: 6),
-                    child: Text('• $item'),
-                  ),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: recommendations
+                      .map(
+                        (item) => Container(
+                          constraints: const BoxConstraints(minWidth: 180),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 9,
+                          ),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF343434),
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(color: const Color(0xFF3A3A3A)),
+                          ),
+                          child: Text(
+                            item,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: FluentTheme.of(context).typography.caption,
+                          ),
+                        ),
+                      )
+                      .toList(),
                 ),
               ],
             ],
@@ -1189,61 +1249,116 @@ class _DashboardWorkspaceState extends ConsumerState<_DashboardWorkspace> {
             physics: const ClampingScrollPhysics(),
             children: [
               Text(
-                snapshot.title,
-                style: FluentTheme.of(context).typography.bodyStrong?.copyWith(
-                      color: const Color(0xFF3FC9BC),
-                    ),
-              ),
-              const SizedBox(height: 6),
-              Text(
                 snapshot.headline,
                 style: FluentTheme.of(context).typography.bodyLarge?.copyWith(
                       fontWeight: FontWeight.w700,
                     ),
               ),
+              const SizedBox(height: 10),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  _DesktopInsightPill(label: 'Baslik', value: snapshot.title),
+                  if (snapshot.focusAreas.isNotEmpty)
+                    _DesktopInsightPill(
+                      label: 'Odak',
+                      value: '${snapshot.focusAreas.length}',
+                    ),
+                  if (snapshot.summaryPoints.isNotEmpty)
+                    _DesktopInsightPill(
+                      label: 'Ozet',
+                      value: '${snapshot.summaryPoints.length}',
+                    ),
+                ],
+              ),
               if (snapshot.summaryPoints.isNotEmpty) ...[
                 const SizedBox(height: 12),
-                ...snapshot.summaryPoints.map(
-                  (item) => Padding(
-                    padding: const EdgeInsets.only(bottom: 6),
-                    child: Text('• $item'),
-                  ),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: snapshot.summaryPoints
+                      .take(4)
+                      .map(
+                        (item) => Container(
+                          constraints: const BoxConstraints(minWidth: 180),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 9,
+                          ),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF343434),
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(color: const Color(0xFF3A3A3A)),
+                          ),
+                          child: Text(
+                            item,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      )
+                      .toList(),
                 ),
               ],
               if (snapshot.focusAreas.isNotEmpty) ...[
                 const SizedBox(height: 10),
-                Text(
-                  'Bu hafta odak',
-                  style: FluentTheme.of(context).typography.bodyStrong,
-                ),
-                const SizedBox(height: 6),
-                ...snapshot.focusAreas.map(
-                  (item) => Container(
-                    margin: const EdgeInsets.only(bottom: 8),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 10,
-                    ),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF343434),
-                      borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: const Color(0xFF3A3A3A)),
-                    ),
-                    child: Text(item),
-                  ),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: snapshot.focusAreas
+                      .take(4)
+                      .map(
+                        (item) => Container(
+                          constraints: const BoxConstraints(minWidth: 180),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 9,
+                          ),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF343434),
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(color: const Color(0xFF3A3A3A)),
+                          ),
+                          child: Text(
+                            item,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      )
+                      .toList(),
                 ),
               ],
-              const SizedBox(height: 2),
-              Text(
-                'Sonraki adim',
-                style: FluentTheme.of(context).typography.bodyStrong,
-              ),
-              const SizedBox(height: 6),
-              Text(
-                snapshot.nextStep,
-                style: FluentTheme.of(context).typography.caption?.copyWith(
-                      color: const Color(0xFFD9D9D9),
+              const SizedBox(height: 10),
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF343434),
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: const Color(0xFF3A3A3A)),
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Icon(FluentIcons.forward, size: 14),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        snapshot.nextStep,
+                        maxLines: 3,
+                        overflow: TextOverflow.ellipsis,
+                        style: FluentTheme.of(context)
+                            .typography
+                            .caption
+                            ?.copyWith(
+                              color: const Color(0xFFD9D9D9),
+                            ),
+                      ),
                     ),
+                  ],
+                ),
               ),
             ],
           );
@@ -1311,6 +1426,14 @@ class _DashboardWorkspaceState extends ConsumerState<_DashboardWorkspace> {
                         ],
                       ),
                     ),
+                    const SizedBox(width: 10),
+                    SizedBox(
+                      width: 64,
+                      child: Button(
+                        onPressed: () => widget.onOpenDetailedGame(game),
+                        child: const Text('Ac'),
+                      ),
+                    ),
                   ],
                 ),
               );
@@ -1319,63 +1442,6 @@ class _DashboardWorkspaceState extends ConsumerState<_DashboardWorkspace> {
         },
         error: (error, _) => Center(child: Text(error.toString())),
         loading: () => const Center(child: ProgressRing()),
-      ),
-    );
-  }
-}
-
-class _OpeningTreeBranch extends StatelessWidget {
-  const _OpeningTreeBranch({
-    required this.node,
-    this.depth = 0,
-  });
-
-  final OpeningTreeNode node;
-  final int depth;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: EdgeInsets.only(left: depth * 14.0, bottom: 6),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-            decoration: BoxDecoration(
-              color: depth == 0
-                  ? const Color(0xFF383838)
-                  : const Color(0xFF313131),
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: const Color(0xFF3A3A3A)),
-            ),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    node.move,
-                    style: FluentTheme.of(context).typography.bodyStrong,
-                  ),
-                ),
-                Text(
-                  '${node.frequency}x',
-                  style: FluentTheme.of(context).typography.caption?.copyWith(
-                        color: const Color(0xFF3FC9BC),
-                      ),
-                ),
-              ],
-            ),
-          ),
-          if (node.children.isNotEmpty) ...[
-            const SizedBox(height: 6),
-            ...node.children.map(
-              (child) => _OpeningTreeBranch(
-                node: child,
-                depth: depth + 1,
-              ),
-            ),
-          ],
-        ],
       ),
     );
   }
