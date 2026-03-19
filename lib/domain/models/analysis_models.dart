@@ -10,6 +10,7 @@ class AppProfile {
     required this.username,
     required this.displayName,
     required this.authProvider,
+    this.puzzleScore = 1200,
     this.googleEmail,
     this.email,
     this.hasPassword = false,
@@ -19,6 +20,7 @@ class AppProfile {
   final String username;
   final String displayName;
   final String authProvider;
+  final int puzzleScore;
   final String? googleEmail;
   final String? email;
   final bool hasPassword;

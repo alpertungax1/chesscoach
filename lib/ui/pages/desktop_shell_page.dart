@@ -1974,8 +1974,10 @@ class _PuzzleWorkspace extends ConsumerStatefulWidget {
 }
 
 class _PuzzleWorkspaceState extends ConsumerState<_PuzzleWorkspace> {
+  static int _lastSourceTabIndex = 0;
+
   int _selectedIndex = 0;
-  int _sourceTabIndex = 0;
+  int _sourceTabIndex = _lastSourceTabIndex;
   int _detailTabIndex = 0;
   bool _revealed = false;
   String? _feedback;
@@ -2001,6 +2003,7 @@ class _PuzzleWorkspaceState extends ConsumerState<_PuzzleWorkspace> {
   void _selectSourceTab(int index) {
     setState(() {
       _sourceTabIndex = index;
+      _lastSourceTabIndex = index;
       _selectedIndex = 0;
       _detailTabIndex = 0;
       _resetAttemptState();
@@ -2126,6 +2129,49 @@ class _PuzzleWorkspaceState extends ConsumerState<_PuzzleWorkspace> {
       _feedback = isCorrect
           ? 'Dogru. En iyi hamle tahtada uygulandi.'
           : 'Bu hamle oynanabilir ama en guclu devam bu degil. Tahtada sonucunu gorebilirsiniz.';
+    });
+
+    _recordPuzzleResult(isCorrect);
+    if (isCorrect) {
+      _scheduleNextPuzzleAdvance();
+    }
+  }
+
+  Future<void> _recordPuzzleResult(bool success) async {
+    final database = ref.read(appDatabaseProvider);
+    final updated = await database.applyPuzzleScoreResult(success: success);
+    if (updated != null && mounted) {
+      await ref.read(authProvider.notifier).refreshCurrentProfile();
+    }
+  }
+
+  void _scheduleNextPuzzleAdvance() {
+    final expectedIndex = _selectedIndex;
+    Future<void>.delayed(const Duration(milliseconds: 1300), () {
+      if (!mounted) {
+        return;
+      }
+      if (_attemptCorrect != true || _selectedIndex != expectedIndex) {
+        return;
+      }
+      _goToNextPuzzle();
+    });
+  }
+
+  void _goToNextPuzzle() {
+    final personal = ref.read(puzzleWorkspaceSnapshotProvider).valueOrNull;
+    final gm = ref.read(gmPuzzleWorkspaceSnapshotProvider).valueOrNull;
+    final activeSnapshot = _sourceTabIndex == 0 ? personal : gm;
+    final count = activeSnapshot?.exercises.length ?? 0;
+    if (count <= 1) {
+      setState(_resetAttemptState);
+      return;
+    }
+
+    setState(() {
+      _selectedIndex = (_selectedIndex + 1) % count;
+      _detailTabIndex = 0;
+      _resetAttemptState();
     });
   }
 
@@ -2357,105 +2403,6 @@ class _PuzzleWorkspaceState extends ConsumerState<_PuzzleWorkspace> {
     );
   }
 
-  Widget _buildPuzzleList(
-    BuildContext context,
-    PuzzleWorkspaceSnapshot snapshot,
-    int selectedIndex,
-  ) {
-    final isDark = FluentTheme.of(context).brightness == Brightness.dark;
-    return _PanelCard(
-      title: 'Seans listesi',
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            snapshot.headline,
-            style: FluentTheme.of(context).typography.caption,
-          ),
-          const SizedBox(height: 12),
-          Expanded(
-            child: ListView.separated(
-              physics: const ClampingScrollPhysics(),
-              itemCount: snapshot.exercises.length,
-              separatorBuilder: (_, __) => const SizedBox(height: 8),
-              itemBuilder: (context, index) {
-                final exercise = snapshot.exercises[index];
-                final selected = index == selectedIndex;
-                return Button(
-                  style: ButtonStyle(
-                    padding: const WidgetStatePropertyAll(EdgeInsets.zero),
-                    backgroundColor: WidgetStatePropertyAll(
-                      selected
-                          ? (isDark
-                              ? const Color(0xFF213836)
-                              : const Color(0xFFD9F5F1))
-                          : (isDark
-                              ? const Color(0xFF343434)
-                              : const Color(0xFFF7F9FC)),
-                    ),
-                    shape: WidgetStatePropertyAll(
-                      RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                        side: BorderSide(
-                          color: selected
-                              ? const Color(0xFF3FC9BC)
-                              : (isDark
-                                  ? const Color(0xFF3A3A3A)
-                                  : const Color(0xFFD6DAE1)),
-                        ),
-                      ),
-                    ),
-                  ),
-                  onPressed: () => _selectPuzzle(index),
-                  child: Padding(
-                    padding: const EdgeInsets.all(12),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          exercise.title,
-                          style: FluentTheme.of(context)
-                              .typography
-                              .bodyStrong
-                              ?.copyWith(
-                                color:
-                                    selected ? const Color(0xFF3FC9BC) : null,
-                              ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          exercise.sourceGame.localizedTitle,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: FluentTheme.of(context).typography.caption,
-                        ),
-                        const SizedBox(height: 6),
-                        Wrap(
-                          spacing: 8,
-                          runSpacing: 8,
-                          children: [
-                            _DesktopInsightPill(
-                              label: 'Kaynak',
-                              value: exercise.sourceMoveLabel,
-                            ),
-                            _DesktopInsightPill(
-                              label: 'Tema',
-                              value: _phaseLabel(exercise.phase),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                );
-              },
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
   Widget _buildPuzzleBoardPanel(BuildContext context, PuzzleExercise exercise) {
     final resolvedFen = _revealed
         ? _applyMoveToFen(exercise.fen, exercise.expectedMove)
@@ -2584,6 +2531,10 @@ class _PuzzleWorkspaceState extends ConsumerState<_PuzzleWorkspace> {
                 onPressed: () => widget.onOpenGame(exercise.sourceGame),
                 child: const Text('Kaynak oyunu ac'),
               ),
+              Button(
+                onPressed: _goToNextPuzzle,
+                child: const Text('Sonraki puzzle'),
+              ),
             ],
           ),
           if (_feedback != null && _attemptCorrect == null) ...[
@@ -2605,6 +2556,10 @@ class _PuzzleWorkspaceState extends ConsumerState<_PuzzleWorkspace> {
     int selectedIndex,
   ) {
     final isDark = FluentTheme.of(context).brightness == Brightness.dark;
+    final surfaceColor =
+        isDark ? const Color(0xFF2E2E2E) : const Color(0xFFF7F9FC);
+    final softBorderColor =
+        isDark ? const Color(0xFF3A3A3A) : const Color(0xFFD6DAE1);
     final eventName = exercise.sourceGame.headers['Event'] ?? '-';
     final result = exercise.sourceGame.result ?? '-';
     final openingName = exercise.sourceGame.opening?.localizedDisplayName ??
@@ -2620,26 +2575,25 @@ class _PuzzleWorkspaceState extends ConsumerState<_PuzzleWorkspace> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
-          Row(
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
             children: <Widget>[
               _PuzzleTopTabButton(
                 label: 'Cozum',
                 selected: _detailTabIndex == 0,
                 onTap: () => setState(() => _detailTabIndex = 0),
               ),
-              const SizedBox(width: 8),
               _PuzzleTopTabButton(
                 label: 'Kaynak',
                 selected: _detailTabIndex == 1,
                 onTap: () => setState(() => _detailTabIndex = 1),
               ),
-              const SizedBox(width: 8),
               _PuzzleTopTabButton(
                 label: 'Varyant',
                 selected: _detailTabIndex == 2,
                 onTap: () => setState(() => _detailTabIndex = 2),
               ),
-              const SizedBox(width: 8),
               _PuzzleTopTabButton(
                 label: 'Liste',
                 selected: _detailTabIndex == 3,
@@ -2647,7 +2601,19 @@ class _PuzzleWorkspaceState extends ConsumerState<_PuzzleWorkspace> {
               ),
             ],
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              _DesktopInsightPill(
+                  label: 'Tema', value: _phaseLabel(exercise.phase)),
+              _DesktopInsightPill(label: 'Sira', value: sideToMove),
+              _DesktopInsightPill(
+                  label: 'Kaynak', value: exercise.sourceMoveLabel),
+            ],
+          ),
+          const SizedBox(height: 10),
           Expanded(
             child: IndexedStack(
               index: _detailTabIndex,
@@ -2661,47 +2627,68 @@ class _PuzzleWorkspaceState extends ConsumerState<_PuzzleWorkspace> {
                         exercise.title,
                         style: FluentTheme.of(context).typography.title,
                       ),
-                      const SizedBox(height: 6),
+                      const SizedBox(height: 4),
                       Text(
                         '$sideToMove oynar. ${exercise.prompt}',
                         style: FluentTheme.of(context)
                             .typography
-                            .bodyLarge
+                            .body
                             ?.copyWith(fontWeight: FontWeight.w700),
                       ),
-                      const SizedBox(height: 12),
+                      const SizedBox(height: 10),
                       Container(
                         width: double.infinity,
-                        padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(
-                          color: isDark
-                              ? const Color(0xFF343434)
-                              : const Color(0xFFF7F9FC),
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(
-                            color: isDark
-                                ? const Color(0xFF3A3A3A)
-                                : const Color(0xFFD6DAE1),
-                          ),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 10,
                         ),
-                        child: Text(exercise.note),
+                        decoration: BoxDecoration(
+                          color: surfaceColor,
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: softBorderColor),
+                        ),
+                        child: Text(
+                          exercise.note,
+                          style: FluentTheme.of(context).typography.body,
+                        ),
                       ),
                       if (_revealed) ...<Widget>[
-                        const SizedBox(height: 12),
+                        const SizedBox(height: 10),
                         Container(
                           width: double.infinity,
-                          padding: const EdgeInsets.all(12),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 10,
+                          ),
                           decoration: BoxDecoration(
-                            color: const Color(0xFF213836),
+                            color: isDark
+                                ? const Color(0xFF213836)
+                                : const Color(0xFFE7F7F4),
                             borderRadius: BorderRadius.circular(12),
                             border: Border.all(color: const Color(0xFF3FC9BC)),
                           ),
-                          child: Text(
-                            'En iyi hamle: ${exercise.expectedMove}',
-                            style: FluentTheme.of(context)
-                                .typography
-                                .bodyStrong
-                                ?.copyWith(color: const Color(0xFF3FC9BC)),
+                          child: Row(
+                            children: [
+                              const Icon(
+                                FluentIcons.check_mark,
+                                size: 14,
+                                color: Color(0xFF3FC9BC),
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  'En iyi hamle: ${exercise.expectedMove}',
+                                  style: FluentTheme.of(context)
+                                      .typography
+                                      .bodyStrong
+                                      ?.copyWith(
+                                        color: isDark
+                                            ? const Color(0xFF3FC9BC)
+                                            : const Color(0xFF0D8F84),
+                                      ),
+                                ),
+                              ),
+                            ],
                           ),
                         ),
                       ],
@@ -2724,15 +2711,29 @@ class _PuzzleWorkspaceState extends ConsumerState<_PuzzleWorkspace> {
                               style:
                                   FluentTheme.of(context).typography.bodyStrong,
                             ),
-                            const SizedBox(height: 6),
-                            Text('Etkinlik: $eventName'),
-                            Text('Sonuc: $result'),
-                            Text('Acilis: $openingName'),
-                            Text('Kaynak hamle: ${exercise.sourceMoveLabel}'),
+                            const SizedBox(height: 8),
+                            Wrap(
+                              spacing: 8,
+                              runSpacing: 8,
+                              children: [
+                                _DesktopInsightPill(
+                                  label: 'Etkinlik',
+                                  value: eventName,
+                                ),
+                                _DesktopInsightPill(
+                                  label: 'Sonuc',
+                                  value: result,
+                                ),
+                                _DesktopInsightPill(
+                                  label: 'Acilis',
+                                  value: openingName,
+                                ),
+                              ],
+                            ),
                           ],
                         ),
                       ),
-                      const SizedBox(height: 12),
+                      const SizedBox(height: 10),
                       Button(
                         onPressed: () => widget.onOpenGame(exercise.sourceGame),
                         child: const Text('Kaynak oyunu ac'),
@@ -2742,20 +2743,179 @@ class _PuzzleWorkspaceState extends ConsumerState<_PuzzleWorkspace> {
                 ),
                 SingleChildScrollView(
                   physics: const ClampingScrollPhysics(),
-                  child: _buildPuzzleInfoCard(
-                    context,
-                    title: 'Devam hamleleri',
-                    child: Text(
-                      variationPreview,
-                      style: FluentTheme.of(context).typography.body,
-                    ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _buildPuzzleInfoCard(
+                        context,
+                        title: 'Devam hamleleri',
+                        child: Text(
+                          variationPreview,
+                          style: FluentTheme.of(context).typography.body,
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 10,
+                        ),
+                        decoration: BoxDecoration(
+                          color: surfaceColor,
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: softBorderColor),
+                        ),
+                        child: Text(
+                          'Varyant zinciri, GM oyunundaki en kuvvetli devam akisini hizli tekrar etmeniz icin burada tutuluyor.',
+                          style: FluentTheme.of(context).typography.caption,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-                _buildPuzzleList(context, snapshot, selectedIndex),
+                Container(
+                  decoration: BoxDecoration(
+                    color: isDark
+                        ? const Color(0xFF242424)
+                        : const Color(0xFFF8FAFC),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: softBorderColor),
+                  ),
+                  padding: const EdgeInsets.all(8),
+                  child: _buildPuzzleList(
+                    context,
+                    snapshot,
+                    selectedIndex,
+                    compact: true,
+                  ),
+                ),
               ],
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildPuzzleList(
+    BuildContext context,
+    PuzzleWorkspaceSnapshot snapshot,
+    int selectedIndex, {
+    bool compact = false,
+  }) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (compact) ...[
+          Padding(
+            padding: const EdgeInsets.only(left: 4, right: 4, bottom: 8),
+            child: Text(
+              '${snapshot.exercises.length} puzzle hazir. Istediginiz konumu listeden degistirin.',
+              style: FluentTheme.of(context).typography.caption,
+            ),
+          ),
+        ],
+        Expanded(
+          child: ListView.separated(
+            itemCount: snapshot.exercises.length,
+            itemBuilder: (context, index) {
+              final exercise = snapshot.exercises[index];
+              final selected = index == selectedIndex;
+              return _buildPuzzleListRow(
+                context,
+                exercise: exercise,
+                index: index,
+                selected: selected,
+                compact: compact,
+              );
+            },
+            separatorBuilder: (_, __) => const SizedBox(height: 8),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildPuzzleListRow(
+    BuildContext context, {
+    required PuzzleExercise exercise,
+    required int index,
+    required bool selected,
+    required bool compact,
+  }) {
+    final isDark = FluentTheme.of(context).brightness == Brightness.dark;
+    final rowColor = selected
+        ? (isDark ? const Color(0xFF183B3A) : const Color(0xFFE7F7F4))
+        : (isDark ? const Color(0xFF2C2C2C) : const Color(0xFFF8FAFC));
+    final outlineColor = selected
+        ? const Color(0xFF3FC9BC)
+        : (isDark ? const Color(0xFF3A3A3A) : const Color(0xFFD6DAE1));
+
+    return GestureDetector(
+      onTap: () => _selectPuzzle(index),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        curve: Curves.easeOut,
+        padding: EdgeInsets.all(compact ? 10 : 12),
+        decoration: BoxDecoration(
+          color: rowColor,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: outlineColor),
+        ),
+        child: Row(
+          children: <Widget>[
+            Container(
+              width: 26,
+              height: 26,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: selected
+                    ? const Color(0xFF3FC9BC).withValues(alpha: 0.18)
+                    : (isDark
+                        ? const Color(0xFF353535)
+                        : const Color(0xFFF0F3F8)),
+                shape: BoxShape.circle,
+              ),
+              child: Text(
+                '${index + 1}',
+                style: FluentTheme.of(context).typography.caption?.copyWith(
+                      fontWeight: FontWeight.w700,
+                      color: selected ? const Color(0xFF3FC9BC) : null,
+                    ),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text(
+                    exercise.title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style:
+                        FluentTheme.of(context).typography.bodyStrong?.copyWith(
+                              color: selected ? const Color(0xFF3FC9BC) : null,
+                            ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    exercise.sourceGame.localizedTitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: FluentTheme.of(context).typography.caption,
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            Text(
+              exercise.sourceMoveLabel,
+              style: FluentTheme.of(context).typography.caption,
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -2768,7 +2928,7 @@ class _PuzzleWorkspaceState extends ConsumerState<_PuzzleWorkspace> {
     final isDark = FluentTheme.of(context).brightness == Brightness.dark;
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
         color: isDark ? const Color(0xFF343434) : const Color(0xFFF7F9FC),
         borderRadius: BorderRadius.circular(12),
@@ -2783,7 +2943,7 @@ class _PuzzleWorkspaceState extends ConsumerState<_PuzzleWorkspace> {
             title,
             style: FluentTheme.of(context).typography.bodyStrong,
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 6),
           child,
         ],
       ),
@@ -6011,6 +6171,10 @@ class _ProfileWorkspaceState extends ConsumerState<_ProfileWorkspace> {
                     _SummaryLine(
                       label: 'Uygulama sifresi',
                       value: profile.hasPassword ? 'Ayarlanmis' : 'Henuz yok',
+                    ),
+                    _SummaryLine(
+                      label: 'Puzzle puani',
+                      value: profile.puzzleScore.toString(),
                     ),
                     const SizedBox(height: 16),
                     TextBox(

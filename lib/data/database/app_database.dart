@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:convert';
 
 import 'package:drift/drift.dart';
@@ -26,6 +27,7 @@ class AppDatabase {
         password TEXT,
         display_name TEXT NOT NULL,
         auth_provider TEXT NOT NULL,
+        puzzle_score INTEGER NOT NULL DEFAULT 1200,
         email TEXT,
         google_email TEXT,
         created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
@@ -40,6 +42,17 @@ class AppDatabase {
     if (!hasEmail) {
       await _executor.runCustom('ALTER TABLE profiles ADD COLUMN email TEXT');
     }
+    final hasPuzzleScore = profileColumns.any(
+      (row) => row['name'] == 'puzzle_score',
+    );
+    if (!hasPuzzleScore) {
+      await _executor.runCustom(
+        'ALTER TABLE profiles ADD COLUMN puzzle_score INTEGER NOT NULL DEFAULT 1200',
+      );
+    }
+    await _executor.runCustom(
+      'UPDATE profiles SET puzzle_score = 1200 WHERE puzzle_score IS NULL',
+    );
 
     await _executor.runCustom('''
       CREATE TABLE IF NOT EXISTS app_session (
@@ -397,6 +410,41 @@ class AppDatabase {
     return _mapProfileRow(updated.first);
   }
 
+  Future<AppProfile?> applyPuzzleScoreResult({
+    required bool success,
+    int successDelta = 12,
+    int failureDelta = -8,
+  }) async {
+    await init();
+    final activeProfileId = await _currentProfileId();
+    if (activeProfileId == null) {
+      return null;
+    }
+
+    final rows = await _executor.runSelect(
+      'SELECT puzzle_score FROM profiles WHERE id = ? LIMIT 1',
+      <Object?>[activeProfileId],
+    );
+    if (rows.isEmpty) {
+      return null;
+    }
+
+    final currentScore = (rows.first['puzzle_score'] as int?) ?? 1200;
+    final delta = success ? successDelta : failureDelta;
+    final nextScore = math.max(0, currentScore + delta);
+
+    await _executor.runUpdate(
+      'UPDATE profiles SET puzzle_score = ? WHERE id = ?',
+      <Object?>[nextScore, activeProfileId],
+    );
+
+    final updated = await _executor.runSelect(
+      'SELECT * FROM profiles WHERE id = ? LIMIT 1',
+      <Object?>[activeProfileId],
+    );
+    return updated.isEmpty ? null : _mapProfileRow(updated.first);
+  }
+
   Future<int> insertGame(StoredGame game) async {
     await init();
     final activeProfileId = await _currentProfileId();
@@ -747,6 +795,7 @@ class AppDatabase {
       username: row['username'] as String,
       displayName: row['display_name'] as String,
       authProvider: row['auth_provider'] as String,
+      puzzleScore: (row['puzzle_score'] as int?) ?? 1200,
       googleEmail: googleEmail,
       email: storedEmail ?? googleEmail,
       hasPassword: password != null && password.trim().isNotEmpty,

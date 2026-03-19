@@ -119,4 +119,9 @@ class AuthController extends StateNotifier<AsyncValue<AppProfile?>> {
       state = AsyncValue.error(error, stackTrace);
     }
   }
+
+  Future<void> refreshCurrentProfile() async {
+    final profile = await database.currentProfile();
+    state = AsyncValue.data(profile);
+  }
 }
