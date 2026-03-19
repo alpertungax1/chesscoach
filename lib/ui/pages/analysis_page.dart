@@ -1794,6 +1794,7 @@ class _AnalysisDesktopLayout extends StatelessWidget {
                       row: row,
                       currentPly: state.currentPly,
                       onJumpToPly: controller.jumpToPly,
+                      darkTheme: true,
                     );
                   }).toList(),
                 ),
@@ -2873,11 +2874,13 @@ class _ScoreSheetMoveToken extends StatelessWidget {
     required this.move,
     required this.selected,
     required this.onTap,
+    this.darkTheme = false,
   });
 
   final ParsedMove move;
   final bool selected;
   final VoidCallback onTap;
+  final bool darkTheme;
 
   @override
   Widget build(BuildContext context) {
@@ -2888,13 +2891,21 @@ class _ScoreSheetMoveToken extends StatelessWidget {
           EdgeInsets.symmetric(horizontal: 6, vertical: 4),
         ),
         backgroundColor: WidgetStatePropertyAll(
-          selected ? const Color(0xFF232645) : Colors.transparent,
+          selected
+              ? const Color(0xFF1B2F6B)
+              : darkTheme
+                  ? const Color(0xFF262626)
+                  : Colors.transparent,
         ),
         shape: WidgetStatePropertyAll(
           RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(3),
             side: BorderSide(
-              color: selected ? const Color(0xFF232645) : Colors.transparent,
+              color: selected
+                  ? const Color(0xFF1B2F6B)
+                  : darkTheme
+                      ? const Color(0xFF262626)
+                      : Colors.transparent,
             ),
           ),
         ),
@@ -2902,9 +2913,13 @@ class _ScoreSheetMoveToken extends StatelessWidget {
       child: Text(
         move.san,
         style: FluentTheme.of(context).typography.body?.copyWith(
-              color:
-                  selected ? const Color(0xFFF7F2E3) : const Color(0xFF243A86),
+              color: darkTheme
+                  ? const Color(0xFFF6F7FB)
+                  : selected
+                      ? const Color(0xFFF7F2E3)
+                      : const Color(0xFF243A86),
               fontStyle: FontStyle.italic,
+              fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
             ),
       ),
     );
@@ -2916,11 +2931,13 @@ class _InlineNotationPair extends StatelessWidget {
     required this.row,
     required this.currentPly,
     required this.onJumpToPly,
+    this.darkTheme = false,
   });
 
   final _MoveRow row;
   final int currentPly;
   final ValueChanged<int> onJumpToPly;
+  final bool darkTheme;
 
   @override
   Widget build(BuildContext context) {
@@ -2932,7 +2949,9 @@ class _InlineNotationPair extends StatelessWidget {
         Text(
           '${row.moveNumber}.',
           style: FluentTheme.of(context).typography.body?.copyWith(
-                color: const Color(0xFF151A28),
+                color: darkTheme
+                    ? const Color(0xFFE8ECF4)
+                    : const Color(0xFF151A28),
                 fontWeight: FontWeight.w700,
               ),
         ),
@@ -2941,12 +2960,14 @@ class _InlineNotationPair extends StatelessWidget {
             move: row.white!,
             selected: row.white!.ply == currentPly,
             onTap: () => onJumpToPly(row.white!.ply),
+            darkTheme: darkTheme,
           ),
         if (row.black != null)
           _ScoreSheetMoveToken(
             move: row.black!,
             selected: row.black!.ply == currentPly,
             onTap: () => onJumpToPly(row.black!.ply),
+            darkTheme: darkTheme,
           ),
       ],
     );
