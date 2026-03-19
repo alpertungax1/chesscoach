@@ -4966,21 +4966,24 @@ class _LibraryWorkspaceState extends ConsumerState<_LibraryWorkspace> {
             Expanded(
               child: Container(
                 decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.02),
+                  color: FluentTheme.of(context).brightness == Brightness.dark
+                      ? Colors.white.withValues(alpha: 0.02)
+                      : const Color(0xFFF8FAFC),
                   borderRadius: BorderRadius.circular(12),
                   border: Border.all(
-                    color: Colors.white.withValues(alpha: 0.06),
+                    color: FluentTheme.of(context).brightness == Brightness.dark
+                        ? Colors.white.withValues(alpha: 0.06)
+                        : const Color(0xFFD6DAE1),
                   ),
                 ),
                 child: Column(
                   children: [
                     _GameTableHeader(showSourceDetails: showSourceDetails),
-                    const Divider(size: 1),
                     Expanded(
                       child: ListView.separated(
                         physics: const ClampingScrollPhysics(),
                         itemCount: visibleGames.length,
-                        separatorBuilder: (_, __) => const Divider(size: 1),
+                        separatorBuilder: (_, __) => const SizedBox.shrink(),
                         itemBuilder: (context, index) {
                           final game = visibleGames[index];
                           return _GameTableRow(
@@ -5259,24 +5262,60 @@ class _GameTableHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final textStyle = FluentTheme.of(context)
-        .typography
-        .caption
-        ?.copyWith(color: Colors.white.withValues(alpha: 0.7));
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+    final isDark = FluentTheme.of(context).brightness == Brightness.dark;
+    final textStyle = FluentTheme.of(context).typography.caption?.copyWith(
+          color: isDark ? const Color(0xFFD0D5DD) : const Color(0xFF475467),
+          fontWeight: FontWeight.w700,
+        );
+    return Container(
+      margin: const EdgeInsets.fromLTRB(12, 12, 12, 0),
+      decoration: BoxDecoration(
+        color: isDark ? const Color(0xFF313131) : const Color(0xFFF2F4F7),
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(10)),
+        border: Border.all(
+          color: isDark ? const Color(0xFF404040) : const Color(0xFFD6DAE1),
+        ),
+      ),
       child: Row(
         children: [
-          const SizedBox(width: 36),
-          Expanded(flex: 4, child: Text('Oyun', style: textStyle)),
-          Expanded(
-            flex: 3,
-            child: Text(showSourceDetails ? 'Oyuncular' : 'Acilis',
-                style: textStyle),
+          _GameGridCell(
+            width: 52,
+            text: 'Sec',
+            header: true,
+            isFirst: true,
+            textStyle: textStyle,
           ),
-          Expanded(flex: 2, child: Text('Sonuc', style: textStyle)),
-          Expanded(flex: 3, child: Text('Tarih', style: textStyle)),
-          const SizedBox(width: 72),
+          _GameGridCell(
+            flex: 4,
+            text: 'Oyun',
+            header: true,
+            textStyle: textStyle,
+          ),
+          _GameGridCell(
+            flex: 3,
+            text: showSourceDetails ? 'Oyuncular' : 'Acilis',
+            header: true,
+            textStyle: textStyle,
+          ),
+          _GameGridCell(
+            flex: 2,
+            text: 'Sonuc',
+            header: true,
+            textStyle: textStyle,
+          ),
+          _GameGridCell(
+            flex: 2,
+            text: 'Tarih',
+            header: true,
+            textStyle: textStyle,
+          ),
+          _GameGridCell(
+            width: 88,
+            text: 'Ac',
+            header: true,
+            isLast: true,
+            textStyle: textStyle,
+          ),
         ],
       ),
     );
@@ -5300,6 +5339,7 @@ class _GameTableRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = FluentTheme.of(context).brightness == Brightness.dark;
     final dateLabel = game.createdAt == null
         ? '-'
         : '${game.createdAt!.day.toString().padLeft(2, '0')}.${game.createdAt!.month.toString().padLeft(2, '0')}.${game.createdAt!.year}';
@@ -5307,18 +5347,36 @@ class _GameTableRow extends StatelessWidget {
         ? '${game.whitePlayer} - ${game.blackPlayer}'
         : game.opening?.localizedDisplayName ?? 'Acilis bilinmiyor';
 
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+    return Container(
+      margin: const EdgeInsets.fromLTRB(12, 0, 12, 0),
+      decoration: BoxDecoration(
+        color: selected
+            ? (isDark ? const Color(0xFF213836) : const Color(0xFFD9F5F1))
+            : (isDark ? const Color(0xFF2A2A2A) : Colors.white),
+        border: Border(
+          left: BorderSide(
+            color: isDark ? const Color(0xFF404040) : const Color(0xFFD6DAE1),
+          ),
+          right: BorderSide(
+            color: isDark ? const Color(0xFF404040) : const Color(0xFFD6DAE1),
+          ),
+          bottom: BorderSide(
+            color: isDark ? const Color(0xFF404040) : const Color(0xFFD6DAE1),
+          ),
+        ),
+      ),
       child: Row(
         children: [
-          SizedBox(
-            width: 36,
+          _GameGridCell(
+            width: 52,
+            isFirst: true,
+            alignment: Alignment.center,
             child: Checkbox(
               checked: selected,
               onChanged: (value) => onSelected(value ?? false),
             ),
           ),
-          Expanded(
+          _GameGridCell(
             flex: 4,
             child: Text(
               game.localizedTitle,
@@ -5326,7 +5384,7 @@ class _GameTableRow extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
             ),
           ),
-          Expanded(
+          _GameGridCell(
             flex: 3,
             child: Text(
               secondaryText,
@@ -5334,16 +5392,18 @@ class _GameTableRow extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
             ),
           ),
-          Expanded(
+          _GameGridCell(
             flex: 2,
             child: Text(game.result ?? '-', maxLines: 1),
           ),
-          Expanded(
-            flex: 3,
+          _GameGridCell(
+            flex: 2,
             child: Text(dateLabel, maxLines: 1),
           ),
-          SizedBox(
-            width: 72,
+          _GameGridCell(
+            width: 88,
+            isLast: true,
+            alignment: Alignment.center,
             child: Button(
               onPressed: onOpen,
               child: const Text('Ac'),
@@ -5352,6 +5412,66 @@ class _GameTableRow extends StatelessWidget {
         ],
       ),
     );
+  }
+}
+
+class _GameGridCell extends StatelessWidget {
+  const _GameGridCell({
+    this.text,
+    this.child,
+    this.width,
+    this.flex,
+    this.header = false,
+    this.isFirst = false,
+    this.isLast = false,
+    this.alignment = Alignment.centerLeft,
+    this.textStyle,
+  }) : assert(text != null || child != null);
+
+  final String? text;
+  final Widget? child;
+  final double? width;
+  final int? flex;
+  final bool header;
+  final bool isFirst;
+  final bool isLast;
+  final Alignment alignment;
+  final TextStyle? textStyle;
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = FluentTheme.of(context).brightness == Brightness.dark;
+    final cell = Container(
+      height: header ? 46 : 58,
+      alignment: alignment,
+      padding: EdgeInsets.symmetric(
+        horizontal: header ? 10 : 12,
+        vertical: header ? 8 : 10,
+      ),
+      decoration: BoxDecoration(
+        border: Border(
+          right: isLast
+              ? BorderSide.none
+              : BorderSide(
+                  color: isDark
+                      ? const Color(0xFF404040)
+                      : const Color(0xFFD6DAE1),
+                ),
+        ),
+      ),
+      child: child ??
+          Text(
+            text!,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: textStyle,
+          ),
+    );
+
+    if (width != null) {
+      return SizedBox(width: width, child: cell);
+    }
+    return Expanded(flex: flex ?? 1, child: cell);
   }
 }
 
