@@ -5293,25 +5293,25 @@ class _GameTableHeader extends StatelessWidget {
             textStyle: textStyle,
           ),
           _GameGridCell(
-            flex: 3,
+            flex: 2,
             text: showSourceDetails ? 'Oyuncular' : 'Acilis',
             header: true,
             textStyle: textStyle,
           ),
           _GameGridCell(
-            flex: 2,
+            width: 72,
             text: 'Sonuc',
             header: true,
             textStyle: textStyle,
           ),
           _GameGridCell(
-            flex: 2,
+            width: 90,
             text: 'Tarih',
             header: true,
             textStyle: textStyle,
           ),
           _GameGridCell(
-            width: 88,
+            width: 74,
             text: 'Ac',
             header: true,
             isLast: true,
@@ -5395,7 +5395,7 @@ class _GameTableRow extends StatelessWidget {
             ),
           ),
           _GameGridCell(
-            flex: 3,
+            flex: 2,
             child: Text(
               secondaryText,
               maxLines: 1,
@@ -5403,15 +5403,15 @@ class _GameTableRow extends StatelessWidget {
             ),
           ),
           _GameGridCell(
-            flex: 2,
+            width: 72,
             child: Text(game.result ?? '-', maxLines: 1),
           ),
           _GameGridCell(
-            flex: 2,
+            width: 90,
             child: Text(dateLabel, maxLines: 1),
           ),
           _GameGridCell(
-            width: 88,
+            width: 74,
             isLast: true,
             alignment: Alignment.center,
             child: Button(
