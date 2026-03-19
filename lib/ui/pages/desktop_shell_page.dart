@@ -1975,6 +1975,7 @@ class _PuzzleWorkspace extends ConsumerStatefulWidget {
 
 class _PuzzleWorkspaceState extends ConsumerState<_PuzzleWorkspace> {
   int _selectedIndex = 0;
+  int _sourceTabIndex = 0;
   bool _revealed = false;
   String? _feedback;
   String? _selectedSquare;
@@ -1991,6 +1992,14 @@ class _PuzzleWorkspaceState extends ConsumerState<_PuzzleWorkspace> {
   void _selectPuzzle(int index) {
     setState(() {
       _selectedIndex = index;
+      _resetAttemptState();
+    });
+  }
+
+  void _selectSourceTab(int index) {
+    setState(() {
+      _sourceTabIndex = index;
+      _selectedIndex = 0;
       _resetAttemptState();
     });
   }
@@ -2151,6 +2160,9 @@ class _PuzzleWorkspaceState extends ConsumerState<_PuzzleWorkspace> {
   @override
   Widget build(BuildContext context) {
     final puzzleSnapshot = ref.watch(puzzleWorkspaceSnapshotProvider);
+    final gmPuzzleSnapshot = ref.watch(gmPuzzleWorkspaceSnapshotProvider);
+    final activeSnapshotValue =
+        _sourceTabIndex == 0 ? puzzleSnapshot : gmPuzzleSnapshot;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -2158,18 +2170,50 @@ class _PuzzleWorkspaceState extends ConsumerState<_PuzzleWorkspace> {
         const _WorkspaceHeader(
           title: 'Puzzle koçu',
           subtitle:
-              'Kendi analizlerinden uretilen pozisyonlarla dogrudan karar kalitesi calis.',
+              'Kendi analizlerinden ve GM oyunlarindan uretilen puzzle konumlariyla dogrudan karar kalitesi calis.',
         ),
         const SizedBox(height: 14),
+        Row(
+          children: <Widget>[
+            Button(
+              onPressed: () => _selectSourceTab(0),
+              style: ButtonStyle(
+                backgroundColor: WidgetStatePropertyAll(
+                  _sourceTabIndex == 0
+                      ? FluentTheme.of(context).accentColor
+                      : null,
+                ),
+              ),
+              child: const Text('Kisisel Puzzlelar'),
+            ),
+            const SizedBox(width: 10),
+            Button(
+              onPressed: () => _selectSourceTab(1),
+              style: ButtonStyle(
+                backgroundColor: WidgetStatePropertyAll(
+                  _sourceTabIndex == 1
+                      ? FluentTheme.of(context).accentColor
+                      : null,
+                ),
+              ),
+              child: const Text('GM Puzzlelari'),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
         Expanded(
-          child: puzzleSnapshot.when(
+          child: activeSnapshotValue.when(
             data: (snapshot) {
               if (snapshot == null || snapshot.exercises.isEmpty) {
-                return const _PanelCard(
-                  title: 'Puzzle seansi',
+                return _PanelCard(
+                  title: _sourceTabIndex == 0
+                      ? 'Puzzle seansi'
+                      : 'GM puzzle havuzu',
                   child: Center(
                     child: Text(
-                      'Puzzle ekranini doldurmak icin once analizli oyun birikmesi gerekiyor.',
+                      _sourceTabIndex == 0
+                          ? 'Puzzle ekranini doldurmak icin once analizli oyun birikmesi gerekiyor.'
+                          : 'GM puzzle havuzu su an doldurulamadi. Agi kontrol edip tekrar deneyin.',
                     ),
                   ),
                 );

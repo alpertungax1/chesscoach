@@ -14,6 +14,7 @@ import 'package:chesscoach/domain/services/coach_chat_service.dart';
 import 'package:chesscoach/domain/services/coach_service.dart';
 import 'package:chesscoach/domain/services/lichess_service.dart';
 import 'package:chesscoach/domain/services/google_oauth_service.dart';
+import 'package:chesscoach/domain/services/gm_puzzle_service.dart';
 import 'package:chesscoach/domain/services/opening_service.dart';
 import 'package:chesscoach/domain/services/opening_intelligence_service.dart';
 import 'package:chesscoach/domain/services/pgn_service.dart';
@@ -48,6 +49,7 @@ final authProvider =
         ref.invalidate(weeklyTrainingPlanProvider);
         ref.invalidate(puzzleFocusSnapshotProvider);
         ref.invalidate(puzzleWorkspaceSnapshotProvider);
+        ref.invalidate(gmPuzzleWorkspaceSnapshotProvider);
         ref.invalidate(weeklyReportSnapshotProvider);
         ref.invalidate(profileCoachSnapshotProvider);
         ref.invalidate(analysisProvider);
@@ -119,6 +121,10 @@ final puzzleSessionServiceProvider = Provider<PuzzleSessionService>((ref) {
   return const PuzzleSessionService();
 });
 
+final gmPuzzleServiceProvider = Provider<GmPuzzleService>((ref) {
+  return const GmPuzzleService();
+});
+
 final profileCoachServiceProvider = Provider<ProfileCoachService>((ref) {
   return const ProfileCoachService();
 });
@@ -155,6 +161,8 @@ final analysisProvider =
       ref.invalidate(progressSnapshotsProvider);
       ref.invalidate(progressSnapshotProvider);
       ref.invalidate(profileCoachSnapshotProvider);
+      ref.invalidate(puzzleWorkspaceSnapshotProvider);
+      ref.invalidate(gmPuzzleWorkspaceSnapshotProvider);
     },
   );
 });
@@ -230,6 +238,17 @@ final puzzleWorkspaceSnapshotProvider =
   await repository.init();
   final bundles = await repository.recentAnalysisBundles(limit: null);
   return service.buildSnapshot(bundles, period: period);
+});
+
+final gmPuzzleWorkspaceSnapshotProvider =
+    FutureProvider<PuzzleWorkspaceSnapshot?>((ref) async {
+  final service = ref.watch(gmPuzzleServiceProvider);
+  final lichessService = ref.watch(lichessServiceProvider);
+  final pgnImportService = ref.watch(pgnImportProvider);
+  return service.buildSnapshot(
+    lichessService: lichessService,
+    pgnImportService: pgnImportService,
+  );
 });
 
 final weeklyReportSnapshotProvider =

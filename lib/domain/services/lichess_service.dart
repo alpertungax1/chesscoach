@@ -4,6 +4,68 @@ import 'dart:io';
 class LichessService {
   const LichessService();
 
+  Future<List<LichessTopPlayer>> fetchTopPlayers({
+    required String perfType,
+    int limit = 20,
+  }) async {
+    final client = HttpClient();
+    try {
+      final uri = Uri.https(
+        'lichess.org',
+        '/api/player/top/$limit/$perfType',
+      );
+
+      final request = await client.getUrl(uri);
+      request.headers.set(HttpHeaders.acceptHeader, 'application/json');
+      request.headers.set(
+        HttpHeaders.userAgentHeader,
+        'chesscoach/0.1 gm puzzle source',
+      );
+      final response = await request.close();
+      final body = await response.transform(utf8.decoder).join();
+
+      if (response.statusCode != 200) {
+        throw LichessImportException(
+          'Lichess top oyuncu istegi basarisiz oldu. Kod: ${response.statusCode}',
+        );
+      }
+
+      final json = jsonDecode(body);
+      if (json is! Map<String, dynamic>) {
+        return const <LichessTopPlayer>[];
+      }
+
+      final users = json['users'];
+      if (users is! List) {
+        return const <LichessTopPlayer>[];
+      }
+
+      return users
+          .whereType<Map>()
+          .map((item) => Map<String, dynamic>.from(item))
+          .map((item) {
+            final perfs =
+                Map<String, dynamic>.from(item['perfs'] as Map? ?? const {});
+            final perf = Map<String, dynamic>.from(
+              perfs[perfType] as Map? ?? const {},
+            );
+            return LichessTopPlayer(
+              username: item['username'] as String? ?? '',
+              title: item['title'] as String?,
+              rating: perf['rating'] as int? ?? 0,
+            );
+          })
+          .where((player) => player.username.trim().isNotEmpty)
+          .toList(growable: false);
+    } on SocketException {
+      throw const LichessImportException(
+        'Lichess baglantisi kurulurken ag hatasi olustu.',
+      );
+    } finally {
+      client.close(force: true);
+    }
+  }
+
   Future<List<String>> fetchUserPgns({
     required String username,
     required int maxGames,
@@ -97,4 +159,16 @@ class LichessImportException implements Exception {
 
   @override
   String toString() => message;
+}
+
+class LichessTopPlayer {
+  const LichessTopPlayer({
+    required this.username,
+    required this.title,
+    required this.rating,
+  });
+
+  final String username;
+  final String? title;
+  final int rating;
 }
