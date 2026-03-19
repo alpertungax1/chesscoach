@@ -1467,14 +1467,10 @@ class _AnalysisDesktopLayout extends StatelessWidget {
               height: 560,
               child: _buildSummaryPanel(context),
             ),
-            const SizedBox(height: 12),
-            SizedBox(
-              height: 260,
-              child: _buildChartPanel(),
-            ),
           ],
         ),
       ),
+      chartView: _buildChartPanel(),
       coachingView: _buildCoachingPanel(context, insights),
       notationPaperView: _buildMovesPanel(context),
     );
@@ -3499,6 +3495,7 @@ class _AnalysisRightWorkspace extends StatefulWidget {
     required this.archiveView,
     required this.movesView,
     required this.summaryView,
+    required this.chartView,
     required this.coachingView,
     required this.notationPaperView,
   });
@@ -3510,6 +3507,7 @@ class _AnalysisRightWorkspace extends StatefulWidget {
   final Widget archiveView;
   final Widget movesView;
   final Widget summaryView;
+  final Widget chartView;
   final Widget coachingView;
   final Widget notationPaperView;
 
@@ -3557,19 +3555,25 @@ class _AnalysisRightWorkspaceState extends State<_AnalysisRightWorkspace> {
               ),
               const SizedBox(width: 8),
               _TopTabButton(
-                label: 'Arsiv',
+                label: 'Grafik',
                 selected: _tabIndex == 3,
                 onTap: () => setState(() => _tabIndex = 3),
               ),
               const SizedBox(width: 8),
               _TopTabButton(
-                label: 'Notasyon Kagidi',
+                label: 'Arsiv',
                 selected: _tabIndex == 4,
                 onTap: () => setState(() => _tabIndex = 4),
               ),
+              const SizedBox(width: 8),
+              _TopTabButton(
+                label: 'Notasyon Kagidi',
+                selected: _tabIndex == 5,
+                onTap: () => setState(() => _tabIndex = 5),
+              ),
             ],
           ),
-          if (_tabIndex == 3) ...<Widget>[
+          if (_tabIndex == 4) ...<Widget>[
             const SizedBox(height: 12),
             TextBox(
               controller: widget.searchController,
@@ -3600,6 +3604,7 @@ class _AnalysisRightWorkspaceState extends State<_AnalysisRightWorkspace> {
                 widget.movesView,
                 widget.summaryView,
                 widget.coachingView,
+                widget.chartView,
                 widget.archiveView,
                 widget.notationPaperView,
               ],
