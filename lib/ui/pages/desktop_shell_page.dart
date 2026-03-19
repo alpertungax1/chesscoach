@@ -945,29 +945,26 @@ class _DashboardWorkspaceState extends ConsumerState<_DashboardWorkspace> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  session.title,
+                                  [
+                                    if (!RegExp(r'^Oturum\\s+\\d+$',
+                                            caseSensitive: false)
+                                        .hasMatch(session.title))
+                                      session.title,
+                                    session.focus,
+                                  ].join('  •  '),
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: FluentTheme.of(context)
                                       .typography
-                                      .bodyStrong,
-                                ),
-                                const SizedBox(height: 2),
-                                Text(
-                                  session.focus,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: FluentTheme.of(context)
-                                      .typography
-                                      .caption
+                                      .bodyStrong
                                       ?.copyWith(
                                         color: const Color(0xFF3FC9BC),
                                       ),
                                 ),
-                                const SizedBox(height: 2),
+                                const SizedBox(height: 3),
                                 Text(
                                   session.drill,
-                                  maxLines: 2,
+                                  maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: FluentTheme.of(context)
                                       .typography
