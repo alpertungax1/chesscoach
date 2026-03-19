@@ -2694,12 +2694,6 @@ class _AnalysisWorkspaceState extends ConsumerState<_AnalysisWorkspace> {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
-              const _WorkspaceHeader(
-                title: 'Analiz masasi',
-                subtitle:
-                    'Tahta, notasyon ve analiz notlari ayni calisma yüzeyinde.',
-              ),
-              const SizedBox(height: 10),
               InfoBar(
                 title: const Text(
                   'Ok tuslariyla gezin: sol/sağ ile hamleler, Home/End ile basa ve sona gidin.',
@@ -2717,7 +2711,7 @@ class _AnalysisWorkspaceState extends ConsumerState<_AnalysisWorkspace> {
                 const SizedBox(height: 10),
                 _buildBatchSessionPanel(context, analysisState),
               ],
-              const SizedBox(height: 14),
+              const SizedBox(height: 8),
               Expanded(
                 child: isWide
                     ? Row(
