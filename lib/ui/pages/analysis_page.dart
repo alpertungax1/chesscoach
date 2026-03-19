@@ -2167,6 +2167,9 @@ class _AnalysisDesktopLayout extends StatelessWidget {
     BuildContext context,
     List<CoachingInsight> insights,
   ) {
+    final engineSummary = selectedAnalysis == null
+        ? 'Motor ciktisi bekleniyor.'
+        : 'Derinlik ${selectedAnalysis!.depth} • En iyi ${_formatEngineBestMove(selectedAnalysis!)}';
     return _DetailSurfaceCard(
       fillChild: true,
       child: Scrollbar(
@@ -2175,13 +2178,67 @@ class _AnalysisDesktopLayout extends StatelessWidget {
           padding: EdgeInsets.zero,
           physics: const ClampingScrollPhysics(),
           children: <Widget>[
-            const SizedBox(height: 8),
-            Text(
-              selectedAnalysis == null
-                  ? 'Motor ciktisi bekleniyor.'
-                  : 'Derinlik ${selectedAnalysis!.depth} • En iyi ${_formatEngineBestMove(selectedAnalysis!)}',
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              decoration: BoxDecoration(
+                color: const Color(0xFF313131),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: const Color(0xFF404040)),
+              ),
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final compact = constraints.maxWidth < 520;
+                  final summaryText = _humanizeMoveText(
+                    state.summary?.summary ?? 'Henuz koçluk ozeti yok.',
+                  );
+                  if (compact) {
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        Text(
+                          engineSummary,
+                          style: FluentTheme.of(context)
+                              .typography
+                              .bodyStrong
+                              ?.copyWith(fontWeight: FontWeight.w700),
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          summaryText,
+                          maxLines: 3,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ],
+                    );
+                  }
+                  return Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Expanded(
+                        flex: 3,
+                        child: Text(
+                          engineSummary,
+                          style: FluentTheme.of(context)
+                              .typography
+                              .bodyStrong
+                              ?.copyWith(fontWeight: FontWeight.w700),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        flex: 5,
+                        child: Text(
+                          summaryText,
+                          maxLines: 3,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ],
+                  );
+                },
+              ),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 10),
             if (state.isAnalyzing) ...<Widget>[
               ProgressBar(value: state.analysisProgress),
               const SizedBox(height: 8),
@@ -2193,41 +2250,25 @@ class _AnalysisDesktopLayout extends StatelessWidget {
                 ),
               const SizedBox(height: 12),
             ],
-            Text(
-              'Koçluk ozeti',
-              style: FluentTheme.of(context).typography.bodyStrong?.copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              _humanizeMoveText(
-                state.summary?.summary ?? 'Henuz koçluk ozeti yok.',
-              ),
-            ),
-            const SizedBox(height: 12),
             Wrap(
               spacing: 8,
               runSpacing: 8,
-              children: AnnotationSeverity.values.map((severity) {
-                return _SummaryPill(
-                  label: _severityLabel(severity),
-                  value: '${severityCounts[severity] ?? 0}',
-                  color: _severityColor(severity),
-                );
-              }).toList(),
-            ),
-            const SizedBox(height: 12),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: GamePhase.values.map((phase) {
-                return _SummaryPill(
-                  label: _phaseLabel(phase),
-                  value: '${phaseCounts[phase] ?? 0}',
-                  color: const Color(0xFF2E7D32),
-                );
-              }).toList(),
+              children: <Widget>[
+                ...AnnotationSeverity.values.map((severity) {
+                  return _SummaryPill(
+                    label: _severityLabel(severity),
+                    value: '${severityCounts[severity] ?? 0}',
+                    color: _severityColor(severity),
+                  );
+                }),
+                ...GamePhase.values.map((phase) {
+                  return _SummaryPill(
+                    label: _phaseLabel(phase),
+                    value: '${phaseCounts[phase] ?? 0}',
+                    color: const Color(0xFF2E7D32),
+                  );
+                }),
+              ],
             ),
             if (topMistakes.isNotEmpty) ...<Widget>[
               const SizedBox(height: 12),
@@ -2244,34 +2285,85 @@ class _AnalysisDesktopLayout extends StatelessWidget {
                   onTap: () => controller.jumpToPly(annotation.ply),
                   child: Container(
                     width: double.infinity,
-                    margin: const EdgeInsets.only(bottom: 10),
-                    padding: const EdgeInsets.all(12),
+                    margin: const EdgeInsets.only(bottom: 8),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 10,
+                    ),
                     decoration: BoxDecoration(
                       color: tone.withValues(alpha: 0.10),
-                      borderRadius: BorderRadius.circular(16),
+                      borderRadius: BorderRadius.circular(14),
                       border: Border.all(color: tone.withValues(alpha: 0.25)),
                     ),
                     child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                      crossAxisAlignment: CrossAxisAlignment.center,
                       children: <Widget>[
-                        Icon(FluentIcons.flag, color: tone),
-                        const SizedBox(width: 12),
+                        Icon(FluentIcons.flag, color: tone, size: 16),
+                        const SizedBox(width: 10),
                         Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: <Widget>[
-                              Text(
-                                '${_formatMoveStepReference(annotation.ply)} ${annotation.san} • ${_severityLabel(annotation.severity)}',
-                                style: TextStyle(
-                                  fontWeight: FontWeight.w700,
-                                  color: tone,
-                                ),
-                              ),
-                              const SizedBox(height: 4),
-                              Text('Kayip: ${annotation.centipawnLoss}'),
-                              const SizedBox(height: 4),
-                              Text(_humanizeMoveText(annotation.note)),
-                            ],
+                          child: LayoutBuilder(
+                            builder: (context, constraints) {
+                              final compact = constraints.maxWidth < 500;
+                              final title =
+                                  '${_formatMoveStepReference(annotation.ply)} ${annotation.san} • ${_severityLabel(annotation.severity)}';
+                              final note = _humanizeMoveText(annotation.note);
+                              if (compact) {
+                                return Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: <Widget>[
+                                    Text(
+                                      title,
+                                      style: TextStyle(
+                                        fontWeight: FontWeight.w700,
+                                        color: tone,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      'Kayip ${annotation.centipawnLoss} • $note',
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ],
+                                );
+                              }
+                              return Row(
+                                children: <Widget>[
+                                  Expanded(
+                                    flex: 4,
+                                    child: Text(
+                                      title,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        fontWeight: FontWeight.w700,
+                                        color: tone,
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 10),
+                                  Text(
+                                    'Kayip ${annotation.centipawnLoss}',
+                                    style: FluentTheme.of(context)
+                                        .typography
+                                        .caption
+                                        ?.copyWith(
+                                          color: tone,
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                  ),
+                                  const SizedBox(width: 10),
+                                  Expanded(
+                                    flex: 5,
+                                    child: Text(
+                                      note,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ),
+                                ],
+                              );
+                            },
                           ),
                         ),
                       ],
@@ -2291,25 +2383,56 @@ class _AnalysisDesktopLayout extends StatelessWidget {
               const SizedBox(height: 8),
               ...insights.map(
                 (insight) => Padding(
-                  padding: const EdgeInsets.only(bottom: 10),
+                  padding: const EdgeInsets.only(bottom: 8),
                   child: Container(
                     width: double.infinity,
-                    padding: const EdgeInsets.all(12),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 10,
+                    ),
                     decoration: BoxDecoration(
                       color: const Color(0xFF313131),
-                      borderRadius: BorderRadius.circular(14),
+                      borderRadius: BorderRadius.circular(12),
                       border: Border.all(color: const Color(0xFF404040)),
                     ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: <Widget>[
-                        Text(
-                          insight.title,
-                          style: const TextStyle(fontWeight: FontWeight.w700),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(insight.body),
-                      ],
+                    child: LayoutBuilder(
+                      builder: (context, constraints) {
+                        if (constraints.maxWidth < 520) {
+                          return Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: <Widget>[
+                              Text(
+                                insight.title,
+                                style: const TextStyle(
+                                    fontWeight: FontWeight.w700),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(insight.body),
+                            ],
+                          );
+                        }
+                        return Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: <Widget>[
+                            SizedBox(
+                              width: 150,
+                              child: Text(
+                                insight.title,
+                                style: const TextStyle(
+                                    fontWeight: FontWeight.w700),
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Text(
+                                insight.body,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ],
+                        );
+                      },
                     ),
                   ),
                 ),
