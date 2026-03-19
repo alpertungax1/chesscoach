@@ -574,7 +574,9 @@ class _ShellNavButton extends StatelessWidget {
   }
 }
 
-class _DashboardWorkspace extends ConsumerWidget {
+enum _DashboardTab { progress, opening, plan, report, games }
+
+class _DashboardWorkspace extends ConsumerStatefulWidget {
   const _DashboardWorkspace({
     super.key,
     required this.recentGames,
@@ -593,7 +595,15 @@ class _DashboardWorkspace extends ConsumerWidget {
   final Future<void> Function() onOpenAnalysis;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_DashboardWorkspace> createState() =>
+      _DashboardWorkspaceState();
+}
+
+class _DashboardWorkspaceState extends ConsumerState<_DashboardWorkspace> {
+  _DashboardTab _activeTab = _DashboardTab.progress;
+
+  @override
+  Widget build(BuildContext context) {
     final openingProfileSnapshot = ref.watch(openingProfileSnapshotProvider);
     final weeklyTrainingPlan = ref.watch(weeklyTrainingPlanProvider);
     final puzzleFocusSnapshot = ref.watch(puzzleFocusSnapshotProvider);
@@ -602,188 +612,48 @@ class _DashboardWorkspace extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
-        const _WorkspaceHeader(
-          title: 'Ana masa',
-          subtitle: 'Klasik masaustu duzeniyle sabit paneller ve hizli erisim.',
-        ),
-        const SizedBox(height: 14),
         Expanded(
           child: LayoutBuilder(
             builder: (context, constraints) {
-              final isWide =
-                  constraints.maxWidth >= 1260 && constraints.maxHeight >= 700;
-              final isMedium = constraints.maxWidth >= 980;
-              final isShort = constraints.maxHeight < 760;
+              final isWide = constraints.maxWidth >= 1120;
+
+              final overviewRail = _buildDashboardOverviewRail(
+                context,
+                openingProfileSnapshot: openingProfileSnapshot,
+                progressSnapshot: widget.progressSnapshot,
+              );
+              final tabPanel = _buildDashboardTabPanel(
+                context,
+                openingProfileSnapshot: openingProfileSnapshot,
+                weeklyTrainingPlan: weeklyTrainingPlan,
+                puzzleFocusSnapshot: puzzleFocusSnapshot,
+                weeklyReportSnapshot: weeklyReportSnapshot,
+              );
 
               if (isWide) {
                 return Row(
                   children: <Widget>[
                     Expanded(
-                      flex: 6,
-                      child: Column(
-                        children: <Widget>[
-                          Expanded(
-                            flex: 4,
-                            child: Row(
-                              children: <Widget>[
-                                Expanded(child: _buildStatusCard()),
-                                const SizedBox(width: 12),
-                                Expanded(
-                                  child: _buildProgressCard(context, ref),
-                                ),
-                                const SizedBox(width: 12),
-                                Expanded(
-                                  child: _buildOpeningCard(
-                                    context,
-                                    openingProfileSnapshot,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          const SizedBox(height: 12),
-                          Expanded(
-                            flex: 2,
-                            child: _buildTrainingPlanCard(
-                              context,
-                              weeklyTrainingPlan,
-                              puzzleFocusSnapshot,
-                            ),
-                          ),
-                        ],
-                      ),
+                      flex: 3,
+                      child: overviewRail,
                     ),
                     const SizedBox(width: 12),
                     Expanded(
-                      flex: 3,
-                      child: Column(
-                        children: [
-                          Expanded(
-                            flex: 3,
-                            child: _buildWeeklyReportCard(
-                              context,
-                              weeklyReportSnapshot,
-                            ),
-                          ),
-                          const SizedBox(height: 12),
-                          Expanded(
-                            flex: 4,
-                            child: _buildRecentGamesCard(),
-                          ),
-                        ],
-                      ),
+                      flex: 5,
+                      child: tabPanel,
                     ),
                   ],
                 );
               }
 
-              final topCardHeight = isShort ? 280.0 : 320.0;
-              final openingCardHeight = isShort ? 240.0 : 280.0;
-              final bottomCardHeight = isShort ? 220.0 : 260.0;
-              final reportCardHeight = isShort ? 220.0 : 250.0;
-              final recentCardHeight = isShort ? 300.0 : 340.0;
-
               return SingleChildScrollView(
                 physics: const ClampingScrollPhysics(),
                 child: Column(
                   children: <Widget>[
-                    if (isMedium)
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: <Widget>[
-                          Expanded(
-                            child: SizedBox(
-                              height: topCardHeight,
-                              child: _buildStatusCard(),
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: SizedBox(
-                              height: topCardHeight,
-                              child: _buildProgressCard(context, ref),
-                            ),
-                          ),
-                        ],
-                      )
-                    else ...<Widget>[
-                      SizedBox(
-                        height: topCardHeight,
-                        child: _buildStatusCard(),
-                      ),
-                      const SizedBox(height: 12),
-                      SizedBox(
-                        height: topCardHeight,
-                        child: _buildProgressCard(context, ref),
-                      ),
-                    ],
                     const SizedBox(height: 12),
-                    SizedBox(
-                      height: openingCardHeight,
-                      child: _buildOpeningCard(
-                        context,
-                        openingProfileSnapshot,
-                      ),
-                    ),
+                    SizedBox(height: 320, child: overviewRail),
                     const SizedBox(height: 12),
-                    if (isMedium)
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: <Widget>[
-                          Expanded(
-                            child: SizedBox(
-                              height: bottomCardHeight,
-                              child: _buildTrainingPlanCard(
-                                context,
-                                weeklyTrainingPlan,
-                                puzzleFocusSnapshot,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              children: [
-                                SizedBox(
-                                  height: reportCardHeight,
-                                  child: _buildWeeklyReportCard(
-                                    context,
-                                    weeklyReportSnapshot,
-                                  ),
-                                ),
-                                const SizedBox(height: 12),
-                                SizedBox(
-                                  height: recentCardHeight,
-                                  child: _buildRecentGamesCard(),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      )
-                    else ...<Widget>[
-                      SizedBox(
-                        height: reportCardHeight,
-                        child: _buildWeeklyReportCard(
-                          context,
-                          weeklyReportSnapshot,
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      SizedBox(
-                        height: recentCardHeight,
-                        child: _buildRecentGamesCard(),
-                      ),
-                      const SizedBox(height: 12),
-                      SizedBox(
-                        height: bottomCardHeight,
-                        child: _buildTrainingPlanCard(
-                          context,
-                          weeklyTrainingPlan,
-                          puzzleFocusSnapshot,
-                        ),
-                      ),
-                    ],
+                    SizedBox(height: 520, child: tabPanel),
                   ],
                 ),
               );
@@ -794,61 +664,151 @@ class _DashboardWorkspace extends ConsumerWidget {
     );
   }
 
-  Widget _buildStatusCard() {
-    return _PanelCard(
-      title: 'Durum ozeti',
-      child: ListView(
-        physics: const ClampingScrollPhysics(),
-        children: <Widget>[
-          _SummaryLine(
-            label: 'Motor',
-            value: stockfishReady ? 'Hazir' : 'Eksik',
-          ),
-          _SummaryLine(
-            label: 'Analiz',
-            value: analysisState.isAnalyzing ? 'Calisiyor' : 'Beklemede',
-          ),
-          _SummaryLine(
-            label: 'Gecerli oyun',
-            value: analysisState.game?.localizedTitle ?? '-',
-          ),
-          _SummaryLine(
-            label: 'Hamle adimi',
-            value: _formatMoveStepValue(analysisState.currentPly),
-          ),
-          const SizedBox(height: 8),
-          SizedBox(
-            width: double.infinity,
-            child: FilledButton(
-              onPressed: onOpenAnalysis,
-              style: ButtonStyle(
-                padding: WidgetStateProperty.all(const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 12,
-                )),
-              ),
-              child: const Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(FluentIcons.open_in_new_window),
-                  SizedBox(width: 8),
-                  Text(
-                    'Analizi ac',
-                    overflow: TextOverflow.ellipsis,
+  Widget _buildDashboardOverviewRail(
+    BuildContext context, {
+    required AsyncValue<OpeningProfileSnapshot?> openingProfileSnapshot,
+    required AsyncValue<ProgressSnapshot?> progressSnapshot,
+  }) {
+    final currentGame =
+        widget.analysisState.game?.localizedTitle ?? 'Oyun secilmedi';
+    final moveStep = _formatMoveStepValue(widget.analysisState.currentPly);
+    final openingHeadline = openingProfileSnapshot.valueOrNull?.headline ??
+        'Acilis raporu ilk analizlerden sonra dolacak.';
+    final progressHeadline = progressSnapshot.valueOrNull?.headline ??
+        'Gelisim verisi ilk analizden sonra olusacak.';
+
+    return Column(
+      children: <Widget>[
+        Expanded(
+          flex: 3,
+          child: _PanelCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: <Widget>[
+                    _DesktopInsightPill(
+                      label: 'Motor',
+                      value: widget.stockfishReady ? 'Hazir' : 'Eksik',
+                    ),
+                    _DesktopInsightPill(
+                      label: 'Analiz',
+                      value: widget.analysisState.isAnalyzing
+                          ? 'Calisiyor'
+                          : 'Beklemede',
+                    ),
+                    _DesktopInsightPill(
+                      label: 'Hamle',
+                      value: moveStep,
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 14),
+                Text(
+                  currentGame,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: FluentTheme.of(context).typography.subtitle?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                ),
+                const SizedBox(height: 10),
+                Text(
+                  progressHeadline,
+                  maxLines: 3,
+                  overflow: TextOverflow.ellipsis,
+                  style: FluentTheme.of(context).typography.caption,
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  openingHeadline,
+                  maxLines: 3,
+                  overflow: TextOverflow.ellipsis,
+                  style: FluentTheme.of(context).typography.caption,
+                ),
+                const Spacer(),
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton(
+                    onPressed: widget.onOpenAnalysis,
+                    child: const Text('Detayli Analizi Ac'),
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
+        ),
+        const SizedBox(height: 12),
+        Expanded(
+          flex: 2,
+          child: _buildRecentGamesCard(),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildDashboardTabPanel(
+    BuildContext context, {
+    required AsyncValue<OpeningProfileSnapshot?> openingProfileSnapshot,
+    required AsyncValue<WeeklyTrainingPlan?> weeklyTrainingPlan,
+    required AsyncValue<PuzzleFocusSnapshot?> puzzleFocusSnapshot,
+    required AsyncValue<WeeklyReportSnapshot?> weeklyReportSnapshot,
+  }) {
+    Widget content;
+    switch (_activeTab) {
+      case _DashboardTab.progress:
+        content = _buildProgressCard(context);
+      case _DashboardTab.opening:
+        content = _buildOpeningCard(context, openingProfileSnapshot);
+      case _DashboardTab.plan:
+        content = _buildTrainingPlanCard(
+          context,
+          weeklyTrainingPlan,
+          puzzleFocusSnapshot,
+        );
+      case _DashboardTab.report:
+        content = _buildWeeklyReportCard(context, weeklyReportSnapshot);
+      case _DashboardTab.games:
+        content = _buildRecentGamesCard();
+    }
+
+    return _PanelCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: <Widget>[
+              _buildDashboardTabButton(_DashboardTab.progress, 'Gelisim'),
+              _buildDashboardTabButton(_DashboardTab.opening, 'Acilis'),
+              _buildDashboardTabButton(_DashboardTab.plan, 'Plan'),
+              _buildDashboardTabButton(_DashboardTab.report, 'Rapor'),
+              _buildDashboardTabButton(_DashboardTab.games, 'Oyunlar'),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Expanded(child: content),
         ],
       ),
     );
   }
 
-  Widget _buildProgressCard(BuildContext context, WidgetRef ref) {
+  Widget _buildDashboardTabButton(_DashboardTab tab, String label) {
+    final selected = _activeTab == tab;
+    return ToggleButton(
+      checked: selected,
+      onChanged: (_) => setState(() => _activeTab = tab),
+      child: Text(label),
+    );
+  }
+
+  Widget _buildProgressCard(BuildContext context) {
     return _PanelCard(
       title: 'Gelisim penceresi',
-      child: progressSnapshot.when(
+      child: widget.progressSnapshot.when(
         data: (snapshot) {
           if (snapshot == null) {
             return const Center(
@@ -892,7 +852,7 @@ class _DashboardWorkspace extends ConsumerWidget {
                       (period) => Padding(
                         padding: const EdgeInsets.only(right: 8.0),
                         child: ToggleButton(
-                          checked: selectedPeriod == period,
+                          checked: widget.selectedPeriod == period,
                           onChanged: (_) => ref
                               .read(selectedProgressPeriodProvider.notifier)
                               .state = period,
@@ -1297,7 +1257,7 @@ class _DashboardWorkspace extends ConsumerWidget {
   Widget _buildRecentGamesCard() {
     return _PanelCard(
       title: 'Son oyunlar',
-      child: recentGames.when(
+      child: widget.recentGames.when(
         data: (games) {
           if (games.isEmpty) {
             return const Center(
