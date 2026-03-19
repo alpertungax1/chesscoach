@@ -2716,7 +2716,7 @@ class _AnalysisWorkspaceState extends ConsumerState<_AnalysisWorkspace> {
                     ? Row(
                         children: <Widget>[
                           Expanded(
-                            flex: 6,
+                            flex: 5,
                             child: _buildPositionPanel(
                               context,
                               boardFen: boardFen,
@@ -2726,7 +2726,7 @@ class _AnalysisWorkspaceState extends ConsumerState<_AnalysisWorkspace> {
                               currentPly: analysisState.currentPly,
                               maxPly: maxPly,
                               selectedMove: analysisState.selectedMove,
-                              previewMaxSize: isShort ? 320 : 460,
+                              previewMaxSize: isShort ? 280 : 360,
                               onStart: () => controller.jumpToPly(0),
                               onPrevious: controller.stepBackward,
                               onNext: controller.stepForward,
@@ -2735,10 +2735,23 @@ class _AnalysisWorkspaceState extends ConsumerState<_AnalysisWorkspace> {
                           ),
                           const SizedBox(width: 12),
                           Expanded(
-                            flex: 4,
+                            flex: 6,
                             child: Column(
                               children: <Widget>[
+                                Expanded(
+                                  flex: 7,
+                                  child: _buildWorkspaceTabs(
+                                    context,
+                                    game: game,
+                                    annotations: annotations,
+                                    topNotes: topNotes,
+                                    latestGame: latestGame,
+                                    currentPly: analysisState.currentPly,
+                                    onJumpToPly: controller.jumpToPly,
+                                  ),
+                                ),
                                 if (analyzedGames.isNotEmpty) ...[
+                                  const SizedBox(height: 12),
                                   Expanded(
                                     flex: 4,
                                     child: _buildAnalyzedArchivePanel(
@@ -2750,20 +2763,7 @@ class _AnalysisWorkspaceState extends ConsumerState<_AnalysisWorkspace> {
                                       stretchList: true,
                                     ),
                                   ),
-                                  const SizedBox(height: 12),
                                 ],
-                                Expanded(
-                                  flex: 5,
-                                  child: _buildWorkspaceTabs(
-                                    context,
-                                    game: game,
-                                    annotations: annotations,
-                                    topNotes: topNotes,
-                                    latestGame: latestGame,
-                                    currentPly: analysisState.currentPly,
-                                    onJumpToPly: controller.jumpToPly,
-                                  ),
-                                ),
                               ],
                             ),
                           ),
@@ -2773,7 +2773,7 @@ class _AnalysisWorkspaceState extends ConsumerState<_AnalysisWorkspace> {
                         ? Column(
                             children: <Widget>[
                               Expanded(
-                                flex: 6,
+                                flex: 5,
                                 child: _buildPositionPanel(
                                   context,
                                   boardFen: boardFen,
@@ -2783,7 +2783,7 @@ class _AnalysisWorkspaceState extends ConsumerState<_AnalysisWorkspace> {
                                   currentPly: analysisState.currentPly,
                                   maxPly: maxPly,
                                   selectedMove: analysisState.selectedMove,
-                                  previewMaxSize: isShort ? 280 : 400,
+                                  previewMaxSize: isShort ? 260 : 340,
                                   onStart: () => controller.jumpToPly(0),
                                   onPrevious: controller.stepBackward,
                                   onNext: controller.stepForward,
@@ -2792,10 +2792,23 @@ class _AnalysisWorkspaceState extends ConsumerState<_AnalysisWorkspace> {
                               ),
                               const SizedBox(height: 12),
                               Expanded(
-                                flex: 5,
+                                flex: 6,
                                 child: Column(
                                   children: <Widget>[
+                                    Expanded(
+                                      flex: 7,
+                                      child: _buildWorkspaceTabs(
+                                        context,
+                                        game: game,
+                                        annotations: annotations,
+                                        topNotes: topNotes,
+                                        latestGame: latestGame,
+                                        currentPly: analysisState.currentPly,
+                                        onJumpToPly: controller.jumpToPly,
+                                      ),
+                                    ),
                                     if (analyzedGames.isNotEmpty) ...[
+                                      const SizedBox(height: 12),
                                       Expanded(
                                         flex: 4,
                                         child: _buildAnalyzedArchivePanel(
@@ -2807,20 +2820,7 @@ class _AnalysisWorkspaceState extends ConsumerState<_AnalysisWorkspace> {
                                           stretchList: true,
                                         ),
                                       ),
-                                      const SizedBox(height: 12),
                                     ],
-                                    Expanded(
-                                      flex: 5,
-                                      child: _buildWorkspaceTabs(
-                                        context,
-                                        game: game,
-                                        annotations: annotations,
-                                        topNotes: topNotes,
-                                        latestGame: latestGame,
-                                        currentPly: analysisState.currentPly,
-                                        onJumpToPly: controller.jumpToPly,
-                                      ),
-                                    ),
                                   ],
                                 ),
                               ),
@@ -3597,57 +3597,119 @@ class _AnalysisWorkspaceState extends ConsumerState<_AnalysisWorkspace> {
       ));
     }
 
-    return ListView.separated(
-      physics: const ClampingScrollPhysics(),
-      itemCount: rows.length,
-      separatorBuilder: (_, __) => const SizedBox(height: 8),
-      itemBuilder: (context, index) {
-        final row = rows[index];
-        return Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-          decoration: BoxDecoration(
-            color: const Color(0xFF343434),
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: const Color(0xFF3A3A3A)),
-          ),
-          child: Row(
-            children: [
-              SizedBox(
-                width: 36,
-                child: Text(
-                  '${row.moveNumber}.',
-                  style: FluentTheme.of(context).typography.bodyStrong,
-                ),
-              ),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final columnCount = constraints.maxWidth >= 980
+            ? 4
+            : constraints.maxWidth >= 760
+                ? 3
+                : constraints.maxWidth >= 520
+                    ? 2
+                    : 1;
+        final rowsPerColumn = (rows.length / columnCount).ceil();
+        final columns = List<
+            List<
+                ({
+                  int moveNumber,
+                  ParsedMove? white,
+                  ParsedMove? black
+                })>>.generate(
+          columnCount,
+          (columnIndex) {
+            final start = columnIndex * rowsPerColumn;
+            if (start >= rows.length) {
+              return const <({
+                int moveNumber,
+                ParsedMove? white,
+                ParsedMove? black
+              })>[];
+            }
+            final end = math.min(start + rowsPerColumn, rows.length);
+            return rows.sublist(start, end);
+          },
+        ).where((column) => column.isNotEmpty).toList();
+
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            for (var columnIndex = 0;
+                columnIndex < columns.length;
+                columnIndex++) ...[
               Expanded(
-                child: _buildNotationMoveButton(
-                  context,
-                  move: row.white,
-                  annotation:
-                      row.white == null ? null : annotationMap[row.white!.ply],
-                  selected: row.white?.ply == currentPly,
-                  onTap: row.white == null
-                      ? null
-                      : () => onJumpToPly(row.white!.ply),
+                child: Column(
+                  children: [
+                    for (var rowIndex = 0;
+                        rowIndex < columns[columnIndex].length;
+                        rowIndex++) ...[
+                      _buildNotationGridRow(
+                        context,
+                        row: columns[columnIndex][rowIndex],
+                        currentPly: currentPly,
+                        annotationMap: annotationMap,
+                        onJumpToPly: onJumpToPly,
+                      ),
+                      if (rowIndex != columns[columnIndex].length - 1)
+                        const SizedBox(height: 6),
+                    ],
+                  ],
                 ),
               ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: _buildNotationMoveButton(
-                  context,
-                  move: row.black,
-                  annotation:
-                      row.black == null ? null : annotationMap[row.black!.ply],
-                  selected: row.black?.ply == currentPly,
-                  onTap: row.black == null
-                      ? null
-                      : () => onJumpToPly(row.black!.ply),
-                ),
-              ),
+              if (columnIndex != columns.length - 1) const SizedBox(width: 10),
             ],
-          ),
+          ],
         );
       },
+    );
+  }
+
+  Widget _buildNotationGridRow(
+    BuildContext context, {
+    required ({int moveNumber, ParsedMove? white, ParsedMove? black}) row,
+    required int currentPly,
+    required Map<int, MoveAnnotation> annotationMap,
+    required void Function(int ply) onJumpToPly,
+  }) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      decoration: BoxDecoration(
+        color: const Color(0xFF343434),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: const Color(0xFF3A3A3A)),
+      ),
+      child: Row(
+        children: [
+          SizedBox(
+            width: 36,
+            child: Text(
+              '${row.moveNumber}.',
+              style: FluentTheme.of(context).typography.bodyStrong,
+            ),
+          ),
+          Expanded(
+            child: _buildNotationMoveButton(
+              context,
+              move: row.white,
+              annotation:
+                  row.white == null ? null : annotationMap[row.white!.ply],
+              selected: row.white?.ply == currentPly,
+              onTap:
+                  row.white == null ? null : () => onJumpToPly(row.white!.ply),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: _buildNotationMoveButton(
+              context,
+              move: row.black,
+              annotation:
+                  row.black == null ? null : annotationMap[row.black!.ply],
+              selected: row.black?.ply == currentPly,
+              onTap:
+                  row.black == null ? null : () => onJumpToPly(row.black!.ply),
+            ),
+          ),
+        ],
+      ),
     );
   }
 

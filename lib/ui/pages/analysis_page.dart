@@ -1406,8 +1406,8 @@ class _AnalysisDesktopLayout extends StatelessWidget {
   Widget build(BuildContext context) {
     final lines = selectedAnalysis?.lines ?? const <EngineLine>[];
     final insights = state.summary?.insights ?? const <CoachingInsight>[];
-    final boardFlex = constraints.maxWidth >= 1520 ? 8 : 7;
-    final sideFlex = constraints.maxWidth >= 1520 ? 5 : 6;
+    final boardFlex = constraints.maxWidth >= 1520 ? 5 : 4;
+    final sideFlex = constraints.maxWidth >= 1520 ? 6 : 5;
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
@@ -1462,38 +1462,46 @@ class _AnalysisDesktopLayout extends StatelessWidget {
       title: 'Detay panelleri',
       fillChild: true,
       child: _DetailTabbedPanel(
-        movesView: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: <Widget>[
-            Expanded(
-              flex: 5,
-              child: _buildMovesPanel(context),
-            ),
-            const SizedBox(height: 12),
-            Expanded(
-              flex: 2,
-              child: _buildSelectedMovePanel(context),
-            ),
-            const SizedBox(height: 12),
-            Expanded(
-              flex: 3,
-              child: _buildVariationsPanel(context, lines),
-            ),
-          ],
+        movesView: Scrollbar(
+          thumbVisibility: true,
+          child: ListView(
+            padding: EdgeInsets.zero,
+            physics: const ClampingScrollPhysics(),
+            children: <Widget>[
+              SizedBox(
+                height: 520,
+                child: _buildMovesPanel(context),
+              ),
+              const SizedBox(height: 12),
+              SizedBox(
+                height: 190,
+                child: _buildSelectedMovePanel(context),
+              ),
+              const SizedBox(height: 12),
+              SizedBox(
+                height: 250,
+                child: _buildVariationsPanel(context, lines),
+              ),
+            ],
+          ),
         ),
-        summaryView: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: <Widget>[
-            Expanded(
-              flex: 7,
-              child: _buildSummaryPanel(context),
-            ),
-            const SizedBox(height: 12),
-            Expanded(
-              flex: 3,
-              child: _buildChartPanel(),
-            ),
-          ],
+        summaryView: Scrollbar(
+          thumbVisibility: true,
+          child: ListView(
+            padding: EdgeInsets.zero,
+            physics: const ClampingScrollPhysics(),
+            children: <Widget>[
+              SizedBox(
+                height: 560,
+                child: _buildSummaryPanel(context),
+              ),
+              const SizedBox(height: 12),
+              SizedBox(
+                height: 260,
+                child: _buildChartPanel(),
+              ),
+            ],
+          ),
         ),
         coachingView: _buildCoachingPanel(context, insights),
       ),
@@ -1663,7 +1671,7 @@ class _AnalysisDesktopLayout extends StatelessWidget {
           final verticalGap = isShortBoard ? 8.0 : 10.0;
           final minBoardSize = math.min(
             availableBoardWidth,
-            boardConstraints.maxWidth < 680 ? 220.0 : 260.0,
+            boardConstraints.maxWidth < 680 ? 200.0 : 232.0,
           );
           final maxBoardHeight = math.max(
             minBoardSize,
