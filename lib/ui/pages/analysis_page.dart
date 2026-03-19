@@ -1821,11 +1821,13 @@ class _AnalysisDesktopLayout extends StatelessWidget {
                 const SizedBox(height: 16),
                 Text(
                   game!.result ?? '-',
-                  style:
-                      FluentTheme.of(context).typography.bodyStrong?.copyWith(
-                            color: Colors.white,
-                            fontWeight: FontWeight.w700,
-                          ),
+                  style: FluentTheme.of(context)
+                      .typography
+                      .bodyStrong
+                      ?.copyWith(
+                        color: isDark ? Colors.white : const Color(0xFF101828),
+                        fontWeight: FontWeight.w700,
+                      ),
                 ),
               ],
             ),
@@ -3914,9 +3916,13 @@ class _SectionCard extends StatelessWidget {
                 ],
               ),
             ),
-            const Divider(
+            Divider(
               style: DividerThemeData(
-                decoration: BoxDecoration(color: Color(0xFF404040)),
+                decoration: BoxDecoration(
+                  color: isDark
+                      ? const Color(0xFF404040)
+                      : const Color(0xFFD6DAE1),
+                ),
               ),
             ),
             const SizedBox(height: 14),
