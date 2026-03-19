@@ -2483,136 +2483,116 @@ class _PuzzleWorkspaceState extends ConsumerState<_PuzzleWorkspace> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Expanded(
-            child: SingleChildScrollView(
-              physics: const ClampingScrollPhysics(),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  LayoutBuilder(
-                    builder: (context, constraints) {
-                      final boardSize = math.min(constraints.maxWidth, 430.0);
-                      return Center(
-                        child: Padding(
-                          padding: const EdgeInsets.only(bottom: 18),
-                          child: _PuzzleBoardPreview(
-                            size: boardSize,
-                            fen: boardFen,
-                            sourceFen: exercise.fen,
-                            selectedSquare: _selectedSquare,
-                            targetSquares: _legalTargets,
-                            moveFromSquare: moveSquares?.$1,
-                            moveToSquare: moveSquares?.$2,
-                            moveAccent: moveAccent,
-                            draggableEnabled:
-                                !_revealed && _attemptCorrect == null,
-                            onSquareTap: (square) =>
-                                _handleSquareTap(exercise, square),
-                            onPieceDragStart: (square) =>
-                                _handlePieceDragStart(exercise, square),
-                            onPieceDrop: (from, to) =>
-                                _handlePieceDrop(exercise, from, to),
-                          ),
-                        ),
-                      );
-                    },
-                  ),
-                  const SizedBox(height: 12),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      _DesktopInsightPill(
-                        label: 'Oyun',
-                        value: exercise.sourceGame.localizedTitle,
-                      ),
-                      _DesktopInsightPill(
-                        label: 'Sira',
-                        value: sideToMove,
-                      ),
-                      _DesktopInsightPill(
-                        label: 'Hamle',
-                        value: exercise.sourceMoveLabel,
-                      ),
-                    ],
-                  ),
-                  Text(
-                    _attemptCorrect == null
-                        ? 'Bir tas secin veya surukleyin; sonra hedef kareye birakin.'
-                        : _attemptCorrect!
-                            ? 'Puzzle dogru cozuldu.'
-                            : 'Bu hamle en iyi devam degil.',
-                    style: FluentTheme.of(context).typography.caption,
-                  ),
-                  if (_attemptCorrect != null) ...[
-                    const SizedBox(height: 12),
-                    InfoBar(
-                      title: Text(
-                        _attemptCorrect!
-                            ? 'Dogru hamle bulundu'
-                            : 'Bu hamle en iyi devam degil',
-                      ),
-                      content: Text(
-                        _attemptCorrect!
-                            ? 'Puzzle dogru cozuldu. Tahtada sonuc konumu gosteriliyor.'
-                            : 'Hamle oynandi ama beklenen en kuvvetli devam farkli. Tahtadaki sonucu inceleyebilirsiniz.',
-                      ),
-                      severity: _attemptCorrect!
-                          ? InfoBarSeverity.success
-                          : InfoBarSeverity.warning,
-                      isLong: true,
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final boardSize = math.min(constraints.maxWidth, 430.0);
+                return Center(
+                  child: Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: _PuzzleBoardPreview(
+                      size: boardSize,
+                      fen: boardFen,
+                      sourceFen: exercise.fen,
+                      selectedSquare: _selectedSquare,
+                      targetSquares: _legalTargets,
+                      moveFromSquare: moveSquares?.$1,
+                      moveToSquare: moveSquares?.$2,
+                      moveAccent: moveAccent,
+                      draggableEnabled: !_revealed && _attemptCorrect == null,
+                      onSquareTap: (square) =>
+                          _handleSquareTap(exercise, square),
+                      onPieceDragStart: (square) =>
+                          _handlePieceDragStart(exercise, square),
+                      onPieceDrop: (from, to) =>
+                          _handlePieceDrop(exercise, from, to),
                     ),
-                  ],
-                  const SizedBox(height: 10),
-                  Wrap(
-                    spacing: 10,
-                    runSpacing: 10,
-                    children: [
-                      FilledButton(
-                        onPressed: (_attemptCorrect == null || _revealed)
-                            ? null
-                            : () {
-                                setState(_resetAttemptState);
-                              },
-                        child: const Text('Tekrar dene'),
-                      ),
-                      Button(
-                        onPressed: () {
-                          setState(() {
-                            _revealed = !_revealed;
-                            if (_revealed) {
-                              _selectedSquare = null;
-                              _legalTargets = <String>{};
-                              _feedback =
-                                  'Dogru hamle ve devam tahta uzerinde gosteriliyor.';
-                            } else {
-                              _feedback ??=
-                                  'Cozum gorunumu kapandi. Puzzle konumundan devam edebilirsiniz.';
-                            }
-                          });
-                        },
-                        child: Text(
-                          _revealed ? 'Cozumu kapat' : 'Dogru hamleyi goster',
-                        ),
-                      ),
-                      Button(
-                        onPressed: () => widget.onOpenGame(exercise.sourceGame),
-                        child: const Text('Kaynak oyunu ac'),
-                      ),
-                    ],
                   ),
-                  if (_feedback != null && _attemptCorrect == null) ...[
-                    const SizedBox(height: 10),
-                    InfoBar(
-                      title: Text(_feedback!),
-                      severity: _feedback!.startsWith('Dogru')
-                          ? InfoBarSeverity.success
-                          : InfoBarSeverity.info,
-                    ),
-                  ],
-                ],
-              ),
+                );
+              },
             ),
           ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              _DesktopInsightPill(
+                label: 'Oyun',
+                value: exercise.sourceGame.localizedTitle,
+              ),
+              _DesktopInsightPill(
+                label: 'Sira',
+                value: sideToMove,
+              ),
+              _DesktopInsightPill(
+                label: 'Hamle',
+                value: exercise.sourceMoveLabel,
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(
+            _attemptCorrect == null
+                ? 'Bir tas secin veya surukleyin; sonra hedef kareye birakin.'
+                : _attemptCorrect!
+                    ? 'Puzzle dogru cozuldu.'
+                    : 'Bu hamle en iyi devam degil.',
+            style: FluentTheme.of(context).typography.caption,
+          ),
+          if (_attemptCorrect != null) ...[
+            const SizedBox(height: 8),
+            _PuzzleOutcomeStrip(
+              success: _attemptCorrect!,
+              text: _attemptCorrect!
+                  ? 'Dogru hamle bulundu'
+                  : 'En iyi devam farkli',
+            ),
+          ],
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 10,
+            runSpacing: 10,
+            children: [
+              FilledButton(
+                onPressed: (_attemptCorrect == null || _revealed)
+                    ? null
+                    : () {
+                        setState(_resetAttemptState);
+                      },
+                child: const Text('Tekrar dene'),
+              ),
+              Button(
+                onPressed: () {
+                  setState(() {
+                    _revealed = !_revealed;
+                    if (_revealed) {
+                      _selectedSquare = null;
+                      _legalTargets = <String>{};
+                      _feedback =
+                          'Dogru hamle ve devam tahta uzerinde gosteriliyor.';
+                    } else {
+                      _feedback ??=
+                          'Cozum gorunumu kapandi. Puzzle konumundan devam edebilirsiniz.';
+                    }
+                  });
+                },
+                child: Text(
+                  _revealed ? 'Cozumu kapat' : 'Dogru hamleyi goster',
+                ),
+              ),
+              Button(
+                onPressed: () => widget.onOpenGame(exercise.sourceGame),
+                child: const Text('Kaynak oyunu ac'),
+              ),
+            ],
+          ),
+          if (_feedback != null && _attemptCorrect == null) ...[
+            const SizedBox(height: 8),
+            Text(
+              _feedback!,
+              style: FluentTheme.of(context).typography.caption,
+            ),
+          ],
         ],
       ),
     );
@@ -4337,6 +4317,57 @@ class _PuzzleTopTabButton extends StatelessWidget {
                 color: textColor,
               ),
         ),
+      ),
+    );
+  }
+}
+
+class _PuzzleOutcomeStrip extends StatelessWidget {
+  const _PuzzleOutcomeStrip({
+    required this.success,
+    required this.text,
+  });
+
+  final bool success;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final backgroundColor =
+        success ? const Color(0xFF213A2A) : const Color(0xFF4B3320);
+    final borderColor =
+        success ? const Color(0xFF58B96E) : const Color(0xFFFFB74D);
+    final iconColor =
+        success ? const Color(0xFF7AD98E) : const Color(0xFFFFC970);
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration: BoxDecoration(
+        color: backgroundColor,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: borderColor),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            success ? FluentIcons.checkbox_composite : FluentIcons.warning,
+            size: 15,
+            color: iconColor,
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              text,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: FluentTheme.of(context).typography.bodyStrong?.copyWith(
+                    color: Colors.white,
+                  ),
+            ),
+          ),
+        ],
       ),
     );
   }
