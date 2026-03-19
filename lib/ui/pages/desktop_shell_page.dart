@@ -6228,6 +6228,16 @@ class _ProfileWorkspaceState extends ConsumerState<_ProfileWorkspace> {
               snapshot.rootPath,
               style: FluentTheme.of(context).typography.caption,
             ),
+            const SizedBox(height: 6),
+            Text(
+              'Manifest: ${snapshot.manifestPath}',
+              style: FluentTheme.of(context).typography.caption,
+            ),
+            const SizedBox(height: 4),
+            Text(
+              'Son indexleme: ${snapshot.generatedAt.day.toString().padLeft(2, '0')}.${snapshot.generatedAt.month.toString().padLeft(2, '0')}.${snapshot.generatedAt.year} ${snapshot.generatedAt.hour.toString().padLeft(2, '0')}:${snapshot.generatedAt.minute.toString().padLeft(2, '0')}',
+              style: FluentTheme.of(context).typography.caption,
+            ),
             const SizedBox(height: 12),
             bucketSection(
               title: 'Ortak antrenor bilgisi',
@@ -6246,6 +6256,84 @@ class _ProfileWorkspaceState extends ConsumerState<_ProfileWorkspace> {
               path: snapshot.profileRootPath,
               buckets: snapshot.profileBuckets,
             ),
+            if (snapshot.topTags.isNotEmpty) ...[
+              const SizedBox(height: 10),
+              Text(
+                'En cok gecen etiketler',
+                style: FluentTheme.of(context).typography.bodyStrong,
+              ),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: snapshot.topTags
+                    .map(
+                      (tag) => Container(
+                        padding:
+                            const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(999),
+                          color: const Color(0xFFF8FAFC),
+                          border: Border.all(color: const Color(0xFFE3E8EF)),
+                        ),
+                        child: Text(
+                          '${tag.tag} (${tag.hits})',
+                          style: FluentTheme.of(context).typography.caption,
+                        ),
+                      ),
+                    )
+                    .toList(),
+              ),
+            ],
+            if (snapshot.documents.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              Text(
+                'Son eklenen veya guncellenen kaynaklar',
+                style: FluentTheme.of(context).typography.bodyStrong,
+              ),
+              const SizedBox(height: 8),
+              ...snapshot.documents.take(5).map(
+                (document) => Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Container(
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(10),
+                      color: const Color(0xFFF8FAFC),
+                      border: Border.all(color: const Color(0xFFE3E8EF)),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          document.title,
+                          style: FluentTheme.of(context).typography.bodyStrong,
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          '${document.scope == 'shared' ? 'Ortak' : 'Kisisel'} • ${document.bucketLabel} • ${document.extension}',
+                          style: FluentTheme.of(context).typography.caption,
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          document.relativePath,
+                          style: FluentTheme.of(context).typography.caption,
+                        ),
+                        if (document.preview.isNotEmpty) ...[
+                          const SizedBox(height: 6),
+                          Text(
+                            document.preview,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: FluentTheme.of(context).typography.caption,
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ],
           ],
         ),
       );

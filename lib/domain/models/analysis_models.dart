@@ -766,9 +766,71 @@ class TrainingDataBucketSummary {
   final List<String> formats;
 }
 
+class TrainingDataDocumentSummary {
+  const TrainingDataDocumentSummary({
+    required this.id,
+    required this.scope,
+    required this.bucketKey,
+    required this.bucketLabel,
+    required this.title,
+    required this.fileName,
+    required this.relativePath,
+    required this.extension,
+    required this.sizeBytes,
+    required this.modifiedAt,
+    required this.tags,
+    required this.preview,
+  });
+
+  final String id;
+  final String scope;
+  final String bucketKey;
+  final String bucketLabel;
+  final String title;
+  final String fileName;
+  final String relativePath;
+  final String extension;
+  final int sizeBytes;
+  final DateTime modifiedAt;
+  final List<String> tags;
+  final String preview;
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        'id': id,
+        'scope': scope,
+        'bucketKey': bucketKey,
+        'bucketLabel': bucketLabel,
+        'title': title,
+        'fileName': fileName,
+        'relativePath': relativePath,
+        'extension': extension,
+        'sizeBytes': sizeBytes,
+        'modifiedAt': modifiedAt.toIso8601String(),
+        'tags': tags,
+        'preview': preview,
+      };
+}
+
+class TrainingDataTagSummary {
+  const TrainingDataTagSummary({
+    required this.tag,
+    required this.hits,
+  });
+
+  final String tag;
+  final int hits;
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        'tag': tag,
+        'hits': hits,
+      };
+}
+
 class TrainingDataIndexSnapshot {
   const TrainingDataIndexSnapshot({
     required this.rootPath,
+    required this.manifestPath,
+    required this.generatedAt,
     required this.sharedRootPath,
     required this.profileRootPath,
     required this.totalFiles,
@@ -776,9 +838,13 @@ class TrainingDataIndexSnapshot {
     required this.profileFiles,
     required this.sharedBuckets,
     required this.profileBuckets,
+    required this.documents,
+    required this.topTags,
   });
 
   final String rootPath;
+  final String manifestPath;
+  final DateTime generatedAt;
   final String sharedRootPath;
   final String profileRootPath;
   final int totalFiles;
@@ -786,6 +852,41 @@ class TrainingDataIndexSnapshot {
   final int profileFiles;
   final List<TrainingDataBucketSummary> sharedBuckets;
   final List<TrainingDataBucketSummary> profileBuckets;
+  final List<TrainingDataDocumentSummary> documents;
+  final List<TrainingDataTagSummary> topTags;
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        'rootPath': rootPath,
+        'manifestPath': manifestPath,
+        'generatedAt': generatedAt.toIso8601String(),
+        'sharedRootPath': sharedRootPath,
+        'profileRootPath': profileRootPath,
+        'totalFiles': totalFiles,
+        'sharedFiles': sharedFiles,
+        'profileFiles': profileFiles,
+        'sharedBuckets': sharedBuckets
+            .map(
+              (bucket) => <String, dynamic>{
+                'key': bucket.key,
+                'label': bucket.label,
+                'fileCount': bucket.fileCount,
+                'formats': bucket.formats,
+              },
+            )
+            .toList(),
+        'profileBuckets': profileBuckets
+            .map(
+              (bucket) => <String, dynamic>{
+                'key': bucket.key,
+                'label': bucket.label,
+                'fileCount': bucket.fileCount,
+                'formats': bucket.formats,
+              },
+            )
+            .toList(),
+        'documents': documents.map((document) => document.toJson()).toList(),
+        'topTags': topTags.map((tag) => tag.toJson()).toList(),
+      };
 }
 
 class CoachChatReply {
