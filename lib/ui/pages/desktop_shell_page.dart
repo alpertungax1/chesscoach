@@ -130,6 +130,7 @@ class _DesktopShellPageState extends ConsumerState<DesktopShellPage> {
     required Color backgroundColor,
     bool compact = false,
   }) {
+    final isDark = FluentTheme.of(context).brightness == Brightness.dark;
     final navItems = [
       (
         section: _ShellSection.dashboard,
@@ -227,8 +228,10 @@ class _DesktopShellPageState extends ConsumerState<DesktopShellPage> {
       padding: const EdgeInsets.fromLTRB(18, 12, 18, 12),
       decoration: BoxDecoration(
         color: backgroundColor,
-        border: const Border(
-          bottom: BorderSide(color: Color(0xFF2D2D2D)),
+        border: Border(
+          bottom: BorderSide(
+            color: isDark ? const Color(0xFF2D2D2D) : const Color(0xFFD6DAE1),
+          ),
         ),
       ),
       child: compact
@@ -277,6 +280,7 @@ class _DesktopShellPageState extends ConsumerState<DesktopShellPage> {
   }
 
   Widget _buildBrand(BuildContext context) {
+    final isDark = FluentTheme.of(context).brightness == Brightness.dark;
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -284,12 +288,17 @@ class _DesktopShellPageState extends ConsumerState<DesktopShellPage> {
           width: 38,
           height: 38,
           decoration: BoxDecoration(
-            color: const Color(0xFF223836),
+            color: isDark ? const Color(0xFF223836) : const Color(0xFFD9F5F1),
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: const Color(0xFF31514D)),
+            border: Border.all(
+              color: isDark ? const Color(0xFF31514D) : const Color(0xFF9FDCD5),
+            ),
           ),
-          child:
-              const Icon(FluentIcons.game, color: Color(0xFF55D6CA), size: 18),
+          child: Icon(
+            FluentIcons.game,
+            color: isDark ? const Color(0xFF55D6CA) : const Color(0xFF0D7F74),
+            size: 18,
+          ),
         ),
         const SizedBox(width: 12),
         Column(
@@ -382,14 +391,26 @@ class _DesktopShellPageState extends ConsumerState<DesktopShellPage> {
     required String label,
     required Future<void> Function() onPressed,
   }) {
+    final theme = FluentTheme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
     return Button(
       style: ButtonStyle(
         padding: const WidgetStatePropertyAll(
           EdgeInsets.symmetric(horizontal: 14, vertical: 10),
         ),
-        backgroundColor: const WidgetStatePropertyAll(Color(0xFF262626)),
+        backgroundColor: WidgetStatePropertyAll(
+          isDark ? const Color(0xFF262626) : const Color(0xFFFFFFFF),
+        ),
+        foregroundColor: WidgetStatePropertyAll(
+          isDark ? const Color(0xFFE8E8E8) : const Color(0xFF1B2430),
+        ),
         shape: WidgetStatePropertyAll(
-          RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+            side: BorderSide(
+              color: isDark ? const Color(0xFF343434) : const Color(0xFFD6DAE1),
+            ),
+          ),
         ),
       ),
       onPressed: onPressed,
@@ -566,6 +587,8 @@ class _ShellNavButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = FluentTheme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
     final accent = const Color(0xFF3FC9BC);
     return Button(
       style: ButtonStyle(
@@ -573,10 +596,19 @@ class _ShellNavButton extends StatelessWidget {
           EdgeInsets.symmetric(horizontal: 14, vertical: 10),
         ),
         backgroundColor: WidgetStatePropertyAll(
-          selected ? const Color(0xFF213836) : const Color(0x00000000),
+          selected
+              ? (isDark ? const Color(0xFF213836) : const Color(0xFFD9F5F1))
+              : const Color(0x00000000),
         ),
         shape: WidgetStatePropertyAll(
-          RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+            side: BorderSide(
+              color: selected
+                  ? (isDark ? const Color(0xFF31514D) : const Color(0xFF9FDCD5))
+                  : Colors.transparent,
+            ),
+          ),
         ),
       ),
       onPressed: onPressed,
@@ -586,13 +618,19 @@ class _ShellNavButton extends StatelessWidget {
           Icon(
             icon,
             size: 15,
-            color: selected ? accent : const Color(0xFFC9C9C9),
+            color: selected
+                ? (isDark ? accent : const Color(0xFF0D7F74))
+                : (isDark ? const Color(0xFFC9C9C9) : const Color(0xFF5A6472)),
           ),
           const SizedBox(width: 8),
           Text(
             label,
             style: FluentTheme.of(context).typography.body?.copyWith(
-                  color: selected ? accent : const Color(0xFFE2E2E2),
+                  color: selected
+                      ? (isDark ? accent : const Color(0xFF0D7F74))
+                      : (isDark
+                          ? const Color(0xFFE2E2E2)
+                          : const Color(0xFF2A3441)),
                   fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
                 ),
           ),
@@ -952,9 +990,17 @@ class _DashboardWorkspaceState extends ConsumerState<_DashboardWorkspace> {
                       padding: const EdgeInsets.symmetric(
                           horizontal: 12, vertical: 10),
                       decoration: BoxDecoration(
-                        color: const Color(0xFF383838),
+                        color: FluentTheme.of(context).brightness ==
+                                Brightness.dark
+                            ? const Color(0xFF383838)
+                            : const Color(0xFFF7F9FC),
                         borderRadius: BorderRadius.circular(10),
-                        border: Border.all(color: const Color(0xFF3A3A3A)),
+                        border: Border.all(
+                          color: FluentTheme.of(context).brightness ==
+                                  Brightness.dark
+                              ? const Color(0xFF3A3A3A)
+                              : const Color(0xFFD6DAE1),
+                        ),
                       ),
                       child: Row(
                         children: [
@@ -1032,10 +1078,16 @@ class _DashboardWorkspaceState extends ConsumerState<_DashboardWorkspace> {
                                   vertical: 10,
                                 ),
                                 decoration: BoxDecoration(
-                                  color: const Color(0xFF343434),
+                                  color: FluentTheme.of(context).brightness ==
+                                          Brightness.dark
+                                      ? const Color(0xFF343434)
+                                      : const Color(0xFFF7F9FC),
                                   borderRadius: BorderRadius.circular(10),
                                   border: Border.all(
-                                    color: const Color(0xFF3A3A3A),
+                                    color: FluentTheme.of(context).brightness ==
+                                            Brightness.dark
+                                        ? const Color(0xFF3A3A3A)
+                                        : const Color(0xFFD6DAE1),
                                   ),
                                 ),
                                 child: Column(
@@ -1136,9 +1188,16 @@ class _DashboardWorkspaceState extends ConsumerState<_DashboardWorkspace> {
                   padding:
                       const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                   decoration: BoxDecoration(
-                    color: const Color(0xFF383838),
+                    color: FluentTheme.of(context).brightness == Brightness.dark
+                        ? const Color(0xFF383838)
+                        : const Color(0xFFF7F9FC),
                     borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: const Color(0xFF3A3A3A)),
+                    border: Border.all(
+                      color:
+                          FluentTheme.of(context).brightness == Brightness.dark
+                              ? const Color(0xFF3A3A3A)
+                              : const Color(0xFFD6DAE1),
+                    ),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -1168,9 +1227,16 @@ class _DashboardWorkspaceState extends ConsumerState<_DashboardWorkspace> {
                   padding:
                       const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
                   decoration: BoxDecoration(
-                    color: const Color(0xFF383838),
+                    color: FluentTheme.of(context).brightness == Brightness.dark
+                        ? const Color(0xFF383838)
+                        : const Color(0xFFF7F9FC),
                     borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: const Color(0xFF3A3A3A)),
+                    border: Border.all(
+                      color:
+                          FluentTheme.of(context).brightness == Brightness.dark
+                              ? const Color(0xFF3A3A3A)
+                              : const Color(0xFFD6DAE1),
+                    ),
                   ),
                   child: Row(
                     children: [
@@ -1220,9 +1286,17 @@ class _DashboardWorkspaceState extends ConsumerState<_DashboardWorkspace> {
                             vertical: 9,
                           ),
                           decoration: BoxDecoration(
-                            color: const Color(0xFF343434),
+                            color: FluentTheme.of(context).brightness ==
+                                    Brightness.dark
+                                ? const Color(0xFF343434)
+                                : const Color(0xFFF7F9FC),
                             borderRadius: BorderRadius.circular(10),
-                            border: Border.all(color: const Color(0xFF3A3A3A)),
+                            border: Border.all(
+                              color: FluentTheme.of(context).brightness ==
+                                      Brightness.dark
+                                  ? const Color(0xFF3A3A3A)
+                                  : const Color(0xFFD6DAE1),
+                            ),
                           ),
                           child: Text(
                             item,
@@ -1302,9 +1376,17 @@ class _DashboardWorkspaceState extends ConsumerState<_DashboardWorkspace> {
                             vertical: 9,
                           ),
                           decoration: BoxDecoration(
-                            color: const Color(0xFF343434),
+                            color: FluentTheme.of(context).brightness ==
+                                    Brightness.dark
+                                ? const Color(0xFF343434)
+                                : const Color(0xFFF7F9FC),
                             borderRadius: BorderRadius.circular(10),
-                            border: Border.all(color: const Color(0xFF3A3A3A)),
+                            border: Border.all(
+                              color: FluentTheme.of(context).brightness ==
+                                      Brightness.dark
+                                  ? const Color(0xFF3A3A3A)
+                                  : const Color(0xFFD6DAE1),
+                            ),
                           ),
                           child: Text(
                             item,
@@ -1350,9 +1432,15 @@ class _DashboardWorkspaceState extends ConsumerState<_DashboardWorkspace> {
                 padding:
                     const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF343434),
+                  color: FluentTheme.of(context).brightness == Brightness.dark
+                      ? const Color(0xFF343434)
+                      : const Color(0xFFF7F9FC),
                   borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: const Color(0xFF3A3A3A)),
+                  border: Border.all(
+                    color: FluentTheme.of(context).brightness == Brightness.dark
+                        ? const Color(0xFF3A3A3A)
+                        : const Color(0xFFD6DAE1),
+                  ),
                 ),
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -1368,7 +1456,10 @@ class _DashboardWorkspaceState extends ConsumerState<_DashboardWorkspace> {
                             .typography
                             .caption
                             ?.copyWith(
-                              color: const Color(0xFFD9D9D9),
+                              color: FluentTheme.of(context).brightness ==
+                                      Brightness.dark
+                                  ? const Color(0xFFD9D9D9)
+                                  : const Color(0xFF475467),
                             ),
                       ),
                     ),
@@ -1405,9 +1496,15 @@ class _DashboardWorkspaceState extends ConsumerState<_DashboardWorkspace> {
                 padding:
                     const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF383838),
+                  color: FluentTheme.of(context).brightness == Brightness.dark
+                      ? const Color(0xFF383838)
+                      : const Color(0xFFF7F9FC),
                   borderRadius: BorderRadius.circular(6),
-                  border: Border.all(color: const Color(0xFF3A3A3A)),
+                  border: Border.all(
+                    color: FluentTheme.of(context).brightness == Brightness.dark
+                        ? const Color(0xFF3A3A3A)
+                        : const Color(0xFFD6DAE1),
+                  ),
                 ),
                 child: Row(
                   children: <Widget>[
@@ -3812,18 +3909,23 @@ class _DesktopInsightPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = FluentTheme.of(context).brightness == Brightness.dark;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       decoration: BoxDecoration(
-        color: const Color(0xFF383838),
+        color: isDark ? const Color(0xFF383838) : const Color(0xFFF7F9FC),
         borderRadius: BorderRadius.circular(6),
-        border: Border.all(color: const Color(0xFF3A3A3A)),
+        border: Border.all(
+          color: isDark ? const Color(0xFF3A3A3A) : const Color(0xFFD6DAE1),
+        ),
       ),
       child: Text(
         '$label: $value',
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
-        style: FluentTheme.of(context).typography.caption,
+        style: FluentTheme.of(context).typography.caption?.copyWith(
+              color: isDark ? const Color(0xFFD2D2D2) : const Color(0xFF475467),
+            ),
       ),
     );
   }
@@ -5658,6 +5760,7 @@ class _PanelCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = FluentTheme.of(context).brightness == Brightness.dark;
     return LayoutBuilder(
       builder: (context, constraints) {
         final compact = constraints.maxWidth < 360;
@@ -5679,7 +5782,10 @@ class _PanelCard extends StatelessWidget {
             decoration: BoxDecoration(
               color: FluentTheme.of(context).cardColor,
               borderRadius: BorderRadius.circular(8),
-              border: Border.all(color: const Color(0xFF3A3A3A)),
+              border: Border.all(
+                color:
+                    isDark ? const Color(0xFF3A3A3A) : const Color(0xFFD6DAE1),
+              ),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
