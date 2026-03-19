@@ -865,8 +865,8 @@ class _DashboardWorkspace extends ConsumerWidget {
             value: analysisState.game?.localizedTitle ?? '-',
           ),
           _SummaryLine(
-            label: 'Ply',
-            value: '${analysisState.currentPly}',
+            label: 'Hamle adimi',
+            value: _formatMoveStepValue(analysisState.currentPly),
           ),
           const SizedBox(height: 8),
           SizedBox(
@@ -2665,8 +2665,8 @@ class _AnalysisWorkspaceState extends ConsumerState<_AnalysisWorkspace> {
         value: analysisState.selectedMove?.san ?? 'Baslangic pozisyonu',
       ),
       (
-        label: 'Ply',
-        value: '${analysisState.currentPly}',
+        label: 'Hamle adimi',
+        value: _formatMoveStepValue(analysisState.currentPly),
       ),
       (
         label: 'Durum',
@@ -3469,7 +3469,7 @@ class _AnalysisWorkspaceState extends ConsumerState<_AnalysisWorkspace> {
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: <Widget>[
                                   Text(
-                                    '${annotation.ply}. ${annotation.san}',
+                                    '${_formatMoveStepReference(annotation.ply)} ${annotation.san}',
                                     style: FluentTheme.of(context)
                                         .typography
                                         .bodyStrong,
@@ -5785,3 +5785,10 @@ class _NoteRow extends StatelessWidget {
     );
   }
 }
+
+int _moveStepFromPly(int ply) => ((ply + 1) ~/ 2);
+
+String _formatMoveStepValue(int ply) =>
+    ply <= 0 ? '-' : '${_moveStepFromPly(ply)}';
+
+String _formatMoveStepReference(int ply) => '${_moveStepFromPly(ply)}. hamlede';

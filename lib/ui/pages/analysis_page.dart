@@ -840,7 +840,7 @@ class _AnalysisPageState extends ConsumerState<AnalysisPage> {
                                                       const EdgeInsets.only(
                                                           bottom: 8),
                                                   child: Text(
-                                                    '${annotation.ply}. ${annotation.san}: ${annotation.note}',
+                                                    '${_formatMoveStepReference(annotation.ply)} ${annotation.san}: ${annotation.note}',
                                                   ),
                                                 ),
                                               ),
@@ -954,7 +954,7 @@ class _AnalysisPageState extends ConsumerState<AnalysisPage> {
                                                                     .start,
                                                             children: <Widget>[
                                                               Text(
-                                                                '${annotation.ply}. ${annotation.san} • ${_severityLabel(annotation.severity)}',
+                                                                '${_formatMoveStepReference(annotation.ply)} ${annotation.san} • ${_severityLabel(annotation.severity)}',
                                                                 style:
                                                                     TextStyle(
                                                                   fontWeight:
@@ -1544,8 +1544,8 @@ class _AnalysisDesktopLayout extends StatelessWidget {
                 color: const Color(0xFF2E7D32),
               ),
               _SummaryPill(
-                label: 'Ply',
-                value: '${state.currentPly}',
+                label: 'Hamle adimi',
+                value: _formatMoveStepValue(state.currentPly),
                 color: const Color(0xFF9C6644),
               ),
               _SummaryPill(
@@ -2247,7 +2247,7 @@ class _AnalysisDesktopLayout extends StatelessWidget {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: <Widget>[
                               Text(
-                                '${annotation.ply}. ${annotation.san} • ${_severityLabel(annotation.severity)}',
+                                '${_formatMoveStepReference(annotation.ply)} ${annotation.san} • ${_severityLabel(annotation.severity)}',
                                 style: TextStyle(
                                   fontWeight: FontWeight.w700,
                                   color: tone,
@@ -3008,6 +3008,13 @@ Color _severityColor(AnnotationSeverity severity) {
       return const Color(0xFFEF5350);
   }
 }
+
+int _moveStepFromPly(int ply) => ((ply + 1) ~/ 2);
+
+String _formatMoveStepValue(int ply) =>
+    ply <= 0 ? '-' : '${_moveStepFromPly(ply)}';
+
+String _formatMoveStepReference(int ply) => '${_moveStepFromPly(ply)}. hamlede';
 
 String _severityLabel(AnnotationSeverity severity) {
   return switch (severity) {

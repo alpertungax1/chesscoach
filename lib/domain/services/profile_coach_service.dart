@@ -227,7 +227,7 @@ class ProfileCoachService {
         .firstOrNull;
     if (topLoss != null) {
       items.add(
-        '${topLoss.ply}. ply civarindaki kirilim tipini tekrar tahtada oyna ve nedenini not et.',
+        '${_moveStepFromPly(topLoss.ply)}. hamledeki kirilim tipini tekrar tahtada oyna ve nedenini not et.',
       );
     }
 
@@ -355,3 +355,5 @@ class ProfileCoachService {
     };
   }
 }
+
+int _moveStepFromPly(int ply) => ((ply + 1) ~/ 2);

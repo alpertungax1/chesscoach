@@ -64,7 +64,7 @@ class RuleBasedCoachService implements CoachService {
       'Aday hamle secmeden once en az bir taktik tarama yap.',
       'Acilista ayni tasla ikinci kez oynamadan once bunun gerekcesini sorgula.',
       if (topLosses.isNotEmpty)
-        '${topLosses.first.ply}. ply civarindaki kirilimi tekrar tahtada oyna.',
+        '${_moveStepFromPly(topLosses.first.ply)}. hamledeki kirilimi tekrar tahtada oyna.',
       'Avantajliyken zorunlu olmayan taktik karmasadan kac.',
     ];
 
@@ -82,7 +82,7 @@ class RuleBasedCoachService implements CoachService {
 
     final summary = topLosses.isEmpty
         ? 'Buyuk kirilimdan cok kucuk dogruluk kayiplari one cikiyor.'
-        : 'En buyuk performans kaybi ${topLosses.first.ply}. ply civarinda. Oyun boyunca tekrar eden karar kalitesi dususleri var.';
+        : 'En buyuk performans kaybi ${_moveStepFromPly(topLosses.first.ply)}. hamlede goruluyor. Oyun boyunca tekrar eden karar kalitesi dususleri var.';
 
     return GameAnalysisSummary(
       summary: summary,
@@ -93,3 +93,5 @@ class RuleBasedCoachService implements CoachService {
     );
   }
 }
+
+int _moveStepFromPly(int ply) => ((ply + 1) ~/ 2);
