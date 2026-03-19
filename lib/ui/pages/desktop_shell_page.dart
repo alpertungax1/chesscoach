@@ -4539,11 +4539,6 @@ class _LibraryWorkspaceState extends ConsumerState<_LibraryWorkspace> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
-        const _WorkspaceHeader(
-          title: 'Oyun kutuphanesi',
-          subtitle: 'Kayitli oyunlari sabit liste paneliyle yonet.',
-        ),
-        const SizedBox(height: 14),
         if (widget.analysisState.isAnalyzing) ...[
           InfoBar(
             title: Text(
@@ -4579,7 +4574,6 @@ class _LibraryWorkspaceState extends ConsumerState<_LibraryWorkspace> {
         ],
         Expanded(
           child: _PanelCard(
-            title: 'Kayitli oyunlar',
             child: TabView(
               currentIndex: _tabIndex,
               onChanged: (index) => setState(() => _tabIndex = index),
@@ -4832,12 +4826,12 @@ class _LibraryWorkspaceState extends ConsumerState<_LibraryWorkspace> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Wrap(
-              spacing: 12,
-              runSpacing: 10,
+              spacing: 10,
+              runSpacing: 8,
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 SizedBox(
-                  width: 190,
+                  width: 176,
                   child: ComboBox<_BatchAnalysisPreset>(
                     value: _batchPreset,
                     items: _BatchAnalysisPreset.values
@@ -4876,10 +4870,10 @@ class _LibraryWorkspaceState extends ConsumerState<_LibraryWorkspace> {
                 ),
               ],
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 8),
             Wrap(
-              spacing: 10,
-              runSpacing: 10,
+              spacing: 8,
+              runSpacing: 8,
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 Text(
@@ -4962,7 +4956,7 @@ class _LibraryWorkspaceState extends ConsumerState<_LibraryWorkspace> {
                 ),
               ],
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 8),
             Expanded(
               child: Container(
                 decoration: BoxDecoration(
@@ -5280,7 +5274,7 @@ class _GameTableHeader extends StatelessWidget {
       child: Row(
         children: [
           _GameGridCell(
-            width: 52,
+            width: 46,
             text: 'Sec',
             header: true,
             isFirst: true,
@@ -5299,19 +5293,19 @@ class _GameTableHeader extends StatelessWidget {
             textStyle: textStyle,
           ),
           _GameGridCell(
-            width: 72,
+            width: 64,
             text: 'Sonuc',
             header: true,
             textStyle: textStyle,
           ),
           _GameGridCell(
-            width: 90,
+            width: 84,
             text: 'Tarih',
             header: true,
             textStyle: textStyle,
           ),
           _GameGridCell(
-            width: 74,
+            width: 68,
             text: 'Ac',
             header: true,
             isLast: true,
@@ -5378,7 +5372,7 @@ class _GameTableRow extends StatelessWidget {
       child: Row(
         children: [
           _GameGridCell(
-            width: 52,
+            width: 46,
             isFirst: true,
             alignment: Alignment.center,
             child: Checkbox(
@@ -5403,15 +5397,15 @@ class _GameTableRow extends StatelessWidget {
             ),
           ),
           _GameGridCell(
-            width: 72,
+            width: 64,
             child: Text(game.result ?? '-', maxLines: 1),
           ),
           _GameGridCell(
-            width: 90,
+            width: 84,
             child: Text(dateLabel, maxLines: 1),
           ),
           _GameGridCell(
-            width: 74,
+            width: 68,
             isLast: true,
             alignment: Alignment.center,
             child: Button(
@@ -5452,11 +5446,11 @@ class _GameGridCell extends StatelessWidget {
   Widget build(BuildContext context) {
     final isDark = FluentTheme.of(context).brightness == Brightness.dark;
     final cell = Container(
-      height: header ? 42 : 50,
+      height: header ? 36 : 42,
       alignment: alignment,
       padding: EdgeInsets.symmetric(
-        horizontal: header ? 10 : 10,
-        vertical: header ? 7 : 8,
+        horizontal: header ? 8 : 8,
+        vertical: header ? 6 : 6,
       ),
       decoration: BoxDecoration(
         border: Border(
