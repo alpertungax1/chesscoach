@@ -4636,10 +4636,16 @@ class _LibraryWorkspaceState extends ConsumerState<_LibraryWorkspace> {
                             width: double.infinity,
                             padding: const EdgeInsets.all(12),
                             decoration: BoxDecoration(
-                              color: Colors.white.withValues(alpha: 0.02),
+                              color: FluentTheme.of(context).brightness ==
+                                      Brightness.dark
+                                  ? Colors.white.withValues(alpha: 0.02)
+                                  : const Color(0xFFF8FAFC),
                               borderRadius: BorderRadius.circular(10),
                               border: Border.all(
-                                color: Colors.white.withValues(alpha: 0.06),
+                                color: FluentTheme.of(context).brightness ==
+                                        Brightness.dark
+                                    ? Colors.white.withValues(alpha: 0.06)
+                                    : const Color(0xFFD6DAE1),
                               ),
                             ),
                             child: SelectableText(
@@ -5117,8 +5123,9 @@ class _ArchiveTableHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = FluentTheme.of(context).brightness == Brightness.dark;
     final textStyle = FluentTheme.of(context).typography.caption?.copyWith(
-          color: const Color(0xFF9F9F9F),
+          color: isDark ? const Color(0xFF9F9F9F) : const Color(0xFF667085),
           fontWeight: FontWeight.w700,
         );
     return Padding(

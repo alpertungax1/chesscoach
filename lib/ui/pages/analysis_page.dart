@@ -3011,7 +3011,9 @@ class _MoveCell extends StatelessWidget {
                 color: selected
                     ? FluentTheme.of(context).accentColor
                     : color?.withValues(alpha: hovered ? 0.40 : 0.25) ??
-                        const Color(0xFF404040),
+                        (FluentTheme.of(context).brightness == Brightness.dark
+                            ? const Color(0xFF404040)
+                            : const Color(0xFFD6DAE1)),
               ),
             ),
             child: Column(
@@ -3465,8 +3467,9 @@ class _AnalysisArchiveHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = FluentTheme.of(context).brightness == Brightness.dark;
     final style = FluentTheme.of(context).typography.caption?.copyWith(
-          color: const Color(0xFF9F9F9F),
+          color: isDark ? const Color(0xFF9F9F9F) : const Color(0xFF667085),
           fontWeight: FontWeight.w700,
         );
     return DefaultTextStyle(
