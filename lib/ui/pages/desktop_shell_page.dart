@@ -1704,6 +1704,7 @@ class _CoachWorkspaceState extends ConsumerState<_CoachWorkspace> {
   }
 
   Widget _buildChatPanel(BuildContext context, List<String> suggestionPrompts) {
+    final isDark = FluentTheme.of(context).brightness == Brightness.dark;
     return _PanelCard(
       title: 'Konusma',
       child: Column(
@@ -1728,13 +1729,19 @@ class _CoachWorkspaceState extends ConsumerState<_CoachWorkspace> {
                           padding: const EdgeInsets.all(14),
                           decoration: BoxDecoration(
                             color: isUser
-                                ? const Color(0xFF213836)
-                                : const Color(0xFF343434),
+                                ? (isDark
+                                    ? const Color(0xFF213836)
+                                    : const Color(0xFFD9F5F1))
+                                : (isDark
+                                    ? const Color(0xFF343434)
+                                    : const Color(0xFFF7F9FC)),
                             borderRadius: BorderRadius.circular(14),
                             border: Border.all(
                               color: isUser
                                   ? const Color(0xFF3FC9BC)
-                                  : const Color(0xFF3A3A3A),
+                                  : (isDark
+                                      ? const Color(0xFF3A3A3A)
+                                      : const Color(0xFFD6DAE1)),
                             ),
                           ),
                           child: Column(
@@ -1748,7 +1755,9 @@ class _CoachWorkspaceState extends ConsumerState<_CoachWorkspace> {
                                     ?.copyWith(
                                       color: isUser
                                           ? const Color(0xFF3FC9BC)
-                                          : null,
+                                          : (isDark
+                                              ? null
+                                              : const Color(0xFF344054)),
                                     ),
                               ),
                               const SizedBox(height: 6),
@@ -1898,12 +1907,15 @@ class _CoachWorkspaceState extends ConsumerState<_CoachWorkspace> {
     required String title,
     required String body,
   }) {
+    final isDark = FluentTheme.of(context).brightness == Brightness.dark;
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: const Color(0xFF343434),
+        color: isDark ? const Color(0xFF343434) : const Color(0xFFF7F9FC),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFF3A3A3A)),
+        border: Border.all(
+          color: isDark ? const Color(0xFF3A3A3A) : const Color(0xFFD6DAE1),
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -2229,6 +2241,7 @@ class _PuzzleWorkspaceState extends ConsumerState<_PuzzleWorkspace> {
     PuzzleWorkspaceSnapshot snapshot,
     int selectedIndex,
   ) {
+    final isDark = FluentTheme.of(context).brightness == Brightness.dark;
     return _PanelCard(
       title: 'Seans listesi',
       child: Column(
@@ -2252,8 +2265,12 @@ class _PuzzleWorkspaceState extends ConsumerState<_PuzzleWorkspace> {
                     padding: const WidgetStatePropertyAll(EdgeInsets.zero),
                     backgroundColor: WidgetStatePropertyAll(
                       selected
-                          ? const Color(0xFF213836)
-                          : const Color(0xFF343434),
+                          ? (isDark
+                              ? const Color(0xFF213836)
+                              : const Color(0xFFD9F5F1))
+                          : (isDark
+                              ? const Color(0xFF343434)
+                              : const Color(0xFFF7F9FC)),
                     ),
                     shape: WidgetStatePropertyAll(
                       RoundedRectangleBorder(
@@ -2261,7 +2278,9 @@ class _PuzzleWorkspaceState extends ConsumerState<_PuzzleWorkspace> {
                         side: BorderSide(
                           color: selected
                               ? const Color(0xFF3FC9BC)
-                              : const Color(0xFF3A3A3A),
+                              : (isDark
+                                  ? const Color(0xFF3A3A3A)
+                                  : const Color(0xFFD6DAE1)),
                         ),
                       ),
                     ),
@@ -2317,6 +2336,7 @@ class _PuzzleWorkspaceState extends ConsumerState<_PuzzleWorkspace> {
   }
 
   Widget _buildPuzzleDetail(BuildContext context, PuzzleExercise exercise) {
+    final isDark = FluentTheme.of(context).brightness == Brightness.dark;
     final resolvedFen = _revealed
         ? _applyMoveToFen(exercise.fen, exercise.expectedMove)
         : _attemptFen ?? exercise.fen;
@@ -2419,9 +2439,15 @@ class _PuzzleWorkspaceState extends ConsumerState<_PuzzleWorkspace> {
                     width: double.infinity,
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF343434),
+                      color: isDark
+                          ? const Color(0xFF343434)
+                          : const Color(0xFFF7F9FC),
                       borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: const Color(0xFF3A3A3A)),
+                      border: Border.all(
+                        color: isDark
+                            ? const Color(0xFF3A3A3A)
+                            : const Color(0xFFD6DAE1),
+                      ),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -2519,9 +2545,15 @@ class _PuzzleWorkspaceState extends ConsumerState<_PuzzleWorkspace> {
                     width: double.infinity,
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF343434),
+                      color: isDark
+                          ? const Color(0xFF343434)
+                          : const Color(0xFFF7F9FC),
                       borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: const Color(0xFF3A3A3A)),
+                      border: Border.all(
+                        color: isDark
+                            ? const Color(0xFF3A3A3A)
+                            : const Color(0xFFD6DAE1),
+                      ),
                     ),
                     child: Text(exercise.note),
                   ),
@@ -2535,9 +2567,15 @@ class _PuzzleWorkspaceState extends ConsumerState<_PuzzleWorkspace> {
                     width: double.infinity,
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF343434),
+                      color: isDark
+                          ? const Color(0xFF343434)
+                          : const Color(0xFFF7F9FC),
                       borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: const Color(0xFF3A3A3A)),
+                      border: Border.all(
+                        color: isDark
+                            ? const Color(0xFF3A3A3A)
+                            : const Color(0xFFD6DAE1),
+                      ),
                     ),
                     child: Text(
                       variationPreview,

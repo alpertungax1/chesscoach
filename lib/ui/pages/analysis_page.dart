@@ -1676,8 +1676,11 @@ class _AnalysisDesktopLayout extends StatelessWidget {
   }
 
   Widget _buildBoardPanel(BuildContext context) {
+    final boardTitle = game == null
+        ? 'Tahta'
+        : 'Beyaz: ${game!.whitePlayer}  •  Siyah: ${game!.blackPlayer}';
     return _SectionCard(
-      title: 'Tahta',
+      title: boardTitle,
       fillChild: true,
       child: LayoutBuilder(
         builder: (context, boardConstraints) {
@@ -3480,12 +3483,15 @@ class _AnalysisRightWorkspaceState extends State<_AnalysisRightWorkspace> {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = FluentTheme.of(context).brightness == Brightness.dark;
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
       decoration: BoxDecoration(
-        color: const Color(0xFF2A2A2A),
+        color: isDark ? const Color(0xFF2A2A2A) : const Color(0xFFFFFFFF),
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFF404040)),
+        border: Border.all(
+          color: isDark ? const Color(0xFF404040) : const Color(0xFFD6DAE1),
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -3578,6 +3584,7 @@ class _TopTabButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = FluentTheme.of(context).brightness == Brightness.dark;
     return Button(
       onPressed: onTap,
       style: ButtonStyle(
@@ -3585,14 +3592,19 @@ class _TopTabButton extends StatelessWidget {
           const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
         ),
         backgroundColor: WidgetStatePropertyAll(
-          selected ? const Color(0xFF353535) : Colors.transparent,
+          selected
+              ? (isDark ? const Color(0xFF353535) : const Color(0xFFD9F5F1))
+              : Colors.transparent,
         ),
         shape: WidgetStatePropertyAll(
           RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(0),
             side: BorderSide(
-              color:
-                  selected ? const Color(0xFF3FC9BC) : const Color(0xFF505050),
+              color: selected
+                  ? const Color(0xFF3FC9BC)
+                  : (isDark
+                      ? const Color(0xFF505050)
+                      : const Color(0xFFD6DAE1)),
             ),
           ),
         ),
@@ -3600,8 +3612,11 @@ class _TopTabButton extends StatelessWidget {
       child: Text(
         label,
         style: FluentTheme.of(context).typography.body?.copyWith(
-              color:
-                  selected ? const Color(0xFFF3FFFD) : const Color(0xFFD0D0D0),
+              color: selected
+                  ? (isDark ? const Color(0xFFF3FFFD) : const Color(0xFF0D7F74))
+                  : (isDark
+                      ? const Color(0xFFD0D0D0)
+                      : const Color(0xFF344054)),
               fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
             ),
       ),
@@ -3622,6 +3637,7 @@ class _AnalysisArchiveFilterChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = FluentTheme.of(context).brightness == Brightness.dark;
     return Button(
       onPressed: onTap,
       style: ButtonStyle(
@@ -3629,14 +3645,19 @@ class _AnalysisArchiveFilterChip extends StatelessWidget {
           const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
         ),
         backgroundColor: WidgetStatePropertyAll(
-          selected ? const Color(0xFF213836) : const Color(0xFF343434),
+          selected
+              ? (isDark ? const Color(0xFF213836) : const Color(0xFFD9F5F1))
+              : (isDark ? const Color(0xFF343434) : const Color(0xFFF7F9FC)),
         ),
         shape: WidgetStatePropertyAll(
           RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(20),
             side: BorderSide(
-              color:
-                  selected ? const Color(0xFF3FC9BC) : const Color(0xFF4A4A4A),
+              color: selected
+                  ? const Color(0xFF3FC9BC)
+                  : (isDark
+                      ? const Color(0xFF4A4A4A)
+                      : const Color(0xFFD6DAE1)),
             ),
           ),
         ),
@@ -3644,7 +3665,9 @@ class _AnalysisArchiveFilterChip extends StatelessWidget {
       child: Text(
         label,
         style: FluentTheme.of(context).typography.caption?.copyWith(
-              color: selected ? const Color(0xFF3FC9BC) : null,
+              color: selected
+                  ? const Color(0xFF3FC9BC)
+                  : (isDark ? null : const Color(0xFF475467)),
               fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
             ),
       ),
@@ -3665,13 +3688,16 @@ class _DetailSurfaceCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = FluentTheme.of(context).brightness == Brightness.dark;
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: const Color(0xFF2F2F2F),
+        color: isDark ? const Color(0xFF2F2F2F) : const Color(0xFFFFFFFF),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFF434343)),
+        border: Border.all(
+          color: isDark ? const Color(0xFF434343) : const Color(0xFFD6DAE1),
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -3681,13 +3707,13 @@ class _DetailSurfaceCard extends StatelessWidget {
               title!,
               style: FluentTheme.of(context).typography.bodyStrong?.copyWith(
                     fontWeight: FontWeight.w700,
-                    color: Colors.white,
+                    color: isDark ? Colors.white : const Color(0xFF101828),
                   ),
             ),
             const SizedBox(height: 10),
             Container(
               height: 1,
-              color: const Color(0xFF434343),
+              color: isDark ? const Color(0xFF434343) : const Color(0xFFD6DAE1),
             ),
             const SizedBox(height: 12),
           ],
@@ -3711,16 +3737,21 @@ class _AnalysisArchiveRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = FluentTheme.of(context).brightness == Brightness.dark;
     final dateLabel = game.createdAt == null
         ? '-'
         : '${game.createdAt!.day.toString().padLeft(2, '0')}.${game.createdAt!.month.toString().padLeft(2, '0')}.${game.createdAt!.year}';
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
-        color: isCurrent ? const Color(0xFF213836) : const Color(0xFF343434),
+        color: isCurrent
+            ? (isDark ? const Color(0xFF213836) : const Color(0xFFD9F5F1))
+            : (isDark ? const Color(0xFF343434) : const Color(0xFFF7F9FC)),
         borderRadius: BorderRadius.circular(10),
         border: Border.all(
-          color: isCurrent ? const Color(0xFF3FC9BC) : const Color(0xFF434343),
+          color: isCurrent
+              ? const Color(0xFF3FC9BC)
+              : (isDark ? const Color(0xFF434343) : const Color(0xFFD6DAE1)),
         ),
       ),
       child: Row(
@@ -3752,7 +3783,9 @@ class _AnalysisArchiveRow extends StatelessWidget {
               style: FluentTheme.of(context).typography.caption?.copyWith(
                     color: isCurrent
                         ? const Color(0xFF3FC9BC)
-                        : const Color(0xFFD0D0D0),
+                        : (isDark
+                            ? const Color(0xFFD0D0D0)
+                            : const Color(0xFF475467)),
                   ),
             ),
           ),
@@ -3792,13 +3825,16 @@ class _SectionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = FluentTheme.of(context).brightness == Brightness.dark;
     return _AnimatedReveal(
       child: Container(
         padding: const EdgeInsets.all(18),
         decoration: BoxDecoration(
-          color: const Color(0xFF2A2A2A),
+          color: isDark ? const Color(0xFF2A2A2A) : const Color(0xFFFFFFFF),
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: const Color(0xFF404040)),
+          border: Border.all(
+            color: isDark ? const Color(0xFF404040) : const Color(0xFFD6DAE1),
+          ),
           boxShadow: const <BoxShadow>[
             BoxShadow(
               color: Color(0x1A000000),
