@@ -129,7 +129,7 @@ class _DesktopShellPageState extends ConsumerState<DesktopShellPage> {
       ),
       (
         section: _ShellSection.coach,
-        label: 'Koc',
+        label: 'Antrenor',
         icon: FluentIcons.chat,
       ),
       (
@@ -416,6 +416,7 @@ class _DesktopShellPageState extends ConsumerState<DesktopShellPage> {
           onAnalyze: _analyzeCurrentGame,
           onOpenAnalysis: _openAnalysis,
           onOpenGame: _openStoredGame,
+          onImportGames: _pickPgn,
         ),
       _ShellSection.coach => _CoachWorkspace(
           key: const ValueKey('coach'),
@@ -661,8 +662,7 @@ class _DashboardWorkspaceState extends ConsumerState<_DashboardWorkspace> {
                 physics: const ClampingScrollPhysics(),
                 child: Column(
                   children: <Widget>[
-                    const SizedBox(height: 12),
-                    SizedBox(height: 320, child: overviewRail),
+                    SizedBox(height: 300, child: overviewRail),
                     const SizedBox(height: 12),
                     SizedBox(height: 520, child: tabPanel),
                   ],
@@ -691,7 +691,7 @@ class _DashboardWorkspaceState extends ConsumerState<_DashboardWorkspace> {
     return Column(
       children: <Widget>[
         Expanded(
-          flex: 3,
+          flex: 2,
           child: _PanelCard(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -716,26 +716,26 @@ class _DashboardWorkspaceState extends ConsumerState<_DashboardWorkspace> {
                     ),
                   ],
                 ),
-                const SizedBox(height: 14),
+                const SizedBox(height: 10),
                 Text(
                   currentGame,
-                  maxLines: 2,
+                  maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: FluentTheme.of(context).typography.subtitle?.copyWith(
                         fontWeight: FontWeight.w700,
                       ),
                 ),
-                const SizedBox(height: 10),
+                const SizedBox(height: 6),
                 Text(
                   progressHeadline,
-                  maxLines: 3,
+                  maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: FluentTheme.of(context).typography.caption,
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: 4),
                 Text(
                   openingHeadline,
-                  maxLines: 3,
+                  maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: FluentTheme.of(context).typography.caption,
                 ),
@@ -753,7 +753,7 @@ class _DashboardWorkspaceState extends ConsumerState<_DashboardWorkspace> {
         ),
         const SizedBox(height: 12),
         Expanded(
-          flex: 2,
+          flex: 3,
           child: _buildRecentGamesCard(),
         ),
       ],
@@ -2524,6 +2524,7 @@ class _AnalysisWorkspace extends ConsumerStatefulWidget {
     required this.onAnalyze,
     required this.onOpenAnalysis,
     required this.onOpenGame,
+    required this.onImportGames,
   });
 
   final AnalysisState analysisState;
@@ -2531,6 +2532,7 @@ class _AnalysisWorkspace extends ConsumerStatefulWidget {
   final Future<void> Function() onAnalyze;
   final Future<void> Function() onOpenAnalysis;
   final Future<void> Function(StoredGame game) onOpenGame;
+  final Future<void> Function() onImportGames;
 
   @override
   ConsumerState<_AnalysisWorkspace> createState() => _AnalysisWorkspaceState();
@@ -2951,6 +2953,23 @@ class _AnalysisWorkspaceState extends ConsumerState<_AnalysisWorkspace> {
                     Icon(FluentIcons.open_in_new_window),
                     SizedBox(width: 8),
                     Text('Analizi ac'),
+                  ],
+                ),
+              ),
+              Button(
+                onPressed: widget.onImportGames,
+                style: ButtonStyle(
+                  padding: WidgetStateProperty.all(const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 12,
+                  )),
+                ),
+                child: const Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(FluentIcons.folder_open),
+                    SizedBox(width: 8),
+                    Text('PGN/CBH Ac'),
                   ],
                 ),
               ),
