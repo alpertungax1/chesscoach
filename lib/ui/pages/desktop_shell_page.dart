@@ -2664,10 +2664,6 @@ class _AnalysisWorkspaceState extends ConsumerState<_AnalysisWorkspace> {
     final maxPly = game?.moves.length ?? 0;
     final quickStats = <({String label, String value})>[
       (
-        label: 'Oyun',
-        value: game?.localizedTitle ?? 'Acik oyun yok',
-      ),
-      (
         label: 'Secili hamle',
         value: analysisState.selectedMove?.san ?? 'Baslangic pozisyonu',
       ),
