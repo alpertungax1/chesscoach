@@ -14,8 +14,6 @@ import 'package:chesscoach/ui/board_piece_assets.dart';
 
 enum _SeverityFilter { all, blunder, mistake, inaccuracy }
 
-enum _DetailPanelTab { moves, summary, coaching }
-
 enum _AnalysisArchiveFilter {
   all('Tum analizler'),
   sameOpening('Ayni acilis'),
@@ -3081,60 +3079,6 @@ class _AnalysisArchiveHeader extends StatelessWidget {
   }
 }
 
-class _DetailTabBar extends StatelessWidget {
-  const _DetailTabBar({
-    required this.activeTab,
-    required this.onChanged,
-  });
-
-  final _DetailPanelTab activeTab;
-  final ValueChanged<_DetailPanelTab> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(8),
-      decoration: BoxDecoration(
-        color: const Color(0xFF232323),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFF3F3F3F)),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: <Widget>[
-          Expanded(
-            child: _DetailTabChip(
-              label: 'Hamleler',
-              subtitle: 'Notasyon ve motor',
-              selected: activeTab == _DetailPanelTab.moves,
-              onTap: () => onChanged(_DetailPanelTab.moves),
-            ),
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: _DetailTabChip(
-              label: 'Acilis ve Ozet',
-              subtitle: 'Profil ve rapor',
-              selected: activeTab == _DetailPanelTab.summary,
-              onTap: () => onChanged(_DetailPanelTab.summary),
-            ),
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: _DetailTabChip(
-              label: 'Koçluk',
-              subtitle: 'Kritik anlar',
-              selected: activeTab == _DetailPanelTab.coaching,
-              onTap: () => onChanged(_DetailPanelTab.coaching),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 class _DetailTabbedPanel extends StatefulWidget {
   const _DetailTabbedPanel({
     required this.movesView,
@@ -3151,93 +3095,42 @@ class _DetailTabbedPanel extends StatefulWidget {
 }
 
 class _DetailTabbedPanelState extends State<_DetailTabbedPanel> {
-  _DetailPanelTab _activeTab = _DetailPanelTab.moves;
+  int _tabIndex = 0;
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: <Widget>[
-        _DetailTabBar(
-          activeTab: _activeTab,
-          onChanged: (tab) => setState(() => _activeTab = tab),
+    return TabView(
+      currentIndex: _tabIndex,
+      onChanged: (index) => setState(() => _tabIndex = index),
+      tabs: <Tab>[
+        Tab(
+          text: const Text('Hamleler'),
+          body: SizedBox.expand(
+            child: Padding(
+              padding: const EdgeInsets.only(top: 12),
+              child: widget.movesView,
+            ),
+          ),
         ),
-        const SizedBox(height: 14),
-        Expanded(
-          child: AnimatedSwitcher(
-            duration: const Duration(milliseconds: 180),
-            child: IndexedStack(
-              key: ValueKey<_DetailPanelTab>(_activeTab),
-              index: _DetailPanelTab.values.indexOf(_activeTab),
-              sizing: StackFit.expand,
-              children: <Widget>[
-                widget.movesView,
-                widget.summaryView,
-                widget.coachingView,
-              ],
+        Tab(
+          text: const Text('Acilis ve Ozet'),
+          body: SizedBox.expand(
+            child: Padding(
+              padding: const EdgeInsets.only(top: 12),
+              child: widget.summaryView,
+            ),
+          ),
+        ),
+        Tab(
+          text: const Text('Koçluk'),
+          body: SizedBox.expand(
+            child: Padding(
+              padding: const EdgeInsets.only(top: 12),
+              child: widget.coachingView,
             ),
           ),
         ),
       ],
-    );
-  }
-}
-
-class _DetailTabChip extends StatelessWidget {
-  const _DetailTabChip({
-    required this.label,
-    required this.subtitle,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final String label;
-  final String subtitle;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Button(
-      onPressed: onTap,
-      style: ButtonStyle(
-        padding: WidgetStateProperty.all(const EdgeInsets.all(14)),
-        backgroundColor: WidgetStatePropertyAll(
-          selected ? const Color(0xFF1F3D3B) : const Color(0xFF303030),
-        ),
-        shape: WidgetStatePropertyAll(
-          RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14),
-            side: BorderSide(
-              color:
-                  selected ? const Color(0xFF46DACD) : const Color(0xFF4B4B4B),
-            ),
-          ),
-        ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: <Widget>[
-          Text(
-            label,
-            style: FluentTheme.of(context).typography.bodyStrong?.copyWith(
-                  color: selected ? const Color(0xFFF2FFFD) : Colors.white,
-                  fontSize: 14,
-                  fontWeight: FontWeight.w700,
-                ),
-          ),
-          const SizedBox(height: 3),
-          Text(
-            subtitle,
-            style: FluentTheme.of(context).typography.caption?.copyWith(
-                  color: selected
-                      ? const Color(0xFFB5F0EA)
-                      : const Color(0xFFC9C9C9),
-                ),
-          ),
-        ],
-      ),
     );
   }
 }
