@@ -3545,7 +3545,7 @@ class _AnalysisRightWorkspaceState extends State<_AnalysisRightWorkspace> {
               ),
               const SizedBox(width: 8),
               _TopTabButton(
-                label: 'Acilis ve Ozet',
+                label: 'Rapor',
                 selected: _tabIndex == 1,
                 onTap: () => setState(() => _tabIndex = 1),
               ),
