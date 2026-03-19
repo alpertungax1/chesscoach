@@ -4604,11 +4604,13 @@ class _PuzzleBoardPreview extends StatelessWidget {
       feedback: SizedBox(
         width: squareSize,
         height: squareSize,
-        child: Opacity(opacity: 0.92, child: pieceWidget),
+        child: IgnorePointer(
+          child: Opacity(opacity: 0.92, child: pieceWidget),
+        ),
       ),
       childWhenDragging: const SizedBox.shrink(),
       onDragStarted: () => onPieceDragStart?.call(square),
-      child: pieceWidget,
+      child: IgnorePointer(child: pieceWidget),
     );
   }
 }
