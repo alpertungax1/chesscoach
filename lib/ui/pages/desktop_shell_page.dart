@@ -2739,16 +2739,21 @@ class _AnalysisWorkspaceState extends ConsumerState<_AnalysisWorkspace> {
                             child: Column(
                               children: <Widget>[
                                 if (analyzedGames.isNotEmpty) ...[
-                                  _buildAnalyzedArchivePanel(
-                                    context,
-                                    analyzedGames: filteredAnalyzedGames,
-                                    currentGame: game,
-                                    totalGamesCount: analyzedGames.length,
-                                    compact: true,
+                                  Expanded(
+                                    flex: 4,
+                                    child: _buildAnalyzedArchivePanel(
+                                      context,
+                                      analyzedGames: filteredAnalyzedGames,
+                                      currentGame: game,
+                                      totalGamesCount: analyzedGames.length,
+                                      compact: true,
+                                      stretchList: true,
+                                    ),
                                   ),
                                   const SizedBox(height: 12),
                                 ],
                                 Expanded(
+                                  flex: 5,
                                   child: _buildWorkspaceTabs(
                                     context,
                                     game: game,
@@ -2791,16 +2796,21 @@ class _AnalysisWorkspaceState extends ConsumerState<_AnalysisWorkspace> {
                                 child: Column(
                                   children: <Widget>[
                                     if (analyzedGames.isNotEmpty) ...[
-                                      _buildAnalyzedArchivePanel(
-                                        context,
-                                        analyzedGames: filteredAnalyzedGames,
-                                        currentGame: game,
-                                        totalGamesCount: analyzedGames.length,
-                                        compact: true,
+                                      Expanded(
+                                        flex: 4,
+                                        child: _buildAnalyzedArchivePanel(
+                                          context,
+                                          analyzedGames: filteredAnalyzedGames,
+                                          currentGame: game,
+                                          totalGamesCount: analyzedGames.length,
+                                          compact: true,
+                                          stretchList: true,
+                                        ),
                                       ),
                                       const SizedBox(height: 12),
                                     ],
                                     Expanded(
+                                      flex: 5,
                                       child: _buildWorkspaceTabs(
                                         context,
                                         game: game,
@@ -3187,6 +3197,7 @@ class _AnalysisWorkspaceState extends ConsumerState<_AnalysisWorkspace> {
     required StoredGame? currentGame,
     required int totalGamesCount,
     bool compact = false,
+    bool stretchList = false,
   }) {
     final currentKey =
         currentGame == null ? null : _archiveGameKey(currentGame);
@@ -3263,30 +3274,55 @@ class _AnalysisWorkspaceState extends ConsumerState<_AnalysisWorkspace> {
           const SizedBox(height: 10),
           _ArchiveTableHeader(showStatus: true),
           const SizedBox(height: 4),
-          SizedBox(
-            height: compact ? 156 : 176,
-            child: analyzedGames.isEmpty
-                ? const Center(
-                    child: Text('Filtreye uyan analizli oyun bulunamadi.'),
-                  )
-                : ListView.separated(
-                    physics: const ClampingScrollPhysics(),
-                    itemCount: analyzedGames.length,
-                    separatorBuilder: (_, __) => const SizedBox(height: 6),
-                    itemBuilder: (context, index) {
-                      final archiveGame = analyzedGames[index];
-                      final isCurrent =
-                          _archiveGameKey(archiveGame) == currentKey;
-                      return _ArchiveGameRow(
-                        game: archiveGame,
-                        isCurrent: isCurrent,
-                        statusLabel: isCurrent ? 'Acik' : 'Hazir',
-                        onOpen: () => widget.onOpenGame(archiveGame),
-                        actionLabel: 'Yukle',
-                      );
-                    },
-                  ),
-          ),
+          if (stretchList)
+            Expanded(
+              child: analyzedGames.isEmpty
+                  ? const Center(
+                      child: Text('Filtreye uyan analizli oyun bulunamadi.'),
+                    )
+                  : ListView.separated(
+                      physics: const ClampingScrollPhysics(),
+                      itemCount: analyzedGames.length,
+                      separatorBuilder: (_, __) => const SizedBox(height: 6),
+                      itemBuilder: (context, index) {
+                        final archiveGame = analyzedGames[index];
+                        final isCurrent =
+                            _archiveGameKey(archiveGame) == currentKey;
+                        return _ArchiveGameRow(
+                          game: archiveGame,
+                          isCurrent: isCurrent,
+                          statusLabel: isCurrent ? 'Acik' : 'Hazir',
+                          onOpen: () => widget.onOpenGame(archiveGame),
+                          actionLabel: 'Yukle',
+                        );
+                      },
+                    ),
+            )
+          else
+            SizedBox(
+              height: compact ? 156 : 176,
+              child: analyzedGames.isEmpty
+                  ? const Center(
+                      child: Text('Filtreye uyan analizli oyun bulunamadi.'),
+                    )
+                  : ListView.separated(
+                      physics: const ClampingScrollPhysics(),
+                      itemCount: analyzedGames.length,
+                      separatorBuilder: (_, __) => const SizedBox(height: 6),
+                      itemBuilder: (context, index) {
+                        final archiveGame = analyzedGames[index];
+                        final isCurrent =
+                            _archiveGameKey(archiveGame) == currentKey;
+                        return _ArchiveGameRow(
+                          game: archiveGame,
+                          isCurrent: isCurrent,
+                          statusLabel: isCurrent ? 'Acik' : 'Hazir',
+                          onOpen: () => widget.onOpenGame(archiveGame),
+                          actionLabel: 'Yukle',
+                        );
+                      },
+                    ),
+            ),
         ],
       ),
     );
