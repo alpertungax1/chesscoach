@@ -168,7 +168,7 @@ class _DesktopShellPageState extends ConsumerState<DesktopShellPage> {
         onPressed: isAnalyzing
             ? _stopAnalysis
             : stockfishReady
-                ? _analyzeCurrentGame
+                ? _openAnalysis
                 : null,
         style: ButtonStyle(
           padding: WidgetStatePropertyAll(
@@ -207,12 +207,12 @@ class _DesktopShellPageState extends ConsumerState<DesktopShellPage> {
                   child: ProgressRing(strokeWidth: 2),
                 )
               else
-                const Icon(FluentIcons.process_meta_task, size: 14),
+                const Icon(FluentIcons.open_in_new_window, size: 14),
               const SizedBox(width: 8),
               Text(
                 isAnalyzing
                     ? 'Durdur %${analysisState.overallAnalysisProgressPercent ?? progressPercent ?? 0}'
-                    : 'Analiz Et',
+                    : 'Detayli Analiz',
               ),
             ],
           ),
