@@ -4988,6 +4988,7 @@ class _LibraryWorkspaceState extends ConsumerState<_LibraryWorkspace> {
                           final game = visibleGames[index];
                           return _GameTableRow(
                             game: game,
+                            rowIndex: index,
                             selected: _selectedGameIds.contains(
                               _gameSelectionKey(game),
                             ),
@@ -5325,6 +5326,7 @@ class _GameTableHeader extends StatelessWidget {
 class _GameTableRow extends StatelessWidget {
   const _GameTableRow({
     required this.game,
+    required this.rowIndex,
     required this.selected,
     required this.showSourceDetails,
     required this.onSelected,
@@ -5332,6 +5334,7 @@ class _GameTableRow extends StatelessWidget {
   });
 
   final StoredGame game;
+  final int rowIndex;
   final bool selected;
   final bool showSourceDetails;
   final ValueChanged<bool> onSelected;
@@ -5340,6 +5343,7 @@ class _GameTableRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = FluentTheme.of(context).brightness == Brightness.dark;
+    final isEvenRow = rowIndex.isEven;
     final dateLabel = game.createdAt == null
         ? '-'
         : '${game.createdAt!.day.toString().padLeft(2, '0')}.${game.createdAt!.month.toString().padLeft(2, '0')}.${game.createdAt!.year}';
@@ -5352,7 +5356,13 @@ class _GameTableRow extends StatelessWidget {
       decoration: BoxDecoration(
         color: selected
             ? (isDark ? const Color(0xFF213836) : const Color(0xFFD9F5F1))
-            : (isDark ? const Color(0xFF2A2A2A) : Colors.white),
+            : (isDark
+                ? (isEvenRow
+                    ? const Color(0xFF2F2F2F)
+                    : const Color(0xFF343434))
+                : (isEvenRow
+                    ? const Color(0xFFFFFFFF)
+                    : const Color(0xFFF7F9FC))),
         border: Border(
           left: BorderSide(
             color: isDark ? const Color(0xFF404040) : const Color(0xFFD6DAE1),
@@ -5442,11 +5452,11 @@ class _GameGridCell extends StatelessWidget {
   Widget build(BuildContext context) {
     final isDark = FluentTheme.of(context).brightness == Brightness.dark;
     final cell = Container(
-      height: header ? 46 : 58,
+      height: header ? 42 : 50,
       alignment: alignment,
       padding: EdgeInsets.symmetric(
-        horizontal: header ? 10 : 12,
-        vertical: header ? 8 : 10,
+        horizontal: header ? 10 : 10,
+        vertical: header ? 7 : 8,
       ),
       decoration: BoxDecoration(
         border: Border(
