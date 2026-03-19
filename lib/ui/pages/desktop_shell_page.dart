@@ -2974,6 +2974,7 @@ class _AnalysisWorkspaceState extends ConsumerState<_AnalysisWorkspace> {
     final panelTitle = game == null
         ? 'Gecerli pozisyon'
         : 'Beyaz: ${game.whitePlayer}  •  Siyah: ${game.blackPlayer}';
+    final isDark = FluentTheme.of(context).brightness == Brightness.dark;
     return _PanelCard(
       title: panelTitle,
       child: Column(
@@ -3030,7 +3031,9 @@ class _AnalysisWorkspaceState extends ConsumerState<_AnalysisWorkspace> {
                               .typography
                               .caption
                               ?.copyWith(
-                                color: const Color(0xFFE2E2E2),
+                                color: isDark
+                                    ? const Color(0xFFE2E2E2)
+                                    : const Color(0xFF344054),
                                 fontWeight: FontWeight.w600,
                                 height: 1.25,
                               ),
@@ -3048,7 +3051,9 @@ class _AnalysisWorkspaceState extends ConsumerState<_AnalysisWorkspace> {
                               .typography
                               .caption
                               ?.copyWith(
-                                color: const Color(0xFFBFC3C9),
+                                color: isDark
+                                    ? const Color(0xFFBFC3C9)
+                                    : const Color(0xFF667085),
                                 height: 1.25,
                               ),
                         ),
@@ -3063,9 +3068,15 @@ class _AnalysisWorkspaceState extends ConsumerState<_AnalysisWorkspace> {
                       vertical: 10,
                     ),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF313131),
+                      color: isDark
+                          ? const Color(0xFF313131)
+                          : const Color(0xFFF8FAFC),
                       borderRadius: BorderRadius.circular(14),
-                      border: Border.all(color: const Color(0xFF404040)),
+                      border: Border.all(
+                        color: isDark
+                            ? const Color(0xFF404040)
+                            : const Color(0xFFD6DAE1),
+                      ),
                     ),
                     child: Text(
                       _humanizeMoveText(
@@ -3653,13 +3664,16 @@ class _AnalysisWorkspaceState extends ConsumerState<_AnalysisWorkspace> {
     final moveLabel = selectedMove == null
         ? 'Baslangic pozisyonu'
         : '${((selectedMove.ply + 1) ~/ 2)}. ${selectedMove.san}';
+    final isDark = FluentTheme.of(context).brightness == Brightness.dark;
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
-        color: const Color(0xFF2A2A2A),
+        color: isDark ? const Color(0xFF2A2A2A) : const Color(0xFFF8FAFC),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFF404040)),
+        border: Border.all(
+          color: isDark ? const Color(0xFF404040) : const Color(0xFFD6DAE1),
+        ),
       ),
       child: Row(
         children: [

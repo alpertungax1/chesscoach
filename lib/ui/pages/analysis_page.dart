@@ -1757,6 +1757,7 @@ class _AnalysisDesktopLayout extends StatelessWidget {
   }
 
   Widget _buildInlineMovesPanel(BuildContext context) {
+    final isDark = FluentTheme.of(context).brightness == Brightness.dark;
     if (game == null || game!.moves.isEmpty) {
       return _DetailSurfaceCard(
         fillChild: true,
@@ -1775,9 +1776,12 @@ class _AnalysisDesktopLayout extends StatelessWidget {
             width: double.infinity,
             padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
             decoration: BoxDecoration(
-              color: const Color(0xFF262626),
+              color: isDark ? const Color(0xFF262626) : const Color(0xFFF8FAFC),
               borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: const Color(0xFF404040)),
+              border: Border.all(
+                color:
+                    isDark ? const Color(0xFF404040) : const Color(0xFFD6DAE1),
+              ),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -1785,7 +1789,7 @@ class _AnalysisDesktopLayout extends StatelessWidget {
                 Text(
                   game!.localizedTitle,
                   style: FluentTheme.of(context).typography.subtitle?.copyWith(
-                        color: Colors.white,
+                        color: isDark ? Colors.white : const Color(0xFF101828),
                         fontWeight: FontWeight.w700,
                       ),
                 ),
@@ -1793,11 +1797,18 @@ class _AnalysisDesktopLayout extends StatelessWidget {
                 Text(
                   '${game?.opening?.localizedDisplayName ?? 'Acilis bilinmiyor'}  ${game?.createdAt == null ? '' : '${game!.createdAt!.day.toString().padLeft(2, '0')}.${game!.createdAt!.month.toString().padLeft(2, '0')}.${game!.createdAt!.year}'}',
                   style: FluentTheme.of(context).typography.caption?.copyWith(
-                        color: const Color(0xFFB8B8B8),
+                        color: isDark
+                            ? const Color(0xFFB8B8B8)
+                            : const Color(0xFF667085),
                       ),
                 ),
                 const SizedBox(height: 10),
-                Container(height: 1, color: const Color(0xFF404040)),
+                Container(
+                  height: 1,
+                  color: isDark
+                      ? const Color(0xFF404040)
+                      : const Color(0xFFD6DAE1),
+                ),
                 const SizedBox(height: 12),
                 Wrap(
                   spacing: 14,
@@ -1807,7 +1818,7 @@ class _AnalysisDesktopLayout extends StatelessWidget {
                       row: row,
                       currentPly: state.currentPly,
                       onJumpToPly: controller.jumpToPly,
-                      darkTheme: true,
+                      darkTheme: isDark,
                     );
                   }).toList(),
                 ),
@@ -1982,13 +1993,16 @@ class _AnalysisDesktopLayout extends StatelessWidget {
     BuildContext context,
     List<EngineLine> lines,
   ) {
+    final isDark = FluentTheme.of(context).brightness == Brightness.dark;
     if (lines.isEmpty) {
       return Container(
         padding: const EdgeInsets.symmetric(horizontal: 12),
         decoration: BoxDecoration(
-          color: const Color(0xFF2F2F2F),
+          color: isDark ? const Color(0xFF2F2F2F) : const Color(0xFFF8FAFC),
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: const Color(0xFF434343)),
+          border: Border.all(
+            color: isDark ? const Color(0xFF434343) : const Color(0xFFD6DAE1),
+          ),
         ),
         child: Align(
           alignment: Alignment.centerLeft,
@@ -2027,9 +2041,11 @@ class _AnalysisDesktopLayout extends StatelessWidget {
           width: 250,
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
           decoration: BoxDecoration(
-            color: const Color(0xFF2F2F2F),
+            color: isDark ? const Color(0xFF2F2F2F) : const Color(0xFFF8FAFC),
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: const Color(0xFF434343)),
+            border: Border.all(
+              color: isDark ? const Color(0xFF434343) : const Color(0xFFD6DAE1),
+            ),
           ),
           child: Row(
             children: <Widget>[
@@ -2064,14 +2080,17 @@ class _AnalysisDesktopLayout extends StatelessWidget {
   }
 
   Widget _buildSelectedMoveMiniBar(BuildContext context) {
+    final isDark = FluentTheme.of(context).brightness == Brightness.dark;
     if (selectedAnnotation == null) {
       return Container(
         width: double.infinity,
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
         decoration: BoxDecoration(
-          color: const Color(0xFF2F2F2F),
+          color: isDark ? const Color(0xFF2F2F2F) : const Color(0xFFF8FAFC),
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: const Color(0xFF434343)),
+          border: Border.all(
+            color: isDark ? const Color(0xFF434343) : const Color(0xFFD6DAE1),
+          ),
         ),
         child: Text(
           'Secili hamle bilgisi, bir hamleye tikladiginizda burada gorunur.',
@@ -2084,7 +2103,7 @@ class _AnalysisDesktopLayout extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
-        color: const Color(0xFF2F2F2F),
+        color: isDark ? const Color(0xFF2F2F2F) : const Color(0xFFF8FAFC),
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
           color: _severityColor(selectedAnnotation!.severity)
@@ -2173,6 +2192,7 @@ class _AnalysisDesktopLayout extends StatelessWidget {
     final engineSummary = selectedAnalysis == null
         ? 'Motor ciktisi bekleniyor.'
         : 'Derinlik ${selectedAnalysis!.depth} • En iyi ${_formatEngineBestMove(selectedAnalysis!)}';
+    final isDark = FluentTheme.of(context).brightness == Brightness.dark;
     return _DetailSurfaceCard(
       fillChild: true,
       child: Scrollbar(
@@ -2184,9 +2204,14 @@ class _AnalysisDesktopLayout extends StatelessWidget {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
               decoration: BoxDecoration(
-                color: const Color(0xFF313131),
+                color:
+                    isDark ? const Color(0xFF313131) : const Color(0xFFF8FAFC),
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: const Color(0xFF404040)),
+                border: Border.all(
+                  color: isDark
+                      ? const Color(0xFF404040)
+                      : const Color(0xFFD6DAE1),
+                ),
               ),
               child: LayoutBuilder(
                 builder: (context, constraints) {
@@ -2394,9 +2419,15 @@ class _AnalysisDesktopLayout extends StatelessWidget {
                       vertical: 10,
                     ),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF313131),
+                      color: isDark
+                          ? const Color(0xFF313131)
+                          : const Color(0xFFF8FAFC),
                       borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: const Color(0xFF404040)),
+                      border: Border.all(
+                        color: isDark
+                            ? const Color(0xFF404040)
+                            : const Color(0xFFD6DAE1),
+                      ),
                     ),
                     child: LayoutBuilder(
                       builder: (context, constraints) {
@@ -2827,13 +2858,16 @@ class _BoardNavigator extends StatelessWidget {
         ? 'Baslangic pozisyonu'
         : '${((selectedMove!.ply + 1) ~/ 2)}. ${selectedMove!.san}';
     final compact = maxPly >= 100 || moveLabel.length > 24;
+    final isDark = FluentTheme.of(context).brightness == Brightness.dark;
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
       decoration: BoxDecoration(
-        color: const Color(0xFF2A2A2A),
+        color: isDark ? const Color(0xFF2A2A2A) : const Color(0xFFF8FAFC),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFF404040)),
+        border: Border.all(
+          color: isDark ? const Color(0xFF404040) : const Color(0xFFD6DAE1),
+        ),
       ),
       child: compact
           ? Column(
@@ -3300,6 +3334,7 @@ class _ProfileCoachWrap extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = FluentTheme.of(context).brightness == Brightness.dark;
     final visibleItems = items.where((item) => item.lines.isNotEmpty).toList();
     return Wrap(
       spacing: 10,
@@ -3310,9 +3345,14 @@ class _ProfileCoachWrap extends StatelessWidget {
               width: 260,
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: const Color(0xFF343434),
+                color:
+                    isDark ? const Color(0xFF343434) : const Color(0xFFF8FAFC),
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: const Color(0xFF434343)),
+                border: Border.all(
+                  color: isDark
+                      ? const Color(0xFF434343)
+                      : const Color(0xFFD6DAE1),
+                ),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
