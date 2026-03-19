@@ -680,7 +680,7 @@ class _AnalysisPageState extends ConsumerState<AnalysisPage> {
                                                           0xFF2E7D32),
                                                     ),
                                                     _SummaryPill(
-                                                      label: 'CPL',
+                                                      label: 'Kayip',
                                                       value:
                                                           '${selectedAnnotation.centipawnLoss}',
                                                       color: _severityColor(
@@ -966,7 +966,7 @@ class _AnalysisPageState extends ConsumerState<AnalysisPage> {
                                                               const SizedBox(
                                                                   height: 4),
                                                               Text(
-                                                                  'CPL kaybi: ${annotation.centipawnLoss}'),
+                                                                  'Kayip: ${annotation.centipawnLoss}'),
                                                               const SizedBox(
                                                                   height: 4),
                                                               Text(annotation
@@ -1771,9 +1771,9 @@ class _AnalysisDesktopLayout extends StatelessWidget {
             width: double.infinity,
             padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
             decoration: BoxDecoration(
-              color: const Color(0xFFF8F7F1),
+              color: const Color(0xFF262626),
               borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: const Color(0xFFCFD3DB)),
+              border: Border.all(color: const Color(0xFF404040)),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -1781,7 +1781,7 @@ class _AnalysisDesktopLayout extends StatelessWidget {
                 Text(
                   game!.localizedTitle,
                   style: FluentTheme.of(context).typography.subtitle?.copyWith(
-                        color: const Color(0xFF101625),
+                        color: Colors.white,
                         fontWeight: FontWeight.w700,
                       ),
                 ),
@@ -1789,11 +1789,11 @@ class _AnalysisDesktopLayout extends StatelessWidget {
                 Text(
                   '${game?.opening?.localizedDisplayName ?? 'Acilis bilinmiyor'}  ${game?.createdAt == null ? '' : '${game!.createdAt!.day.toString().padLeft(2, '0')}.${game!.createdAt!.month.toString().padLeft(2, '0')}.${game!.createdAt!.year}'}',
                   style: FluentTheme.of(context).typography.caption?.copyWith(
-                        color: const Color(0xFF5C6476),
+                        color: const Color(0xFFB8B8B8),
                       ),
                 ),
                 const SizedBox(height: 10),
-                Container(height: 1, color: const Color(0xFFCFD3DB)),
+                Container(height: 1, color: const Color(0xFF404040)),
                 const SizedBox(height: 12),
                 Wrap(
                   spacing: 14,
@@ -1811,7 +1811,7 @@ class _AnalysisDesktopLayout extends StatelessWidget {
                   game!.result ?? '-',
                   style:
                       FluentTheme.of(context).typography.bodyStrong?.copyWith(
-                            color: const Color(0xFF101625),
+                            color: Colors.white,
                             fontWeight: FontWeight.w700,
                           ),
                 ),
@@ -2102,7 +2102,7 @@ class _AnalysisDesktopLayout extends StatelessWidget {
                         color: const Color(0xFF2E7D32),
                       ),
                       _SummaryPill(
-                        label: 'CPL',
+                        label: 'Kayip',
                         value: '${selectedAnnotation!.centipawnLoss}',
                         color: _severityColor(selectedAnnotation!.severity),
                       ),
@@ -2269,7 +2269,7 @@ class _AnalysisDesktopLayout extends StatelessWidget {
                                 ),
                               ),
                               const SizedBox(height: 4),
-                              Text('CPL kaybi: ${annotation.centipawnLoss}'),
+                              Text('Kayip: ${annotation.centipawnLoss}'),
                               const SizedBox(height: 4),
                               Text(annotation.note),
                             ],
@@ -2873,7 +2873,7 @@ class _MoveCell extends StatelessWidget {
                               ? FontWeight.w700
                               : FontWeight.w500,
                         ),
-                    child: Text('CPL ${annotation!.centipawnLoss}'),
+                    child: Text('Kayip ${annotation!.centipawnLoss}'),
                   ),
               ],
             ),

@@ -3482,7 +3482,7 @@ class _AnalysisWorkspaceState extends ConsumerState<_AnalysisWorkspace> {
                                   ),
                                   const SizedBox(height: 6),
                                   Text(
-                                    'CPL ${annotation.centipawnLoss}',
+                                    'Kayip ${annotation.centipawnLoss}',
                                     style: FluentTheme.of(context)
                                         .typography
                                         .caption,
