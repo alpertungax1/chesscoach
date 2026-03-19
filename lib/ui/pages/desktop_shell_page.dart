@@ -2539,8 +2539,8 @@ class _PuzzleWorkspaceState extends ConsumerState<_PuzzleWorkspace> {
                     _attemptCorrect == null
                         ? 'Bir tas secin veya surukleyin; sonra hedef kareye birakin.'
                         : _attemptCorrect!
-                            ? 'Dogru hamle oynandi ve tahtada gosterildi.'
-                            : 'Yanlis hamle oynandi; sonuc konumu tahtada gosteriliyor.',
+                            ? 'Puzzle dogru cozuldu.'
+                            : 'Bu hamle en iyi devam degil.',
                     style: FluentTheme.of(context).typography.caption,
                   ),
                   if (_attemptCorrect != null) ...[
@@ -2600,7 +2600,7 @@ class _PuzzleWorkspaceState extends ConsumerState<_PuzzleWorkspace> {
                       ),
                     ],
                   ),
-                  if (_feedback != null) ...[
+                  if (_feedback != null && _attemptCorrect == null) ...[
                     const SizedBox(height: 10),
                     InfoBar(
                       title: Text(_feedback!),
@@ -4425,6 +4425,7 @@ class _PuzzleBoardPreview extends StatelessWidget {
                   piece,
                   squareSize: squareSize,
                   pieceSize: pieceSize,
+                  onSquareTap: onSquareTap,
                 ),
               ),
             for (final piece in pieces)
@@ -4575,6 +4576,7 @@ class _PuzzleBoardPreview extends StatelessWidget {
     _WorkspaceBoardPiece piece, {
     required double squareSize,
     required double pieceSize,
+    required void Function(String square) onSquareTap,
   }) {
     final square = _boardSquareLabel(piece.file, piece.rank);
     final pieceWidget = Center(
@@ -4595,8 +4597,34 @@ class _PuzzleBoardPreview extends StatelessWidget {
       ),
     );
 
+    final tappablePiece = GestureDetector(
+      behavior: HitTestBehavior.translucent,
+      onTap: () => onSquareTap(square),
+      child: pieceWidget,
+    );
+
+    final dropReadyPiece = DragTarget<String>(
+      onWillAcceptWithDetails: (details) =>
+          draggableEnabled && details.data != square,
+      onAcceptWithDetails: (details) {
+        onPieceDrop?.call(details.data, square);
+      },
+      builder: (context, candidateData, rejectedData) {
+        return AnimatedContainer(
+          duration: const Duration(milliseconds: 140),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(8),
+            border: candidateData.isNotEmpty
+                ? Border.all(color: const Color(0xFF3FC9BC), width: 2)
+                : null,
+          ),
+          child: tappablePiece,
+        );
+      },
+    );
+
     if (!draggableEnabled) {
-      return IgnorePointer(child: pieceWidget);
+      return dropReadyPiece;
     }
 
     return Draggable<String>(
@@ -4604,13 +4632,11 @@ class _PuzzleBoardPreview extends StatelessWidget {
       feedback: SizedBox(
         width: squareSize,
         height: squareSize,
-        child: IgnorePointer(
-          child: Opacity(opacity: 0.92, child: pieceWidget),
-        ),
+        child: IgnorePointer(child: Opacity(opacity: 0.92, child: pieceWidget)),
       ),
       childWhenDragging: const SizedBox.shrink(),
       onDragStarted: () => onPieceDragStart?.call(square),
-      child: IgnorePointer(child: pieceWidget),
+      child: dropReadyPiece,
     );
   }
 }
