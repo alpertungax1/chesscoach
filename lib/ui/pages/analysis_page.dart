@@ -1421,31 +1421,10 @@ class _AnalysisDesktopLayout extends StatelessWidget {
           const SizedBox(width: 14),
           Expanded(
             flex: sideFlex,
-            child: Column(
-              children: <Widget>[
-                if (analyzedGames.isNotEmpty) ...[
-                  _AnalysisArchivePanel(
-                    games: analyzedGames,
-                    currentGame: game,
-                    onOpenGame: (selectedGame) =>
-                        controller.loadGame(selectedGame),
-                    compact: true,
-                    totalGamesCount: totalAnalyzedGames,
-                    searchController: archiveSearchController,
-                    archiveFilter: archiveFilter,
-                    onArchiveFilterChanged: onArchiveFilterChanged,
-                    onSearchChanged: onArchiveSearchChanged,
-                  ),
-                  const SizedBox(height: 14),
-                ],
-                Expanded(
-                  child: _buildRightTabbedPanel(
-                    context,
-                    lines: lines,
-                    insights: insights,
-                  ),
-                ),
-              ],
+            child: _buildRightTabbedPanel(
+              context,
+              lines: lines,
+              insights: insights,
             ),
           ),
         ],
@@ -1458,59 +1437,101 @@ class _AnalysisDesktopLayout extends StatelessWidget {
     required List<EngineLine> lines,
     required List<CoachingInsight> insights,
   }) {
-    return _SectionCard(
-      title: 'Detay panelleri',
-      fillChild: true,
-      child: _DetailTabbedPanel(
-        movesView: Scrollbar(
-          thumbVisibility: true,
-          child: ListView(
-            padding: EdgeInsets.zero,
-            physics: const ClampingScrollPhysics(),
-            children: <Widget>[
-              SizedBox(
-                height: 520,
-                child: _buildMovesPanel(context),
-              ),
-              const SizedBox(height: 12),
-              SizedBox(
-                height: 190,
-                child: _buildSelectedMovePanel(context),
-              ),
-              const SizedBox(height: 12),
-              SizedBox(
-                height: 250,
-                child: _buildVariationsPanel(context, lines),
-              ),
-            ],
-          ),
+    return _AnalysisRightWorkspace(
+      searchController: archiveSearchController,
+      archiveFilter: archiveFilter,
+      onArchiveFilterChanged: onArchiveFilterChanged,
+      onSearchChanged: onArchiveSearchChanged,
+      archiveView: _buildArchiveTabBody(context),
+      movesView: Scrollbar(
+        thumbVisibility: true,
+        child: ListView(
+          padding: EdgeInsets.zero,
+          physics: const ClampingScrollPhysics(),
+          children: <Widget>[
+            SizedBox(
+              height: 520,
+              child: _buildMovesPanel(context),
+            ),
+            const SizedBox(height: 12),
+            SizedBox(
+              height: 190,
+              child: _buildSelectedMovePanel(context),
+            ),
+            const SizedBox(height: 12),
+            SizedBox(
+              height: 250,
+              child: _buildVariationsPanel(context, lines),
+            ),
+          ],
         ),
-        summaryView: Scrollbar(
-          thumbVisibility: true,
-          child: ListView(
-            padding: EdgeInsets.zero,
-            physics: const ClampingScrollPhysics(),
-            children: <Widget>[
-              SizedBox(
-                height: 560,
-                child: _buildSummaryPanel(context),
-              ),
-              const SizedBox(height: 12),
-              SizedBox(
-                height: 260,
-                child: _buildChartPanel(),
-              ),
-            ],
-          ),
-        ),
-        coachingView: _buildCoachingPanel(context, insights),
       ),
+      summaryView: Scrollbar(
+        thumbVisibility: true,
+        child: ListView(
+          padding: EdgeInsets.zero,
+          physics: const ClampingScrollPhysics(),
+          children: <Widget>[
+            SizedBox(
+              height: 560,
+              child: _buildSummaryPanel(context),
+            ),
+            const SizedBox(height: 12),
+            SizedBox(
+              height: 260,
+              child: _buildChartPanel(),
+            ),
+          ],
+        ),
+      ),
+      coachingView: _buildCoachingPanel(context, insights),
+    );
+  }
+
+  Widget _buildArchiveTabBody(BuildContext context) {
+    if (analyzedGames.isEmpty) {
+      return const Center(
+        child: Text('Henuz analizli oyun bulunmuyor.'),
+      );
+    }
+
+    final currentKey = game == null
+        ? null
+        : '${game!.id ?? '-'}|${game!.title}|${game!.createdAt?.toIso8601String() ?? '-'}';
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        Text(
+          '${analyzedGames.length}/$totalAnalyzedGames oyun',
+          style: FluentTheme.of(context).typography.caption,
+        ),
+        const SizedBox(height: 8),
+        const _AnalysisArchiveHeader(),
+        const SizedBox(height: 6),
+        Expanded(
+          child: ListView.separated(
+            physics: const ClampingScrollPhysics(),
+            itemCount: analyzedGames.length,
+            separatorBuilder: (_, __) => const SizedBox(height: 6),
+            itemBuilder: (context, index) {
+              final archiveGame = analyzedGames[index];
+              final isCurrent =
+                  '${archiveGame.id ?? '-'}|${archiveGame.title}|${archiveGame.createdAt?.toIso8601String() ?? '-'}' ==
+                      currentKey;
+              return _AnalysisArchiveRow(
+                game: archiveGame,
+                isCurrent: isCurrent,
+                onOpen: () => controller.loadGame(archiveGame),
+              );
+            },
+          ),
+        ),
+      ],
     );
   }
 
   Widget _buildSummaryPanel(BuildContext context) {
     return _DetailSurfaceCard(
-      title: 'Acilis ve ozet',
       fillChild: true,
       child: ListView(
         padding: EdgeInsets.zero,
@@ -1723,7 +1744,6 @@ class _AnalysisDesktopLayout extends StatelessWidget {
 
   Widget _buildMovesPanel(BuildContext context) {
     return _DetailSurfaceCard(
-      title: 'Hamle listesi',
       fillChild: true,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -2057,7 +2077,6 @@ class _AnalysisDesktopLayout extends StatelessWidget {
     List<CoachingInsight> insights,
   ) {
     return _DetailSurfaceCard(
-      title: 'Koçluk ve kritik anlar',
       fillChild: true,
       child: Scrollbar(
         thumbVisibility: true,
@@ -2960,7 +2979,6 @@ class _AnalysisArchivePanel extends StatelessWidget {
     required this.archiveFilter,
     required this.onArchiveFilterChanged,
     required this.onSearchChanged,
-    this.compact = false,
   });
 
   final List<StoredGame> games;
@@ -2971,34 +2989,17 @@ class _AnalysisArchivePanel extends StatelessWidget {
   final _AnalysisArchiveFilter archiveFilter;
   final ValueChanged<_AnalysisArchiveFilter> onArchiveFilterChanged;
   final VoidCallback onSearchChanged;
-  final bool compact;
 
   @override
   Widget build(BuildContext context) {
-    final currentKey = currentGame == null ? null : _gameKey(currentGame!);
+    final currentKey = currentGame == null
+        ? null
+        : '${currentGame!.id ?? '-'}|${currentGame!.title}|${currentGame!.createdAt?.toIso8601String() ?? '-'}';
     return _SectionCard(
       title: 'Analiz arsivi',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: <Widget>[
-              _SummaryPill(
-                label: 'Arsiv',
-                value: '${games.length}/$totalGamesCount',
-                color: const Color(0xFF3FC9BC),
-              ),
-              if (currentGame != null)
-                _SummaryPill(
-                  label: 'Acik oyun',
-                  value: currentGame!.whitePlayer,
-                  color: const Color(0xFF7AA2F7),
-                ),
-            ],
-          ),
-          const SizedBox(height: 8),
           TextBox(
             controller: searchController,
             placeholder: 'Oyuncu, acilis veya tarihe gore ara',
@@ -3019,17 +3020,10 @@ class _AnalysisArchivePanel extends StatelessWidget {
                 .toList(),
           ),
           const SizedBox(height: 8),
-          Text(
-            compact
-                ? 'Kayitli analizler burada. Oyun degistirmek icin listeden secin.'
-                : '${games.length} analizli oyun arasindan istediginizi secip ayni ekranda detaylari degistirebilirsiniz.',
-            style: FluentTheme.of(context).typography.caption,
-          ),
-          const SizedBox(height: 8),
           const _AnalysisArchiveHeader(),
           const SizedBox(height: 6),
           SizedBox(
-            height: compact ? 154 : 176,
+            height: 176,
             child: games.isEmpty
                 ? const Center(
                     child: Text('Filtreye uyan analizli oyun bulunamadi.'),
@@ -3039,12 +3033,14 @@ class _AnalysisArchivePanel extends StatelessWidget {
                     itemCount: games.length,
                     separatorBuilder: (_, __) => const SizedBox(height: 6),
                     itemBuilder: (context, index) {
-                      final game = games[index];
-                      final isCurrent = _gameKey(game) == currentKey;
+                      final archiveGame = games[index];
+                      final isCurrent =
+                          '${archiveGame.id ?? '-'}|${archiveGame.title}|${archiveGame.createdAt?.toIso8601String() ?? '-'}' ==
+                              currentKey;
                       return _AnalysisArchiveRow(
-                        game: game,
+                        game: archiveGame,
                         isCurrent: isCurrent,
-                        onOpen: () => onOpenGame(game),
+                        onOpen: () => onOpenGame(archiveGame),
                       );
                     },
                   ),
@@ -3052,10 +3048,6 @@ class _AnalysisArchivePanel extends StatelessWidget {
         ],
       ),
     );
-  }
-
-  String _gameKey(StoredGame game) {
-    return '${game.id ?? '-'}|${game.title}|${game.createdAt?.toIso8601String() ?? '-'}';
   }
 }
 
@@ -3087,58 +3079,152 @@ class _AnalysisArchiveHeader extends StatelessWidget {
   }
 }
 
-class _DetailTabbedPanel extends StatefulWidget {
-  const _DetailTabbedPanel({
+class _AnalysisRightWorkspace extends StatefulWidget {
+  const _AnalysisRightWorkspace({
+    required this.searchController,
+    required this.archiveFilter,
+    required this.onArchiveFilterChanged,
+    required this.onSearchChanged,
+    required this.archiveView,
     required this.movesView,
     required this.summaryView,
     required this.coachingView,
   });
 
+  final TextEditingController searchController;
+  final _AnalysisArchiveFilter archiveFilter;
+  final ValueChanged<_AnalysisArchiveFilter> onArchiveFilterChanged;
+  final VoidCallback onSearchChanged;
+  final Widget archiveView;
   final Widget movesView;
   final Widget summaryView;
   final Widget coachingView;
 
   @override
-  State<_DetailTabbedPanel> createState() => _DetailTabbedPanelState();
+  State<_AnalysisRightWorkspace> createState() =>
+      _AnalysisRightWorkspaceState();
 }
 
-class _DetailTabbedPanelState extends State<_DetailTabbedPanel> {
+class _AnalysisRightWorkspaceState extends State<_AnalysisRightWorkspace> {
   int _tabIndex = 0;
 
   @override
   Widget build(BuildContext context) {
-    return TabView(
-      currentIndex: _tabIndex,
-      onChanged: (index) => setState(() => _tabIndex = index),
-      tabs: <Tab>[
-        Tab(
-          text: const Text('Hamleler'),
-          body: SizedBox.expand(
-            child: Padding(
-              padding: const EdgeInsets.only(top: 12),
-              child: widget.movesView,
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+      decoration: BoxDecoration(
+        color: const Color(0xFF2A2A2A),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: const Color(0xFF404040)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Row(
+            children: <Widget>[
+              _TopTabButton(
+                label: 'Arsiv',
+                selected: _tabIndex == 0,
+                onTap: () => setState(() => _tabIndex = 0),
+              ),
+              const SizedBox(width: 8),
+              _TopTabButton(
+                label: 'Hamleler',
+                selected: _tabIndex == 1,
+                onTap: () => setState(() => _tabIndex = 1),
+              ),
+              const SizedBox(width: 8),
+              _TopTabButton(
+                label: 'Acilis ve Ozet',
+                selected: _tabIndex == 2,
+                onTap: () => setState(() => _tabIndex = 2),
+              ),
+              const SizedBox(width: 8),
+              _TopTabButton(
+                label: 'Koçluk',
+                selected: _tabIndex == 3,
+                onTap: () => setState(() => _tabIndex = 3),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          TextBox(
+            controller: widget.searchController,
+            placeholder: 'Oyuncu, acilis veya tarihe gore ara',
+            onChanged: (_) => widget.onSearchChanged(),
+          ),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: _AnalysisArchiveFilter.values
+                .map(
+                  (filter) => _AnalysisArchiveFilterChip(
+                    label: filter.label,
+                    selected: widget.archiveFilter == filter,
+                    onTap: () => widget.onArchiveFilterChanged(filter),
+                  ),
+                )
+                .toList(),
+          ),
+          const SizedBox(height: 12),
+          Expanded(
+            child: IndexedStack(
+              index: _tabIndex,
+              children: <Widget>[
+                widget.archiveView,
+                widget.movesView,
+                widget.summaryView,
+                widget.coachingView,
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _TopTabButton extends StatelessWidget {
+  const _TopTabButton({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Button(
+      onPressed: onTap,
+      style: ButtonStyle(
+        padding: WidgetStateProperty.all(
+          const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        ),
+        backgroundColor: WidgetStatePropertyAll(
+          selected ? const Color(0xFF353535) : Colors.transparent,
+        ),
+        shape: WidgetStatePropertyAll(
+          RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(0),
+            side: BorderSide(
+              color:
+                  selected ? const Color(0xFF3FC9BC) : const Color(0xFF505050),
             ),
           ),
         ),
-        Tab(
-          text: const Text('Acilis ve Ozet'),
-          body: SizedBox.expand(
-            child: Padding(
-              padding: const EdgeInsets.only(top: 12),
-              child: widget.summaryView,
+      ),
+      child: Text(
+        label,
+        style: FluentTheme.of(context).typography.body?.copyWith(
+              color:
+                  selected ? const Color(0xFFF3FFFD) : const Color(0xFFD0D0D0),
+              fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
             ),
-          ),
-        ),
-        Tab(
-          text: const Text('Koçluk'),
-          body: SizedBox.expand(
-            child: Padding(
-              padding: const EdgeInsets.only(top: 12),
-              child: widget.coachingView,
-            ),
-          ),
-        ),
-      ],
+      ),
     );
   }
 }
@@ -3188,12 +3274,12 @@ class _AnalysisArchiveFilterChip extends StatelessWidget {
 
 class _DetailSurfaceCard extends StatelessWidget {
   const _DetailSurfaceCard({
-    required this.title,
     required this.child,
     this.fillChild = false,
+    this.title,
   });
 
-  final String title;
+  final String? title;
   final Widget child;
   final bool fillChild;
 
@@ -3210,19 +3296,21 @@ class _DetailSurfaceCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
-          Text(
-            title,
-            style: FluentTheme.of(context).typography.bodyStrong?.copyWith(
-                  fontWeight: FontWeight.w700,
-                  color: Colors.white,
-                ),
-          ),
-          const SizedBox(height: 10),
-          Container(
-            height: 1,
-            color: const Color(0xFF434343),
-          ),
-          const SizedBox(height: 12),
+          if (title != null) ...<Widget>[
+            Text(
+              title!,
+              style: FluentTheme.of(context).typography.bodyStrong?.copyWith(
+                    fontWeight: FontWeight.w700,
+                    color: Colors.white,
+                  ),
+            ),
+            const SizedBox(height: 10),
+            Container(
+              height: 1,
+              color: const Color(0xFF434343),
+            ),
+            const SizedBox(height: 12),
+          ],
           if (fillChild) Expanded(child: child) else child,
         ],
       ),
