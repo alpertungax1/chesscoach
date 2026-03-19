@@ -2721,6 +2721,7 @@ class _AnalysisWorkspaceState extends ConsumerState<_AnalysisWorkspace> {
               Expanded(
                 child: isWide
                     ? Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: <Widget>[
                           Expanded(
                             flex: 4,
@@ -3344,7 +3345,7 @@ class _AnalysisWorkspaceState extends ConsumerState<_AnalysisWorkspace> {
     required int totalAnalyzedGames,
   }) {
     return _PanelCard(
-      title: 'Calisma paneli',
+      title: null,
       child: Column(
         children: <Widget>[
           Expanded(
@@ -5618,11 +5619,11 @@ class _WorkspaceHeader extends StatelessWidget {
 
 class _PanelCard extends StatelessWidget {
   const _PanelCard({
-    required this.title,
+    this.title,
     required this.child,
   });
 
-  final String title;
+  final String? title;
   final Widget child;
 
   @override
@@ -5653,11 +5654,13 @@ class _PanelCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
-                Text(
-                  title,
-                  style: FluentTheme.of(context).typography.bodyStrong,
-                ),
-                SizedBox(height: compact ? 10 : 12),
+                if (title != null) ...<Widget>[
+                  Text(
+                    title!,
+                    style: FluentTheme.of(context).typography.bodyStrong,
+                  ),
+                  SizedBox(height: compact ? 10 : 12),
+                ],
                 Expanded(child: child),
               ],
             ),
