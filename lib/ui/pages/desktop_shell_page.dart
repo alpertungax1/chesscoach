@@ -2723,9 +2723,10 @@ class _AnalysisWorkspaceState extends ConsumerState<_AnalysisWorkspace> {
                     ? Row(
                         children: <Widget>[
                           Expanded(
-                            flex: 5,
+                            flex: 4,
                             child: _buildPositionPanel(
                               context,
+                              game: game,
                               boardFen: boardFen,
                               quickStats: quickStats,
                               topNotes: topNotes,
@@ -2743,35 +2744,16 @@ class _AnalysisWorkspaceState extends ConsumerState<_AnalysisWorkspace> {
                           const SizedBox(width: 12),
                           Expanded(
                             flex: 6,
-                            child: Column(
-                              children: <Widget>[
-                                Expanded(
-                                  flex: 7,
-                                  child: _buildWorkspaceTabs(
-                                    context,
-                                    game: game,
-                                    annotations: annotations,
-                                    topNotes: topNotes,
-                                    latestGame: latestGame,
-                                    currentPly: analysisState.currentPly,
-                                    onJumpToPly: controller.jumpToPly,
-                                  ),
-                                ),
-                                if (analyzedGames.isNotEmpty) ...[
-                                  const SizedBox(height: 12),
-                                  Expanded(
-                                    flex: 4,
-                                    child: _buildAnalyzedArchivePanel(
-                                      context,
-                                      analyzedGames: filteredAnalyzedGames,
-                                      currentGame: game,
-                                      totalGamesCount: analyzedGames.length,
-                                      compact: true,
-                                      stretchList: true,
-                                    ),
-                                  ),
-                                ],
-                              ],
+                            child: _buildWorkspaceTabs(
+                              context,
+                              game: game,
+                              annotations: annotations,
+                              topNotes: topNotes,
+                              latestGame: latestGame,
+                              currentPly: analysisState.currentPly,
+                              onJumpToPly: controller.jumpToPly,
+                              analyzedGames: filteredAnalyzedGames,
+                              totalAnalyzedGames: analyzedGames.length,
                             ),
                           ),
                         ],
@@ -2783,6 +2765,7 @@ class _AnalysisWorkspaceState extends ConsumerState<_AnalysisWorkspace> {
                                 flex: 5,
                                 child: _buildPositionPanel(
                                   context,
+                                  game: game,
                                   boardFen: boardFen,
                                   quickStats: quickStats,
                                   topNotes: topNotes,
@@ -2800,35 +2783,16 @@ class _AnalysisWorkspaceState extends ConsumerState<_AnalysisWorkspace> {
                               const SizedBox(height: 12),
                               Expanded(
                                 flex: 6,
-                                child: Column(
-                                  children: <Widget>[
-                                    Expanded(
-                                      flex: 7,
-                                      child: _buildWorkspaceTabs(
-                                        context,
-                                        game: game,
-                                        annotations: annotations,
-                                        topNotes: topNotes,
-                                        latestGame: latestGame,
-                                        currentPly: analysisState.currentPly,
-                                        onJumpToPly: controller.jumpToPly,
-                                      ),
-                                    ),
-                                    if (analyzedGames.isNotEmpty) ...[
-                                      const SizedBox(height: 12),
-                                      Expanded(
-                                        flex: 4,
-                                        child: _buildAnalyzedArchivePanel(
-                                          context,
-                                          analyzedGames: filteredAnalyzedGames,
-                                          currentGame: game,
-                                          totalGamesCount: analyzedGames.length,
-                                          compact: true,
-                                          stretchList: true,
-                                        ),
-                                      ),
-                                    ],
-                                  ],
+                                child: _buildWorkspaceTabs(
+                                  context,
+                                  game: game,
+                                  annotations: annotations,
+                                  topNotes: topNotes,
+                                  latestGame: latestGame,
+                                  currentPly: analysisState.currentPly,
+                                  onJumpToPly: controller.jumpToPly,
+                                  analyzedGames: filteredAnalyzedGames,
+                                  totalAnalyzedGames: analyzedGames.length,
                                 ),
                               ),
                             ],
@@ -2836,19 +2800,11 @@ class _AnalysisWorkspaceState extends ConsumerState<_AnalysisWorkspace> {
                         : SingleChildScrollView(
                             child: Column(
                               children: <Widget>[
-                                if (analyzedGames.isNotEmpty) ...[
-                                  _buildAnalyzedArchivePanel(
-                                    context,
-                                    analyzedGames: filteredAnalyzedGames,
-                                    currentGame: game,
-                                    totalGamesCount: analyzedGames.length,
-                                  ),
-                                  const SizedBox(height: 12),
-                                ],
                                 SizedBox(
                                   height: isShort ? 720 : 840,
                                   child: _buildPositionPanel(
                                     context,
+                                    game: game,
                                     boardFen: boardFen,
                                     quickStats: quickStats,
                                     topNotes: topNotes,
@@ -2874,6 +2830,8 @@ class _AnalysisWorkspaceState extends ConsumerState<_AnalysisWorkspace> {
                                     latestGame: latestGame,
                                     currentPly: analysisState.currentPly,
                                     onJumpToPly: controller.jumpToPly,
+                                    analyzedGames: filteredAnalyzedGames,
+                                    totalAnalyzedGames: analyzedGames.length,
                                   ),
                                 ),
                               ],
@@ -2889,6 +2847,7 @@ class _AnalysisWorkspaceState extends ConsumerState<_AnalysisWorkspace> {
 
   Widget _buildPositionPanel(
     BuildContext context, {
+    required StoredGame? game,
     required String boardFen,
     required List<({String label, String value})> quickStats,
     required List<String> topNotes,
@@ -2902,8 +2861,11 @@ class _AnalysisWorkspaceState extends ConsumerState<_AnalysisWorkspace> {
     required VoidCallback onNext,
     required VoidCallback onEnd,
   }) {
+    final panelTitle = game == null
+        ? 'Gecerli pozisyon'
+        : 'Beyaz: ${game.whitePlayer}  •  Siyah: ${game.blackPlayer}';
     return _PanelCard(
-      title: 'Gecerli pozisyon',
+      title: panelTitle,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
@@ -2941,47 +2903,16 @@ class _AnalysisWorkspaceState extends ConsumerState<_AnalysisWorkspace> {
                     onEnd: onEnd,
                   ),
                   const SizedBox(height: 14),
-                  ...quickStats.map(
-                    (item) => _SummaryLine(
-                      label: item.label,
-                      value: item.value,
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(
-                      color: FluentTheme.of(context).cardColor,
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(
-                        color: FluentTheme.of(context)
-                            .scaffoldBackgroundColor
-                            .withValues(alpha: 0.2),
-                      ),
-                    ),
-                    child: Text(
-                      widget.analysisState.summary?.summary ??
-                          'Bir oyun secildiginde analiz ozeti ve koçluk notlari burada sabit panel olarak gorunecek.',
-                      style: FluentTheme.of(context)
-                          .typography
-                          .body
-                          ?.copyWith(height: 1.45),
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  Text(
-                    'Hizli bakis',
-                    style:
-                        FluentTheme.of(context).typography.bodyStrong?.copyWith(
-                              fontWeight: FontWeight.w800,
-                            ),
-                  ),
-                  const SizedBox(height: 10),
                   Wrap(
                     spacing: 10,
                     runSpacing: 10,
                     children: <Widget>[
+                      ...quickStats.map(
+                        (item) => _DesktopInsightPill(
+                          label: item.label,
+                          value: item.value,
+                        ),
+                      ),
                       _DesktopInsightPill(
                         label: 'Not',
                         value:
@@ -3000,6 +2931,31 @@ class _AnalysisWorkspaceState extends ConsumerState<_AnalysisWorkspace> {
                             : 'Tahta ve notasyon hazir',
                       ),
                     ],
+                  ),
+                  const SizedBox(height: 12),
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 12,
+                    ),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF313131),
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: const Color(0xFF404040)),
+                    ),
+                    child: Text(
+                      _humanizeMoveText(
+                        widget.analysisState.summary?.summary ??
+                            'Bir oyun secildiginde analiz ozeti ve koçluk notlari burada gorunecek.',
+                      ),
+                      maxLines: 3,
+                      overflow: TextOverflow.ellipsis,
+                      style: FluentTheme.of(context)
+                          .typography
+                          .body
+                          ?.copyWith(height: 1.35),
+                    ),
                   ),
                 ],
               ),
@@ -3384,6 +3340,8 @@ class _AnalysisWorkspaceState extends ConsumerState<_AnalysisWorkspace> {
     required StoredGame? latestGame,
     required int currentPly,
     required void Function(int ply) onJumpToPly,
+    required List<StoredGame> analyzedGames,
+    required int totalAnalyzedGames,
   }) {
     return _PanelCard(
       title: 'Calisma paneli',
@@ -3549,6 +3507,17 @@ class _AnalysisWorkspaceState extends ConsumerState<_AnalysisWorkspace> {
                             : 'Motor ciktilarini guncelleyip notlari yeniden uretir.',
                       ),
                     ],
+                  ),
+                ),
+                Tab(
+                  text: const Text('Arsiv'),
+                  body: _buildAnalyzedArchivePanel(
+                    context,
+                    analyzedGames: analyzedGames,
+                    currentGame: game,
+                    totalGamesCount: totalAnalyzedGames,
+                    compact: true,
+                    stretchList: true,
                   ),
                 ),
               ],
