@@ -23,6 +23,7 @@ import 'package:chesscoach/domain/services/progress_service.dart';
 import 'package:chesscoach/domain/services/puzzle_focus_service.dart';
 import 'package:chesscoach/domain/services/puzzle_session_service.dart';
 import 'package:chesscoach/domain/services/training_plan_service.dart';
+import 'package:chesscoach/domain/services/training_data_index_service.dart';
 import 'package:chesscoach/domain/services/weekly_report_service.dart';
 import 'package:chesscoach/engine/chess_engine.dart';
 import 'package:chesscoach/engine/engine_factory.dart';
@@ -111,6 +112,12 @@ final openingIntelligenceServiceProvider =
 
 final trainingPlanServiceProvider = Provider<TrainingPlanService>((ref) {
   return const TrainingPlanService();
+});
+
+final trainingDataIndexServiceProvider = Provider<TrainingDataIndexService>((
+  ref,
+) {
+  return const TrainingDataIndexService();
 });
 
 final puzzleFocusServiceProvider = Provider<PuzzleFocusService>((ref) {
@@ -283,4 +290,10 @@ final profileCoachSnapshotProvider =
     trainingPlan: trainingPlan,
     puzzleFocus: puzzleFocus,
   );
+});
+
+final trainingDataIndexSnapshotProvider =
+    FutureProvider<TrainingDataIndexSnapshot>((ref) async {
+  final service = ref.watch(trainingDataIndexServiceProvider);
+  return service.buildSnapshot();
 });

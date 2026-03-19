@@ -77,7 +77,7 @@ class RuleBasedCoachService implements CoachService {
     ];
 
     final confidenceNote = game.moves.length < 12
-        ? 'Oyun kisa oldugu icin koçluk guven seviyesi dusuktur.'
+        ? 'Oyun kisa oldugu icin antrenor guven seviyesi dusuktur.'
         : 'Ozet, motor degerlendirme degisimleri ve yerel sezgisel kurallara dayaniyor.';
 
     final summary = topLosses.isEmpty

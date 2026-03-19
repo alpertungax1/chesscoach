@@ -486,7 +486,7 @@ class AnalysisController extends StateNotifier<AnalysisState> {
         analysisStepLabel: _analysisLabel(
           batchCurrentGame: batchCurrentGame,
           batchTotalGames: batchTotalGames,
-          detail: 'Koçluk ozeti hazirlaniyor',
+          detail: 'Antrenor ozeti hazirlaniyor',
         ),
       );
       final annotations = _buildAnnotations(game.moves, analyses);

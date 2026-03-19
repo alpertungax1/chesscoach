@@ -334,7 +334,7 @@ class _AnalysisPageState extends ConsumerState<AnalysisPage> {
                                           ] else ...<Widget>[
                                             const SizedBox(height: 12),
                                             const Text(
-                                              'Bu oyun icin henuz tam analiz kaydi yok. "Oyunu analiz et" ile motor ve koçluk ciktilarini uretebilirsiniz.',
+                                              'Bu oyun icin henuz tam analiz kaydi yok. "Oyunu analiz et" ile motor ve antrenor ciktilarini uretebilirsiniz.',
                                             ),
                                           ],
                                         ],
@@ -652,7 +652,7 @@ class _AnalysisPageState extends ConsumerState<AnalysisPage> {
                                       title: 'Secili hamle',
                                       child: selectedAnnotation == null
                                           ? const Text(
-                                              'Bir hamle sectiginizde burada o hamlenin kayip, faz ve koçluk notu gorunur.',
+                                              'Bir hamle sectiginizde burada o hamlenin kayip, faz ve antrenor notu gorunur.',
                                             )
                                           : Column(
                                               crossAxisAlignment:
@@ -983,13 +983,13 @@ class _AnalysisPageState extends ConsumerState<AnalysisPage> {
                                     ),
                                     const SizedBox(height: 16),
                                     _SectionCard(
-                                      title: 'Koçluk Özeti',
+                                      title: 'Antrenor Ozeti',
                                       child: Column(
                                         crossAxisAlignment:
                                             CrossAxisAlignment.start,
                                         children: <Widget>[
                                           Text(state.summary?.summary ??
-                                              'Henuz koçluk ozeti yok.'),
+                                              'Henuz antrenor ozeti yok.'),
                                           const SizedBox(height: 12),
                                           if (state.summary != null)
                                             ...state.summary!.insights.map(
@@ -1603,7 +1603,7 @@ class _AnalysisDesktopLayout extends StatelessWidget {
           Text(
             _humanizeMoveText(
               state.summary?.summary ??
-                  'Bu oyun icin henuz tam analiz kaydi yok. "Oyunu analiz et" ile motor ve koçluk ciktilarini uretebilirsiniz.',
+                  'Bu oyun icin henuz tam analiz kaydi yok. "Oyunu analiz et" ile motor ve antrenor ciktilarini uretebilirsiniz.',
             ),
           ),
           if (profileCoach != null) ...<Widget>[
@@ -1615,7 +1615,7 @@ class _AnalysisDesktopLayout extends StatelessWidget {
                   children: <Widget>[
                     const SizedBox(height: 16),
                     Text(
-                      'Profil koçu raporu',
+                      'Profil antrenoru raporu',
                       style: FluentTheme.of(context).typography.bodyStrong,
                     ),
                     const SizedBox(height: 6),
@@ -2215,7 +2215,7 @@ class _AnalysisDesktopLayout extends StatelessWidget {
                 builder: (context, constraints) {
                   final compact = constraints.maxWidth < 520;
                   final summaryText = _humanizeMoveText(
-                    state.summary?.summary ?? 'Henuz koçluk ozeti yok.',
+                    state.summary?.summary ?? 'Henuz antrenor ozeti yok.',
                   );
                   if (compact) {
                     return Column(
@@ -3554,7 +3554,7 @@ class _AnalysisRightWorkspaceState extends State<_AnalysisRightWorkspace> {
               ),
               const SizedBox(width: 8),
               _TopTabButton(
-                label: 'Koçluk',
+                label: 'Antrenor',
                 selected: _tabIndex == 2,
                 onTap: () => setState(() => _tabIndex = 2),
               ),

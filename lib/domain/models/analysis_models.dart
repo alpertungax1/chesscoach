@@ -752,6 +752,32 @@ class PuzzleWorkspaceSnapshot {
   final List<PuzzleExercise> exercises;
 }
 
+class TrainingDataBucketSummary {
+  const TrainingDataBucketSummary({
+    required this.key,
+    required this.label,
+    required this.fileCount,
+    required this.formats,
+  });
+
+  final String key;
+  final String label;
+  final int fileCount;
+  final List<String> formats;
+}
+
+class TrainingDataIndexSnapshot {
+  const TrainingDataIndexSnapshot({
+    required this.rootPath,
+    required this.totalFiles,
+    required this.buckets,
+  });
+
+  final String rootPath;
+  final int totalFiles;
+  final List<TrainingDataBucketSummary> buckets;
+}
+
 class CoachChatReply {
   const CoachChatReply({
     required this.answer,

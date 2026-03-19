@@ -253,7 +253,7 @@ class CoachChatService {
 
     return CoachChatReply(
       answer: analysisState.summary?.summary ??
-          'Oyun yuklu ama tam koçluk ozeti henuz uretilmemis.',
+          'Oyun yuklu ama tam antrenor ozeti henuz uretilmemis.',
       supportingPoints: [
         'Gecerli oyun: ${analysisState.game!.localizedTitle}',
         'Secili hamle: ${analysisState.selectedMove?.san ?? 'Baslangic pozisyonu'}',

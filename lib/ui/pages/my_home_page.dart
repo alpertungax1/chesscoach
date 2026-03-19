@@ -90,7 +90,7 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                                 constraints:
                                     const BoxConstraints(maxWidth: 760),
                                 child: Text(
-                                  'ChessCoach, PGN importu, motor analizi ve kocluk katmanini tek bir masa etrafinda birlestirir. Hedef, her oyundan sonra net kararlar, temiz raporlar ve tekrar edilebilir bir gelisim rutini olusturmak.',
+                                  'ChessCoach, PGN importu, motor analizi ve antrenor katmanini tek bir masa etrafinda birlestirir. Hedef, her oyundan sonra net kararlar, temiz raporlar ve tekrar edilebilir bir gelisim rutini olusturmak.',
                                   style: Theme.of(context)
                                       .textTheme
                                       .titleMedium
@@ -115,7 +115,7 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                                   ),
                                   _HeroMetric(
                                     label: 'Urun cikisi',
-                                    value: 'Kontrol paneli + kocluk ozeti',
+                                    value: 'Kontrol paneli + antrenor ozeti',
                                   ),
                                 ],
                               ),
@@ -258,7 +258,7 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                                   '2. Kendi PGN dosyanizi yukleyip analizi baslatin.',
                                 ),
                                 const Text(
-                                  '3. Kritik anlar ve koçluk kartlarindan calisma plani çıkarın.',
+                                  '3. Kritik anlar ve antrenor kartlarindan calisma plani çıkarın.',
                                 ),
                                 if (!stockfishLocation.exists) ...<Widget>[
                                   const SizedBox(height: 12),

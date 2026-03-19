@@ -1659,9 +1659,9 @@ class _CoachWorkspaceState extends ConsumerState<_CoachWorkspace> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
         const _WorkspaceHeader(
-          title: 'Koc sohbeti',
+          title: 'Antrenor sohbeti',
           subtitle:
-              'Analiz, gelisim ve antrenman verisini tek sohbette toplayan masaustu koc paneli.',
+              'Analiz, gelisim ve antrenman verisini tek sohbette toplayan masaustu antrenor paneli.',
         ),
         const SizedBox(height: 14),
         Expanded(
@@ -1748,7 +1748,7 @@ class _CoachWorkspaceState extends ConsumerState<_CoachWorkspace> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                isUser ? 'Siz' : 'Koc',
+                                isUser ? 'Siz' : 'Antrenor',
                                 style: FluentTheme.of(context)
                                     .typography
                                     .bodyStrong
@@ -1809,7 +1809,7 @@ class _CoachWorkspaceState extends ConsumerState<_CoachWorkspace> {
                   minLines: 2,
                   maxLines: 4,
                   placeholder:
-                      'Koca bir soru sorun. Ornek: Bu hafta neye calismaliyim?',
+                      'Antrenore bir soru sorun. Ornek: Bu hafta neye calismaliyim?',
                 ),
               ),
               const SizedBox(width: 10),
@@ -1835,7 +1835,7 @@ class _CoachWorkspaceState extends ConsumerState<_CoachWorkspace> {
     final quickContext = <Widget>[
       _buildAsyncContextLine(
         context,
-        title: 'Profil koçu',
+        title: 'Profil antrenoru',
         body: _humanizeMoveText(
           profileCoach.valueOrNull?.headline ??
               'Tüm analizli oyunlardan profil raporu bekleniyor.',
@@ -1851,7 +1851,7 @@ class _CoachWorkspaceState extends ConsumerState<_CoachWorkspace> {
         title: 'Son ozet',
         body: _humanizeMoveText(
           widget.analysisState.summary?.summary ??
-              'Bu oyun icin koçluk ozeti henuz hazir degil.',
+              'Bu oyun icin antrenor ozeti henuz hazir degil.',
         ),
       ),
       _buildAsyncContextLine(
@@ -3415,7 +3415,7 @@ class _AnalysisWorkspaceState extends ConsumerState<_AnalysisWorkspace> {
                     child: Text(
                       _humanizeMoveText(
                         widget.analysisState.summary?.summary ??
-                            'Bir oyun secildiginde analiz ozeti ve koçluk notlari burada gorunecek.',
+                            'Bir oyun secildiginde analiz ozeti ve antrenor notlari burada gorunecek.',
                       ),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
@@ -6127,9 +6127,75 @@ class _ProfileWorkspaceState extends ConsumerState<_ProfileWorkspace> {
     _passwordController.clear();
   }
 
+  Widget _buildTrainingDataCard(
+    BuildContext context,
+    TrainingDataIndexSnapshot snapshot,
+  ) {
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: const Color(0xFFD6DAE1)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Egitim veri kutuphanesi',
+            style: FluentTheme.of(context).typography.bodyStrong,
+          ),
+          const SizedBox(height: 6),
+          Text(
+            '${snapshot.totalFiles} kaynak bulundu',
+            style: FluentTheme.of(context).typography.caption,
+          ),
+          const SizedBox(height: 8),
+          Text(
+            snapshot.rootPath,
+            style: FluentTheme.of(context).typography.caption,
+          ),
+          const SizedBox(height: 12),
+          ...snapshot.buckets.map((bucket) {
+            final formatText =
+                bucket.formats.isEmpty ? 'henuz bos' : bucket.formats.join(' ');
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      bucket.label,
+                      style: FluentTheme.of(context).typography.caption,
+                    ),
+                  ),
+                  Text(
+                    '${bucket.fileCount} dosya',
+                    style: FluentTheme.of(context).typography.caption,
+                  ),
+                  const SizedBox(width: 10),
+                  SizedBox(
+                    width: 90,
+                    child: Text(
+                      formatText,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      textAlign: TextAlign.right,
+                      style: FluentTheme.of(context).typography.caption,
+                    ),
+                  ),
+                ],
+              ),
+            );
+          }),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final profile = widget.profile;
+    final trainingDataIndex = ref.watch(trainingDataIndexSnapshotProvider);
     if (profile == null) {
       return const _PanelCard(
         child: Center(
@@ -6278,6 +6344,15 @@ class _ProfileWorkspaceState extends ConsumerState<_ProfileWorkspace> {
                     Text(
                       'E-posta alani iletisime yonelik profil bilgisidir. Google bagli e-posta ayri olarak korunur.',
                       style: FluentTheme.of(context).typography.caption,
+                    ),
+                    const SizedBox(height: 18),
+                    trainingDataIndex.when(
+                      data: (snapshot) => _buildTrainingDataCard(
+                        context,
+                        snapshot,
+                      ),
+                      loading: () => const ProgressRing(),
+                      error: (error, _) => Text(error.toString()),
                     ),
                   ],
                 ),
