@@ -11,6 +11,8 @@ class AppProfile {
     required this.displayName,
     required this.authProvider,
     this.googleEmail,
+    this.email,
+    this.hasPassword = false,
   });
 
   final int id;
@@ -18,6 +20,8 @@ class AppProfile {
   final String displayName;
   final String authProvider;
   final String? googleEmail;
+  final String? email;
+  final bool hasPassword;
 
   bool get isGoogleProfile => authProvider == 'google';
 }

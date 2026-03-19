@@ -26,10 +26,20 @@ class AppDatabase {
         password TEXT,
         display_name TEXT NOT NULL,
         auth_provider TEXT NOT NULL,
+        email TEXT,
         google_email TEXT,
         created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
       )
     ''');
+
+    final profileColumns = await _executor.runSelect(
+      'PRAGMA table_info(profiles)',
+      const <Object?>[],
+    );
+    final hasEmail = profileColumns.any((row) => row['name'] == 'email');
+    if (!hasEmail) {
+      await _executor.runCustom('ALTER TABLE profiles ADD COLUMN email TEXT');
+    }
 
     await _executor.runCustom('''
       CREATE TABLE IF NOT EXISTS app_session (
@@ -170,7 +180,7 @@ class AppDatabase {
       '''
       SELECT *
       FROM profiles
-      WHERE lower(username) = lower(?) AND auth_provider = 'local'
+      WHERE lower(username) = lower(?)
       LIMIT 1
       ''',
       <Object?>[username.trim()],
@@ -221,12 +231,13 @@ class AppDatabase {
       await _executor.runUpdate(
         '''
         UPDATE profiles
-        SET username = ?, display_name = ?, google_email = ?
+        SET username = ?, display_name = ?, email = ?, google_email = ?
         WHERE id = ?
         ''',
         <Object?>[
           username,
           resolvedDisplayName,
+          normalizedEmail,
           normalizedEmail,
           existingProfile.id,
         ],
@@ -243,15 +254,17 @@ class AppDatabase {
         password,
         display_name,
         auth_provider,
+        email,
         google_email
       )
-      VALUES (?, ?, ?, ?, ?)
+      VALUES (?, ?, ?, ?, ?, ?)
       ''',
       <Object?>[
         username,
         null,
         resolvedDisplayName,
         'google',
+        normalizedEmail,
         normalizedEmail,
       ],
     );
@@ -314,6 +327,74 @@ class AppDatabase {
 
   Future<void> logout() async {
     await setActiveProfile(null, rememberMe: false);
+  }
+
+  Future<AppProfile> updateProfile({
+    required int profileId,
+    required String username,
+    required String displayName,
+    String? email,
+    String? password,
+  }) async {
+    await init();
+
+    final normalizedUsername = username.trim();
+    final normalizedDisplayName = displayName.trim();
+    final normalizedEmail = email?.trim();
+
+    if (normalizedUsername.isEmpty) {
+      throw StateError('Kullanici adi bos olamaz.');
+    }
+    if (normalizedDisplayName.isEmpty) {
+      throw StateError('Gorunen ad bos olamaz.');
+    }
+
+    final duplicate = await _executor.runSelect(
+      '''
+      SELECT id
+      FROM profiles
+      WHERE lower(username) = lower(?) AND id != ?
+      LIMIT 1
+      ''',
+      <Object?>[normalizedUsername, profileId],
+    );
+    if (duplicate.isNotEmpty) {
+      throw StateError('Bu kullanici adi zaten kullaniliyor.');
+    }
+
+    final rows = await _executor.runSelect(
+      'SELECT password, google_email FROM profiles WHERE id = ? LIMIT 1',
+      <Object?>[profileId],
+    );
+    if (rows.isEmpty) {
+      throw StateError('Profil bulunamadi.');
+    }
+
+    final existingPassword = rows.first['password'] as String?;
+    final nextPassword = password != null && password.trim().isNotEmpty
+        ? password.trim()
+        : existingPassword;
+
+    await _executor.runUpdate(
+      '''
+      UPDATE profiles
+      SET username = ?, display_name = ?, email = ?, password = ?
+      WHERE id = ?
+      ''',
+      <Object?>[
+        normalizedUsername,
+        normalizedDisplayName,
+        normalizedEmail?.isEmpty == true ? null : normalizedEmail,
+        nextPassword,
+        profileId,
+      ],
+    );
+
+    final updated = await _executor.runSelect(
+      'SELECT * FROM profiles WHERE id = ? LIMIT 1',
+      <Object?>[profileId],
+    );
+    return _mapProfileRow(updated.first);
   }
 
   Future<int> insertGame(StoredGame game) async {
@@ -658,12 +739,17 @@ class AppDatabase {
   }
 
   AppProfile _mapProfileRow(Map<String, Object?> row) {
+    final password = row['password'] as String?;
+    final storedEmail = row['email'] as String?;
+    final googleEmail = row['google_email'] as String?;
     return AppProfile(
       id: row['id'] as int,
       username: row['username'] as String,
       displayName: row['display_name'] as String,
       authProvider: row['auth_provider'] as String,
-      googleEmail: row['google_email'] as String?,
+      googleEmail: googleEmail,
+      email: storedEmail ?? googleEmail,
+      hasPassword: password != null && password.trim().isNotEmpty,
     );
   }
 

@@ -93,4 +93,30 @@ class AuthController extends StateNotifier<AsyncValue<AppProfile?>> {
       state = AsyncValue.error(error, stackTrace);
     }
   }
+
+  Future<void> updateProfile({
+    required String username,
+    required String displayName,
+    String? email,
+    String? password,
+  }) async {
+    final currentProfile = state.valueOrNull;
+    if (currentProfile == null) {
+      throw StateError('Profil oturumu bulunamadi.');
+    }
+
+    try {
+      final profile = await database.updateProfile(
+        profileId: currentProfile.id,
+        username: username,
+        displayName: displayName,
+        email: email,
+        password: password,
+      );
+      await onAuthChanged();
+      state = AsyncValue.data(profile);
+    } catch (error, stackTrace) {
+      state = AsyncValue.error(error, stackTrace);
+    }
+  }
 }

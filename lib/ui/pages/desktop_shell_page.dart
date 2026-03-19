@@ -16,7 +16,15 @@ import 'package:chesscoach/engine/stockfish_locator.dart';
 import 'package:chesscoach/ui/board_piece_assets.dart';
 import 'package:chesscoach/ui/pages/analysis_page.dart';
 
-enum _ShellSection { dashboard, analysis, coach, puzzles, library, settings }
+enum _ShellSection {
+  dashboard,
+  analysis,
+  coach,
+  puzzles,
+  library,
+  settings,
+  profile,
+}
 
 class DesktopShellPage extends ConsumerStatefulWidget {
   const DesktopShellPage({super.key});
@@ -53,7 +61,7 @@ class _DesktopShellPageState extends ConsumerState<DesktopShellPage> {
               children: [
                 _buildShellHeader(
                   context,
-                  profileName: activeProfile?.displayName,
+                  activeProfile: activeProfile,
                   stockfishReady: stockfishLocation.exists,
                   analysisState: analysisState,
                   compact: isCompactHeader,
@@ -103,13 +111,11 @@ class _DesktopShellPageState extends ConsumerState<DesktopShellPage> {
 
   Widget _buildShellHeader(
     BuildContext context, {
-    String? profileName,
+    AppProfile? activeProfile,
     required bool stockfishReady,
     required AnalysisState analysisState,
     bool compact = false,
   }) {
-    final isAnalyzing = analysisState.isAnalyzing;
-    final progressPercent = analysisState.analysisProgressPercent;
     final navItems = [
       (
         section: _ShellSection.dashboard,
@@ -152,100 +158,54 @@ class _DesktopShellPageState extends ConsumerState<DesktopShellPage> {
       ),
       _buildHeaderAction(
         context,
-        icon: FluentIcons.game,
-        label: 'Örnek Oyun',
-        onPressed: _loadDemo,
-      ),
-      _buildHeaderAction(
-        context,
         icon: FluentIcons.settings,
         label: stockfishReady ? 'Ayarlar' : 'Motor/Ayar',
         onPressed: () async {
           setState(() => _section = _ShellSection.settings);
         },
       ),
-      FilledButton(
-        onPressed: isAnalyzing
-            ? _stopAnalysis
-            : stockfishReady
-                ? _openAnalysis
-                : null,
-        style: ButtonStyle(
-          padding: WidgetStatePropertyAll(
-            EdgeInsets.symmetric(
-              horizontal: compact ? 14 : 16,
-              vertical: 10,
+      if (activeProfile != null)
+        _buildHeaderAction(
+          context,
+          icon: FluentIcons.contact,
+          label: activeProfile.displayName,
+          onPressed: () async {
+            setState(() => _section = _ShellSection.profile);
+          },
+        ),
+      if (activeProfile == null)
+        _buildHeaderAction(
+          context,
+          icon: FluentIcons.contact,
+          label: 'Profil',
+          onPressed: () async {
+            setState(() => _section = _ShellSection.profile);
+          },
+        ),
+    ];
+
+    final navigationButtons = <Widget>[
+      for (final item in navItems) ...[
+        Padding(
+          padding: const EdgeInsets.only(right: 8),
+          child: _ShellNavButton(
+            label: item.label,
+            icon: item.icon,
+            selected: _section == item.section,
+            onPressed: () => setState(() => _section = item.section),
+          ),
+        ),
+        if (item.section == _ShellSection.analysis)
+          Padding(
+            padding: const EdgeInsets.only(right: 8),
+            child: _buildDetailedAnalysisButton(
+              context,
+              compact: compact,
+              analysisState: analysisState,
+              stockfishReady: stockfishReady,
             ),
           ),
-          backgroundColor: WidgetStateProperty.resolveWith((states) {
-            if (states.contains(WidgetState.disabled)) {
-              return const Color(0xFF3C4A49);
-            }
-            return const Color(0xFF3FC9BC);
-          }),
-          foregroundColor: const WidgetStatePropertyAll(Color(0xFF0E1F1D)),
-          shape: WidgetStatePropertyAll(
-            RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-          ),
-        ),
-        child: AnimatedSwitcher(
-          duration: const Duration(milliseconds: 180),
-          transitionBuilder: (child, animation) => FadeTransition(
-            opacity: animation,
-            child: ScaleTransition(scale: animation, child: child),
-          ),
-          child: Row(
-            key: ValueKey<String>(
-              '${isAnalyzing}_${progressPercent ?? 0}',
-            ),
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (isAnalyzing)
-                const SizedBox(
-                  width: 12,
-                  height: 12,
-                  child: ProgressRing(strokeWidth: 2),
-                )
-              else
-                const Icon(FluentIcons.open_in_new_window, size: 14),
-              const SizedBox(width: 8),
-              Text(
-                isAnalyzing
-                    ? 'Durdur %${analysisState.overallAnalysisProgressPercent ?? progressPercent ?? 0}'
-                    : 'Detayli Analiz',
-              ),
-            ],
-          ),
-        ),
-      ),
-      if (profileName != null && profileName.trim().isNotEmpty)
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-          decoration: BoxDecoration(
-            color: const Color(0xFF252525),
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: const Color(0xFF393939)),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(FluentIcons.contact, size: 14),
-              const SizedBox(width: 8),
-              Text(profileName),
-            ],
-          ),
-        ),
-      Button(
-        onPressed: () => ref.read(authProvider.notifier).logout(),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(FluentIcons.sign_out, size: 14),
-            const SizedBox(width: 8),
-            const Text('Profilden cikis'),
-          ],
-        ),
-      ),
+      ],
     ];
 
     return Container(
@@ -265,28 +225,12 @@ class _DesktopShellPageState extends ConsumerState<DesktopShellPage> {
                   children: [
                     _buildBrand(context),
                     const Spacer(),
-                    _buildShellStatus(stockfishReady, analysisState),
                   ],
                 ),
                 const SizedBox(height: 12),
                 SingleChildScrollView(
                   scrollDirection: Axis.horizontal,
-                  child: Row(
-                    children: navItems
-                        .map(
-                          (item) => Padding(
-                            padding: const EdgeInsets.only(right: 8),
-                            child: _ShellNavButton(
-                              label: item.label,
-                              icon: item.icon,
-                              selected: _section == item.section,
-                              onPressed: () =>
-                                  setState(() => _section = item.section),
-                            ),
-                          ),
-                        )
-                        .toList(),
-                  ),
+                  child: Row(children: navigationButtons),
                 ),
                 const SizedBox(height: 12),
                 Wrap(
@@ -303,26 +247,9 @@ class _DesktopShellPageState extends ConsumerState<DesktopShellPage> {
                 Expanded(
                   child: SingleChildScrollView(
                     scrollDirection: Axis.horizontal,
-                    child: Row(
-                      children: navItems
-                          .map(
-                            (item) => Padding(
-                              padding: const EdgeInsets.only(right: 8),
-                              child: _ShellNavButton(
-                                label: item.label,
-                                icon: item.icon,
-                                selected: _section == item.section,
-                                onPressed: () =>
-                                    setState(() => _section = item.section),
-                              ),
-                            ),
-                          )
-                          .toList(),
-                    ),
+                    child: Row(children: navigationButtons),
                   ),
                 ),
-                const SizedBox(width: 18),
-                _buildShellStatus(stockfishReady, analysisState),
                 const SizedBox(width: 12),
                 Wrap(
                   spacing: 10,
@@ -371,43 +298,66 @@ class _DesktopShellPageState extends ConsumerState<DesktopShellPage> {
     );
   }
 
-  Widget _buildShellStatus(bool stockfishReady, AnalysisState analysisState) {
+  Widget _buildDetailedAnalysisButton(
+    BuildContext context, {
+    required bool compact,
+    required bool stockfishReady,
+    required AnalysisState analysisState,
+  }) {
     final isAnalyzing = analysisState.isAnalyzing;
-    final progressPercent = analysisState.isBatchAnalyzing
-        ? analysisState.overallAnalysisProgressPercent
-        : analysisState.analysisProgressPercent;
-    final statusLabel = isAnalyzing
-        ? 'Analiz %${progressPercent ?? 0}'
-        : stockfishReady
-            ? 'Motor hazır'
-            : 'Motor eksik';
-    final statusColor = isAnalyzing
-        ? const Color(0xFF3FC9BC)
-        : stockfishReady
-            ? const Color(0xFF58B96E)
-            : const Color(0xFFE39A53);
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-      decoration: BoxDecoration(
-        color: const Color(0xFF222222),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFF333333)),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            width: 8,
-            height: 8,
-            decoration: BoxDecoration(
-              color: statusColor,
-              shape: BoxShape.circle,
-            ),
+    final progressPercent = analysisState.analysisProgressPercent;
+    return FilledButton(
+      onPressed: isAnalyzing
+          ? _stopAnalysis
+          : stockfishReady
+              ? _openAnalysis
+              : null,
+      style: ButtonStyle(
+        padding: WidgetStatePropertyAll(
+          EdgeInsets.symmetric(
+            horizontal: compact ? 14 : 16,
+            vertical: 10,
           ),
-          const SizedBox(width: 8),
-          Text(statusLabel),
-        ],
+        ),
+        backgroundColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.disabled)) {
+            return const Color(0xFF3C4A49);
+          }
+          return const Color(0xFF3FC9BC);
+        }),
+        foregroundColor: const WidgetStatePropertyAll(Color(0xFF0E1F1D)),
+        shape: WidgetStatePropertyAll(
+          RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        ),
+      ),
+      child: AnimatedSwitcher(
+        duration: const Duration(milliseconds: 180),
+        transitionBuilder: (child, animation) => FadeTransition(
+          opacity: animation,
+          child: ScaleTransition(scale: animation, child: child),
+        ),
+        child: Row(
+          key: ValueKey<String>(
+            '${isAnalyzing}_${progressPercent ?? 0}',
+          ),
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (isAnalyzing)
+              const SizedBox(
+                width: 12,
+                height: 12,
+                child: ProgressRing(strokeWidth: 2),
+              )
+            else
+              const Icon(FluentIcons.open_in_new_window, size: 14),
+            const SizedBox(width: 8),
+            Text(
+              isAnalyzing
+                  ? 'Durdur %${analysisState.overallAnalysisProgressPercent ?? progressPercent ?? 0}'
+                  : 'Detayli Analiz',
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -497,6 +447,10 @@ class _DesktopShellPageState extends ConsumerState<DesktopShellPage> {
             setState(() {});
           },
         ),
+      _ShellSection.profile => _ProfileWorkspace(
+          key: const ValueKey('profile'),
+          profile: ref.watch(authProvider).valueOrNull,
+        ),
     };
   }
 
@@ -504,12 +458,6 @@ class _DesktopShellPageState extends ConsumerState<DesktopShellPage> {
     await _controller.pickAndImportPgn();
     if (!mounted) return;
     setState(() => _section = _ShellSection.library);
-  }
-
-  Future<void> _loadDemo() async {
-    await _controller.loadDemoGame();
-    if (!mounted) return;
-    setState(() => _section = _ShellSection.analysis);
   }
 
   Future<void> _analyzeCurrentGame() async {
@@ -5189,6 +5137,241 @@ class _GameTableRow extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+class _ProfileWorkspace extends ConsumerStatefulWidget {
+  const _ProfileWorkspace({
+    super.key,
+    required this.profile,
+  });
+
+  final AppProfile? profile;
+
+  @override
+  ConsumerState<_ProfileWorkspace> createState() => _ProfileWorkspaceState();
+}
+
+class _ProfileWorkspaceState extends ConsumerState<_ProfileWorkspace> {
+  late final TextEditingController _displayNameController;
+  late final TextEditingController _usernameController;
+  late final TextEditingController _emailController;
+  late final TextEditingController _passwordController;
+  String? _successMessage;
+  String? _errorMessage;
+
+  @override
+  void initState() {
+    super.initState();
+    _displayNameController = TextEditingController();
+    _usernameController = TextEditingController();
+    _emailController = TextEditingController();
+    _passwordController = TextEditingController();
+    _syncControllers();
+  }
+
+  @override
+  void didUpdateWidget(covariant _ProfileWorkspace oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.profile?.id != widget.profile?.id ||
+        oldWidget.profile?.displayName != widget.profile?.displayName ||
+        oldWidget.profile?.username != widget.profile?.username ||
+        oldWidget.profile?.email != widget.profile?.email) {
+      _syncControllers();
+    }
+  }
+
+  @override
+  void dispose() {
+    _displayNameController.dispose();
+    _usernameController.dispose();
+    _emailController.dispose();
+    _passwordController.dispose();
+    super.dispose();
+  }
+
+  void _syncControllers() {
+    _displayNameController.text = widget.profile?.displayName ?? '';
+    _usernameController.text = widget.profile?.username ?? '';
+    _emailController.text = widget.profile?.email ?? '';
+    _passwordController.clear();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final profile = widget.profile;
+    if (profile == null) {
+      return const _PanelCard(
+        child: Center(
+          child: Text('Profil oturumu bulunamadi. Lutfen tekrar giris yapin.'),
+        ),
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        const _WorkspaceHeader(
+          title: 'Profil',
+          subtitle:
+              'Kullanici adi, gorunen ad, e-posta ve sifre ayarlarini yonetin.',
+        ),
+        const SizedBox(height: 14),
+        if (_successMessage != null) ...[
+          InfoBar(
+            title: Text(_successMessage!),
+            severity: InfoBarSeverity.success,
+          ),
+          const SizedBox(height: 12),
+        ],
+        if (_errorMessage != null) ...[
+          InfoBar(
+            title: Text(_errorMessage!),
+            severity: InfoBarSeverity.error,
+          ),
+          const SizedBox(height: 12),
+        ],
+        Expanded(
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final accountCard = _PanelCard(
+                title: 'Hesap bilgileri',
+                child: ListView(
+                  physics: const ClampingScrollPhysics(),
+                  children: <Widget>[
+                    _SummaryLine(
+                      label: 'Giris yontemi',
+                      value: profile.isGoogleProfile ? 'Google' : 'Yerel',
+                    ),
+                    if (profile.googleEmail != null &&
+                        profile.googleEmail!.trim().isNotEmpty)
+                      _SummaryLine(
+                        label: 'Bagli Google',
+                        value: profile.googleEmail!,
+                      ),
+                    _SummaryLine(
+                      label: 'Uygulama sifresi',
+                      value: profile.hasPassword ? 'Ayarlanmis' : 'Henuz yok',
+                    ),
+                    const SizedBox(height: 16),
+                    TextBox(
+                      controller: _displayNameController,
+                      placeholder: 'Gorunen ad',
+                    ),
+                    const SizedBox(height: 10),
+                    TextBox(
+                      controller: _usernameController,
+                      placeholder: 'Kullanici adi',
+                    ),
+                    const SizedBox(height: 10),
+                    TextBox(
+                      controller: _emailController,
+                      placeholder: 'E-posta',
+                    ),
+                    const SizedBox(height: 10),
+                    TextBox(
+                      controller: _passwordController,
+                      placeholder: profile.isGoogleProfile
+                          ? 'Yeni uygulama sifresi belirle'
+                          : 'Yeni sifre (degistirmek icin)',
+                      obscureText: true,
+                    ),
+                    const SizedBox(height: 16),
+                    Wrap(
+                      spacing: 10,
+                      runSpacing: 10,
+                      children: <Widget>[
+                        FilledButton(
+                          onPressed: () async {
+                            setState(() {
+                              _successMessage = null;
+                              _errorMessage = null;
+                            });
+                            try {
+                              await ref
+                                  .read(authProvider.notifier)
+                                  .updateProfile(
+                                    username: _usernameController.text,
+                                    displayName: _displayNameController.text,
+                                    email: _emailController.text,
+                                    password: _passwordController.text,
+                                  );
+                              if (!mounted) {
+                                return;
+                              }
+                              setState(() {
+                                _passwordController.clear();
+                                _successMessage =
+                                    'Profil bilgileri kaydedildi.';
+                              });
+                            } catch (error) {
+                              if (!mounted) {
+                                return;
+                              }
+                              setState(() {
+                                _errorMessage = error.toString().replaceFirst(
+                                      'Bad state: ',
+                                      '',
+                                    );
+                              });
+                            }
+                          },
+                          child: const Text('Profili kaydet'),
+                        ),
+                        Button(
+                          onPressed: () async {
+                            await ref.read(authProvider.notifier).logout();
+                          },
+                          child: const Text('Cikis yap'),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              );
+
+              final noteCard = _PanelCard(
+                title: 'Profil notlari',
+                child: ListView(
+                  physics: const ClampingScrollPhysics(),
+                  children: <Widget>[
+                    Text(
+                      profile.isGoogleProfile
+                          ? 'Google ile giris yapan hesaplarda burada belirlenen sifre, uygulama icinde kullanici adi ve sifre ile giris icin eklenir. Google baglantiniz korunur.'
+                          : 'Yerel hesaplarda kullanici adinizi, gorunen adinizi ve e-postanizi bu ekrandan guncelleyebilirsiniz.',
+                    ),
+                    const SizedBox(height: 14),
+                    Text(
+                      'E-posta alani iletisime yonelik profil bilgisidir. Google bagli e-posta ayri olarak korunur.',
+                      style: FluentTheme.of(context).typography.caption,
+                    ),
+                  ],
+                ),
+              );
+
+              if (constraints.maxWidth < 900) {
+                return ListView(
+                  physics: const ClampingScrollPhysics(),
+                  children: <Widget>[
+                    SizedBox(height: 430, child: accountCard),
+                    const SizedBox(height: 12),
+                    SizedBox(height: 180, child: noteCard),
+                  ],
+                );
+              }
+
+              return Row(
+                children: <Widget>[
+                  Expanded(flex: 5, child: accountCard),
+                  const SizedBox(width: 12),
+                  Expanded(flex: 3, child: noteCard),
+                ],
+              );
+            },
+          ),
+        ),
+      ],
     );
   }
 }
