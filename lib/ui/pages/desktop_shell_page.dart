@@ -6131,6 +6131,80 @@ class _ProfileWorkspaceState extends ConsumerState<_ProfileWorkspace> {
     BuildContext context,
     TrainingDataIndexSnapshot snapshot,
   ) {
+    Widget bucketSection({
+      required String title,
+      required String subtitle,
+      required int totalFiles,
+      required String path,
+      required List<TrainingDataBucketSummary> buckets,
+    }) {
+      return Container(
+        padding: const EdgeInsets.all(10),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(10),
+          color: const Color(0xFFF8FAFC),
+          border: Border.all(color: const Color(0xFFE3E8EF)),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              title,
+              style: FluentTheme.of(context).typography.bodyStrong,
+            ),
+            const SizedBox(height: 4),
+            Text(
+              subtitle,
+              style: FluentTheme.of(context).typography.caption,
+            ),
+            const SizedBox(height: 6),
+            Text(
+              '$totalFiles dosya',
+              style: FluentTheme.of(context).typography.caption,
+            ),
+            const SizedBox(height: 4),
+            Text(
+              path,
+              style: FluentTheme.of(context).typography.caption,
+            ),
+            const SizedBox(height: 10),
+            ...buckets.map((bucket) {
+              final formatText =
+                  bucket.formats.isEmpty ? 'henuz bos' : bucket.formats.join(' ');
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 6),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        bucket.label,
+                        style: FluentTheme.of(context).typography.caption,
+                      ),
+                    ),
+                    Text(
+                      '${bucket.fileCount} dosya',
+                      style: FluentTheme.of(context).typography.caption,
+                    ),
+                    const SizedBox(width: 10),
+                    SizedBox(
+                      width: 90,
+                      child: Text(
+                        formatText,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        textAlign: TextAlign.right,
+                        style: FluentTheme.of(context).typography.caption,
+                      ),
+                    ),
+                  ],
+                ),
+              );
+            }),
+          ],
+        ),
+      );
+    }
+
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
@@ -6140,57 +6214,42 @@ class _ProfileWorkspaceState extends ConsumerState<_ProfileWorkspace> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            'Egitim veri kutuphanesi',
-            style: FluentTheme.of(context).typography.bodyStrong,
-          ),
-          const SizedBox(height: 6),
-          Text(
-            '${snapshot.totalFiles} kaynak bulundu',
-            style: FluentTheme.of(context).typography.caption,
-          ),
-          const SizedBox(height: 8),
-          Text(
-            snapshot.rootPath,
-            style: FluentTheme.of(context).typography.caption,
-          ),
-          const SizedBox(height: 12),
-          ...snapshot.buckets.map((bucket) {
-            final formatText =
-                bucket.formats.isEmpty ? 'henuz bos' : bucket.formats.join(' ');
-            return Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      bucket.label,
-                      style: FluentTheme.of(context).typography.caption,
-                    ),
-                  ),
-                  Text(
-                    '${bucket.fileCount} dosya',
-                    style: FluentTheme.of(context).typography.caption,
-                  ),
-                  const SizedBox(width: 10),
-                  SizedBox(
-                    width: 90,
-                    child: Text(
-                      formatText,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      textAlign: TextAlign.right,
-                      style: FluentTheme.of(context).typography.caption,
-                    ),
-                  ),
-                ],
-              ),
-            );
-          }),
-        ],
-      ),
-    );
-  }
+            Text(
+              'Egitim veri kutuphanesi',
+              style: FluentTheme.of(context).typography.bodyStrong,
+            ),
+            const SizedBox(height: 6),
+            Text(
+              '${snapshot.totalFiles} kaynak bulundu. Ortak antrenor bilgisi baska cihazlara tasinabilir, kisisel veri kullaniciya ozeldir.',
+              style: FluentTheme.of(context).typography.caption,
+            ),
+            const SizedBox(height: 8),
+            Text(
+              snapshot.rootPath,
+              style: FluentTheme.of(context).typography.caption,
+            ),
+            const SizedBox(height: 12),
+            bucketSection(
+              title: 'Ortak antrenor bilgisi',
+              subtitle:
+                  'Repo ile tasinabilen, herkesin kullanacagi PDF/PGN/not havuzu.',
+              totalFiles: snapshot.sharedFiles,
+              path: snapshot.sharedRootPath,
+              buckets: snapshot.sharedBuckets,
+            ),
+            const SizedBox(height: 10),
+            bucketSection(
+              title: 'Kisisel oyuncu verisi',
+              subtitle:
+                  'Bu kullaniciya ozel profil, aciklamali oyun ve rapor verisi.',
+              totalFiles: snapshot.profileFiles,
+              path: snapshot.profileRootPath,
+              buckets: snapshot.profileBuckets,
+            ),
+          ],
+        ),
+      );
+    }
 
   @override
   Widget build(BuildContext context) {

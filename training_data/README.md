@@ -2,13 +2,15 @@
 
 Bu klasor, ChessCoach'u daha guclu bir satranc antrenoru gibi beslemek icin kullanilir.
 
-Amac:
-- sizin oyunlarinizi
-- guclu satranc kaynaklarini
-- aciklamali PDF/PGN notlarini
-- koçluk dili tercihlerinizi
+Bu yapi artik iki ayri katmana bolunmustur:
 
-tek yerde toplamak ve ileride uygulama icinde anlamli koçluk tavsiyelerine donusturmektir.
+1. `shared`
+Herkesin kullanacagi ortak antrenor bilgisi.
+Repo ile tasinabilir. Baska bir PC'de ayni egitilmis antrenor davranisini verir.
+
+2. `users/<kullanici_adi>`
+Kullaniciya ozel veri.
+Profil, aciklamali kisisel oyunlar, kisisel raporlar ve ileride puan/gecmis bu alanda tutulur.
 
 Desteklenen hedef formatlar:
 - `.pdf`
@@ -18,20 +20,25 @@ Desteklenen hedef formatlar:
 - `.json`
 - `.csv`
 
-Klasorler:
-- `annotated_games`: aciklamali oyunlar, insan yorumlari, model oyunlar
-- `openings`: repertuvar, acilis planlari, varyant notlari
-- `middlegame`: orta oyun planlari, tema notlari
-- `endgames`: oyun sonu teknikleri ve model pozisyonlar
-- `tactics`: taktik temalar ve hata siniflari
-- `coaching_style`: nasil geri bildirim istediginizi anlatan kaynaklar
-- `player_profile`: oyuncu profili, hedefler, zayifliklar
-- `reports`: sistemin uretecegi yapilandirilmis raporlar
+Ortak klasorler:
+- `shared/annotated_games`: model oyunlar, aciklamali ust duzey oyunlar
+- `shared/openings`: repertuvar, acilis planlari, varyant notlari
+- `shared/middlegame`: orta oyun planlari, tema notlari
+- `shared/endgames`: oyun sonu teknikleri ve model pozisyonlar
+- `shared/tactics`: taktik temalar ve hata siniflari
+- `shared/coaching_style`: antrenor dili ve geri bildirim uslubu
+- `shared/reports`: ortak referans raporlar
+
+Kullaniciya ozel klasorler:
+- `users/<kullanici_adi>/player_profile`: oyuncu profili, hedefler, repertuvar tercihleri
+- `users/<kullanici_adi>/annotated_games`: sadece o kullanicinin aciklamali oyunlari
+- `users/<kullanici_adi>/reports`: kullaniciya ozel uretilen raporlar
 
 Onerilen ilk adim:
-1. Kendi aciklamali PGN dosyalarinizi `annotated_games` altina koyun.
-2. Acilis repertuvar PDF'lerinizi `openings` altina koyun.
-3. Kendi hedeflerinizi `player_profile\\ozkan_profile.md` icinde yazin.
-4. Istediginiz koçluk uslubunu `coaching_style\\feedback_style.md` icinde tanimlayin.
+1. Ust duzey satranc PDF ve PGN kaynaklarini `shared` altina koyun.
+2. Kendi aciklamali oyunlarinizi `users/<kullanici_adi>/annotated_games` altina koyun.
+3. Kendi hedeflerinizi `users/<kullanici_adi>/player_profile/profile.md` icinde yazin.
+4. Istediginiz antrenor uslubunu `shared/coaching_style/feedback_style.md` icinde tanimlayin.
 
 PDF destegi bu yapinin temel parcasi olarak dusunulmustur.
+Detayli mimari icin `ARCHITECTURE.md` dosyasina bakin.

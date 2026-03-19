@@ -295,5 +295,6 @@ final profileCoachSnapshotProvider =
 final trainingDataIndexSnapshotProvider =
     FutureProvider<TrainingDataIndexSnapshot>((ref) async {
   final service = ref.watch(trainingDataIndexServiceProvider);
-  return service.buildSnapshot();
+  final profile = ref.watch(authProvider).valueOrNull;
+  return service.buildSnapshot(profileKey: profile?.username);
 });

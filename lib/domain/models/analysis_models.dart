@@ -769,13 +769,23 @@ class TrainingDataBucketSummary {
 class TrainingDataIndexSnapshot {
   const TrainingDataIndexSnapshot({
     required this.rootPath,
+    required this.sharedRootPath,
+    required this.profileRootPath,
     required this.totalFiles,
-    required this.buckets,
+    required this.sharedFiles,
+    required this.profileFiles,
+    required this.sharedBuckets,
+    required this.profileBuckets,
   });
 
   final String rootPath;
+  final String sharedRootPath;
+  final String profileRootPath;
   final int totalFiles;
-  final List<TrainingDataBucketSummary> buckets;
+  final int sharedFiles;
+  final int profileFiles;
+  final List<TrainingDataBucketSummary> sharedBuckets;
+  final List<TrainingDataBucketSummary> profileBuckets;
 }
 
 class CoachChatReply {
