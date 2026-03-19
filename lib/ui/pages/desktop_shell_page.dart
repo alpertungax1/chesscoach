@@ -3599,6 +3599,8 @@ class _AnalysisWorkspaceState extends ConsumerState<_AnalysisWorkspace> {
 
     return LayoutBuilder(
       builder: (context, constraints) {
+        const paperColor = Color(0xFFF1EBD8);
+        const paperBorder = Color(0xFFD8CCAA);
         final columnCount = constraints.maxWidth >= 980
             ? 4
             : constraints.maxWidth >= 760
@@ -3629,34 +3631,50 @@ class _AnalysisWorkspaceState extends ConsumerState<_AnalysisWorkspace> {
           },
         ).where((column) => column.isNotEmpty).toList();
 
-        return Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            for (var columnIndex = 0;
-                columnIndex < columns.length;
-                columnIndex++) ...[
-              Expanded(
-                child: Column(
-                  children: [
-                    for (var rowIndex = 0;
-                        rowIndex < columns[columnIndex].length;
-                        rowIndex++) ...[
-                      _buildNotationGridRow(
-                        context,
-                        row: columns[columnIndex][rowIndex],
-                        currentPly: currentPly,
-                        annotationMap: annotationMap,
-                        onJumpToPly: onJumpToPly,
-                      ),
-                      if (rowIndex != columns[columnIndex].length - 1)
-                        const SizedBox(height: 6),
-                    ],
-                  ],
+        return Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: paperColor,
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: paperBorder),
+          ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              for (var columnIndex = 0;
+                  columnIndex < columns.length;
+                  columnIndex++) ...[
+                Expanded(
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 6),
+                    decoration: BoxDecoration(
+                      border: columnIndex == columns.length - 1
+                          ? null
+                          : const Border(
+                              right: BorderSide(color: paperBorder),
+                            ),
+                    ),
+                    child: Column(
+                      children: [
+                        for (var rowIndex = 0;
+                            rowIndex < columns[columnIndex].length;
+                            rowIndex++)
+                          _buildNotationGridRow(
+                            context,
+                            row: columns[columnIndex][rowIndex],
+                            currentPly: currentPly,
+                            annotationMap: annotationMap,
+                            onJumpToPly: onJumpToPly,
+                            striped: rowIndex.isOdd,
+                          ),
+                      ],
+                    ),
+                  ),
                 ),
-              ),
-              if (columnIndex != columns.length - 1) const SizedBox(width: 10),
+                if (columnIndex != columns.length - 1) const SizedBox(width: 8),
+              ],
             ],
-          ],
+          ),
         );
       },
     );
@@ -3668,21 +3686,26 @@ class _AnalysisWorkspaceState extends ConsumerState<_AnalysisWorkspace> {
     required int currentPly,
     required Map<int, MoveAnnotation> annotationMap,
     required void Function(int ply) onJumpToPly,
+    required bool striped,
   }) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
       decoration: BoxDecoration(
-        color: const Color(0xFF343434),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFF3A3A3A)),
+        color: striped ? const Color(0xFFF7F2E3) : Colors.transparent,
+        border: const Border(
+          bottom: BorderSide(color: Color(0xFFD8CCAA)),
+        ),
       ),
       child: Row(
         children: [
           SizedBox(
-            width: 36,
+            width: 34,
             child: Text(
               '${row.moveNumber}.',
-              style: FluentTheme.of(context).typography.bodyStrong,
+              style: FluentTheme.of(context).typography.caption?.copyWith(
+                    color: const Color(0xFF6D6248),
+                    fontWeight: FontWeight.w700,
+                  ),
             ),
           ),
           Expanded(
@@ -3731,16 +3754,16 @@ class _AnalysisWorkspaceState extends ConsumerState<_AnalysisWorkspace> {
     return Button(
       style: ButtonStyle(
         padding: const WidgetStatePropertyAll(
-          EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+          EdgeInsets.symmetric(horizontal: 8, vertical: 6),
         ),
         backgroundColor: WidgetStatePropertyAll(
-          selected ? accent.withValues(alpha: 0.20) : const Color(0xFF2F2F2F),
+          selected ? const Color(0xFF232645) : Colors.transparent,
         ),
         shape: WidgetStatePropertyAll(
           RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: BorderRadius.circular(4),
             side: BorderSide(
-              color: selected ? accent : const Color(0xFF444444),
+              color: selected ? const Color(0xFF232645) : Colors.transparent,
             ),
           ),
         ),
@@ -3754,7 +3777,12 @@ class _AnalysisWorkspaceState extends ConsumerState<_AnalysisWorkspace> {
               move.san,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: FluentTheme.of(context).typography.bodyStrong,
+              style: FluentTheme.of(context).typography.bodyStrong?.copyWith(
+                    color: selected
+                        ? const Color(0xFFF7F2E3)
+                        : const Color(0xFF243A86),
+                    fontStyle: FontStyle.italic,
+                  ),
             ),
           ),
           if (annotation != null) ...[
@@ -3762,7 +3790,7 @@ class _AnalysisWorkspaceState extends ConsumerState<_AnalysisWorkspace> {
             Text(
               annotation.centipawnLoss.toString(),
               style: FluentTheme.of(context).typography.caption?.copyWith(
-                    color: accent,
+                    color: selected ? const Color(0xFFF7F2E3) : accent,
                     fontWeight: FontWeight.w700,
                   ),
             ),
