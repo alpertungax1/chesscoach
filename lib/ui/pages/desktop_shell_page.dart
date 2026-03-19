@@ -2543,6 +2543,25 @@ class _PuzzleWorkspaceState extends ConsumerState<_PuzzleWorkspace> {
                             : 'Yanlis hamle oynandi; sonuc konumu tahtada gosteriliyor.',
                     style: FluentTheme.of(context).typography.caption,
                   ),
+                  if (_attemptCorrect != null) ...[
+                    const SizedBox(height: 12),
+                    InfoBar(
+                      title: Text(
+                        _attemptCorrect!
+                            ? 'Dogru hamle bulundu'
+                            : 'Bu hamle en iyi devam degil',
+                      ),
+                      content: Text(
+                        _attemptCorrect!
+                            ? 'Puzzle dogru cozuldu. Tahtada sonuc konumu gosteriliyor.'
+                            : 'Hamle oynandi ama beklenen en kuvvetli devam farkli. Tahtadaki sonucu inceleyebilirsiniz.',
+                      ),
+                      severity: _attemptCorrect!
+                          ? InfoBarSeverity.success
+                          : InfoBarSeverity.warning,
+                      isLong: true,
+                    ),
+                  ],
                   const SizedBox(height: 10),
                   Wrap(
                     spacing: 10,
