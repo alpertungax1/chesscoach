@@ -2884,43 +2884,65 @@ class _ScoreSheetMoveToken extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Button(
-      onPressed: onTap,
-      style: ButtonStyle(
-        padding: const WidgetStatePropertyAll(
-          EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-        ),
-        backgroundColor: WidgetStatePropertyAll(
-          selected
-              ? const Color(0xFF1B2F6B)
+    return Container(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(4),
+        border: Border.all(
+          color: selected
+              ? const Color(0xFF7FB3FF)
               : darkTheme
                   ? const Color(0xFF262626)
                   : Colors.transparent,
+          width: selected ? 1.2 : 1,
         ),
-        shape: WidgetStatePropertyAll(
-          RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(3),
-            side: BorderSide(
-              color: selected
-                  ? const Color(0xFF1B2F6B)
-                  : darkTheme
-                      ? const Color(0xFF262626)
-                      : Colors.transparent,
+        boxShadow: selected
+            ? const <BoxShadow>[
+                BoxShadow(
+                  color: Color(0x553A78FF),
+                  blurRadius: 10,
+                  spreadRadius: 0.5,
+                ),
+              ]
+            : null,
+      ),
+      child: Button(
+        onPressed: onTap,
+        style: ButtonStyle(
+          padding: const WidgetStatePropertyAll(
+            EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+          ),
+          backgroundColor: WidgetStatePropertyAll(
+            selected
+                ? const Color(0xFF162A63)
+                : darkTheme
+                    ? const Color(0xFF262626)
+                    : Colors.transparent,
+          ),
+          shape: WidgetStatePropertyAll(
+            RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(3),
+              side: BorderSide(
+                color: selected
+                    ? const Color(0xFF162A63)
+                    : darkTheme
+                        ? const Color(0xFF262626)
+                        : Colors.transparent,
+              ),
             ),
           ),
         ),
-      ),
-      child: Text(
-        move.san,
-        style: FluentTheme.of(context).typography.body?.copyWith(
-              color: darkTheme
-                  ? const Color(0xFFF6F7FB)
-                  : selected
-                      ? const Color(0xFFF7F2E3)
-                      : const Color(0xFF243A86),
-              fontStyle: FontStyle.italic,
-              fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-            ),
+        child: Text(
+          move.san,
+          style: FluentTheme.of(context).typography.body?.copyWith(
+                color: darkTheme
+                    ? const Color(0xFFF6F7FB)
+                    : selected
+                        ? const Color(0xFFF7F2E3)
+                        : const Color(0xFF243A86),
+                fontStyle: FontStyle.italic,
+                fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+              ),
+        ),
       ),
     );
   }
