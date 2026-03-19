@@ -3388,6 +3388,34 @@ class _AnalysisWorkspaceState extends ConsumerState<_AnalysisWorkspace> {
               onChanged: (index) => setState(() => _tabIndex = index),
               tabs: [
                 Tab(
+                  text: const Text('Hamleler'),
+                  body: game == null || game.moves.isEmpty
+                      ? Center(
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Text('Hamleler icin once bir oyun acin.'),
+                              if (latestGame != null) ...[
+                                const SizedBox(height: 12),
+                                Button(
+                                  onPressed: () =>
+                                      widget.onOpenGame(latestGame),
+                                  child: Text(
+                                    'Son kayitli oyunu ac: ${latestGame.localizedTitle}',
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ),
+                        )
+                      : _buildScoreSheetTab(
+                          context,
+                          game: game,
+                          currentPly: currentPly,
+                          onJumpToPly: onJumpToPly,
+                        ),
+                ),
+                Tab(
                   text: const Text('Notasyon'),
                   body: game == null || game.moves.isEmpty
                       ? Center(
@@ -3518,6 +3546,182 @@ class _AnalysisWorkspaceState extends ConsumerState<_AnalysisWorkspace> {
                 ),
               ],
             ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildScoreSheetTab(
+    BuildContext context, {
+    required StoredGame game,
+    required int currentPly,
+    required void Function(int ply) onJumpToPly,
+  }) {
+    const paperColor = Color(0xFFF1EBD8);
+    const paperBorder = Color(0xFFD8CCAA);
+    final rows = <({int moveNumber, ParsedMove? white, ParsedMove? black})>[];
+    for (var index = 0; index < game.moves.length; index += 2) {
+      rows.add((
+        moveNumber: (index ~/ 2) + 1,
+        white: game.moves[index],
+        black: index + 1 < game.moves.length ? game.moves[index + 1] : null,
+      ));
+    }
+    return Scrollbar(
+      thumbVisibility: true,
+      child: SingleChildScrollView(
+        physics: const ClampingScrollPhysics(),
+        child: Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: paperColor,
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: paperBorder),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Text(
+                game.localizedTitle,
+                style: FluentTheme.of(context).typography.subtitle?.copyWith(
+                      color: const Color(0xFF1F2238),
+                      fontWeight: FontWeight.w700,
+                    ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                '${game.opening?.localizedDisplayName ?? 'Acilis bilinmiyor'}  ${game.createdAt == null ? '' : '${game.createdAt!.day.toString().padLeft(2, '0')}.${game.createdAt!.month.toString().padLeft(2, '0')}.${game.createdAt!.year}'}',
+                style: FluentTheme.of(context).typography.caption?.copyWith(
+                      color: const Color(0xFF6D6248),
+                    ),
+              ),
+              const SizedBox(height: 10),
+              Container(height: 1, color: paperBorder),
+              const SizedBox(height: 12),
+              LayoutBuilder(
+                builder: (context, constraints) {
+                  final columnCount = constraints.maxWidth >= 960
+                      ? 4
+                      : constraints.maxWidth >= 700
+                          ? 3
+                          : constraints.maxWidth >= 460
+                              ? 2
+                              : 1;
+                  final rowsPerColumn = (rows.length / columnCount).ceil();
+                  final columns = List<
+                      List<
+                          ({
+                            int moveNumber,
+                            ParsedMove? white,
+                            ParsedMove? black
+                          })>>.generate(
+                    columnCount,
+                    (columnIndex) {
+                      final start = columnIndex * rowsPerColumn;
+                      if (start >= rows.length) {
+                        return const <({
+                          int moveNumber,
+                          ParsedMove? white,
+                          ParsedMove? black
+                        })>[];
+                      }
+                      final end = math.min(start + rowsPerColumn, rows.length);
+                      return rows.sublist(start, end);
+                    },
+                  ).where((column) => column.isNotEmpty).toList();
+
+                  return Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      for (var columnIndex = 0;
+                          columnIndex < columns.length;
+                          columnIndex++) ...[
+                        Expanded(
+                          child: Container(
+                            decoration: BoxDecoration(
+                              border: columnIndex == columns.length - 1
+                                  ? null
+                                  : const Border(
+                                      right: BorderSide(color: paperBorder),
+                                    ),
+                            ),
+                            child: Column(
+                              children: [
+                                for (var rowIndex = 0;
+                                    rowIndex < columns[columnIndex].length;
+                                    rowIndex++)
+                                  _buildScoreSheetGridRow(
+                                    context,
+                                    row: columns[columnIndex][rowIndex],
+                                    currentPly: currentPly,
+                                    onJumpToPly: onJumpToPly,
+                                    striped: rowIndex.isOdd,
+                                  ),
+                              ],
+                            ),
+                          ),
+                        ),
+                        if (columnIndex != columns.length - 1)
+                          const SizedBox(width: 8),
+                      ],
+                    ],
+                  );
+                },
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildScoreSheetGridRow(
+    BuildContext context, {
+    required ({int moveNumber, ParsedMove? white, ParsedMove? black}) row,
+    required int currentPly,
+    required void Function(int ply) onJumpToPly,
+    required bool striped,
+  }) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: BoxDecoration(
+        color: striped ? const Color(0xFFF7F2E3) : Colors.transparent,
+        border: const Border(
+          bottom: BorderSide(color: Color(0xFFD8CCAA)),
+        ),
+      ),
+      child: Row(
+        children: [
+          SizedBox(
+            width: 28,
+            child: Text(
+              '${row.moveNumber}',
+              style: FluentTheme.of(context).typography.caption?.copyWith(
+                    color: const Color(0xFF6D6248),
+                    fontWeight: FontWeight.w700,
+                  ),
+            ),
+          ),
+          Expanded(
+            child: row.white == null
+                ? const SizedBox.shrink()
+                : _DesktopScoreSheetMoveToken(
+                    move: row.white!,
+                    selected: row.white!.ply == currentPly,
+                    onTap: () => onJumpToPly(row.white!.ply),
+                  ),
+          ),
+          const SizedBox(width: 6),
+          Expanded(
+            child: row.black == null
+                ? const SizedBox.shrink()
+                : _DesktopScoreSheetMoveToken(
+                    move: row.black!,
+                    selected: row.black!.ply == currentPly,
+                    onTap: () => onJumpToPly(row.black!.ply),
+                  ),
           ),
         ],
       ),
@@ -3807,6 +4011,49 @@ class _AnalysisWorkspaceState extends ConsumerState<_AnalysisWorkspace> {
       AnnotationSeverity.mistake => const Color(0xFFFF9800),
       AnnotationSeverity.blunder => const Color(0xFFEF5350),
     };
+  }
+}
+
+class _DesktopScoreSheetMoveToken extends StatelessWidget {
+  const _DesktopScoreSheetMoveToken({
+    required this.move,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final ParsedMove move;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Button(
+      onPressed: onTap,
+      style: ButtonStyle(
+        padding: const WidgetStatePropertyAll(
+          EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+        ),
+        backgroundColor: WidgetStatePropertyAll(
+          selected ? const Color(0xFF232645) : Colors.transparent,
+        ),
+        shape: WidgetStatePropertyAll(
+          RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(3),
+            side: BorderSide(
+              color: selected ? const Color(0xFF232645) : Colors.transparent,
+            ),
+          ),
+        ),
+      ),
+      child: Text(
+        move.san,
+        style: FluentTheme.of(context).typography.body?.copyWith(
+              color:
+                  selected ? const Color(0xFFF7F2E3) : const Color(0xFF243A86),
+              fontStyle: FontStyle.italic,
+            ),
+      ),
+    );
   }
 }
 

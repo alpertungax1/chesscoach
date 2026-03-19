@@ -1745,217 +1745,157 @@ class _AnalysisDesktopLayout extends StatelessWidget {
   Widget _buildMovesPanel(BuildContext context) {
     return _DetailSurfaceCard(
       fillChild: true,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: <Widget>[
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: <Widget>[
-              _FilterChip(
-                label: 'Tumu',
-                selected: filter == _SeverityFilter.all,
-                onTap: () => onFilterChanged(_SeverityFilter.all),
-              ),
-              _FilterChip(
-                label: 'Agir hata',
-                selected: filter == _SeverityFilter.blunder,
-                onTap: () => onFilterChanged(_SeverityFilter.blunder),
-              ),
-              _FilterChip(
-                label: 'Hata',
-                selected: filter == _SeverityFilter.mistake,
-                onTap: () => onFilterChanged(_SeverityFilter.mistake),
-              ),
-              _FilterChip(
-                label: 'Isabetsizlik',
-                selected: filter == _SeverityFilter.inaccuracy,
-                onTap: () => onFilterChanged(_SeverityFilter.inaccuracy),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          Expanded(
-            child: game == null || game!.moves.isEmpty
-                ? const Center(child: Text('Hamle listesi bulunmuyor.'))
-                : Scrollbar(
-                    thumbVisibility: true,
-                    child: LayoutBuilder(
-                      builder: (context, constraints) {
-                        const paperColor = Color(0xFFF1EBD8);
-                        const paperBorder = Color(0xFFD8CCAA);
-                        final columnCount = constraints.maxWidth >= 920
-                            ? 3
-                            : constraints.maxWidth >= 620
-                                ? 2
-                                : 1;
-                        final rowsPerColumn =
-                            (moveRows.length / columnCount).ceil();
-                        final columns = List<List<_MoveRow>>.generate(
-                          columnCount,
-                          (columnIndex) {
-                            final start = columnIndex * rowsPerColumn;
-                            if (start >= moveRows.length) {
-                              return const <_MoveRow>[];
-                            }
-                            final end = math.min(
-                                start + rowsPerColumn, moveRows.length);
-                            return moveRows.sublist(start, end);
-                          },
-                        ).where((column) => column.isNotEmpty).toList();
+      child: game == null || game!.moves.isEmpty
+          ? const Center(child: Text('Hamle listesi bulunmuyor.'))
+          : _buildScoreSheetSurface(context, moveRows),
+    );
+  }
 
-                        return SingleChildScrollView(
-                          padding: EdgeInsets.zero,
-                          physics: const ClampingScrollPhysics(),
+  Widget _buildScoreSheetSurface(BuildContext context, List<_MoveRow> rows) {
+    const paperColor = Color(0xFFF1EBD8);
+    const paperBorder = Color(0xFFD8CCAA);
+    return Scrollbar(
+      thumbVisibility: true,
+      child: SingleChildScrollView(
+        padding: EdgeInsets.zero,
+        physics: const ClampingScrollPhysics(),
+        child: Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: paperColor,
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: paperBorder),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Text(
+                game?.localizedTitle ?? 'Kayitli oyun',
+                style: FluentTheme.of(context).typography.subtitle?.copyWith(
+                      color: const Color(0xFF1F2238),
+                      fontWeight: FontWeight.w700,
+                    ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                '${game?.opening?.localizedDisplayName ?? 'Acilis bilinmiyor'}  ${game?.createdAt == null ? '' : '${game!.createdAt!.day.toString().padLeft(2, '0')}.${game!.createdAt!.month.toString().padLeft(2, '0')}.${game!.createdAt!.year}'}',
+                style: FluentTheme.of(context).typography.caption?.copyWith(
+                      color: const Color(0xFF6D6248),
+                    ),
+              ),
+              const SizedBox(height: 10),
+              Container(height: 1, color: paperBorder),
+              const SizedBox(height: 12),
+              LayoutBuilder(
+                builder: (context, constraints) {
+                  final columnCount = constraints.maxWidth >= 960
+                      ? 4
+                      : constraints.maxWidth >= 700
+                          ? 3
+                          : constraints.maxWidth >= 460
+                              ? 2
+                              : 1;
+                  final rowsPerColumn = (rows.length / columnCount).ceil();
+                  final columns = List<List<_MoveRow>>.generate(
+                    columnCount,
+                    (columnIndex) {
+                      final start = columnIndex * rowsPerColumn;
+                      if (start >= rows.length) {
+                        return const <_MoveRow>[];
+                      }
+                      final end = math.min(start + rowsPerColumn, rows.length);
+                      return rows.sublist(start, end);
+                    },
+                  ).where((column) => column.isNotEmpty).toList();
+
+                  return Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      for (var columnIndex = 0;
+                          columnIndex < columns.length;
+                          columnIndex++) ...[
+                        Expanded(
                           child: Container(
-                            padding: const EdgeInsets.all(12),
                             decoration: BoxDecoration(
-                              color: paperColor,
-                              borderRadius: BorderRadius.circular(10),
-                              border: Border.all(color: paperBorder),
-                            ),
-                            child: Row(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                for (var columnIndex = 0;
-                                    columnIndex < columns.length;
-                                    columnIndex++) ...[
-                                  Expanded(
-                                    child: Container(
-                                      padding: const EdgeInsets.symmetric(
-                                          horizontal: 6),
-                                      decoration: BoxDecoration(
-                                        border:
-                                            columnIndex == columns.length - 1
-                                                ? null
-                                                : const Border(
-                                                    right: BorderSide(
-                                                        color: paperBorder),
-                                                  ),
-                                      ),
-                                      child: Column(
-                                        children: [
-                                          for (var rowIndex = 0;
-                                              rowIndex <
-                                                  columns[columnIndex].length;
-                                              rowIndex++)
-                                            _buildPaperMoveRow(
-                                              context,
-                                              columns[columnIndex][rowIndex],
-                                              striped: rowIndex.isOdd,
-                                            ),
-                                        ],
-                                      ),
+                              border: columnIndex == columns.length - 1
+                                  ? null
+                                  : const Border(
+                                      right: BorderSide(color: paperBorder),
                                     ),
+                            ),
+                            child: Column(
+                              children: [
+                                for (var rowIndex = 0;
+                                    rowIndex < columns[columnIndex].length;
+                                    rowIndex++)
+                                  _buildScoreSheetGridRow(
+                                    context,
+                                    row: columns[columnIndex][rowIndex],
+                                    striped: rowIndex.isOdd,
                                   ),
-                                  if (columnIndex != columns.length - 1)
-                                    const SizedBox(width: 8),
-                                ],
                               ],
                             ),
                           ),
-                        );
-                      },
-                    ),
-                  ),
+                        ),
+                        if (columnIndex != columns.length - 1)
+                          const SizedBox(width: 8),
+                      ],
+                    ],
+                  );
+                },
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }
 
-  Widget _buildPaperMoveRow(
-    BuildContext context,
-    _MoveRow row, {
+  Widget _buildScoreSheetGridRow(
+    BuildContext context, {
+    required _MoveRow row,
     required bool striped,
   }) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
         color: striped ? const Color(0xFFF7F2E3) : Colors.transparent,
         border: const Border(
           bottom: BorderSide(color: Color(0xFFD8CCAA)),
         ),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+      child: Row(
         children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              SizedBox(
-                width: 30,
-                child: Text(
-                  '${row.moveNumber}.',
-                  style: FluentTheme.of(context).typography.caption?.copyWith(
-                        color: const Color(0xFF6D6248),
-                        fontWeight: FontWeight.w700,
-                      ),
-                ),
-              ),
-              Expanded(
-                child: _PaperMoveCell(
-                  move: row.white,
-                  annotation: row.whiteAnnotation,
-                  selected: row.white?.ply == state.currentPly,
-                  onTap: row.white == null
-                      ? null
-                      : () => controller.jumpToPly(row.white!.ply),
-                ),
-              ),
-              const SizedBox(width: 6),
-              Expanded(
-                child: _PaperMoveCell(
-                  move: row.black,
-                  annotation: row.blackAnnotation,
-                  selected: row.black?.ply == state.currentPly,
-                  onTap: row.black == null
-                      ? null
-                      : () => controller.jumpToPly(row.black!.ply),
-                ),
-              ),
-            ],
+          SizedBox(
+            width: 28,
+            child: Text(
+              '${row.moveNumber}',
+              style: FluentTheme.of(context).typography.caption?.copyWith(
+                    color: const Color(0xFF6D6248),
+                    fontWeight: FontWeight.w700,
+                  ),
+            ),
           ),
-          if (row.whiteVariations != null &&
-              row.whiteVariations!.isNotEmpty) ...[
-            const SizedBox(height: 6),
-            GestureDetector(
-              onSecondaryTap: () {
-                if (row.white != null) {
-                  controller.deleteVariation(row.white!.ply);
-                }
-              },
-              child: VariationTreeWidget(
-                variations: row.whiteVariations!,
-                currentPath: state.currentPly == row.white?.ply
-                    ? state.manualLine
-                    : const [],
-                basePath: const [],
-                onNodeTap: (path, manualPly) =>
-                    controller.jumpToVariation(row.white!.ply, path, manualPly),
-              ),
-            ),
-          ],
-          if (row.blackVariations != null &&
-              row.blackVariations!.isNotEmpty) ...[
-            const SizedBox(height: 6),
-            GestureDetector(
-              onSecondaryTap: () {
-                if (row.black != null) {
-                  controller.deleteVariation(row.black!.ply);
-                }
-              },
-              child: VariationTreeWidget(
-                variations: row.blackVariations!,
-                currentPath: state.currentPly == row.black?.ply
-                    ? state.manualLine
-                    : const [],
-                basePath: const [],
-                onNodeTap: (path, manualPly) =>
-                    controller.jumpToVariation(row.black!.ply, path, manualPly),
-              ),
-            ),
-          ],
+          Expanded(
+            child: row.white == null
+                ? const SizedBox.shrink()
+                : _ScoreSheetMoveToken(
+                    move: row.white!,
+                    selected: row.white!.ply == state.currentPly,
+                    onTap: () => controller.jumpToPly(row.white!.ply),
+                  ),
+          ),
+          const SizedBox(width: 6),
+          Expanded(
+            child: row.black == null
+                ? const SizedBox.shrink()
+                : _ScoreSheetMoveToken(
+                    move: row.black!,
+                    selected: row.black!.ply == state.currentPly,
+                    onTap: () => controller.jumpToPly(row.black!.ply),
+                  ),
+          ),
         ],
       ),
     );
@@ -2852,74 +2792,44 @@ class _MoveCell extends StatelessWidget {
   }
 }
 
-class _PaperMoveCell extends StatelessWidget {
-  const _PaperMoveCell({
+class _ScoreSheetMoveToken extends StatelessWidget {
+  const _ScoreSheetMoveToken({
     required this.move,
-    required this.annotation,
     required this.selected,
     required this.onTap,
   });
 
-  final ParsedMove? move;
-  final MoveAnnotation? annotation;
+  final ParsedMove move;
   final bool selected;
-  final VoidCallback? onTap;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    if (move == null) {
-      return const SizedBox.shrink();
-    }
-
-    final accent = annotation == null
-        ? const Color(0xFF6D6248)
-        : _severityColor(annotation!.severity);
-
     return Button(
       onPressed: onTap,
       style: ButtonStyle(
         padding: const WidgetStatePropertyAll(
-          EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+          EdgeInsets.symmetric(horizontal: 6, vertical: 4),
         ),
         backgroundColor: WidgetStatePropertyAll(
           selected ? const Color(0xFF232645) : Colors.transparent,
         ),
         shape: WidgetStatePropertyAll(
           RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(4),
+            borderRadius: BorderRadius.circular(3),
             side: BorderSide(
               color: selected ? const Color(0xFF232645) : Colors.transparent,
             ),
           ),
         ),
       ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Expanded(
-            child: Text(
-              move!.san,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: FluentTheme.of(context).typography.bodyStrong?.copyWith(
-                    color: selected
-                        ? const Color(0xFFF7F2E3)
-                        : const Color(0xFF243A86),
-                    fontStyle: FontStyle.italic,
-                  ),
+      child: Text(
+        move.san,
+        style: FluentTheme.of(context).typography.body?.copyWith(
+              color:
+                  selected ? const Color(0xFFF7F2E3) : const Color(0xFF243A86),
+              fontStyle: FontStyle.italic,
             ),
-          ),
-          if (annotation != null) ...[
-            const SizedBox(width: 8),
-            Text(
-              annotation!.centipawnLoss.toString(),
-              style: FluentTheme.of(context).typography.caption?.copyWith(
-                    color: selected ? const Color(0xFFF7F2E3) : accent,
-                    fontWeight: FontWeight.w700,
-                  ),
-            ),
-          ],
-        ],
       ),
     );
   }
@@ -3260,25 +3170,25 @@ class _AnalysisRightWorkspaceState extends State<_AnalysisRightWorkspace> {
           Row(
             children: <Widget>[
               _TopTabButton(
-                label: 'Arsiv',
+                label: 'Hamleler',
                 selected: _tabIndex == 0,
                 onTap: () => setState(() => _tabIndex = 0),
               ),
               const SizedBox(width: 8),
               _TopTabButton(
-                label: 'Hamleler',
+                label: 'Acilis ve Ozet',
                 selected: _tabIndex == 1,
                 onTap: () => setState(() => _tabIndex = 1),
               ),
               const SizedBox(width: 8),
               _TopTabButton(
-                label: 'Acilis ve Ozet',
+                label: 'Koçluk',
                 selected: _tabIndex == 2,
                 onTap: () => setState(() => _tabIndex = 2),
               ),
               const SizedBox(width: 8),
               _TopTabButton(
-                label: 'Koçluk',
+                label: 'Arsiv',
                 selected: _tabIndex == 3,
                 onTap: () => setState(() => _tabIndex = 3),
               ),
@@ -3309,10 +3219,10 @@ class _AnalysisRightWorkspaceState extends State<_AnalysisRightWorkspace> {
             child: IndexedStack(
               index: _tabIndex,
               children: <Widget>[
-                widget.archiveView,
                 widget.movesView,
                 widget.summaryView,
                 widget.coachingView,
+                widget.archiveView,
               ],
             ),
           ),
