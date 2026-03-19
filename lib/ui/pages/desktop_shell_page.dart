@@ -46,6 +46,16 @@ class _DesktopShellPageState extends ConsumerState<DesktopShellPage> {
     final progressSnapshot = ref.watch(progressSnapshotProvider);
     final selectedPeriod = ref.watch(selectedProgressPeriodProvider);
     final stockfishLocation = StockfishLocator.locate();
+    final theme = FluentTheme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final shellBackground =
+        isDark ? const Color(0xFF202020) : const Color(0xFFF2F4F7);
+    final shellSurface =
+        isDark ? const Color(0xFF242424) : const Color(0xFFFFFFFF);
+    final shellBorder =
+        isDark ? const Color(0xFF353535) : const Color(0xFFD6DAE1);
+    final headerBackground =
+        isDark ? const Color(0xFF1A1A1A) : const Color(0xFFF8FAFC);
 
     return LayoutBuilder(
       builder: (context, shellConstraints) {
@@ -54,8 +64,8 @@ class _DesktopShellPageState extends ConsumerState<DesktopShellPage> {
         return ScaffoldPage(
           padding: EdgeInsets.zero,
           content: DecoratedBox(
-            decoration: const BoxDecoration(
-              color: Color(0xFF202020),
+            decoration: BoxDecoration(
+              color: shellBackground,
             ),
             child: Column(
               children: [
@@ -65,20 +75,23 @@ class _DesktopShellPageState extends ConsumerState<DesktopShellPage> {
                   stockfishReady: stockfishLocation.exists,
                   analysisState: analysisState,
                   compact: isCompactHeader,
+                  backgroundColor: headerBackground,
                 ),
                 Expanded(
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(18, 8, 18, 18),
                     child: DecoratedBox(
                       decoration: BoxDecoration(
-                        color: const Color(0xFF242424),
+                        color: shellSurface,
                         borderRadius: BorderRadius.circular(18),
-                        border: Border.all(color: const Color(0xFF353535)),
-                        boxShadow: const [
+                        border: Border.all(color: shellBorder),
+                        boxShadow: [
                           BoxShadow(
-                            color: Color(0x14000000),
+                            color: isDark
+                                ? const Color(0x14000000)
+                                : const Color(0x100B1220),
                             blurRadius: 18,
-                            offset: Offset(0, 8),
+                            offset: const Offset(0, 8),
                           ),
                         ],
                       ),
@@ -114,6 +127,7 @@ class _DesktopShellPageState extends ConsumerState<DesktopShellPage> {
     AppProfile? activeProfile,
     required bool stockfishReady,
     required AnalysisState analysisState,
+    required Color backgroundColor,
     bool compact = false,
   }) {
     final navItems = [
@@ -211,9 +225,9 @@ class _DesktopShellPageState extends ConsumerState<DesktopShellPage> {
     return Container(
       height: compact ? 136 : 82,
       padding: const EdgeInsets.fromLTRB(18, 12, 18, 12),
-      decoration: const BoxDecoration(
-        color: Color(0xFF1A1A1A),
-        border: Border(
+      decoration: BoxDecoration(
+        color: backgroundColor,
+        border: const Border(
           bottom: BorderSide(color: Color(0xFF2D2D2D)),
         ),
       ),
@@ -443,10 +457,14 @@ class _DesktopShellPageState extends ConsumerState<DesktopShellPage> {
       _ShellSection.settings => _SettingsWorkspace(
           key: const ValueKey('settings'),
           stockfishLocation: stockfishLocation,
+          themeMode: ref.watch(themeModeProvider),
           onEngineUpdated: () {
             ref.invalidate(chessEngineProvider);
             ref.invalidate(analysisProvider);
             setState(() {});
+          },
+          onThemeChanged: (mode) {
+            ref.read(themeModeProvider.notifier).state = mode;
           },
         ),
       _ShellSection.profile => _ProfileWorkspace(
@@ -5422,11 +5440,15 @@ class _SettingsWorkspace extends StatefulWidget {
   const _SettingsWorkspace({
     super.key,
     required this.stockfishLocation,
+    required this.themeMode,
     required this.onEngineUpdated,
+    required this.onThemeChanged,
   });
 
   final StockfishLocation stockfishLocation;
+  final ThemeMode themeMode;
   final VoidCallback onEngineUpdated;
+  final ValueChanged<ThemeMode> onThemeChanged;
 
   @override
   State<_SettingsWorkspace> createState() => _SettingsWorkspaceState();
@@ -5518,11 +5540,43 @@ class _SettingsWorkspaceState extends State<_SettingsWorkspace> {
                     ),
                   ),
                 ),
-                const Expanded(
+                Expanded(
                   child: _PanelCard(
-                    title: 'Arayuz notu',
-                    child: Text(
-                      'Bu surumde ana hedef, web sayfasi hissini azaltip klasik Windows uygulamasi gibi sabit bir calisma masasi sunmaktir.',
+                    title: 'Gorunum',
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        _SummaryLine(
+                          label: 'Tema',
+                          value: widget.themeMode == ThemeMode.dark
+                              ? 'Koyu'
+                              : 'Acik',
+                        ),
+                        const SizedBox(height: 14),
+                        ComboBox<ThemeMode>(
+                          value: widget.themeMode,
+                          isExpanded: true,
+                          items: const [
+                            ComboBoxItem(
+                              value: ThemeMode.dark,
+                              child: Text('Koyu tema'),
+                            ),
+                            ComboBoxItem(
+                              value: ThemeMode.light,
+                              child: Text('Acik tema'),
+                            ),
+                          ],
+                          onChanged: (value) {
+                            if (value != null) {
+                              widget.onThemeChanged(value);
+                            }
+                          },
+                        ),
+                        const SizedBox(height: 14),
+                        const Text(
+                          'Tema secimi tum uygulama kabugunu, kartlari ve Fluent kontrol renklerini aninda gunceller.',
+                        ),
+                      ],
                     ),
                   ),
                 ),

@@ -1,4 +1,5 @@
 import 'package:chesscoach/application/controllers/auth_controller.dart';
+import 'package:fluent_ui/fluent_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:chesscoach/application/controllers/analysis_controller.dart';
@@ -26,6 +27,10 @@ import 'package:chesscoach/engine/chess_engine.dart';
 import 'package:chesscoach/engine/engine_factory.dart';
 
 final appDatabaseProvider = Provider<AppDatabase>((ref) => AppDatabase());
+
+final themeModeProvider = StateProvider<ThemeMode>((ref) {
+  return ThemeMode.dark;
+});
 
 final authProvider =
     StateNotifierProvider<AuthController, AsyncValue<AppProfile?>>(
