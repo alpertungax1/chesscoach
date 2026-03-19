@@ -49,7 +49,8 @@ class PuzzleSessionService {
               principalVariation:
                   analysis.primaryLine?.principalVariation.take(5).toList() ??
                       <String>[expectedMove],
-              sourceMoveLabel: '${annotation.ply}. ${annotation.san}',
+              sourceMoveLabel:
+                  '${((annotation.ply + 1) ~/ 2)}. hamle ${annotation.san}',
               sourceGame: bundle.game,
               note: annotation.note,
             ),

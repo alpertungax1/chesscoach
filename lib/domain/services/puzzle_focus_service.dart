@@ -22,7 +22,7 @@ class PuzzleFocusService {
       final title = _inferTheme(annotation);
       return PuzzleFocusItem(
         title: title,
-        sampleMove: '${annotation.ply}. ${annotation.san}',
+        sampleMove: '${((annotation.ply + 1) ~/ 2)}. hamle ${annotation.san}',
         phase: annotation.phase,
         drill: _buildDrill(title, annotation.phase),
       );

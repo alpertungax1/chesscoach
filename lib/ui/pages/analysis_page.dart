@@ -1605,8 +1605,10 @@ class _AnalysisDesktopLayout extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           Text(
-            state.summary?.summary ??
-                'Bu oyun icin henuz tam analiz kaydi yok. "Oyunu analiz et" ile motor ve koçluk ciktilarini uretebilirsiniz.',
+            _humanizeMoveText(
+              state.summary?.summary ??
+                  'Bu oyun icin henuz tam analiz kaydi yok. "Oyunu analiz et" ile motor ve koçluk ciktilarini uretebilirsiniz.',
+            ),
           ),
           if (profileCoach != null) ...<Widget>[
             Builder(
@@ -1621,38 +1623,46 @@ class _AnalysisDesktopLayout extends StatelessWidget {
                       style: FluentTheme.of(context).typography.bodyStrong,
                     ),
                     const SizedBox(height: 6),
-                    Text(snapshot!.headline),
+                    Text(_humanizeMoveText(snapshot!.headline)),
                     const SizedBox(height: 10),
                     _ProfileCoachWrap(
                       items: <_ProfileCoachBlock>[
                         _ProfileCoachBlock(
                           title: 'Genel durum',
                           lines: <String>[
-                            snapshot.playerProfile,
-                            snapshot.overallAssessment,
+                            _humanizeMoveText(snapshot.playerProfile),
+                            _humanizeMoveText(snapshot.overallAssessment),
                           ],
                         ),
                         _ProfileCoachBlock(
                           title: 'Tekrarlayan hatalar',
-                          lines: snapshot.recurringMistakes,
+                          lines: snapshot.recurringMistakes
+                              .map(_humanizeMoveText)
+                              .toList(),
                         ),
                         _ProfileCoachBlock(
                           title: 'Acilis tavsiyeleri',
-                          lines: snapshot.openingAdvice,
+                          lines: snapshot.openingAdvice
+                              .map(_humanizeMoveText)
+                              .toList(),
                         ),
                         _ProfileCoachBlock(
                           title: 'Oyun ici tavsiyeler',
-                          lines: snapshot.gameAdvice,
+                          lines: snapshot.gameAdvice
+                              .map(_humanizeMoveText)
+                              .toList(),
                         ),
                         _ProfileCoachBlock(
                           title: 'Antrenor plani',
-                          lines: snapshot.trainingBlueprint,
+                          lines: snapshot.trainingBlueprint
+                              .map(_humanizeMoveText)
+                              .toList(),
                         ),
                       ],
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      snapshot.confidenceNote,
+                      _humanizeMoveText(snapshot.confidenceNote),
                       style: FluentTheme.of(context).typography.caption,
                     ),
                   ],
@@ -2190,7 +2200,11 @@ class _AnalysisDesktopLayout extends StatelessWidget {
                   ),
             ),
             const SizedBox(height: 8),
-            Text(state.summary?.summary ?? 'Henuz koçluk ozeti yok.'),
+            Text(
+              _humanizeMoveText(
+                state.summary?.summary ?? 'Henuz koçluk ozeti yok.',
+              ),
+            ),
             const SizedBox(height: 12),
             Wrap(
               spacing: 8,
@@ -2256,7 +2270,7 @@ class _AnalysisDesktopLayout extends StatelessWidget {
                               const SizedBox(height: 4),
                               Text('Kayip: ${annotation.centipawnLoss}'),
                               const SizedBox(height: 4),
-                              Text(annotation.note),
+                              Text(_humanizeMoveText(annotation.note)),
                             ],
                           ),
                         ),
@@ -3015,6 +3029,22 @@ String _formatMoveStepValue(int ply) =>
     ply <= 0 ? '-' : '${_moveStepFromPly(ply)}';
 
 String _formatMoveStepReference(int ply) => '${_moveStepFromPly(ply)}. hamlede';
+
+String _humanizeMoveText(String text) {
+  return text.replaceAllMapped(
+    RegExp(
+      r'(\d+)\.?\s*ply(?:\s+civarinda|\s+civarindaki)?',
+      caseSensitive: false,
+    ),
+    (match) {
+      final ply = int.tryParse(match.group(1) ?? '');
+      if (ply == null) {
+        return match.group(0) ?? '';
+      }
+      return '${_moveStepFromPly(ply)}. hamlede';
+    },
+  );
+}
 
 String _severityLabel(AnnotationSeverity severity) {
   return switch (severity) {

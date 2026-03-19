@@ -460,7 +460,7 @@ class AnalysisController extends StateNotifier<AnalysisState> {
           analysisStepLabel: _analysisLabel(
             batchCurrentGame: batchCurrentGame,
             batchTotalGames: batchTotalGames,
-            detail: '${move.ply}. ply analiz ediliyor',
+            detail: '${((move.ply + 1) ~/ 2)}. hamle analiz ediliyor',
           ),
           analysisCurrentStep: index,
           analysisTotalSteps: game.moves.length,

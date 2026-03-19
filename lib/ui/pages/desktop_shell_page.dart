@@ -1666,14 +1666,14 @@ class _CoachWorkspaceState extends ConsumerState<_CoachWorkspace> {
                                     ),
                               ),
                               const SizedBox(height: 6),
-                              Text(message.text),
+                              Text(_humanizeMoveText(message.text)),
                               if (message.reply?.supportingPoints.isNotEmpty ??
                                   false) ...[
                                 const SizedBox(height: 10),
                                 ...message.reply!.supportingPoints.map(
                                   (item) => Padding(
                                     padding: const EdgeInsets.only(bottom: 5),
-                                    child: Text('• $item'),
+                                    child: Text('• ${_humanizeMoveText(item)}'),
                                   ),
                                 ),
                               ],
@@ -1741,8 +1741,10 @@ class _CoachWorkspaceState extends ConsumerState<_CoachWorkspace> {
       _buildAsyncContextLine(
         context,
         title: 'Profil koçu',
-        body: profileCoach.valueOrNull?.headline ??
-            'Tüm analizli oyunlardan profil raporu bekleniyor.',
+        body: _humanizeMoveText(
+          profileCoach.valueOrNull?.headline ??
+              'Tüm analizli oyunlardan profil raporu bekleniyor.',
+        ),
       ),
       _buildAsyncContextLine(
         context,
@@ -1752,8 +1754,10 @@ class _CoachWorkspaceState extends ConsumerState<_CoachWorkspace> {
       _buildAsyncContextLine(
         context,
         title: 'Son ozet',
-        body: widget.analysisState.summary?.summary ??
-            'Bu oyun icin koçluk ozeti henuz hazir degil.',
+        body: _humanizeMoveText(
+          widget.analysisState.summary?.summary ??
+              'Bu oyun icin koçluk ozeti henuz hazir degil.',
+        ),
       ),
       _buildAsyncContextLine(
         context,
@@ -1779,13 +1783,16 @@ class _CoachWorkspaceState extends ConsumerState<_CoachWorkspace> {
         _buildAsyncContextLine(
           context,
           title: 'Tekrarlayan hata',
-          body: profileCoach.valueOrNull!.recurringMistakes.first,
+          body: _humanizeMoveText(
+            profileCoach.valueOrNull!.recurringMistakes.first,
+          ),
         ),
       if (profileCoach.valueOrNull?.openingAdvice.isNotEmpty ?? false)
         _buildAsyncContextLine(
           context,
           title: 'Acilis tavsiyesi',
-          body: profileCoach.valueOrNull!.openingAdvice.first,
+          body:
+              _humanizeMoveText(profileCoach.valueOrNull!.openingAdvice.first),
         ),
     ];
 
@@ -5792,3 +5799,19 @@ String _formatMoveStepValue(int ply) =>
     ply <= 0 ? '-' : '${_moveStepFromPly(ply)}';
 
 String _formatMoveStepReference(int ply) => '${_moveStepFromPly(ply)}. hamlede';
+
+String _humanizeMoveText(String text) {
+  return text.replaceAllMapped(
+    RegExp(
+      r'(\d+)\.?\s*ply(?:\s+civarinda|\s+civarindaki)?',
+      caseSensitive: false,
+    ),
+    (match) {
+      final ply = int.tryParse(match.group(1) ?? '');
+      if (ply == null) {
+        return match.group(0) ?? '';
+      }
+      return '${_moveStepFromPly(ply)}. hamlede';
+    },
+  );
+}
