@@ -2146,30 +2146,41 @@ class _PuzzleWorkspaceState extends ConsumerState<_PuzzleWorkspace> {
   }
 
   void _scheduleNextPuzzleAdvance() {
-    final expectedIndex = _selectedIndex;
+    final count = _activePuzzleCount();
+    if (count <= 1) {
+      return;
+    }
+    final nextIndex = (_selectedIndex + 1) % count;
     Future<void>.delayed(const Duration(milliseconds: 1300), () {
       if (!mounted) {
         return;
       }
-      if (_attemptCorrect != true || _selectedIndex != expectedIndex) {
+      if (_attemptCorrect != true) {
         return;
       }
-      _goToNextPuzzle();
+      _goToPuzzleIndex(nextIndex);
     });
   }
 
   void _goToNextPuzzle() {
-    final personal = ref.read(puzzleWorkspaceSnapshotProvider).valueOrNull;
-    final gm = ref.read(gmPuzzleWorkspaceSnapshotProvider).valueOrNull;
-    final activeSnapshot = _sourceTabIndex == 0 ? personal : gm;
-    final count = activeSnapshot?.exercises.length ?? 0;
+    final count = _activePuzzleCount();
     if (count <= 1) {
       setState(_resetAttemptState);
       return;
     }
+    _goToPuzzleIndex((_selectedIndex + 1) % count);
+  }
 
+  int _activePuzzleCount() {
+    final personal = ref.read(puzzleWorkspaceSnapshotProvider).valueOrNull;
+    final gm = ref.read(gmPuzzleWorkspaceSnapshotProvider).valueOrNull;
+    final activeSnapshot = _sourceTabIndex == 0 ? personal : gm;
+    return activeSnapshot?.exercises.length ?? 0;
+  }
+
+  void _goToPuzzleIndex(int nextIndex) {
     setState(() {
-      _selectedIndex = (_selectedIndex + 1) % count;
+      _selectedIndex = nextIndex;
       _detailTabIndex = 0;
       _resetAttemptState();
     });
