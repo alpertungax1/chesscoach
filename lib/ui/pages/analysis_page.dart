@@ -1443,28 +1443,19 @@ class _AnalysisDesktopLayout extends StatelessWidget {
       onArchiveFilterChanged: onArchiveFilterChanged,
       onSearchChanged: onArchiveSearchChanged,
       archiveView: _buildArchiveTabBody(context),
-      movesView: Scrollbar(
-        thumbVisibility: true,
-        child: ListView(
-          padding: EdgeInsets.zero,
-          physics: const ClampingScrollPhysics(),
-          children: <Widget>[
-            SizedBox(
-              height: 360,
-              child: _buildInlineMovesPanel(context),
-            ),
-            const SizedBox(height: 12),
-            SizedBox(
-              height: 132,
-              child: _buildVariationsPanel(context, lines),
-            ),
-            const SizedBox(height: 12),
-            SizedBox(
-              height: 132,
-              child: _buildSelectedMovePanel(context),
-            ),
-          ],
-        ),
+      movesView: Column(
+        children: <Widget>[
+          _buildSelectedMoveMiniBar(context),
+          const SizedBox(height: 10),
+          SizedBox(
+            height: 64,
+            child: _buildVariationChipsBar(context, lines),
+          ),
+          const SizedBox(height: 10),
+          Expanded(
+            child: _buildInlineMovesPanel(context),
+          ),
+        ],
       ),
       summaryView: Scrollbar(
         thumbVisibility: true,
@@ -1973,156 +1964,149 @@ class _AnalysisDesktopLayout extends StatelessWidget {
     );
   }
 
-  Widget _buildVariationsPanel(
+  Widget _buildVariationChipsBar(
     BuildContext context,
     List<EngineLine> lines,
   ) {
-    return _DetailSurfaceCard(
-      title: 'Motor varyantlari',
-      fillChild: true,
-      child: lines.isEmpty
-          ? const Center(child: Text('Motor varyanti henuz yok.'))
-          : ListView.separated(
-              scrollDirection: Axis.horizontal,
-              padding: EdgeInsets.zero,
-              physics: const ClampingScrollPhysics(),
-              itemCount: lines.length,
-              separatorBuilder: (_, __) => const SizedBox(width: 10),
-              itemBuilder: (context, index) {
-                final line = lines[index];
-                final variationRows = _buildVariationRows(
-                  fen: selectedAnalysis?.fen ?? state.currentFen,
-                  principalVariation: line.principalVariation,
-                );
-                final variationText = variationRows.isEmpty
-                    ? line.principalVariation.join(' ')
-                    : variationRows.take(4).map((row) {
-                        final buffer = StringBuffer('${row.moveNumber}. ');
-                        buffer.write(row.whiteSan ?? '...');
-                        if (row.blackSan != null) {
-                          buffer.write(' ${row.blackSan!}');
-                        }
-                        return buffer.toString();
-                      }).join('   ');
+    if (lines.isEmpty) {
+      return Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        decoration: BoxDecoration(
+          color: const Color(0xFF2F2F2F),
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: const Color(0xFF434343)),
+        ),
+        child: Align(
+          alignment: Alignment.centerLeft,
+          child: Text(
+            'Motor varyanti henuz yok.',
+            style: FluentTheme.of(context).typography.caption,
+          ),
+        ),
+      );
+    }
 
-                return Container(
-                  width: 240,
-                  padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF313131),
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: const Color(0xFF404040)),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: <Widget>[
-                      Row(
-                        children: <Widget>[
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 4,
-                            ),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFF213836),
-                              borderRadius: BorderRadius.circular(999),
-                            ),
-                            child: Text(
-                              '#${line.multiPv}',
-                              style: FluentTheme.of(context)
-                                  .typography
-                                  .caption
-                                  ?.copyWith(
-                                    color: const Color(0xFF9EF0E4),
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Text(
-                              line.score.label,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: FluentTheme.of(context)
-                                  .typography
-                                  .bodyStrong
-                                  ?.copyWith(fontWeight: FontWeight.w700),
-                            ),
-                          ),
-                        ],
+    return ListView.separated(
+      scrollDirection: Axis.horizontal,
+      padding: EdgeInsets.zero,
+      physics: const ClampingScrollPhysics(),
+      itemCount: lines.length,
+      separatorBuilder: (_, __) => const SizedBox(width: 8),
+      itemBuilder: (context, index) {
+        final line = lines[index];
+        final variationRows = _buildVariationRows(
+          fen: selectedAnalysis?.fen ?? state.currentFen,
+          principalVariation: line.principalVariation,
+        );
+        final variationText = variationRows.isEmpty
+            ? line.principalVariation.join(' ')
+            : variationRows.take(2).map((row) {
+                final buffer = StringBuffer('${row.moveNumber}. ');
+                buffer.write(row.whiteSan ?? '...');
+                if (row.blackSan != null) {
+                  buffer.write(' ${row.blackSan!}');
+                }
+                return buffer.toString();
+              }).join('   ');
+
+        return Container(
+          width: 250,
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          decoration: BoxDecoration(
+            color: const Color(0xFF2F2F2F),
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: const Color(0xFF434343)),
+          ),
+          child: Row(
+            children: <Widget>[
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF213836),
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: Text(
+                  '#${line.multiPv}',
+                  style: FluentTheme.of(context).typography.caption?.copyWith(
+                        color: const Color(0xFF9EF0E4),
+                        fontWeight: FontWeight.w700,
                       ),
-                      const SizedBox(height: 8),
-                      Text(
-                        variationText,
-                        maxLines: 3,
-                        overflow: TextOverflow.ellipsis,
-                        style: FluentTheme.of(context).typography.caption,
-                      ),
-                    ],
-                  ),
-                );
-              },
-            ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  '${line.score.label}  $variationText',
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: FluentTheme.of(context).typography.caption,
+                ),
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 
-  Widget _buildSelectedMovePanel(BuildContext context) {
-    return _DetailSurfaceCard(
-      title: 'Secili hamle',
-      fillChild: true,
-      child: selectedAnnotation == null
-          ? const Center(
-              child: Text(
-                'Bir hamle sectiginizde burada o hamlenin kayip, faz ve koçluk notu gorunur.',
-              ),
-            )
-          : Container(
-              padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(
-                color: const Color(0xFF313131),
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: const Color(0xFF404040)),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: <Widget>[
-                      _SummaryPill(
-                        label: 'Hamle',
-                        value: selectedAnnotation!.san,
-                        color: _severityColor(selectedAnnotation!.severity),
-                      ),
-                      _SummaryPill(
-                        label: 'Faz',
-                        value: _phaseLabel(selectedAnnotation!.phase),
-                        color: const Color(0xFF2E7D32),
-                      ),
-                      _SummaryPill(
-                        label: 'Kayip',
-                        value: '${selectedAnnotation!.centipawnLoss}',
-                        color: _severityColor(selectedAnnotation!.severity),
-                      ),
-                      _SummaryPill(
-                        label: 'Durum',
-                        value: _severityLabel(selectedAnnotation!.severity),
-                        color: _severityColor(selectedAnnotation!.severity),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    selectedAnnotation!.note,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: FluentTheme.of(context).typography.caption,
-                  ),
-                ],
-              ),
+  Widget _buildSelectedMoveMiniBar(BuildContext context) {
+    if (selectedAnnotation == null) {
+      return Container(
+        width: double.infinity,
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        decoration: BoxDecoration(
+          color: const Color(0xFF2F2F2F),
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: const Color(0xFF434343)),
+        ),
+        child: Text(
+          'Secili hamle bilgisi, bir hamleye tikladiginizda burada gorunur.',
+          style: FluentTheme.of(context).typography.caption,
+        ),
+      );
+    }
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: const Color(0xFF2F2F2F),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: _severityColor(selectedAnnotation!.severity)
+              .withValues(alpha: 0.5),
+        ),
+      ),
+      child: Row(
+        children: <Widget>[
+          _SummaryPill(
+            label: 'Hamle',
+            value: selectedAnnotation!.san,
+            color: _severityColor(selectedAnnotation!.severity),
+          ),
+          const SizedBox(width: 8),
+          _SummaryPill(
+            label: 'Durum',
+            value: _severityLabel(selectedAnnotation!.severity),
+            color: _severityColor(selectedAnnotation!.severity),
+          ),
+          const SizedBox(width: 8),
+          _SummaryPill(
+            label: 'Faz',
+            value: _phaseLabel(selectedAnnotation!.phase),
+            color: const Color(0xFF2E7D32),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              selectedAnnotation!.note,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: FluentTheme.of(context).typography.caption,
             ),
+          ),
+        ],
+      ),
     );
   }
 
