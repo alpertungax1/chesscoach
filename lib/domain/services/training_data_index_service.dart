@@ -7,6 +7,7 @@ class TrainingDataIndexService {
   const TrainingDataIndexService();
 
   static const List<(String, String)> _sharedBucketSpecs = <(String, String)>[
+    ('master_commentaries', 'Usta oyuncu anlatimlari'),
     ('annotated_games', 'Aciklamali oyunlar'),
     ('openings', 'Acilisler'),
     ('middlegame', 'Orta oyun'),

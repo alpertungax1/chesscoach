@@ -21,6 +21,7 @@ Desteklenen hedef formatlar:
 - `.csv`
 
 Ortak klasorler:
+- `shared/master_commentaries`: ustalarin kendi oyunlarini anlattigi toplu kaynaklar
 - `shared/annotated_games`: model oyunlar, aciklamali ust duzey oyunlar
 - `shared/openings`: repertuvar, acilis planlari, varyant notlari
 - `shared/middlegame`: orta oyun planlari, tema notlari
@@ -35,7 +36,7 @@ Kullaniciya ozel klasorler:
 - `users/<kullanici_adi>/reports`: kullaniciya ozel uretilen raporlar
 
 Onerilen ilk adim:
-1. Ust duzey satranc PDF ve PGN kaynaklarini `shared` altina koyun.
+1. Ustalarin kendi oyunlarini anlattigi PDF/PGN kaynaklarini `shared/master_commentaries` altina koyun.
 2. Kendi aciklamali oyunlarinizi `users/<kullanici_adi>/annotated_games` altina koyun.
 3. Kendi hedeflerinizi `users/<kullanici_adi>/player_profile/profile.md` icinde yazin.
 4. Istediginiz antrenor uslubunu `shared/coaching_style/feedback_style.md` icinde tanimlayin.

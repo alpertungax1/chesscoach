@@ -11,6 +11,7 @@ Bu alan herkes icin ortaktir.
 Buraya konan bilgiler repo ile birlikte tasinabilir.
 
 Ornek icerik:
+- ustalarin kendi oyunlarini anlattigi kitap ve PDF'ler
 - aciklamali GM oyunlari
 - repertuvar PDF'leri
 - acilis planlari
@@ -22,6 +23,14 @@ Bu alanin amaci:
 - uygulamanin genel satranc bilgisi
 - herkese ayni temel antrenor davranisi
 - baska PC'ye tasinabilen egitilmis bilgi katmani
+
+Ozellikle `shared/master_commentaries` klasoru,
+- acilis
+- orta oyun
+- oyun sonu
+- karar verme
+
+gibi birden fazla kategoriyi ayni kaynakta toplayan usta anlatimlari icin ayrilmistir.
 
 ## 2. Kullaniciya ozel veri
 
