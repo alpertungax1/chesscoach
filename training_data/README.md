@@ -12,6 +12,12 @@ Repo ile tasinabilir. Baska bir PC'de ayni egitilmis antrenor davranisini verir.
 Kullaniciya ozel veri.
 Profil, aciklamali kisisel oyunlar, kisisel raporlar ve ileride puan/gecmis bu alanda tutulur.
 
+`training_data` kokunde artik sadece sunlar kalmalidir:
+- `shared`
+- `users`
+- `README.md`
+- `ARCHITECTURE.md`
+
 Desteklenen hedef formatlar:
 - `.pdf`
 - `.pgn`

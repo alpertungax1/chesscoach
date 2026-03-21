@@ -24,6 +24,146 @@ class TrainingDataIndexService {
   ];
 
   static const int _previewCharLimit = 320;
+  static const int _analysisCharLimit = 12000;
+  static const int _maxThemeTags = 5;
+  static const int _maxTags = 10;
+
+  static const Map<String, List<String>> _themeKeywords =
+      <String, List<String>>{
+    'opening': <String>[
+      'opening',
+      'openings',
+      'repertoire',
+      'novelty',
+      'sicilian',
+      'ruy lopez',
+      'italian game',
+      'french defense',
+      'caro kann',
+      'queens gambit',
+      'opening prep',
+      'opening plan',
+      'variation',
+      'line against',
+    ],
+    'middlegame': <String>[
+      'middlegame',
+      'middle game',
+      'pawn structure',
+      'piece activity',
+      'initiative',
+      'maneuver',
+      'imbalance',
+      'weak square',
+      'outpost',
+      'prophylaxis',
+      'space advantage',
+    ],
+    'endgame': <String>[
+      'endgame',
+      'endgames',
+      'ending',
+      'rook ending',
+      'rook endgame',
+      'pawn ending',
+      'king and pawn',
+      'lucena',
+      'philidor',
+      'zugzwang',
+      'opposition',
+      'fortress',
+    ],
+    'tactics': <String>[
+      'tactic',
+      'tactics',
+      'tactical',
+      'combination',
+      'fork',
+      'pin',
+      'skewer',
+      'sacrifice',
+      'mate attack',
+      'blunder',
+      'zwischenzug',
+      'discovered attack',
+    ],
+    'strategy': <String>[
+      'strategy',
+      'strategic',
+      'plan',
+      'plans',
+      'long term',
+      'positional edge',
+      'improve the worst piece',
+      'good knight',
+      'bad bishop',
+      'minority attack',
+    ],
+    'calculation': <String>[
+      'calculation',
+      'calculate',
+      'candidate moves',
+      'forcing line',
+      'concrete line',
+      'variation tree',
+      'visualize',
+      'analysis line',
+      'precise move order',
+    ],
+    'decision_making': <String>[
+      'decision making',
+      'practical decision',
+      'practical choice',
+      'choose the move',
+      'judgment',
+      'candidate move',
+      'critical moment',
+      'time trouble decision',
+      'practical chances',
+    ],
+    'psychology': <String>[
+      'psychology',
+      'mindset',
+      'confidence',
+      'tilt',
+      'nerves',
+      'emotion',
+      'stress',
+      'self control',
+      'fighting spirit',
+    ],
+    'attack': <String>[
+      'attack',
+      'attacking',
+      'initiative on the king',
+      'kingside attack',
+      'mating attack',
+      'assault',
+      'direct attack',
+      'attack on the king',
+    ],
+    'defense': <String>[
+      'defense',
+      'defensive',
+      'defend',
+      'holding',
+      'save the game',
+      'resourceful defense',
+      'resilience',
+      'fortress defense',
+    ],
+    'positional_play': <String>[
+      'positional',
+      'positional play',
+      'maneuvering',
+      'small edge',
+      'weakness',
+      'file control',
+      'square control',
+      'piece coordination',
+      'squeeze',
+    ],
+  };
 
   Future<TrainingDataIndexSnapshot> buildSnapshot({
     String? rootPath,
@@ -122,10 +262,7 @@ class TrainingDataIndexService {
         ..sort((a, b) => a.path.compareTo(b.path));
       totalFiles += contentFiles.length;
 
-      final formats = contentFiles
-          .map(_extensionForFile)
-          .toSet()
-          .toList()
+      final formats = contentFiles.map(_extensionForFile).toSet().toList()
         ..sort();
 
       for (final file in contentFiles) {
@@ -167,7 +304,8 @@ class TrainingDataIndexService {
     final stat = await file.stat();
     final extension = _extensionForFile(file);
     final relativePath = _relativeToRoot(file.path, rootDirectory.path);
-    final previewText = await _extractPreview(file, extension);
+    final extractedText = await _extractDocumentText(file, extension);
+    final previewText = extractedText.preview;
     final title = _extractTitle(
       fileName: file.uri.pathSegments.isEmpty
           ? file.path
@@ -182,6 +320,7 @@ class TrainingDataIndexService {
       bucketKey: bucketKey,
       scope: scope,
       previewText: previewText,
+      analysisText: extractedText.analysisText,
       extension: extension,
     );
 
@@ -203,30 +342,44 @@ class TrainingDataIndexService {
     );
   }
 
-  Future<String> _extractPreview(File file, String extension) async {
+  Future<_ExtractedDocumentText> _extractDocumentText(
+    File file,
+    String extension,
+  ) async {
     if (extension == '.pdf') {
-      return 'PDF kaynagi. Baslik, bolum ve aciklama notlari bu dosyadan okunacak.';
+      return const _ExtractedDocumentText(
+        preview:
+            'PDF kaynagi. Baslik, bolum ve aciklama notlari bu dosyadan okunacak.',
+        analysisText: '',
+      );
     }
 
     if (!_isTextLikeExtension(extension)) {
-      return 'Ikili veya ozel formatli kaynak.';
+      return const _ExtractedDocumentText(
+        preview: 'Ikili veya ozel formatli kaynak.',
+        analysisText: '',
+      );
     }
 
     try {
       final text = await file.readAsString();
-      final normalized = text
-          .replaceAll('\r\n', '\n')
-          .replaceAll('\r', '\n')
-          .trim();
+      final normalized =
+          text.replaceAll('\r\n', '\n').replaceAll('\r', '\n').trim();
       if (normalized.isEmpty) {
-        return 'Icerik bos gorunuyor.';
+        return const _ExtractedDocumentText(
+          preview: 'Icerik bos gorunuyor.',
+          analysisText: '',
+        );
       }
 
       if (extension == '.pgn') {
         final preview = _buildPgnPreview(normalized);
-        return preview.length > _previewCharLimit
-            ? '${preview.substring(0, _previewCharLimit)}...'
-            : preview;
+        return _ExtractedDocumentText(
+          preview: preview.length > _previewCharLimit
+              ? '${preview.substring(0, _previewCharLimit)}...'
+              : preview,
+          analysisText: _buildPgnAnalysisText(normalized),
+        );
       }
 
       final lines = normalized
@@ -235,11 +388,19 @@ class TrainingDataIndexService {
           .where((line) => line.isNotEmpty)
           .take(4)
           .join(' ');
-      return lines.length > _previewCharLimit
-          ? '${lines.substring(0, _previewCharLimit)}...'
-          : lines;
+      return _ExtractedDocumentText(
+        preview: lines.length > _previewCharLimit
+            ? '${lines.substring(0, _previewCharLimit)}...'
+            : lines,
+        analysisText: normalized.length > _analysisCharLimit
+            ? normalized.substring(0, _analysisCharLimit)
+            : normalized,
+      );
     } catch (_) {
-      return 'Icerik okunamadi. Dosya var ama onizleme cikartilamadi.';
+      return const _ExtractedDocumentText(
+        preview: 'Icerik okunamadi. Dosya var ama onizleme cikartilamadi.',
+        analysisText: '',
+      );
     }
   }
 
@@ -264,6 +425,50 @@ class TrainingDataIndexService {
     return text.split('\n').take(3).join(' ').trim();
   }
 
+  String _buildPgnAnalysisText(String text) {
+    final headerLines = text
+        .split('\n')
+        .map((line) => line.trim())
+        .where((line) => line.startsWith('['))
+        .toList();
+    final headerSummary = <String?>[
+      _extractPgnHeader(headerLines, 'Event'),
+      _extractPgnHeader(headerLines, 'White'),
+      _extractPgnHeader(headerLines, 'Black'),
+      _extractPgnHeader(headerLines, 'Opening'),
+      _extractPgnHeader(headerLines, 'Variation'),
+    ].whereType<String>().join(' ');
+
+    final commentMatches = RegExp(r'\{([^}]*)\}', dotAll: true)
+        .allMatches(text)
+        .map((match) => match.group(1)?.trim() ?? '')
+        .where((comment) => comment.isNotEmpty)
+        .take(16)
+        .join(' ');
+
+    final fallbackMoves = text
+        .replaceAll(RegExp(r'\[[^\]]*\]'), ' ')
+        .replaceAll(RegExp(r'\{[^}]*\}'), ' ')
+        .replaceAll(RegExp(r'\([^)]*\)'), ' ')
+        .replaceAll(RegExp(r'\$\d+'), ' ')
+        .replaceAll(RegExp(r'\d+\.(\.\.)?'), ' ')
+        .replaceAll(RegExp(r'\s+'), ' ')
+        .trim();
+
+    final combined = <String>[
+      headerSummary,
+      commentMatches,
+      if (commentMatches.isEmpty)
+        fallbackMoves.length > 1200
+            ? fallbackMoves.substring(0, 1200)
+            : fallbackMoves,
+    ].where((part) => part.trim().isNotEmpty).join(' ');
+
+    return combined.length > _analysisCharLimit
+        ? combined.substring(0, _analysisCharLimit)
+        : combined;
+  }
+
   String? _extractPgnHeader(List<String> headerLines, String key) {
     for (final line in headerLines) {
       if (!line.startsWith('[$key ')) {
@@ -284,13 +489,11 @@ class TrainingDataIndexService {
     required String previewText,
   }) {
     if (extension == '.md' || extension == '.txt') {
-      final firstLine = previewText
-          .split(' ')
-          .join(' ')
-          .trim();
+      final firstLine = previewText.split(' ').join(' ').trim();
       if (firstLine.isNotEmpty &&
           firstLine != 'Icerik bos gorunuyor.' &&
-          firstLine != 'Icerik okunamadi. Dosya var ama onizleme cikartilamadi.') {
+          firstLine !=
+              'Icerik okunamadi. Dosya var ama onizleme cikartilamadi.') {
         if (firstLine.startsWith('#')) {
           return firstLine.replaceFirst(RegExp(r'^#+\s*'), '').trim();
         }
@@ -319,8 +522,16 @@ class TrainingDataIndexService {
     required String bucketKey,
     required String scope,
     required String previewText,
+    required String analysisText,
     required String extension,
   }) {
+    final themeTags = _extractThemeTags(
+      fileName: fileName,
+      bucketKey: bucketKey,
+      previewText: previewText,
+      analysisText: analysisText,
+      extension: extension,
+    );
     final rawParts = <String>[
       bucketKey,
       scope,
@@ -367,15 +578,132 @@ class TrainingDataIndexService {
       'json',
       'csv',
       'pgn',
+      'shared',
+      'profile',
+      'default',
+      'games',
+      'game',
+      'notes',
+      'note',
+      'commentary',
+      'commentaries',
+      'analysis',
+      'master',
+      'masters',
+      'best',
     };
 
     final tags = rawParts
         .map((part) => part.trim())
-        .where((part) => part.length >= 3 && !stopWords.contains(part))
+        .where(
+          (part) =>
+              part.length >= 3 &&
+              !stopWords.contains(part) &&
+              !themeTags.contains(part),
+        )
         .toSet()
         .toList()
       ..sort();
-    return tags.take(8).toList();
+    return <String>[
+      ...themeTags,
+      ...tags.take(_maxTags - themeTags.length),
+    ];
+  }
+
+  List<String> _extractThemeTags({
+    required String fileName,
+    required String bucketKey,
+    required String previewText,
+    required String analysisText,
+    required String extension,
+  }) {
+    final fileCorpus = _normalizeForMatching(fileName);
+    final previewCorpus = _normalizeForMatching(previewText);
+    final analysisCorpus = _normalizeForMatching(analysisText);
+    final scores = <String, int>{};
+
+    void addScore(String theme, int points) {
+      scores.update(theme, (value) => value + points, ifAbsent: () => points);
+    }
+
+    switch (bucketKey) {
+      case 'openings':
+        addScore('opening', 8);
+        break;
+      case 'middlegame':
+        addScore('middlegame', 8);
+        break;
+      case 'endgames':
+        addScore('endgame', 8);
+        break;
+      case 'tactics':
+        addScore('tactics', 8);
+        break;
+      case 'annotated_games':
+        addScore('strategy', 2);
+        addScore('calculation', 2);
+        break;
+      case 'player_profile':
+        addScore('decision_making', 2);
+        break;
+      case 'master_commentaries':
+        addScore('strategy', 1);
+        addScore('decision_making', 1);
+        break;
+    }
+
+    if (extension == '.pgn') {
+      addScore('calculation', 1);
+      addScore('strategy', 1);
+    }
+
+    for (final entry in _themeKeywords.entries) {
+      for (final keyword in entry.value) {
+        final normalizedKeyword = _normalizeForMatching(keyword);
+        if (normalizedKeyword.isEmpty) {
+          continue;
+        }
+        if (_corpusContains(fileCorpus, normalizedKeyword)) {
+          addScore(entry.key, 5);
+        }
+        if (_corpusContains(previewCorpus, normalizedKeyword)) {
+          addScore(entry.key, 3);
+        }
+        if (_corpusContains(analysisCorpus, normalizedKeyword)) {
+          addScore(entry.key, 2);
+        }
+      }
+    }
+
+    final ranked = scores.entries.where((entry) => entry.value >= 3).toList()
+      ..sort((a, b) {
+        final scoreCompare = b.value.compareTo(a.value);
+        if (scoreCompare != 0) {
+          return scoreCompare;
+        }
+        return a.key.compareTo(b.key);
+      });
+
+    return ranked.take(_maxThemeTags).map((entry) => entry.key).toList();
+  }
+
+  String _normalizeForMatching(String input) {
+    final normalized = input
+        .toLowerCase()
+        .replaceAll(RegExp(r'[^a-z0-9]+'), ' ')
+        .replaceAll(RegExp(r'\s+'), ' ')
+        .trim();
+    if (normalized.isEmpty) {
+      return '';
+    }
+    return ' $normalized ';
+  }
+
+  bool _corpusContains(String corpus, String normalizedKeyword) {
+    if (corpus.isEmpty || normalizedKeyword.isEmpty) {
+      return false;
+    }
+    return corpus.contains(normalizedKeyword);
   }
 
   List<TrainingDataTagSummary> _buildTopTags(
@@ -399,7 +727,8 @@ class TrainingDataIndexService {
 
     return entries
         .take(10)
-        .map((entry) => TrainingDataTagSummary(tag: entry.key, hits: entry.value))
+        .map((entry) =>
+            TrainingDataTagSummary(tag: entry.key, hits: entry.value))
         .toList();
   }
 
@@ -417,7 +746,8 @@ class TrainingDataIndexService {
     if (lowerPath.endsWith('readme.md')) {
       return true;
     }
-    return lowerPath == '${rootDirectory.path.toLowerCase()}${Platform.pathSeparator}index_manifest.json';
+    return lowerPath ==
+        '${rootDirectory.path.toLowerCase()}${Platform.pathSeparator}index_manifest.json';
   }
 
   bool _isTextLikeExtension(String extension) {
@@ -463,4 +793,14 @@ class _BucketGroupSnapshot {
   final int totalFiles;
   final List<TrainingDataBucketSummary> buckets;
   final List<TrainingDataDocumentSummary> documents;
+}
+
+class _ExtractedDocumentText {
+  const _ExtractedDocumentText({
+    required this.preview,
+    required this.analysisText,
+  });
+
+  final String preview;
+  final String analysisText;
 }

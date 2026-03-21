@@ -1,3 +1,12 @@
 # Shared Coaching Style
 
-Buraya antrenorun nasil konusmasi gerektigini anlatan ortak uslup notlari koyulur.
+Buraya sunlari koyun:
+- antrenor uslubu
+- geri bildirim tonu
+- analiz derinligi tercihleri
+- cevap formati beklentileri
+
+Onerilen dosyalar:
+- `feedback_style.md`
+- `lesson_style.md`
+- `analysis_preferences.md`

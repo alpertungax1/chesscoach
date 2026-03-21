@@ -6,3 +6,4 @@ Onerilen dosyalar:
 - `profile.md`
 - `goals.md`
 - `repertoire.md`
+- `ozkan_profile.md` gibi ek profil taslaklari

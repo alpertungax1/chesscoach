@@ -8,6 +8,7 @@ Buraya koyulan kaynaklar:
 - kullaniciya ozel degildir
 
 Alt klasorler:
+- `master_commentaries`
 - `annotated_games`
 - `openings`
 - `middlegame`
