@@ -43,4 +43,5 @@ flutter:
     - assets/piece_sets/cburnett_centered/3.0x/
     - assets/piece_sets/cburnett_centered/4.0x/
     - third_party/cbh2pgn/
+    - google_oauth_client.json
 

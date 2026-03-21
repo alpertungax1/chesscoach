@@ -4,6 +4,7 @@ import 'dart:io';
 import 'dart:math';
 
 import 'package:crypto/crypto.dart';
+import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 class GoogleOAuthService {
@@ -67,14 +68,7 @@ class GoogleOAuthService {
   }
 
   Future<GoogleOAuthConfig> _loadConfig() async {
-    final configFile = await _findConfigFile();
-    if (!await configFile.exists()) {
-      throw const GoogleOAuthException(
-        'Google girisi icin google_oauth_client.json dosyasini uygulama exe dosyasinin yanina veya proje kokune ekleyin.',
-      );
-    }
-
-    final raw = await configFile.readAsString();
+    final raw = await _loadConfigRaw();
     final json = jsonDecode(raw);
     if (json is! Map<String, dynamic>) {
       throw const GoogleOAuthException(
@@ -112,6 +106,21 @@ class GoogleOAuthService {
       authUri: authUri,
       tokenUri: tokenUri,
     );
+  }
+
+  Future<String> _loadConfigRaw() async {
+    final configFile = await _findConfigFile();
+    if (await configFile.exists()) {
+      return configFile.readAsString();
+    }
+
+    try {
+      return await rootBundle.loadString('google_oauth_client.json');
+    } catch (_) {
+      throw const GoogleOAuthException(
+        'Google girisi icin google_oauth_client.json dosyasini proje kokune ekleyin veya asset olarak paketleyin.',
+      );
+    }
   }
 
   Future<File> _findConfigFile() async {
