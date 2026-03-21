@@ -17,6 +17,7 @@ import 'package:chesscoach/domain/services/opening_service.dart';
 import 'package:chesscoach/domain/services/pgn_service.dart';
 import 'package:chesscoach/engine/chess_engine.dart';
 import 'package:chesscoach/engine/desktop_stockfish.dart';
+import 'package:chesscoach/ui/platform/platform_utils.dart';
 
 class AnalysisController extends StateNotifier<AnalysisState> {
   AnalysisController({
@@ -58,9 +59,12 @@ class AnalysisController extends StateNotifier<AnalysisState> {
     state = state.copyWith(isLoading: true, clearError: true);
     final importDebugLines = <String>[];
     try {
+      final allowedExtensions = isMobilePlatform
+          ? const <String>['pgn']
+          : const <String>['pgn', 'cbh', 'cbv'];
       final result = await FilePicker.platform.pickFiles(
         type: FileType.custom,
-        allowedExtensions: const <String>['pgn', 'cbh', 'cbv'],
+        allowedExtensions: allowedExtensions,
         withData: false,
       );
       final pickedFile = result?.files.single;
@@ -78,6 +82,11 @@ class AnalysisController extends StateNotifier<AnalysisState> {
         fileName: pickedFile.name,
         pickerExtension: pickedFile.extension,
       );
+      if (isMobilePlatform && extension != 'pgn') {
+        throw const FormatException(
+          'Mobil surumde su an sadece PGN dosyalari destekleniyor.',
+        );
+      }
       importDebugLines.add('Algilanan uzanti: $extension');
       String raw;
       String? exportedPgnPath;

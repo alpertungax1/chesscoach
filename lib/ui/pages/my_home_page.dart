@@ -5,7 +5,8 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:chesscoach/application/providers.dart';
 import 'package:chesscoach/domain/models/analysis_models.dart';
 import 'package:chesscoach/engine/stockfish_locator.dart';
-import 'package:chesscoach/ui/pages/analysis_page.dart';
+import 'package:chesscoach/ui/pages/mobile_analysis_page.dart';
+import 'package:chesscoach/ui/platform/platform_utils.dart';
 
 enum _RecentFilter { all, analyzed, pending }
 
@@ -23,12 +24,32 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
   Widget build(BuildContext context) {
     final controller = ref.read(analysisProvider.notifier);
     final analysisState = ref.watch(analysisProvider);
+    final currentProfile = ref.watch(authProvider).valueOrNull;
     final recentGames = ref.watch(recentGamesProvider);
     final selectedPeriod = ref.watch(selectedProgressPeriodProvider);
     final progressSnapshot = ref.watch(progressSnapshotProvider);
     final stockfishLocation = StockfishLocator.locate();
+    final isEngineReady = isMobilePlatform || stockfishLocation.exists;
 
     return Scaffold(
+      appBar: isMobilePlatform
+          ? AppBar(
+              title: Text(
+                currentProfile == null
+                    ? 'ChessCoach'
+                    : 'ChessCoach • ${currentProfile.displayName}',
+              ),
+              actions: <Widget>[
+                IconButton(
+                  tooltip: 'Cikis yap',
+                  onPressed: () async {
+                    await ref.read(authProvider.notifier).logout();
+                  },
+                  icon: const Icon(Icons.logout_rounded),
+                ),
+              ],
+            )
+          : null,
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: SafeArea(
         child: CustomScrollView(
@@ -66,7 +87,7 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                                 children: <Widget>[
                                   const _HeroEyebrow(label: 'Analiz atolyesi'),
                                   _HeroBadge(
-                                    label: stockfishLocation.exists
+                                    label: isEngineReady
                                         ? 'Motor hazir'
                                         : 'Motor baglantisi kontrol edilmeli',
                                   ),
@@ -140,7 +161,8 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                                     ref.read(analysisProvider).game != null) {
                                   await Navigator.of(context).push(
                                     MaterialPageRoute<void>(
-                                      builder: (_) => const AnalysisPage(),
+                                      builder: (_) =>
+                                          const MobileAnalysisPage(),
                                     ),
                                   );
                                 }
@@ -153,13 +175,14 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                               actionLabel: 'Test et',
                               icon: Icons.memory_rounded,
                               accent: Theme.of(context).colorScheme.secondary,
-                              enabled: stockfishLocation.exists,
+                              enabled: isEngineReady,
                               onPressed: () async {
                                 await controller.analyzeStartPosition();
                                 if (context.mounted) {
                                   await Navigator.of(context).push(
                                     MaterialPageRoute<void>(
-                                      builder: (_) => const AnalysisPage(),
+                                      builder: (_) =>
+                                          const MobileAnalysisPage(),
                                     ),
                                   );
                                 }
@@ -178,7 +201,8 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                                     ref.read(analysisProvider).game != null) {
                                   await Navigator.of(context).push(
                                     MaterialPageRoute<void>(
-                                      builder: (_) => const AnalysisPage(),
+                                      builder: (_) =>
+                                          const MobileAnalysisPage(),
                                     ),
                                   );
                                 }
@@ -189,7 +213,10 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                         if (analysisState.error != null) ...<Widget>[
                           const SizedBox(height: 16),
                           Card(
-                            color: Theme.of(context).colorScheme.errorContainer.withValues(alpha: 0.1),
+                            color: Theme.of(context)
+                                .colorScheme
+                                .errorContainer
+                                .withValues(alpha: 0.1),
                             child: ListTile(
                               leading: Icon(
                                 Icons.error_outline_rounded,
@@ -204,32 +231,38 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                         Card(
                           child: ListTile(
                             leading: Icon(
-                              stockfishLocation.exists
+                              isEngineReady
                                   ? Icons.memory_rounded
                                   : Icons.warning_amber_rounded,
-                              color: stockfishLocation.exists
+                              color: isEngineReady
                                   ? Theme.of(context).colorScheme.tertiary
                                   : Theme.of(context).colorScheme.error,
                             ),
                             title: Text(
-                              stockfishLocation.exists
-                                  ? 'Stockfish dosyasi bulundu'
-                                  : 'Stockfish dosyasi eksik',
+                              isMobilePlatform
+                                  ? 'Mobil Stockfish hazir'
+                                  : stockfishLocation.exists
+                                      ? 'Stockfish dosyasi bulundu'
+                                      : 'Stockfish dosyasi eksik',
                             ),
                             subtitle: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  stockfishLocation.exists
-                                      ? 'Bulunan yol: ${stockfishLocation.resolvedPath}'
-                                      : 'Aranan goreli yol: ${stockfishLocation.expectedRelativePath}',
+                                  isMobilePlatform
+                                      ? 'Mobil uygulama yerlesik Stockfish motoru kullanir.'
+                                      : stockfishLocation.exists
+                                          ? 'Bulunan yol: ${stockfishLocation.resolvedPath}'
+                                          : 'Aranan goreli yol: ${stockfishLocation.expectedRelativePath}',
                                 ),
-                                if (!stockfishLocation.exists)
+                                if (!isMobilePlatform &&
+                                    !stockfishLocation.exists)
                                   const Padding(
                                     padding: EdgeInsets.only(top: 4),
                                     child: Text(
                                       'Binary dosyasini bu adla koyup uygulamayi yeniden acin.',
-                                      style: TextStyle(fontWeight: FontWeight.w600),
+                                      style: TextStyle(
+                                          fontWeight: FontWeight.w600),
                                     ),
                                   ),
                               ],
@@ -260,7 +293,8 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                                 const Text(
                                   '3. Kritik anlar ve antrenor kartlarindan calisma plani çıkarın.',
                                 ),
-                                if (!stockfishLocation.exists) ...<Widget>[
+                                if (!isMobilePlatform &&
+                                    !stockfishLocation.exists) ...<Widget>[
                                   const SizedBox(height: 12),
                                   const Text(
                                     'Not: Motor testi ve tam analiz icin Stockfish dosya yolunun dogru olmasi gerekir.',
@@ -555,7 +589,7 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                                               await Navigator.of(context).push(
                                                 MaterialPageRoute<void>(
                                                   builder: (_) =>
-                                                      const AnalysisPage(),
+                                                      const MobileAnalysisPage(),
                                                 ),
                                               );
                                             },
@@ -569,7 +603,7 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                                             null) ...<Widget>[
                                       const SizedBox(height: 8),
                                       FilledButton.icon(
-                                        onPressed: stockfishLocation.exists
+                                        onPressed: isEngineReady
                                             ? controller.analyzeCurrentGame
                                             : null,
                                         icon: const Icon(
@@ -660,7 +694,7 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                                                     ).push(
                                                       MaterialPageRoute<void>(
                                                         builder: (_) =>
-                                                            const AnalysisPage(),
+                                                            const MobileAnalysisPage(),
                                                       ),
                                                     );
                                                   }
@@ -689,7 +723,7 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                                                     ).push(
                                                       MaterialPageRoute<void>(
                                                         builder: (_) =>
-                                                            const AnalysisPage(),
+                                                            const MobileAnalysisPage(),
                                                       ),
                                                     );
                                                   }
@@ -796,7 +830,7 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                                             await Navigator.of(context).push(
                                               MaterialPageRoute<void>(
                                                 builder: (_) =>
-                                                    const AnalysisPage(),
+                                                    const MobileAnalysisPage(),
                                               ),
                                             );
                                           }
@@ -985,7 +1019,8 @@ class _ProgressTrendChart extends StatelessWidget {
         width: double.infinity,
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-          color: Theme.of(context).colorScheme.surfaceTint.withValues(alpha: 0.05),
+          color:
+              Theme.of(context).colorScheme.surfaceTint.withValues(alpha: 0.05),
           borderRadius: BorderRadius.circular(18),
         ),
         child: const Text(
@@ -1014,7 +1049,8 @@ class _ProgressTrendChart extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surfaceTint.withValues(alpha: 0.05),
+        color:
+            Theme.of(context).colorScheme.surfaceTint.withValues(alpha: 0.05),
         borderRadius: BorderRadius.circular(22),
       ),
       child: Column(
@@ -1276,7 +1312,10 @@ class _ActionCard extends StatelessWidget {
                   subtitle,
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                         height: 1.55,
-                        color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
+                        color: Theme.of(context)
+                            .colorScheme
+                            .onSurface
+                            .withValues(alpha: 0.7),
                       ),
                 ),
                 const SizedBox(height: 22),
@@ -1311,9 +1350,14 @@ class _HeroEyebrow extends StatelessWidget {
   Widget build(BuildContext context) {
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.primaryContainer.withValues(alpha: 0.2),
+        color: Theme.of(context)
+            .colorScheme
+            .primaryContainer
+            .withValues(alpha: 0.2),
         borderRadius: BorderRadius.circular(8), // Modern softer radius
-        border: Border.all(color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.3)),
+        border: Border.all(
+            color:
+                Theme.of(context).colorScheme.primary.withValues(alpha: 0.3)),
       ),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
@@ -1342,7 +1386,9 @@ class _HeroBadge extends StatelessWidget {
       decoration: BoxDecoration(
         color: Theme.of(context).colorScheme.secondary.withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: Theme.of(context).colorScheme.secondary.withValues(alpha: 0.2)),
+        border: Border.all(
+            color:
+                Theme.of(context).colorScheme.secondary.withValues(alpha: 0.2)),
       ),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
@@ -1381,7 +1427,10 @@ class _HeroMetric extends StatelessWidget {
             Text(
               label,
               style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
+                    color: Theme.of(context)
+                        .colorScheme
+                        .onSurface
+                        .withValues(alpha: 0.7),
                     fontWeight: FontWeight.w700,
                     letterSpacing: 0.4,
                   ),
@@ -1400,8 +1449,6 @@ class _HeroMetric extends StatelessWidget {
     );
   }
 }
-
-
 
 class _MetricPill extends StatelessWidget {
   const _MetricPill({
