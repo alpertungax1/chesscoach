@@ -5,13 +5,109 @@ import 'dart:math';
 
 import 'package:crypto/crypto.dart';
 import 'package:flutter/services.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import 'package:chesscoach/ui/platform/platform_utils.dart';
+
 class GoogleOAuthService {
-  const GoogleOAuthService();
+  GoogleOAuthService();
+
+  static Future<void>? _mobileInitializeFuture;
+  static String? _initializedServerClientId;
 
   Future<GoogleOAuthProfile> authenticate() async {
+    if (isMobilePlatform) {
+      return _authenticateNative();
+    }
+
+    return _authenticateBrowser();
+  }
+
+  Future<void> signOut() async {
+    if (!isMobilePlatform) {
+      return;
+    }
+
+    try {
+      await GoogleSignIn.instance.signOut();
+    } catch (_) {
+      // The local profile session is the source of truth; best-effort only.
+    }
+  }
+
+  Future<GoogleOAuthProfile> _authenticateNative() async {
     final config = await _loadConfig();
+    final serverClientId = config.serverClientId;
+    if (serverClientId == null || serverClientId.isEmpty) {
+      throw const GoogleOAuthException(
+        'Android Google girisi icin web OAuth client bilgisi gerekiyor. '
+        'google_oauth_client.json icine "server_client_id" veya "web.client_id" ekleyin.',
+      );
+    }
+
+    await _ensureMobileInitialized(serverClientId);
+
+    try {
+      final account = await GoogleSignIn.instance.authenticate();
+      return GoogleOAuthProfile(
+        email: account.email,
+        displayName: account.displayName?.trim().isNotEmpty == true
+            ? account.displayName!.trim()
+            : account.email,
+      );
+    } on GoogleSignInException catch (error) {
+      throw GoogleOAuthException(_mapGoogleSignInException(error));
+    }
+  }
+
+  Future<void> _ensureMobileInitialized(String serverClientId) {
+    final existing = _mobileInitializeFuture;
+    if (existing != null) {
+      if (_initializedServerClientId != serverClientId) {
+        throw const GoogleOAuthException(
+          'Google girisi farkli bir server client id ile tekrar baslatilamaz.',
+        );
+      }
+      return existing;
+    }
+
+    _initializedServerClientId = serverClientId;
+    _mobileInitializeFuture =
+        GoogleSignIn.instance.initialize(serverClientId: serverClientId);
+    return _mobileInitializeFuture!;
+  }
+
+  String _mapGoogleSignInException(GoogleSignInException error) {
+    switch (error.code) {
+      case GoogleSignInExceptionCode.canceled:
+        return 'Google girisi iptal edildi.';
+      case GoogleSignInExceptionCode.clientConfigurationError:
+        return 'Android Google girisi ayarlari eksik veya hatali. Paket adi, SHA-1 ve server client id bilgisini kontrol edin.';
+      case GoogleSignInExceptionCode.providerConfigurationError:
+        return 'Google Sign-In saglayici ayarlari eksik. Android istemci yapilandirmasini kontrol edin.';
+      case GoogleSignInExceptionCode.uiUnavailable:
+        return 'Google hesap secici su anda kullanilamiyor.';
+      case GoogleSignInExceptionCode.userMismatch:
+        return 'Secilen Google hesabi beklenen oturumla eslesmedi.';
+      case GoogleSignInExceptionCode.interrupted:
+        return 'Google girisi yarida kesildi. Lutfen tekrar deneyin.';
+      case GoogleSignInExceptionCode.unknownError:
+        return error.description?.trim().isNotEmpty == true
+            ? 'Google girisi basarisiz oldu: ${error.description}'
+            : 'Google girisi basarisiz oldu.';
+    }
+  }
+
+  Future<GoogleOAuthProfile> _authenticateBrowser() async {
+    final config = await _loadConfig();
+    final clientId = config.clientId;
+    final authUriString = config.authUri;
+    if (clientId == null || authUriString == null) {
+      throw const GoogleOAuthException(
+        'Masaustu Google girisi icin installed OAuth bilgileri eksik.',
+      );
+    }
     final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
     final redirectUri = Uri.parse(
       'http://127.0.0.1:${server.port}/google-oauth-callback',
@@ -22,9 +118,9 @@ class GoogleOAuthService {
         .encode(sha256.convert(utf8.encode(verifier)).bytes)
         .replaceAll('=', '');
 
-    final authUri = Uri.parse(config.authUri).replace(
+    final authUri = Uri.parse(authUriString).replace(
       queryParameters: <String, String>{
-        'client_id': config.clientId,
+        'client_id': clientId,
         'redirect_uri': redirectUri.toString(),
         'response_type': 'code',
         'scope': 'openid email profile',
@@ -76,8 +172,17 @@ class GoogleOAuthService {
       );
     }
 
+    final serverClientId = json['server_client_id'] as String? ??
+        json['web_client_id'] as String? ??
+        ((json['web'] is Map<String, dynamic>)
+            ? (json['web'] as Map<String, dynamic>)['client_id'] as String?
+            : null);
+
     final installed = json['installed'];
     if (installed is! Map<String, dynamic>) {
+      if (isMobilePlatform) {
+        return GoogleOAuthConfig(serverClientId: serverClientId);
+      }
       throw const GoogleOAuthException(
         'google_oauth_client.json icinde "installed" alani bulunamadi.',
       );
@@ -105,6 +210,7 @@ class GoogleOAuthService {
       clientSecret: clientSecret,
       authUri: authUri,
       tokenUri: tokenUri,
+      serverClientId: serverClientId,
     );
   }
 
@@ -228,9 +334,17 @@ class GoogleOAuthService {
     required Uri redirectUri,
     required String codeVerifier,
   }) async {
+    final tokenUri = config.tokenUri;
+    final clientId = config.clientId;
+    final clientSecret = config.clientSecret;
+    if (tokenUri == null || clientId == null || clientSecret == null) {
+      throw const GoogleOAuthException(
+        'Masaustu Google token istegi icin OAuth bilgileri eksik.',
+      );
+    }
     final client = HttpClient();
     try {
-      final request = await client.postUrl(Uri.parse(config.tokenUri));
+      final request = await client.postUrl(Uri.parse(tokenUri));
       request.headers.contentType = ContentType(
         'application',
         'x-www-form-urlencoded',
@@ -239,8 +353,8 @@ class GoogleOAuthService {
       request.write(
         Uri(
           queryParameters: <String, String>{
-            'client_id': config.clientId,
-            'client_secret': config.clientSecret,
+            'client_id': clientId,
+            'client_secret': clientSecret,
             'code': code,
             'code_verifier': codeVerifier,
             'grant_type': 'authorization_code',
@@ -328,16 +442,18 @@ class GoogleOAuthService {
 
 class GoogleOAuthConfig {
   const GoogleOAuthConfig({
-    required this.clientId,
-    required this.clientSecret,
-    required this.authUri,
-    required this.tokenUri,
+    this.clientId,
+    this.clientSecret,
+    this.authUri,
+    this.tokenUri,
+    this.serverClientId,
   });
 
-  final String clientId;
-  final String clientSecret;
-  final String authUri;
-  final String tokenUri;
+  final String? clientId;
+  final String? clientSecret;
+  final String? authUri;
+  final String? tokenUri;
+  final String? serverClientId;
 }
 
 class GoogleOAuthProfile {

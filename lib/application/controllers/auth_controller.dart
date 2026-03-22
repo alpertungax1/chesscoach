@@ -68,8 +68,12 @@ class AuthController extends StateNotifier<AsyncValue<AppProfile?>> {
   }
 
   Future<void> logout() async {
+    final currentProfile = state.valueOrNull;
     state = const AsyncValue.loading();
     try {
+      if (currentProfile?.isGoogleProfile ?? false) {
+        await googleOAuthService.signOut();
+      }
       await database.logout();
       await onAuthChanged();
       state = const AsyncValue.data(null);

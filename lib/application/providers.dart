@@ -98,7 +98,7 @@ final lichessServiceProvider = Provider<LichessService>((ref) {
 });
 
 final googleOAuthServiceProvider = Provider<GoogleOAuthService>((ref) {
-  return const GoogleOAuthService();
+  return GoogleOAuthService();
 });
 
 final progressServiceProvider = Provider<ProgressService>((ref) {
