@@ -1466,23 +1466,40 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                       height: 1.45,
                     ),
                   ),
+                  const SizedBox(height: 14),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: <Widget>[
+                      _ShellStatusChip(
+                        label: 'Pencere',
+                        value: snapshot.periodLabel,
+                      ),
+                      _ShellStatusChip(
+                        label: 'Analiz',
+                        value: '${snapshot.analyzedGames}',
+                      ),
+                      _ShellStatusChip(
+                        label: 'CPL',
+                        value: snapshot.averageCentipawnLoss.toStringAsFixed(0),
+                      ),
+                    ],
+                  ),
                   const SizedBox(height: 18),
-                  _MobileSummaryRow(
-                    label: 'Pencere',
-                    value: snapshot.periodLabel,
-                  ),
-                  _MobileSummaryRow(
-                    label: 'Analizli oyun',
-                    value: '${snapshot.analyzedGames}',
-                  ),
-                  _MobileSummaryRow(
-                    label: 'Ort. CPL',
-                    value: snapshot.averageCentipawnLoss.toStringAsFixed(0),
-                  ),
-                  _MobileSummaryRow(
-                    label: 'Agir hata',
-                    value:
+                  _MobileMetricCard(
+                    title: 'Gelisim ozeti',
+                    rows: <MapEntry<String, String>>[
+                      MapEntry('Pencere', snapshot.periodLabel),
+                      MapEntry('Analizli oyun', '${snapshot.analyzedGames}'),
+                      MapEntry(
+                        'Ort. CPL',
+                        snapshot.averageCentipawnLoss.toStringAsFixed(0),
+                      ),
+                      MapEntry(
+                        'Agir hata',
                         '%${(snapshot.blunderRate * 100).toStringAsFixed(1)}',
+                      ),
+                    ],
                   ),
                   const SizedBox(height: 16),
                   Wrap(
@@ -1540,9 +1557,28 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                     ),
                   ),
                   const SizedBox(height: 16),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: <Widget>[
+                      _ShellStatusChip(
+                        label: 'Pencere',
+                        value: snapshot.period.label,
+                      ),
+                      _ShellStatusChip(
+                        label: 'Acilis',
+                        value: '${snapshot.distinctOpenings}',
+                      ),
+                      _ShellStatusChip(
+                        label: 'Analiz',
+                        value: '${snapshot.analyzedGames}',
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 14),
                   ...snapshot.topOpenings.take(3).map(
                         (entry) => Padding(
-                          padding: const EdgeInsets.only(bottom: 10),
+                          padding: const EdgeInsets.only(bottom: 8),
                           child: _MobileListTile(
                             title: '${entry.eco} ${entry.openingName}',
                             subtitle:
@@ -1552,6 +1588,18 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                           ),
                         ),
                       ),
+                  if (snapshot.recommendations.isNotEmpty) ...<Widget>[
+                    const SizedBox(height: 8),
+                    ...snapshot.recommendations.take(2).map(
+                          (item) => Padding(
+                            padding: const EdgeInsets.only(bottom: 8),
+                            child: _MobileInsightCard(
+                              title: 'Acilis tavsiyesi',
+                              body: item,
+                            ),
+                          ),
+                        ),
+                  ],
                 ],
               );
             },
@@ -1592,11 +1640,32 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                     ),
                   ),
                   const SizedBox(height: 16),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: <Widget>[
+                      _ShellStatusChip(
+                        label: 'Odak',
+                        value: plan.primaryFocus,
+                      ),
+                      _ShellStatusChip(
+                        label: 'Sure',
+                        value: '${plan.totalMinutes} dk',
+                      ),
+                      _ShellStatusChip(
+                        label: 'Seans',
+                        value: '${plan.sessions.length}',
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 14),
                   ...plan.sessions.take(3).map(
                         (session) => Padding(
-                          padding: const EdgeInsets.only(bottom: 10),
+                          padding: const EdgeInsets.only(bottom: 8),
                           child: _MobileListTile(
-                            title: session.focus,
+                            title: session.title == 'Oturum'
+                                ? session.focus
+                                : '${session.title} • ${session.focus}',
                             subtitle: session.drill,
                             trailing: '${session.durationMinutes} dk',
                           ),
@@ -1642,18 +1711,42 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                     ),
                   ),
                   const SizedBox(height: 16),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: <Widget>[
+                      _ShellStatusChip(
+                        label: 'Baslik',
+                        value: report.title,
+                      ),
+                      if (report.focusAreas.isNotEmpty)
+                        _ShellStatusChip(
+                          label: 'Odak',
+                          value: '${report.focusAreas.length}',
+                        ),
+                      _ShellStatusChip(
+                        label: 'Ozet',
+                        value: '${report.summaryPoints.length}',
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 14),
                   ...report.summaryPoints.take(3).map(
                         (item) => Padding(
                           padding: const EdgeInsets.only(bottom: 8),
-                          child: Text(
-                            '• $item',
-                            style: const TextStyle(
-                              color: Color(0xFFD0D5DD),
-                              height: 1.45,
-                            ),
+                          child: _MobileInsightCard(
+                            title: 'Haftalik not',
+                            body: item,
                           ),
                         ),
                       ),
+                  if (report.focusAreas.isNotEmpty) ...<Widget>[
+                    const SizedBox(height: 8),
+                    _MobileInsightCard(
+                      title: 'Odak alanlari',
+                      body: report.focusAreas.take(3).join(' • '),
+                    ),
+                  ],
                 ],
               );
             },
@@ -1968,6 +2061,91 @@ class _MobileSummaryRow extends StatelessWidget {
                 color: Color(0xFFE8E8E8),
                 fontWeight: FontWeight.w700,
               ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _MobileMetricCard extends StatelessWidget {
+  const _MobileMetricCard({
+    required this.title,
+    required this.rows,
+  });
+
+  final String title;
+  final List<MapEntry<String, String>> rows;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: const Color(0xFF353535),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: const Color(0xFF454545)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Text(
+            title,
+            style: const TextStyle(
+              color: Color(0xFFE8E8E8),
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: 12),
+          ...rows.map(
+            (row) => _MobileSummaryRow(
+              label: row.key,
+              value: row.value,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _MobileInsightCard extends StatelessWidget {
+  const _MobileInsightCard({
+    required this.title,
+    required this.body,
+  });
+
+  final String title;
+  final String body;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: const Color(0xFF353535),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: const Color(0xFF454545)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Text(
+            title,
+            style: const TextStyle(
+              color: Color(0xFFE8E8E8),
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            body,
+            style: const TextStyle(
+              color: Color(0xFFD0D5DD),
+              height: 1.45,
             ),
           ),
         ],
