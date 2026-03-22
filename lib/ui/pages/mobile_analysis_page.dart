@@ -637,8 +637,8 @@ class _NotesTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (annotations.isEmpty &&
-        (selectedAnalysis?.lines ?? const <EngineLine>[]).isEmpty) {
+    final lines = selectedAnalysis?.lines ?? const <EngineLine>[];
+    if (annotations.isEmpty && lines.isEmpty) {
       return const _EmptyWorkspace(
         title: 'Analiz notlari bekleniyor',
         body:
@@ -649,8 +649,30 @@ class _NotesTab extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
-        if ((selectedAnalysis?.lines ?? const <EngineLine>[])
-            .isNotEmpty) ...<Widget>[
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: <Widget>[
+            _StatusChip(label: 'Varyant', value: '${lines.length}'),
+            _StatusChip(label: 'Kritik', value: '${topMistakes.length}'),
+            _StatusChip(
+              label: 'Derinlik',
+              value: selectedAnalysis == null
+                  ? '--'
+                  : 'd${selectedAnalysis!.depth}',
+            ),
+          ],
+        ),
+        if (topMistakes.isNotEmpty) ...<Widget>[
+          const SizedBox(height: 12),
+          _InsightCard(
+            title: 'En buyuk kayip',
+            body:
+                '${topMistakes.first.san} • ${_severityLabel(topMistakes.first.severity)} • ${topMistakes.first.centipawnLoss} cp\n\n${topMistakes.first.note}',
+          ),
+        ],
+        if (lines.isNotEmpty) ...<Widget>[
+          const SizedBox(height: 12),
           const Text(
             'Motor varyantlari',
             style: TextStyle(
@@ -660,12 +682,16 @@ class _NotesTab extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 10),
-          ...(selectedAnalysis?.lines ?? const <EngineLine>[]).take(3).map(
+          ...lines.take(3).map(
                 (line) => Padding(
                   padding: const EdgeInsets.only(bottom: 8),
                   child: _InsightCard(
-                    title: '#${line.multiPv}  ${line.score.label}',
-                    body: line.principalVariation.join(' '),
+                    title:
+                        '#${line.multiPv}  ${line.score.label}  •  d${line.depth}',
+                    body: _variationPreview(
+                      selectedAnalysis?.fen ?? '',
+                      line.principalVariation,
+                    ),
                   ),
                 ),
               ),
@@ -790,11 +816,13 @@ class _ReportTab extends StatelessWidget {
             _StatusChip(label: 'Icgoru', value: '${summary!.insights.length}'),
             _StatusChip(
                 label: 'Odak', value: '${summary!.trainingFocus.length}'),
+            _StatusChip(
+                label: 'Kural', value: '${summary!.nextGameRules.length}'),
           ],
         ),
         const SizedBox(height: 14),
         _InsightCard(
-          title: 'Mac ozeti',
+          title: 'Gelisim penceresi',
           body: summary!.summary,
         ),
         const SizedBox(height: 10),
@@ -802,6 +830,14 @@ class _ReportTab extends StatelessWidget {
           title: 'Guven notu',
           body: summary!.confidenceNote,
         ),
+        if (topMistakes.isNotEmpty) ...<Widget>[
+          const SizedBox(height: 10),
+          _InsightCard(
+            title: 'En buyuk kayip',
+            body:
+                '${topMistakes.first.san} • ${topMistakes.first.centipawnLoss} cp\n\nBu hata sonraki oyun kurallarinin merkezine alinmali.',
+          ),
+        ],
         if (summary!.trainingFocus.isNotEmpty) ...<Widget>[
           const SizedBox(height: 10),
           const Text(
@@ -862,16 +898,6 @@ class _ReportTab extends StatelessWidget {
                 ),
               ),
         ],
-        if (topMistakes.isNotEmpty) ...<Widget>[
-          const SizedBox(height: 10),
-          Text(
-            'En buyuk kayip: ${topMistakes.first.san} • ${topMistakes.first.centipawnLoss} cp',
-            style: const TextStyle(
-              color: Color(0xFF9BA3AF),
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-        ],
       ],
     );
   }
@@ -914,8 +940,9 @@ class _CoachTab extends StatelessWidget {
           ),
           const SizedBox(height: 14),
           _InsightCard(
-            title: 'Guven notu',
-            body: summary!.confidenceNote,
+            title: 'Koc ozeti',
+            body:
+                '${summary!.confidenceNote}\n\nAktif odak: ${summary!.trainingFocus.take(2).join(' • ')}',
           ),
           if (summary!.nextGameRules.isNotEmpty) ...<Widget>[
             const SizedBox(height: 10),
