@@ -12,6 +12,8 @@ import 'package:chesscoach/ui/platform/platform_utils.dart';
 
 enum _RecentFilter { all, analyzed, pending }
 
+enum _MobileDashboardTab { progress, opening, plan, report, games }
+
 class MyHomePage extends ConsumerStatefulWidget {
   const MyHomePage({super.key});
 
@@ -21,6 +23,7 @@ class MyHomePage extends ConsumerStatefulWidget {
 
 class _MyHomePageState extends ConsumerState<MyHomePage> {
   _RecentFilter _recentFilter = _RecentFilter.all;
+  _MobileDashboardTab _mobileTab = _MobileDashboardTab.progress;
 
   @override
   Widget build(BuildContext context) {
@@ -30,6 +33,9 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
     final recentGames = ref.watch(recentGamesProvider);
     final selectedPeriod = ref.watch(selectedProgressPeriodProvider);
     final progressSnapshot = ref.watch(progressSnapshotProvider);
+    final openingSnapshot = ref.watch(openingProfileSnapshotProvider);
+    final weeklyPlan = ref.watch(weeklyTrainingPlanProvider);
+    final weeklyReport = ref.watch(weeklyReportSnapshotProvider);
     final stockfishLocation = StockfishLocator.locate();
     final isEngineReady = isMobilePlatform || stockfishLocation.exists;
 
@@ -42,6 +48,9 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
         recentGames: recentGames,
         selectedPeriod: selectedPeriod,
         progressSnapshot: progressSnapshot,
+        openingSnapshot: openingSnapshot,
+        weeklyPlan: weeklyPlan,
+        weeklyReport: weeklyReport,
         isEngineReady: isEngineReady,
       );
     }
@@ -980,6 +989,9 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
     required AsyncValue<List<StoredGame>> recentGames,
     required ProgressPeriod selectedPeriod,
     required AsyncValue<ProgressSnapshot?> progressSnapshot,
+    required AsyncValue<OpeningProfileSnapshot?> openingSnapshot,
+    required AsyncValue<WeeklyTrainingPlan?> weeklyPlan,
+    required AsyncValue<WeeklyReportSnapshot?> weeklyReport,
     required bool isEngineReady,
   }) {
     const shellBackground = Color(0xFF202020);
@@ -987,6 +999,8 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
     const shellBorder = Color(0xFF353535);
     const headerBackground = Color(0xFF1A1A1A);
     const accent = Color(0xFF3FC9BC);
+    final activeGame = analysisState.game;
+    final headerTitle = activeGame?.localizedTitle ?? 'Oyun secilmedi';
 
     return Scaffold(
       backgroundColor: shellBackground,
@@ -1037,66 +1051,55 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                     ],
                   ),
                   child: ListView(
-                    padding: const EdgeInsets.all(16),
+                    padding: const EdgeInsets.all(14),
                     children: <Widget>[
-                      const _MobileWorkspaceHeader(
-                        title: 'Masa',
-                        subtitle:
-                            'Desktop training workspace tasariminin mobil duzeni.',
+                      SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        child: Row(
+                          children: <Widget>[
+                            _MobileNavButton(
+                              label: 'Masa',
+                              selected: true,
+                              onTap: () {},
+                            ),
+                            _MobileNavButton(
+                              label: 'Coklu Analiz',
+                              onTap: () async {
+                                if (activeGame != null) {
+                                  await Navigator.of(context).push(
+                                    MaterialPageRoute<void>(
+                                      builder: (_) =>
+                                          const MobileAnalysisPage(),
+                                    ),
+                                  );
+                                }
+                              },
+                            ),
+                            const _MobileNavButton(label: 'Antrenor'),
+                            const _MobileNavButton(label: 'Oyunlar'),
+                            const _MobileNavButton(label: 'Puzzle'),
+                            const _MobileNavButton(label: 'Ayar'),
+                          ],
+                        ),
                       ),
                       const SizedBox(height: 12),
-                      _MobilePanelCard(
-                        title: 'Hizli eylemler',
-                        child: Column(
+                      SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        child: Row(
                           children: <Widget>[
-                            _MobileActionTile(
-                              title: 'PGN yukle',
-                              subtitle:
-                                  'Dosya secip oyunu analiz ekranina tasiyin.',
-                              accent: accent,
-                              icon: Icons.upload_file_rounded,
+                            _MobileActionPill(
+                              label: 'PGN/CBH Ac',
                               onTap: () async {
                                 await controller.pickAndImportPgn();
-                                if (context.mounted &&
-                                    ref.read(analysisProvider).game != null) {
-                                  await Navigator.of(context).push(
-                                    MaterialPageRoute<void>(
-                                      builder: (_) =>
-                                          const MobileAnalysisPage(),
-                                    ),
-                                  );
-                                }
                               },
                             ),
-                            const SizedBox(height: 10),
-                            _MobileActionTile(
-                              title: 'Motor testi',
-                              subtitle:
-                                  'Baslangic pozisyonunda hizli kontrol calistir.',
-                              accent: accent,
-                              icon: Icons.memory_rounded,
-                              enabled: isEngineReady,
+                            _MobileActionPill(
+                              label: 'Detayli Analiz',
+                              filled: true,
                               onTap: () async {
-                                await controller.analyzeStartPosition();
-                                if (context.mounted) {
-                                  await Navigator.of(context).push(
-                                    MaterialPageRoute<void>(
-                                      builder: (_) =>
-                                          const MobileAnalysisPage(),
-                                    ),
-                                  );
+                                if (activeGame == null) {
+                                  await controller.loadDemoGame();
                                 }
-                              },
-                            ),
-                            const SizedBox(height: 10),
-                            _MobileActionTile(
-                              title: 'Ornek oyun',
-                              subtitle:
-                                  'Hazir oyunla akisi dosya secmeden deneyin.',
-                              accent: accent,
-                              icon: Icons.sports_esports_rounded,
-                              onTap: () async {
-                                await controller.loadDemoGame();
                                 if (context.mounted &&
                                     ref.read(analysisProvider).game != null) {
                                   await Navigator.of(context).push(
@@ -1111,39 +1114,201 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                           ],
                         ),
                       ),
-                      if (analysisState.error != null) ...<Widget>[
-                        const SizedBox(height: 12),
-                        _MobilePanelCard(
-                          title: 'Son hata',
-                          child: Text(
-                            analysisState.error!,
-                            style: const TextStyle(color: Color(0xFFF4B4B4)),
-                          ),
-                        ),
-                      ],
                       const SizedBox(height: 12),
                       _MobilePanelCard(
-                        title: 'Motor durumu',
-                        child: Row(
+                        child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: <Widget>[
-                            Icon(
-                              isEngineReady
-                                  ? Icons.check_circle_outline_rounded
-                                  : Icons.warning_amber_rounded,
-                              color: isEngineReady
-                                  ? accent
-                                  : const Color(0xFFE0A060),
+                            Wrap(
+                              spacing: 10,
+                              runSpacing: 10,
+                              children: <Widget>[
+                                _ShellStatusChip(
+                                  label: 'Motor',
+                                  value: isEngineReady ? 'Hazir' : 'Eksik',
+                                ),
+                                _ShellStatusChip(
+                                  label: 'Analiz',
+                                  value: analysisState.isAnalyzing
+                                      ? 'Suruyor'
+                                      : 'Beklemede',
+                                ),
+                                _ShellStatusChip(
+                                  label: 'Hamle',
+                                  value: analysisState.currentPly <= 0
+                                      ? '-'
+                                      : '${analysisState.currentPly}',
+                                ),
+                              ],
                             ),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: Text(
-                                isEngineReady
-                                    ? 'Mobil Stockfish hazir. Analiz, masaustuyle ayni omurgayi kullaniyor.'
-                                    : 'Motor baglantisi kontrol edilmeli.',
+                            const SizedBox(height: 18),
+                            Text(
+                              headerTitle,
+                              style: const TextStyle(
+                                color: Color(0xFFE8E8E8),
+                                fontSize: 22,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            const SizedBox(height: 10),
+                            Text(
+                              progressSnapshot.valueOrNull?.headline ??
+                                  'Tum zamanlar icinde oyun kalitesi toparlaniyor.',
+                              style: const TextStyle(
+                                color: Color(0xFFD0D5DD),
+                                height: 1.5,
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                            Text(
+                              openingSnapshot.valueOrNull?.headline ??
+                                  'Acilis ve plan katmani secilen pencereye gore burada ozetlenir.',
+                              style: const TextStyle(
+                                color: Color(0xFF98A2B3),
+                                height: 1.5,
+                              ),
+                            ),
+                            const SizedBox(height: 18),
+                            SizedBox(
+                              width: double.infinity,
+                              child: FilledButton(
+                                style: FilledButton.styleFrom(
+                                  backgroundColor: accent,
+                                  foregroundColor: const Color(0xFF0E1F1D),
+                                  padding:
+                                      const EdgeInsets.symmetric(vertical: 14),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(10),
+                                  ),
+                                ),
+                                onPressed: () async {
+                                  if (activeGame == null) {
+                                    await controller.loadDemoGame();
+                                  }
+                                  if (context.mounted &&
+                                      ref.read(analysisProvider).game != null) {
+                                    await Navigator.of(context).push(
+                                      MaterialPageRoute<void>(
+                                        builder: (_) =>
+                                            const MobileAnalysisPage(),
+                                      ),
+                                    );
+                                  }
+                                },
+                                child: const Text('Detayli Analizi Ac'),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      _MobilePanelCard(
+                        title: 'Son oyunlar',
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: <Widget>[
+                            recentGames.when(
+                              data: (games) {
+                                if (games.isEmpty) {
+                                  return const Text(
+                                    'Kutuphane bos. Ilk oyunu yukleyelim.',
+                                    style: TextStyle(color: Color(0xFFD0D5DD)),
+                                  );
+                                }
+
+                                return Column(
+                                  children: games.take(5).map((game) {
+                                    final analyzed = game.summary != null;
+                                    return Padding(
+                                      padding:
+                                          const EdgeInsets.only(bottom: 10),
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 12,
+                                          vertical: 10,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: const Color(0xFF3A3A3A),
+                                          borderRadius:
+                                              BorderRadius.circular(10),
+                                        ),
+                                        child: Row(
+                                          children: <Widget>[
+                                            Icon(
+                                              analyzed
+                                                  ? Icons.check_rounded
+                                                  : Icons.schedule_rounded,
+                                              color: accent,
+                                              size: 18,
+                                            ),
+                                            const SizedBox(width: 10),
+                                            Expanded(
+                                              child: Column(
+                                                crossAxisAlignment:
+                                                    CrossAxisAlignment.start,
+                                                children: <Widget>[
+                                                  Text(
+                                                    game.localizedTitle,
+                                                    maxLines: 1,
+                                                    overflow:
+                                                        TextOverflow.ellipsis,
+                                                    style: const TextStyle(
+                                                      color: Color(0xFFE8E8E8),
+                                                      fontWeight:
+                                                          FontWeight.w700,
+                                                    ),
+                                                  ),
+                                                  const SizedBox(height: 3),
+                                                  Text(
+                                                    game.opening
+                                                            ?.localizedDisplayName ??
+                                                        'Acilis tespit edilmedi',
+                                                    maxLines: 1,
+                                                    overflow:
+                                                        TextOverflow.ellipsis,
+                                                    style: const TextStyle(
+                                                      color: Color(0xFF98A2B3),
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                            const SizedBox(width: 10),
+                                            OutlinedButton(
+                                              style: OutlinedButton.styleFrom(
+                                                foregroundColor:
+                                                    const Color(0xFFE8E8E8),
+                                                side: const BorderSide(
+                                                  color: Color(0xFF555555),
+                                                ),
+                                                minimumSize: const Size(58, 40),
+                                              ),
+                                              onPressed: () async {
+                                                await controller.loadGame(game);
+                                                if (context.mounted) {
+                                                  await Navigator.of(context)
+                                                      .push(
+                                                    MaterialPageRoute<void>(
+                                                      builder: (_) =>
+                                                          const MobileAnalysisPage(),
+                                                    ),
+                                                  );
+                                                }
+                                              },
+                                              child: const Text('Ac'),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    );
+                                  }).toList(),
+                                );
+                              },
+                              loading: () => const LinearProgressIndicator(),
+                              error: (error, _) => Text(
+                                error.toString(),
                                 style: const TextStyle(
-                                  color: Color(0xFFD0D5DD),
-                                  height: 1.5,
+                                  color: Color(0xFFF4B4B4),
                                 ),
                               ),
                             ),
@@ -1152,157 +1317,14 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                       ),
                       const SizedBox(height: 12),
                       _MobilePanelCard(
-                        title: 'Gelisim ozeti',
-                        child: progressSnapshot.when(
-                          data: (snapshot) {
-                            if (snapshot == null) {
-                              return Text(
-                                '${selectedPeriod.label} icin yeterli analizli oyun yok.',
-                                style: const TextStyle(
-                                  color: Color(0xFFD0D5DD),
-                                ),
-                              );
-                            }
-
-                            return Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: <Widget>[
-                                Text(
-                                  snapshot.headline,
-                                  style: const TextStyle(
-                                    color: Color(0xFFE8E8E8),
-                                    fontWeight: FontWeight.w700,
-                                    height: 1.45,
-                                  ),
-                                ),
-                                const SizedBox(height: 12),
-                                Wrap(
-                                  spacing: 8,
-                                  runSpacing: 8,
-                                  children: <Widget>[
-                                    _ShellMetricChip(
-                                      label: 'Analiz',
-                                      value: '${snapshot.analyzedGames}',
-                                    ),
-                                    _ShellMetricChip(
-                                      label: 'Ort. CPL',
-                                      value: snapshot.averageCentipawnLoss
-                                          .toStringAsFixed(0),
-                                    ),
-                                    _ShellMetricChip(
-                                      label: 'Agir hata',
-                                      value:
-                                          '%${(snapshot.blunderRate * 100).toStringAsFixed(0)}',
-                                    ),
-                                  ],
-                                ),
-                                const SizedBox(height: 12),
-                                Wrap(
-                                  spacing: 8,
-                                  runSpacing: 8,
-                                  children: ProgressPeriod.values
-                                      .map(
-                                        (period) => _ShellFilterChip(
-                                          label: period.label,
-                                          selected: selectedPeriod == period,
-                                          onTap: () => ref
-                                              .read(
-                                                selectedProgressPeriodProvider
-                                                    .notifier,
-                                              )
-                                              .state = period,
-                                        ),
-                                      )
-                                      .toList(),
-                                ),
-                              ],
-                            );
-                          },
-                          loading: () => const LinearProgressIndicator(),
-                          error: (error, _) => Text(
-                            error.toString(),
-                            style: const TextStyle(color: Color(0xFFF4B4B4)),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      _MobilePanelCard(
-                        title: 'Son oyunlar',
-                        child: recentGames.when(
-                          data: (games) {
-                            if (games.isEmpty) {
-                              return const Text(
-                                'Kutuphane bos. Ilk oyunu yukleyelim.',
-                                style: TextStyle(color: Color(0xFFD0D5DD)),
-                              );
-                            }
-
-                            return Column(
-                              children: games.take(5).map((game) {
-                                final analyzed = game.summary != null;
-                                return Padding(
-                                  padding: const EdgeInsets.only(bottom: 10),
-                                  child: Container(
-                                    padding: const EdgeInsets.all(12),
-                                    decoration: BoxDecoration(
-                                      color: const Color(0xFF2B2B2B),
-                                      borderRadius: BorderRadius.circular(12),
-                                      border: Border.all(
-                                        color: const Color(0xFF3A3A3A),
-                                      ),
-                                    ),
-                                    child: Row(
-                                      children: <Widget>[
-                                        Icon(
-                                          analyzed
-                                              ? Icons.check_circle_outline
-                                              : Icons.schedule_rounded,
-                                          color: analyzed
-                                              ? accent
-                                              : const Color(0xFF98A2B3),
-                                          size: 18,
-                                        ),
-                                        const SizedBox(width: 10),
-                                        Expanded(
-                                          child: Column(
-                                            crossAxisAlignment:
-                                                CrossAxisAlignment.start,
-                                            children: <Widget>[
-                                              Text(
-                                                game.localizedTitle,
-                                                maxLines: 1,
-                                                overflow: TextOverflow.ellipsis,
-                                                style: const TextStyle(
-                                                  color: Color(0xFFE8E8E8),
-                                                  fontWeight: FontWeight.w700,
-                                                ),
-                                              ),
-                                              const SizedBox(height: 2),
-                                              Text(
-                                                game.opening
-                                                        ?.localizedDisplayName ??
-                                                    'Acilis tespit edilmedi',
-                                                maxLines: 1,
-                                                overflow: TextOverflow.ellipsis,
-                                                style: const TextStyle(
-                                                  color: Color(0xFF98A2B3),
-                                                ),
-                                              ),
-                                            ],
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                );
-                              }).toList(),
-                            );
-                          },
-                          loading: () => const LinearProgressIndicator(),
-                          error: (error, _) => Text(
-                            error.toString(),
-                            style: const TextStyle(color: Color(0xFFF4B4B4)),
-                          ),
+                        child: _buildMobileDashboardPanel(
+                          context,
+                          progressSnapshot: progressSnapshot,
+                          openingSnapshot: openingSnapshot,
+                          weeklyPlan: weeklyPlan,
+                          weeklyReport: weeklyReport,
+                          recentGames: recentGames,
+                          selectedPeriod: selectedPeriod,
                         ),
                       ),
                     ],
@@ -1313,6 +1335,321 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
           ],
         ),
       ),
+    );
+  }
+
+  Widget _buildMobileDashboardPanel(
+    BuildContext context, {
+    required AsyncValue<ProgressSnapshot?> progressSnapshot,
+    required AsyncValue<OpeningProfileSnapshot?> openingSnapshot,
+    required AsyncValue<WeeklyTrainingPlan?> weeklyPlan,
+    required AsyncValue<WeeklyReportSnapshot?> weeklyReport,
+    required AsyncValue<List<StoredGame>> recentGames,
+    required ProgressPeriod selectedPeriod,
+  }) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: <Widget>[
+            _MobileDashboardTabButton(
+              label: 'Gelisim',
+              selected: _mobileTab == _MobileDashboardTab.progress,
+              onTap: () => setState(
+                () => _mobileTab = _MobileDashboardTab.progress,
+              ),
+            ),
+            _MobileDashboardTabButton(
+              label: 'Acilis',
+              selected: _mobileTab == _MobileDashboardTab.opening,
+              onTap: () => setState(
+                () => _mobileTab = _MobileDashboardTab.opening,
+              ),
+            ),
+            _MobileDashboardTabButton(
+              label: 'Plan',
+              selected: _mobileTab == _MobileDashboardTab.plan,
+              onTap: () => setState(
+                () => _mobileTab = _MobileDashboardTab.plan,
+              ),
+            ),
+            _MobileDashboardTabButton(
+              label: 'Rapor',
+              selected: _mobileTab == _MobileDashboardTab.report,
+              onTap: () => setState(
+                () => _mobileTab = _MobileDashboardTab.report,
+              ),
+            ),
+            _MobileDashboardTabButton(
+              label: 'Oyunlar',
+              selected: _mobileTab == _MobileDashboardTab.games,
+              onTap: () => setState(
+                () => _mobileTab = _MobileDashboardTab.games,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 14),
+        if (_mobileTab == _MobileDashboardTab.progress)
+          progressSnapshot.when(
+            data: (snapshot) {
+              if (snapshot == null) {
+                return Text(
+                  '${selectedPeriod.label} icin yeterli analizli oyun yok.',
+                  style: const TextStyle(color: Color(0xFFD0D5DD)),
+                );
+              }
+
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  const Text(
+                    'Gelisim penceresi',
+                    style: TextStyle(
+                      color: Color(0xFFE8E8E8),
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  Text(
+                    snapshot.headline,
+                    style: const TextStyle(
+                      color: Color(0xFFE8E8E8),
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                      height: 1.45,
+                    ),
+                  ),
+                  const SizedBox(height: 18),
+                  _MobileSummaryRow(
+                    label: 'Pencere',
+                    value: snapshot.periodLabel,
+                  ),
+                  _MobileSummaryRow(
+                    label: 'Analizli oyun',
+                    value: '${snapshot.analyzedGames}',
+                  ),
+                  _MobileSummaryRow(
+                    label: 'Ort. CPL',
+                    value: snapshot.averageCentipawnLoss.toStringAsFixed(0),
+                  ),
+                  _MobileSummaryRow(
+                    label: 'Agir hata',
+                    value:
+                        '%${(snapshot.blunderRate * 100).toStringAsFixed(1)}',
+                  ),
+                  const SizedBox(height: 16),
+                  Wrap(
+                    spacing: 10,
+                    runSpacing: 10,
+                    children: ProgressPeriod.values
+                        .map(
+                          (period) => _ShellFilterChip(
+                            label: period.label,
+                            selected: selectedPeriod == period,
+                            onTap: () => ref
+                                .read(selectedProgressPeriodProvider.notifier)
+                                .state = period,
+                          ),
+                        )
+                        .toList(),
+                  ),
+                ],
+              );
+            },
+            loading: () => const LinearProgressIndicator(),
+            error: (error, _) => Text(
+              error.toString(),
+              style: const TextStyle(color: Color(0xFFF4B4B4)),
+            ),
+          ),
+        if (_mobileTab == _MobileDashboardTab.opening)
+          openingSnapshot.when(
+            data: (snapshot) {
+              if (snapshot == null) {
+                return const Text(
+                  'Acilis profili icin yeterli analiz yok.',
+                  style: TextStyle(color: Color(0xFFD0D5DD)),
+                );
+              }
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  const Text(
+                    'Acilis penceresi',
+                    style: TextStyle(
+                      color: Color(0xFFE8E8E8),
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  Text(
+                    snapshot.headline,
+                    style: const TextStyle(
+                      color: Color(0xFFE8E8E8),
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                      height: 1.45,
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  ...snapshot.topOpenings.take(3).map(
+                        (entry) => Padding(
+                          padding: const EdgeInsets.only(bottom: 10),
+                          child: _MobileListTile(
+                            title: '${entry.eco} ${entry.openingName}',
+                            subtitle:
+                                '${entry.gamesCount} oyun • Kayip ${entry.averageCentipawnLoss.toStringAsFixed(0)}',
+                            trailing:
+                                '%${(entry.blunderRate * 100).toStringAsFixed(0)}',
+                          ),
+                        ),
+                      ),
+                ],
+              );
+            },
+            loading: () => const LinearProgressIndicator(),
+            error: (error, _) => Text(
+              error.toString(),
+              style: const TextStyle(color: Color(0xFFF4B4B4)),
+            ),
+          ),
+        if (_mobileTab == _MobileDashboardTab.plan)
+          weeklyPlan.when(
+            data: (plan) {
+              if (plan == null) {
+                return const Text(
+                  'Haftalik plan icin daha fazla veri gerekiyor.',
+                  style: TextStyle(color: Color(0xFFD0D5DD)),
+                );
+              }
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  const Text(
+                    'Plan penceresi',
+                    style: TextStyle(
+                      color: Color(0xFFE8E8E8),
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  Text(
+                    plan.headline,
+                    style: const TextStyle(
+                      color: Color(0xFFE8E8E8),
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                      height: 1.45,
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  ...plan.sessions.take(3).map(
+                        (session) => Padding(
+                          padding: const EdgeInsets.only(bottom: 10),
+                          child: _MobileListTile(
+                            title: session.focus,
+                            subtitle: session.drill,
+                            trailing: '${session.durationMinutes} dk',
+                          ),
+                        ),
+                      ),
+                ],
+              );
+            },
+            loading: () => const LinearProgressIndicator(),
+            error: (error, _) => Text(
+              error.toString(),
+              style: const TextStyle(color: Color(0xFFF4B4B4)),
+            ),
+          ),
+        if (_mobileTab == _MobileDashboardTab.report)
+          weeklyReport.when(
+            data: (report) {
+              if (report == null) {
+                return const Text(
+                  'Haftalik rapor icin yeterli veri yok.',
+                  style: TextStyle(color: Color(0xFFD0D5DD)),
+                );
+              }
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  const Text(
+                    'Rapor penceresi',
+                    style: TextStyle(
+                      color: Color(0xFFE8E8E8),
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  Text(
+                    report.headline,
+                    style: const TextStyle(
+                      color: Color(0xFFE8E8E8),
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                      height: 1.45,
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  ...report.summaryPoints.take(3).map(
+                        (item) => Padding(
+                          padding: const EdgeInsets.only(bottom: 8),
+                          child: Text(
+                            '• $item',
+                            style: const TextStyle(
+                              color: Color(0xFFD0D5DD),
+                              height: 1.45,
+                            ),
+                          ),
+                        ),
+                      ),
+                ],
+              );
+            },
+            loading: () => const LinearProgressIndicator(),
+            error: (error, _) => Text(
+              error.toString(),
+              style: const TextStyle(color: Color(0xFFF4B4B4)),
+            ),
+          ),
+        if (_mobileTab == _MobileDashboardTab.games)
+          recentGames.when(
+            data: (games) {
+              if (games.isEmpty) {
+                return const Text(
+                  'Gosterilecek oyun yok.',
+                  style: TextStyle(color: Color(0xFFD0D5DD)),
+                );
+              }
+              return Column(
+                children: games.take(4).map((game) {
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: _MobileListTile(
+                      title: game.localizedTitle,
+                      subtitle: game.opening?.localizedDisplayName ??
+                          'Acilis tespit edilmedi',
+                      trailing: 'Ac',
+                    ),
+                  );
+                }).toList(),
+              );
+            },
+            loading: () => const LinearProgressIndicator(),
+            error: (error, _) => Text(
+              error.toString(),
+              style: const TextStyle(color: Color(0xFFF4B4B4)),
+            ),
+          ),
+      ],
     );
   }
 }
@@ -1369,48 +1706,13 @@ class _MobileShellBrand extends StatelessWidget {
   }
 }
 
-class _MobileWorkspaceHeader extends StatelessWidget {
-  const _MobileWorkspaceHeader({
-    required this.title,
-    required this.subtitle,
-  });
-
-  final String title;
-  final String subtitle;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: <Widget>[
-        const Text(
-          'Masa',
-          style: TextStyle(
-            color: Color(0xFFE8E8E8),
-            fontSize: 24,
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-        const SizedBox(height: 4),
-        Text(
-          subtitle,
-          style: const TextStyle(
-            color: Color(0xFF98A2B3),
-            height: 1.4,
-          ),
-        ),
-      ],
-    );
-  }
-}
-
 class _MobilePanelCard extends StatelessWidget {
   const _MobilePanelCard({
-    required this.title,
+    this.title,
     required this.child,
   });
 
-  final String title;
+  final String? title;
   final Widget child;
 
   @override
@@ -1425,14 +1727,16 @@ class _MobilePanelCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          Text(
-            title,
-            style: const TextStyle(
-              color: Color(0xFFE8E8E8),
-              fontWeight: FontWeight.w700,
+          if (title != null) ...<Widget>[
+            Text(
+              title!,
+              style: const TextStyle(
+                color: Color(0xFFE8E8E8),
+                fontWeight: FontWeight.w700,
+              ),
             ),
-          ),
-          const SizedBox(height: 12),
+            const SizedBox(height: 12),
+          ],
           child,
         ],
       ),
@@ -1440,81 +1744,40 @@ class _MobilePanelCard extends StatelessWidget {
   }
 }
 
-class _MobileActionTile extends StatelessWidget {
-  const _MobileActionTile({
-    required this.title,
-    required this.subtitle,
-    required this.accent,
-    required this.icon,
-    required this.onTap,
-    this.enabled = true,
+class _MobileNavButton extends StatelessWidget {
+  const _MobileNavButton({
+    required this.label,
+    this.selected = false,
+    this.onTap,
   });
 
-  final String title;
-  final String subtitle;
-  final Color accent;
-  final IconData icon;
-  final VoidCallback onTap;
-  final bool enabled;
+  final String label;
+  final bool selected;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: const Color(0xFF2B2B2B),
-      borderRadius: BorderRadius.circular(12),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(12),
-        onTap: enabled ? onTap : null,
+    return Padding(
+      padding: const EdgeInsets.only(right: 8),
+      child: GestureDetector(
+        onTap: onTap,
         child: Container(
-          padding: const EdgeInsets.all(14),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
           decoration: BoxDecoration(
+            color: selected ? const Color(0xFF213836) : Colors.transparent,
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: const Color(0xFF3A3A3A)),
+            border: Border.all(
+              color:
+                  selected ? const Color(0xFF31514D) : const Color(0xFF3A3A3A),
+            ),
           ),
-          child: Row(
-            children: <Widget>[
-              Container(
-                width: 42,
-                height: 42,
-                decoration: BoxDecoration(
-                  color: accent.withValues(alpha: 0.14),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Icon(
-                  icon,
-                  color: enabled ? accent : const Color(0xFF667085),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    Text(
-                      title,
-                      style: TextStyle(
-                        color: enabled
-                            ? const Color(0xFFE8E8E8)
-                            : const Color(0xFF98A2B3),
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      subtitle,
-                      style: const TextStyle(
-                        color: Color(0xFF98A2B3),
-                        height: 1.4,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Icon(
-                Icons.arrow_forward_rounded,
-                color: enabled ? accent : const Color(0xFF667085),
-              ),
-            ],
+          child: Text(
+            label,
+            style: TextStyle(
+              color:
+                  selected ? const Color(0xFF3FC9BC) : const Color(0xFFE8E8E8),
+              fontWeight: FontWeight.w700,
+            ),
           ),
         ),
       ),
@@ -1522,8 +1785,40 @@ class _MobileActionTile extends StatelessWidget {
   }
 }
 
-class _ShellMetricChip extends StatelessWidget {
-  const _ShellMetricChip({
+class _MobileActionPill extends StatelessWidget {
+  const _MobileActionPill({
+    required this.label,
+    required this.onTap,
+    this.filled = false,
+  });
+
+  final String label;
+  final VoidCallback onTap;
+  final bool filled;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(right: 10),
+      child: OutlinedButton(
+        style: OutlinedButton.styleFrom(
+          foregroundColor:
+              filled ? const Color(0xFF0E1F1D) : const Color(0xFFE8E8E8),
+          backgroundColor: filled ? const Color(0xFF3FC9BC) : null,
+          side: BorderSide(
+            color: filled ? const Color(0xFF3FC9BC) : const Color(0xFF3A3A3A),
+          ),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        ),
+        onPressed: onTap,
+        child: Text(label),
+      ),
+    );
+  }
+}
+
+class _ShellStatusChip extends StatelessWidget {
+  const _ShellStatusChip({
     required this.label,
     required this.value,
   });
@@ -1536,16 +1831,144 @@ class _ShellMetricChip extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: BoxDecoration(
-        color: const Color(0xFF343434),
+        color: const Color(0xFF3A3A3A),
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: const Color(0xFF3A3A3A)),
       ),
       child: Text(
         '$label: $value',
         style: const TextStyle(
-          color: Color(0xFFE8E8E8),
-          fontWeight: FontWeight.w700,
+          color: Color(0xFFD0D5DD),
+          fontWeight: FontWeight.w600,
         ),
+      ),
+    );
+  }
+}
+
+class _MobileDashboardTabButton extends StatelessWidget {
+  const _MobileDashboardTabButton({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+        decoration: BoxDecoration(
+          color: selected ? const Color(0xFF3FC9BC) : const Color(0xFF3A3A3A),
+          borderRadius: BorderRadius.circular(6),
+          border: Border.all(color: const Color(0xFF555555)),
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            color: selected ? const Color(0xFF0E1F1D) : const Color(0xFFE8E8E8),
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _MobileSummaryRow extends StatelessWidget {
+  const _MobileSummaryRow({
+    required this.label,
+    required this.value,
+  });
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Row(
+        children: <Widget>[
+          SizedBox(
+            width: 120,
+            child: Text(
+              label,
+              style: const TextStyle(color: Color(0xFF98A2B3)),
+            ),
+          ),
+          Expanded(
+            child: Text(
+              value,
+              style: const TextStyle(
+                color: Color(0xFFE8E8E8),
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _MobileListTile extends StatelessWidget {
+  const _MobileListTile({
+    required this.title,
+    required this.subtitle,
+    required this.trailing,
+  });
+
+  final String title;
+  final String subtitle;
+  final String trailing;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: const Color(0xFF3A3A3A),
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Row(
+        children: <Widget>[
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text(
+                  title,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: Color(0xFFE8E8E8),
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  subtitle,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(color: Color(0xFF98A2B3)),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 10),
+          Text(
+            trailing,
+            style: const TextStyle(
+              color: Color(0xFFE8E8E8),
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ],
       ),
     );
   }
