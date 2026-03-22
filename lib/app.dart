@@ -25,24 +25,147 @@ class ChessCoachApp extends ConsumerWidget {
     final themeMode = ref.watch(themeModeProvider);
     if (isMobilePlatform) {
       final mobileThemeMode = material.ThemeMode.values.byName(themeMode.name);
+      final mobileLightScheme = const material.ColorScheme(
+        brightness: material.Brightness.light,
+        primary: material.Color(0xFF3FC9BC),
+        onPrimary: material.Color(0xFF0F1115),
+        secondary: material.Color(0xFF2F5D58),
+        onSecondary: material.Color(0xFFF3F3F3),
+        error: material.Color(0xFFD86262),
+        onError: material.Color(0xFFF3F3F3),
+        surface: material.Color(0xFFF4F5F7),
+        onSurface: material.Color(0xFF16181C),
+      );
+      final mobileDarkScheme = const material.ColorScheme(
+        brightness: material.Brightness.dark,
+        primary: material.Color(0xFF3FC9BC),
+        onPrimary: material.Color(0xFF0F1115),
+        secondary: material.Color(0xFF2F5D58),
+        onSecondary: material.Color(0xFFF3F3F3),
+        error: material.Color(0xFFE06464),
+        onError: material.Color(0xFFF3F3F3),
+        surface: material.Color(0xFF242424),
+        onSurface: material.Color(0xFFE4E4E4),
+      );
       return material.MaterialApp(
         title: 'ChessCoach',
         debugShowCheckedModeBanner: false,
         themeMode: mobileThemeMode,
         theme: material.ThemeData(
-          colorScheme: material.ColorScheme.fromSeed(
-            seedColor: const material.Color(0xFF0F766E),
-            brightness: material.Brightness.light,
+          colorScheme: mobileLightScheme,
+          scaffoldBackgroundColor: const material.Color(0xFFF4F5F7),
+          canvasColor: const material.Color(0xFFF4F5F7),
+          dividerColor: const material.Color(0xFFD6DAE1),
+          cardColor: const material.Color(0xFFFFFFFF),
+          splashColor: const material.Color(0x143FC9BC),
+          highlightColor: const material.Color(0x0F3FC9BC),
+          appBarTheme: const material.AppBarTheme(
+            backgroundColor: material.Color(0xFFFFFFFF),
+            foregroundColor: material.Color(0xFF16181C),
+            elevation: 0,
+            surfaceTintColor: material.Colors.transparent,
           ),
-          scaffoldBackgroundColor: const material.Color(0xFFF5F7F4),
+          filledButtonTheme: material.FilledButtonThemeData(
+            style: material.FilledButton.styleFrom(
+              backgroundColor: const material.Color(0xFF3FC9BC),
+              foregroundColor: const material.Color(0xFF0F1115),
+              shape: material.RoundedRectangleBorder(
+                borderRadius: material.BorderRadius.circular(12),
+              ),
+            ),
+          ),
+          outlinedButtonTheme: material.OutlinedButtonThemeData(
+            style: material.OutlinedButton.styleFrom(
+              foregroundColor: const material.Color(0xFF16181C),
+              side:
+                  const material.BorderSide(color: material.Color(0xFFD6DAE1)),
+              shape: material.RoundedRectangleBorder(
+                borderRadius: material.BorderRadius.circular(12),
+              ),
+            ),
+          ),
+          inputDecorationTheme: material.InputDecorationTheme(
+            filled: true,
+            fillColor: const material.Color(0xFFFFFFFF),
+            border: material.OutlineInputBorder(
+              borderRadius: material.BorderRadius.circular(12),
+              borderSide: const material.BorderSide(
+                color: material.Color(0xFFD6DAE1),
+              ),
+            ),
+            enabledBorder: material.OutlineInputBorder(
+              borderRadius: material.BorderRadius.circular(12),
+              borderSide: const material.BorderSide(
+                color: material.Color(0xFFD6DAE1),
+              ),
+            ),
+            focusedBorder: material.OutlineInputBorder(
+              borderRadius: material.BorderRadius.circular(12),
+              borderSide: const material.BorderSide(
+                color: material.Color(0xFF3FC9BC),
+                width: 1.4,
+              ),
+            ),
+          ),
           useMaterial3: true,
         ),
         darkTheme: material.ThemeData(
-          colorScheme: material.ColorScheme.fromSeed(
-            seedColor: const material.Color(0xFF14B8A6),
-            brightness: material.Brightness.dark,
+          colorScheme: mobileDarkScheme,
+          scaffoldBackgroundColor: const material.Color(0xFF202020),
+          canvasColor: const material.Color(0xFF202020),
+          dividerColor: const material.Color(0xFF353535),
+          cardColor: const material.Color(0xFF242424),
+          splashColor: const material.Color(0x143FC9BC),
+          highlightColor: const material.Color(0x0F3FC9BC),
+          appBarTheme: const material.AppBarTheme(
+            backgroundColor: material.Color(0xFF1A1A1A),
+            foregroundColor: material.Color(0xFFE4E4E4),
+            elevation: 0,
+            surfaceTintColor: material.Colors.transparent,
           ),
-          scaffoldBackgroundColor: const material.Color(0xFF0E1414),
+          filledButtonTheme: material.FilledButtonThemeData(
+            style: material.FilledButton.styleFrom(
+              backgroundColor: const material.Color(0xFF3FC9BC),
+              foregroundColor: const material.Color(0xFF0F1115),
+              shape: material.RoundedRectangleBorder(
+                borderRadius: material.BorderRadius.circular(12),
+              ),
+            ),
+          ),
+          outlinedButtonTheme: material.OutlinedButtonThemeData(
+            style: material.OutlinedButton.styleFrom(
+              foregroundColor: const material.Color(0xFFE4E4E4),
+              side:
+                  const material.BorderSide(color: material.Color(0xFF404040)),
+              backgroundColor: const material.Color(0xFF2A2A2A),
+              shape: material.RoundedRectangleBorder(
+                borderRadius: material.BorderRadius.circular(12),
+              ),
+            ),
+          ),
+          inputDecorationTheme: material.InputDecorationTheme(
+            filled: true,
+            fillColor: const material.Color(0xFF2A2A2A),
+            border: material.OutlineInputBorder(
+              borderRadius: material.BorderRadius.circular(12),
+              borderSide: const material.BorderSide(
+                color: material.Color(0xFF404040),
+              ),
+            ),
+            enabledBorder: material.OutlineInputBorder(
+              borderRadius: material.BorderRadius.circular(12),
+              borderSide: const material.BorderSide(
+                color: material.Color(0xFF404040),
+              ),
+            ),
+            focusedBorder: material.OutlineInputBorder(
+              borderRadius: material.BorderRadius.circular(12),
+              borderSide: const material.BorderSide(
+                color: material.Color(0xFF3FC9BC),
+                width: 1.4,
+              ),
+            ),
+          ),
           useMaterial3: true,
         ),
         home: const MobileAuthGatePage(),
