@@ -1387,11 +1387,11 @@ class _TabButton extends StatelessWidget {
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
           decoration: BoxDecoration(
-            color: selected ? const Color(0xFF3FC9BC) : const Color(0xFF2B2B2B),
+            color: selected ? const Color(0xFF3FC9BC) : const Color(0xFF252525),
             borderRadius: BorderRadius.circular(10),
             border: Border.all(
               color:
-                  selected ? const Color(0xFF3FC9BC) : const Color(0xFF3A3A3A),
+                  selected ? const Color(0xFF3FC9BC) : const Color(0xFF353535),
             ),
           ),
           child: Text(
@@ -1400,6 +1400,7 @@ class _TabButton extends StatelessWidget {
               color:
                   selected ? const Color(0xFF0F1115) : const Color(0xFFD0D5DD),
               fontWeight: FontWeight.w700,
+              fontSize: 13,
             ),
           ),
         ),
