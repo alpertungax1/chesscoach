@@ -166,28 +166,32 @@ class _MobileAnalysisPageState extends ConsumerState<MobileAnalysisPage> {
                                 controller.jumpToPly(game?.moves.length ?? 0),
                           ),
                           const SizedBox(height: 14),
-                          Wrap(
-                            spacing: 8,
-                            runSpacing: 8,
-                            children: <Widget>[
-                              _StatusChip(
-                                label: 'Motor',
-                                value: state.analyses.isEmpty
-                                    ? 'Beklemede'
-                                    : 'Hazir',
-                              ),
-                              _StatusChip(
-                                label: 'Analiz',
-                                value: state.isAnalyzing
-                                    ? (state.analysisStepLabel ?? 'Suruyor')
-                                    : 'Beklemede',
-                                accent: state.isAnalyzing,
-                              ),
-                              _StatusChip(
-                                label: 'Hamle',
-                                value: selectedMoveLabel,
-                              ),
-                            ],
+                          Text(
+                            [
+                              'Motor: ${state.analyses.isEmpty ? 'Beklemede' : 'Hazir'}',
+                              'Analiz: ${state.isAnalyzing ? (state.analysisStepLabel ?? 'Suruyor') : 'Beklemede'}',
+                              'Hamle: $selectedMoveLabel',
+                            ].join('  •  '),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: Color(0xFFE2E2E2),
+                              fontWeight: FontWeight.w600,
+                              height: 1.3,
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            [
+                              'Not: ${state.annotations.length} motor kaydi',
+                              'Detay: ${game == null ? 'Oyun bekleniyor' : 'Tahta ve notasyon hazir'}',
+                            ].join('  •  '),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: Color(0xFF9BA3AF),
+                              height: 1.25,
+                            ),
                           ),
                           const SizedBox(height: 12),
                           Container(
@@ -431,7 +435,7 @@ class _ShellHeaderCard extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 12),
           Wrap(
             spacing: 8,
             runSpacing: 8,
@@ -445,25 +449,44 @@ class _ShellHeaderCard extends StatelessWidget {
               _StatusChip(label: 'Acilis', value: ecoLabel),
             ],
           ),
-          const SizedBox(height: 14),
-          Text(
-            game?.localizedTitle ?? 'Oyun secilmedi',
-            style: const TextStyle(
-              color: Color(0xFFF3F3F3),
-              fontSize: 28,
-              fontWeight: FontWeight.w800,
-              height: 1.06,
+          const SizedBox(height: 12),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: const Color(0xFF242424),
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: const Color(0xFF353535)),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text(
+                  game?.localizedTitle ?? 'Oyun secilmedi',
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: Color(0xFFF3F3F3),
+                    fontSize: 20,
+                    fontWeight: FontWeight.w800,
+                    height: 1.15,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  selectedMoveLabel,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: Color(0xFFD5D7DB),
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
             ),
           ),
-          const SizedBox(height: 10),
-          Text(
-            selectedMoveLabel,
-            style: const TextStyle(
-              color: Color(0xFFD5D7DB),
-              fontSize: 14,
-            ),
-          ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 12),
           Wrap(
             spacing: 10,
             runSpacing: 10,
