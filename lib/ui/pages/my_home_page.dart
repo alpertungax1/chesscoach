@@ -2786,11 +2786,11 @@ class _MobileActionPill extends StatelessWidget {
           foregroundColor:
               filled ? const Color(0xFF0E1F1D) : const Color(0xFFE8E8E8),
           backgroundColor:
-              filled ? const Color(0xFF3FC9BC) : const Color(0xFF2A2A2A),
+              filled ? const Color(0xFF3FC9BC) : const Color(0xFF2B2B2B),
           side: BorderSide(
             color: filled ? const Color(0xFF3FC9BC) : const Color(0xFF3A3A3A),
           ),
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(10),
           ),
@@ -2801,7 +2801,13 @@ class _MobileActionPill extends StatelessWidget {
           children: <Widget>[
             Icon(icon, size: 16),
             const SizedBox(width: 8),
-            Text(label),
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: filled ? FontWeight.w700 : FontWeight.w600,
+              ),
+            ),
           ],
         ),
       ),
