@@ -68,25 +68,48 @@ class _MobileAnalysisPageState extends ConsumerState<MobileAnalysisPage> {
         foregroundColor: const Color(0xFFF3F3F3),
         elevation: 0,
         titleSpacing: 12,
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+        title: Row(
           children: <Widget>[
-            Text(
-              game?.localizedTitle ?? 'Detayli Analiz',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.w700,
+            Container(
+              width: 36,
+              height: 36,
+              decoration: BoxDecoration(
+                color: const Color(0xFF223836),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: const Color(0xFF31514D)),
+              ),
+              child: const Icon(
+                Icons.sports_esports_rounded,
+                color: Color(0xFF55D6CA),
+                size: 18,
               ),
             ),
-            Text(
-              '$openingLabel • $ecoLabel',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                fontSize: 12,
-                color: Color(0xFF9BA3AF),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  const Text(
+                    'ChessCoach',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  Text(
+                    game == null
+                        ? 'Desktop Workspace • Detayli Analiz'
+                        : '$openingLabel • $ecoLabel',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: Color(0xFF9BA3AF),
+                    ),
+                  ),
+                ],
               ),
             ),
           ],
