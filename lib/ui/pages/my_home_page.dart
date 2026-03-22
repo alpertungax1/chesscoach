@@ -12,6 +12,8 @@ import 'package:chesscoach/ui/platform/platform_utils.dart';
 
 enum _RecentFilter { all, analyzed, pending }
 
+enum _MobileShellSection { desk, batch, coach, games, puzzle, settings }
+
 enum _MobileDashboardTab { progress, opening, plan, report, games }
 
 class MyHomePage extends ConsumerStatefulWidget {
@@ -23,6 +25,7 @@ class MyHomePage extends ConsumerStatefulWidget {
 
 class _MyHomePageState extends ConsumerState<MyHomePage> {
   _RecentFilter _recentFilter = _RecentFilter.all;
+  _MobileShellSection _mobileSection = _MobileShellSection.desk;
   _MobileDashboardTab _mobileTab = _MobileDashboardTab.progress;
 
   @override
@@ -1059,26 +1062,57 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                           children: <Widget>[
                             _MobileNavButton(
                               label: 'Masa',
-                              selected: true,
-                              onTap: () {},
+                              selected:
+                                  _mobileSection == _MobileShellSection.desk,
+                              onTap: () => setState(
+                                () => _mobileSection = _MobileShellSection.desk,
+                              ),
                             ),
                             _MobileNavButton(
                               label: 'Coklu Analiz',
-                              onTap: () async {
-                                if (activeGame != null) {
-                                  await Navigator.of(context).push(
-                                    MaterialPageRoute<void>(
-                                      builder: (_) =>
-                                          const MobileAnalysisPage(),
-                                    ),
-                                  );
-                                }
-                              },
+                              selected:
+                                  _mobileSection == _MobileShellSection.batch,
+                              onTap: () => setState(
+                                () =>
+                                    _mobileSection = _MobileShellSection.batch,
+                              ),
                             ),
-                            const _MobileNavButton(label: 'Antrenor'),
-                            const _MobileNavButton(label: 'Oyunlar'),
-                            const _MobileNavButton(label: 'Puzzle'),
-                            const _MobileNavButton(label: 'Ayar'),
+                            _MobileNavButton(
+                              label: 'Antrenor',
+                              selected:
+                                  _mobileSection == _MobileShellSection.coach,
+                              onTap: () => setState(
+                                () =>
+                                    _mobileSection = _MobileShellSection.coach,
+                              ),
+                            ),
+                            _MobileNavButton(
+                              label: 'Oyunlar',
+                              selected:
+                                  _mobileSection == _MobileShellSection.games,
+                              onTap: () => setState(
+                                () =>
+                                    _mobileSection = _MobileShellSection.games,
+                              ),
+                            ),
+                            _MobileNavButton(
+                              label: 'Puzzle',
+                              selected:
+                                  _mobileSection == _MobileShellSection.puzzle,
+                              onTap: () => setState(
+                                () =>
+                                    _mobileSection = _MobileShellSection.puzzle,
+                              ),
+                            ),
+                            _MobileNavButton(
+                              label: 'Ayar',
+                              selected: _mobileSection ==
+                                  _MobileShellSection.settings,
+                              onTap: () => setState(
+                                () => _mobileSection =
+                                    _MobileShellSection.settings,
+                              ),
+                            ),
                           ],
                         ),
                       ),
@@ -1115,260 +1149,20 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                         ),
                       ),
                       const SizedBox(height: 12),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 10,
-                        ),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFF242424),
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: const Color(0xFF353535)),
-                        ),
-                        child: const Row(
-                          children: <Widget>[
-                            Icon(
-                              Icons.dashboard_outlined,
-                              color: Color(0xFF3FC9BC),
-                              size: 18,
-                            ),
-                            SizedBox(width: 8),
-                            Expanded(
-                              child: Text(
-                                'Masa workspace mobil yerlesimi',
-                                style: TextStyle(
-                                  color: Color(0xFFE8E8E8),
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      _MobilePanelCard(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: <Widget>[
-                            Wrap(
-                              spacing: 10,
-                              runSpacing: 10,
-                              children: <Widget>[
-                                _ShellStatusChip(
-                                  label: 'Motor',
-                                  value: isEngineReady ? 'Hazir' : 'Eksik',
-                                ),
-                                _ShellStatusChip(
-                                  label: 'Analiz',
-                                  value: analysisState.isAnalyzing
-                                      ? 'Suruyor'
-                                      : 'Beklemede',
-                                ),
-                                _ShellStatusChip(
-                                  label: 'Hamle',
-                                  value: analysisState.currentPly <= 0
-                                      ? '-'
-                                      : '${analysisState.currentPly}',
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 18),
-                            Text(
-                              headerTitle,
-                              style: const TextStyle(
-                                color: Color(0xFFE8E8E8),
-                                fontSize: 20,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                            const SizedBox(height: 10),
-                            Text(
-                              progressSnapshot.valueOrNull?.headline ??
-                                  'Tum zamanlar icinde oyun kalitesi toparlaniyor.',
-                              style: const TextStyle(
-                                color: Color(0xFFD0D5DD),
-                                height: 1.5,
-                              ),
-                            ),
-                            const SizedBox(height: 6),
-                            Text(
-                              openingSnapshot.valueOrNull?.headline ??
-                                  'Acilis ve plan katmani secilen pencereye gore burada ozetlenir.',
-                              style: const TextStyle(
-                                color: Color(0xFF98A2B3),
-                                height: 1.5,
-                              ),
-                            ),
-                            const SizedBox(height: 18),
-                            SizedBox(
-                              width: double.infinity,
-                              child: FilledButton(
-                                style: FilledButton.styleFrom(
-                                  backgroundColor: accent,
-                                  foregroundColor: const Color(0xFF0E1F1D),
-                                  padding:
-                                      const EdgeInsets.symmetric(vertical: 14),
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(10),
-                                  ),
-                                ),
-                                onPressed: () async {
-                                  if (activeGame == null) {
-                                    await controller.loadDemoGame();
-                                  }
-                                  if (context.mounted &&
-                                      ref.read(analysisProvider).game != null) {
-                                    await Navigator.of(context).push(
-                                      MaterialPageRoute<void>(
-                                        builder: (_) =>
-                                            const MobileAnalysisPage(),
-                                      ),
-                                    );
-                                  }
-                                },
-                                child: const Text('Detayli Analizi Ac'),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      _MobilePanelCard(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: <Widget>[
-                            const Text(
-                              'Son oyunlar',
-                              style: TextStyle(
-                                color: Color(0xFFE8E8E8),
-                                fontSize: 15,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                            const SizedBox(height: 12),
-                            recentGames.when(
-                              data: (games) {
-                                if (games.isEmpty) {
-                                  return const Text(
-                                    'Kutuphane bos. Ilk oyunu yukleyelim.',
-                                    style: TextStyle(color: Color(0xFFD0D5DD)),
-                                  );
-                                }
-
-                                return Column(
-                                  children: games.take(5).map((game) {
-                                    final analyzed = game.summary != null;
-                                    return Padding(
-                                      padding: const EdgeInsets.only(bottom: 8),
-                                      child: Container(
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 12,
-                                          vertical: 10,
-                                        ),
-                                        decoration: BoxDecoration(
-                                          color: const Color(0xFF353535),
-                                          borderRadius:
-                                              BorderRadius.circular(10),
-                                          border: Border.all(
-                                            color: const Color(0xFF414141),
-                                          ),
-                                        ),
-                                        child: Row(
-                                          children: <Widget>[
-                                            Icon(
-                                              analyzed
-                                                  ? Icons.check_rounded
-                                                  : Icons.schedule_rounded,
-                                              color: accent,
-                                              size: 18,
-                                            ),
-                                            const SizedBox(width: 10),
-                                            Expanded(
-                                              child: Column(
-                                                crossAxisAlignment:
-                                                    CrossAxisAlignment.start,
-                                                children: <Widget>[
-                                                  Text(
-                                                    game.localizedTitle,
-                                                    maxLines: 1,
-                                                    overflow:
-                                                        TextOverflow.ellipsis,
-                                                    style: const TextStyle(
-                                                      color: Color(0xFFE8E8E8),
-                                                      fontWeight:
-                                                          FontWeight.w700,
-                                                    ),
-                                                  ),
-                                                  const SizedBox(height: 3),
-                                                  Text(
-                                                    game.opening
-                                                            ?.localizedDisplayName ??
-                                                        'Acilis tespit edilmedi',
-                                                    maxLines: 1,
-                                                    overflow:
-                                                        TextOverflow.ellipsis,
-                                                    style: const TextStyle(
-                                                      color: Color(0xFF98A2B3),
-                                                    ),
-                                                  ),
-                                                ],
-                                              ),
-                                            ),
-                                            const SizedBox(width: 10),
-                                            OutlinedButton(
-                                              style: OutlinedButton.styleFrom(
-                                                foregroundColor:
-                                                    const Color(0xFFE8E8E8),
-                                                side: const BorderSide(
-                                                  color: Color(0xFF555555),
-                                                ),
-                                                minimumSize: const Size(58, 40),
-                                                backgroundColor:
-                                                    const Color(0xFF3B3B3B),
-                                              ),
-                                              onPressed: () async {
-                                                await controller.loadGame(game);
-                                                if (context.mounted) {
-                                                  await Navigator.of(context)
-                                                      .push(
-                                                    MaterialPageRoute<void>(
-                                                      builder: (_) =>
-                                                          const MobileAnalysisPage(),
-                                                    ),
-                                                  );
-                                                }
-                                              },
-                                              child: const Text('Ac'),
-                                            ),
-                                          ],
-                                        ),
-                                      ),
-                                    );
-                                  }).toList(),
-                                );
-                              },
-                              loading: () => const LinearProgressIndicator(),
-                              error: (error, _) => Text(
-                                error.toString(),
-                                style: const TextStyle(
-                                  color: Color(0xFFF4B4B4),
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      _MobilePanelCard(
-                        child: _buildMobileDashboardPanel(
-                          context,
-                          progressSnapshot: progressSnapshot,
-                          openingSnapshot: openingSnapshot,
-                          weeklyPlan: weeklyPlan,
-                          weeklyReport: weeklyReport,
-                          recentGames: recentGames,
-                          selectedPeriod: selectedPeriod,
-                        ),
+                      ..._buildMobileSectionContent(
+                        context,
+                        controller: controller,
+                        analysisState: analysisState,
+                        recentGames: recentGames,
+                        selectedPeriod: selectedPeriod,
+                        progressSnapshot: progressSnapshot,
+                        openingSnapshot: openingSnapshot,
+                        weeklyPlan: weeklyPlan,
+                        weeklyReport: weeklyReport,
+                        isEngineReady: isEngineReady,
+                        headerTitle: headerTitle,
+                        accent: accent,
+                        activeGame: activeGame,
                       ),
                     ],
                   ),
@@ -1389,7 +1183,9 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
     required AsyncValue<WeeklyReportSnapshot?> weeklyReport,
     required AsyncValue<List<StoredGame>> recentGames,
     required ProgressPeriod selectedPeriod,
+    _MobileDashboardTab? forcedTab,
   }) {
+    final activeTab = forcedTab ?? _mobileTab;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
@@ -1399,35 +1195,35 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
           children: <Widget>[
             _MobileDashboardTabButton(
               label: 'Gelisim',
-              selected: _mobileTab == _MobileDashboardTab.progress,
+              selected: activeTab == _MobileDashboardTab.progress,
               onTap: () => setState(
                 () => _mobileTab = _MobileDashboardTab.progress,
               ),
             ),
             _MobileDashboardTabButton(
               label: 'Acilis',
-              selected: _mobileTab == _MobileDashboardTab.opening,
+              selected: activeTab == _MobileDashboardTab.opening,
               onTap: () => setState(
                 () => _mobileTab = _MobileDashboardTab.opening,
               ),
             ),
             _MobileDashboardTabButton(
               label: 'Plan',
-              selected: _mobileTab == _MobileDashboardTab.plan,
+              selected: activeTab == _MobileDashboardTab.plan,
               onTap: () => setState(
                 () => _mobileTab = _MobileDashboardTab.plan,
               ),
             ),
             _MobileDashboardTabButton(
               label: 'Rapor',
-              selected: _mobileTab == _MobileDashboardTab.report,
+              selected: activeTab == _MobileDashboardTab.report,
               onTap: () => setState(
                 () => _mobileTab = _MobileDashboardTab.report,
               ),
             ),
             _MobileDashboardTabButton(
               label: 'Oyunlar',
-              selected: _mobileTab == _MobileDashboardTab.games,
+              selected: activeTab == _MobileDashboardTab.games,
               onTap: () => setState(
                 () => _mobileTab = _MobileDashboardTab.games,
               ),
@@ -1435,7 +1231,7 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
           ],
         ),
         const SizedBox(height: 14),
-        if (_mobileTab == _MobileDashboardTab.progress)
+        if (activeTab == _MobileDashboardTab.progress)
           progressSnapshot.when(
             data: (snapshot) {
               if (snapshot == null) {
@@ -1526,7 +1322,7 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
               style: const TextStyle(color: Color(0xFFF4B4B4)),
             ),
           ),
-        if (_mobileTab == _MobileDashboardTab.opening)
+        if (activeTab == _MobileDashboardTab.opening)
           openingSnapshot.when(
             data: (snapshot) {
               if (snapshot == null) {
@@ -1609,7 +1405,7 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
               style: const TextStyle(color: Color(0xFFF4B4B4)),
             ),
           ),
-        if (_mobileTab == _MobileDashboardTab.plan)
+        if (activeTab == _MobileDashboardTab.plan)
           weeklyPlan.when(
             data: (plan) {
               if (plan == null) {
@@ -1680,7 +1476,7 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
               style: const TextStyle(color: Color(0xFFF4B4B4)),
             ),
           ),
-        if (_mobileTab == _MobileDashboardTab.report)
+        if (activeTab == _MobileDashboardTab.report)
           weeklyReport.when(
             data: (report) {
               if (report == null) {
@@ -1756,7 +1552,7 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
               style: const TextStyle(color: Color(0xFFF4B4B4)),
             ),
           ),
-        if (_mobileTab == _MobileDashboardTab.games)
+        if (activeTab == _MobileDashboardTab.games)
           recentGames.when(
             data: (games) {
               if (games.isEmpty) {
@@ -1786,6 +1582,518 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
             ),
           ),
       ],
+    );
+  }
+
+  List<Widget> _buildMobileSectionContent(
+    BuildContext context, {
+    required AnalysisController controller,
+    required AnalysisState analysisState,
+    required AsyncValue<List<StoredGame>> recentGames,
+    required ProgressPeriod selectedPeriod,
+    required AsyncValue<ProgressSnapshot?> progressSnapshot,
+    required AsyncValue<OpeningProfileSnapshot?> openingSnapshot,
+    required AsyncValue<WeeklyTrainingPlan?> weeklyPlan,
+    required AsyncValue<WeeklyReportSnapshot?> weeklyReport,
+    required bool isEngineReady,
+    required String headerTitle,
+    required Color accent,
+    required StoredGame? activeGame,
+  }) {
+    final introBanner = Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: 12,
+        vertical: 10,
+      ),
+      decoration: BoxDecoration(
+        color: const Color(0xFF242424),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: const Color(0xFF353535)),
+      ),
+      child: Row(
+        children: <Widget>[
+          Icon(
+            _mobileSection == _MobileShellSection.desk
+                ? Icons.dashboard_outlined
+                : _mobileSection == _MobileShellSection.batch
+                    ? Icons.analytics_outlined
+                    : _mobileSection == _MobileShellSection.coach
+                        ? Icons.forum_outlined
+                        : _mobileSection == _MobileShellSection.games
+                            ? Icons.collections_bookmark_outlined
+                            : _mobileSection == _MobileShellSection.puzzle
+                                ? Icons.extension_outlined
+                                : Icons.settings_outlined,
+            color: const Color(0xFF3FC9BC),
+            size: 18,
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              switch (_mobileSection) {
+                _MobileShellSection.desk => 'Masa workspace mobil yerlesimi',
+                _MobileShellSection.batch => 'Coklu analiz kontrol paneli',
+                _MobileShellSection.coach => 'Antrenor ve plan paneli',
+                _MobileShellSection.games => 'Oyun kutuphanesi ve gecisler',
+                _MobileShellSection.puzzle => 'Puzzle ve odak alani',
+                _MobileShellSection.settings => 'Profil ve sistem ayarlari',
+              },
+              style: const TextStyle(
+                color: Color(0xFFE8E8E8),
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+
+    final deskPanels = <Widget>[
+      _buildMobileOverviewCard(
+        context,
+        analysisState: analysisState,
+        progressSnapshot: progressSnapshot,
+        openingSnapshot: openingSnapshot,
+        isEngineReady: isEngineReady,
+        headerTitle: headerTitle,
+        accent: accent,
+        controller: controller,
+        activeGame: activeGame,
+      ),
+      const SizedBox(height: 12),
+      _buildMobileRecentGamesCard(
+        context,
+        recentGames: recentGames,
+        controller: controller,
+        accent: accent,
+      ),
+      const SizedBox(height: 12),
+      _MobilePanelCard(
+        child: _buildMobileDashboardPanel(
+          context,
+          progressSnapshot: progressSnapshot,
+          openingSnapshot: openingSnapshot,
+          weeklyPlan: weeklyPlan,
+          weeklyReport: weeklyReport,
+          recentGames: recentGames,
+          selectedPeriod: selectedPeriod,
+        ),
+      ),
+    ];
+
+    switch (_mobileSection) {
+      case _MobileShellSection.desk:
+        return <Widget>[introBanner, const SizedBox(height: 12), ...deskPanels];
+      case _MobileShellSection.batch:
+        return <Widget>[
+          introBanner,
+          const SizedBox(height: 12),
+          _MobilePanelCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                const Text(
+                  'Coklu analiz',
+                  style: TextStyle(
+                    color: Color(0xFFE8E8E8),
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                const Text(
+                  'Bu bolum masaustundeki analiz gecislerinin mobil karsiligidir. Hemen bir oyun acip detayli analiz workspace ekranina gecin.',
+                  style: TextStyle(
+                    color: Color(0xFFD0D5DD),
+                    height: 1.45,
+                  ),
+                ),
+                const SizedBox(height: 14),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: <Widget>[
+                    _ShellStatusChip(
+                      label: 'Motor',
+                      value: isEngineReady ? 'Hazir' : 'Eksik',
+                    ),
+                    _ShellStatusChip(
+                      label: 'Analiz',
+                      value: analysisState.isAnalyzing ? 'Suruyor' : 'Hazir',
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 14),
+                Row(
+                  children: <Widget>[
+                    Expanded(
+                      child: _MobileActionPill(
+                        label: 'PGN Ac',
+                        onTap: () async {
+                          await controller.pickAndImportPgn();
+                        },
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: _MobileActionPill(
+                        label: 'Detayli Analiz',
+                        filled: true,
+                        onTap: () async {
+                          if (activeGame == null) {
+                            await controller.loadDemoGame();
+                          }
+                          if (context.mounted &&
+                              ref.read(analysisProvider).game != null) {
+                            await Navigator.of(context).push(
+                              MaterialPageRoute<void>(
+                                builder: (_) => const MobileAnalysisPage(),
+                              ),
+                            );
+                          }
+                        },
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+          _buildMobileRecentGamesCard(
+            context,
+            recentGames: recentGames,
+            controller: controller,
+            accent: accent,
+          ),
+        ];
+      case _MobileShellSection.coach:
+        return <Widget>[
+          introBanner,
+          const SizedBox(height: 12),
+          _MobilePanelCard(
+            child: _buildMobileDashboardPanel(
+              context,
+              progressSnapshot: progressSnapshot,
+              openingSnapshot: openingSnapshot,
+              weeklyPlan: weeklyPlan,
+              weeklyReport: weeklyReport,
+              recentGames: recentGames,
+              selectedPeriod: selectedPeriod,
+              forcedTab: _MobileDashboardTab.plan,
+            ),
+          ),
+        ];
+      case _MobileShellSection.games:
+        return <Widget>[
+          introBanner,
+          const SizedBox(height: 12),
+          _buildMobileRecentGamesCard(
+            context,
+            recentGames: recentGames,
+            controller: controller,
+            accent: accent,
+          ),
+        ];
+      case _MobileShellSection.puzzle:
+        return <Widget>[
+          introBanner,
+          const SizedBox(height: 12),
+          _MobilePanelCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                const Text(
+                  'Puzzle odagi',
+                  style: TextStyle(
+                    color: Color(0xFFE8E8E8),
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  weeklyPlan.valueOrNull?.headline ??
+                      'Haftalik plan olustukca puzzle ve drill odaklari burada yuzeye cikar.',
+                  style: const TextStyle(
+                    color: Color(0xFFD0D5DD),
+                    height: 1.45,
+                  ),
+                ),
+                const SizedBox(height: 14),
+                _MobileInsightCard(
+                  title: 'Antrenman notu',
+                  body: openingSnapshot.valueOrNull?.headline ??
+                      'Acilis zayifliklari ve tekrar eden hata tipleri puzzle odagini besler.',
+                ),
+              ],
+            ),
+          ),
+        ];
+      case _MobileShellSection.settings:
+        return <Widget>[
+          introBanner,
+          const SizedBox(height: 12),
+          _MobilePanelCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                const Text(
+                  'Profil ve sistem',
+                  style: TextStyle(
+                    color: Color(0xFFE8E8E8),
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: <Widget>[
+                    _ShellStatusChip(
+                      label: 'Motor',
+                      value: isEngineReady ? 'Hazir' : 'Eksik',
+                    ),
+                    _ShellStatusChip(
+                      label: 'Profil',
+                      value: ref.watch(authProvider).valueOrNull?.displayName ??
+                          'Bilinmiyor',
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 14),
+                SizedBox(
+                  width: double.infinity,
+                  child: OutlinedButton(
+                    onPressed: () async {
+                      await ref.read(authProvider.notifier).logout();
+                    },
+                    child: const Text('Cikis yap'),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ];
+    }
+  }
+
+  Widget _buildMobileOverviewCard(
+    BuildContext context, {
+    required AnalysisState analysisState,
+    required AsyncValue<ProgressSnapshot?> progressSnapshot,
+    required AsyncValue<OpeningProfileSnapshot?> openingSnapshot,
+    required bool isEngineReady,
+    required String headerTitle,
+    required Color accent,
+    required AnalysisController controller,
+    required StoredGame? activeGame,
+  }) {
+    return _MobilePanelCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Wrap(
+            spacing: 10,
+            runSpacing: 10,
+            children: <Widget>[
+              _ShellStatusChip(
+                label: 'Motor',
+                value: isEngineReady ? 'Hazir' : 'Eksik',
+              ),
+              _ShellStatusChip(
+                label: 'Analiz',
+                value: analysisState.isAnalyzing ? 'Suruyor' : 'Beklemede',
+              ),
+              _ShellStatusChip(
+                label: 'Hamle',
+                value: analysisState.currentPly <= 0
+                    ? '-'
+                    : '${analysisState.currentPly}',
+              ),
+            ],
+          ),
+          const SizedBox(height: 18),
+          Text(
+            headerTitle,
+            style: const TextStyle(
+              color: Color(0xFFE8E8E8),
+              fontSize: 20,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: 10),
+          Text(
+            progressSnapshot.valueOrNull?.headline ??
+                'Tum zamanlar icinde oyun kalitesi toparlaniyor.',
+            style: const TextStyle(
+              color: Color(0xFFD0D5DD),
+              height: 1.5,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            openingSnapshot.valueOrNull?.headline ??
+                'Acilis ve plan katmani secilen pencereye gore burada ozetlenir.',
+            style: const TextStyle(
+              color: Color(0xFF98A2B3),
+              height: 1.5,
+            ),
+          ),
+          const SizedBox(height: 18),
+          SizedBox(
+            width: double.infinity,
+            child: FilledButton(
+              style: FilledButton.styleFrom(
+                backgroundColor: accent,
+                foregroundColor: const Color(0xFF0E1F1D),
+                padding: const EdgeInsets.symmetric(vertical: 14),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10),
+                ),
+              ),
+              onPressed: () async {
+                if (activeGame == null) {
+                  await controller.loadDemoGame();
+                }
+                if (context.mounted &&
+                    ref.read(analysisProvider).game != null) {
+                  await Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const MobileAnalysisPage(),
+                    ),
+                  );
+                }
+              },
+              child: const Text('Detayli Analizi Ac'),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildMobileRecentGamesCard(
+    BuildContext context, {
+    required AsyncValue<List<StoredGame>> recentGames,
+    required AnalysisController controller,
+    required Color accent,
+  }) {
+    return _MobilePanelCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          const Text(
+            'Son oyunlar',
+            style: TextStyle(
+              color: Color(0xFFE8E8E8),
+              fontSize: 15,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: 12),
+          recentGames.when(
+            data: (games) {
+              if (games.isEmpty) {
+                return const Text(
+                  'Kutuphane bos. Ilk oyunu yukleyelim.',
+                  style: TextStyle(color: Color(0xFFD0D5DD)),
+                );
+              }
+
+              return Column(
+                children: games.take(5).map((game) {
+                  final analyzed = game.summary != null;
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 10,
+                      ),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF353535),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(
+                          color: const Color(0xFF414141),
+                        ),
+                      ),
+                      child: Row(
+                        children: <Widget>[
+                          Icon(
+                            analyzed
+                                ? Icons.check_rounded
+                                : Icons.schedule_rounded,
+                            color: accent,
+                            size: 18,
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: <Widget>[
+                                Text(
+                                  game.localizedTitle,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    color: Color(0xFFE8E8E8),
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                                const SizedBox(height: 3),
+                                Text(
+                                  game.opening?.localizedDisplayName ??
+                                      'Acilis tespit edilmedi',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    color: Color(0xFF98A2B3),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          OutlinedButton(
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: const Color(0xFFE8E8E8),
+                              side: const BorderSide(
+                                color: Color(0xFF555555),
+                              ),
+                              minimumSize: const Size(58, 40),
+                              backgroundColor: const Color(0xFF3B3B3B),
+                            ),
+                            onPressed: () async {
+                              await controller.loadGame(game);
+                              if (context.mounted) {
+                                await Navigator.of(context).push(
+                                  MaterialPageRoute<void>(
+                                    builder: (_) => const MobileAnalysisPage(),
+                                  ),
+                                );
+                              }
+                            },
+                            child: const Text('Ac'),
+                          ),
+                        ],
+                      ),
+                    ),
+                  );
+                }).toList(),
+              );
+            },
+            loading: () => const LinearProgressIndicator(),
+            error: (error, _) => Text(
+              error.toString(),
+              style: const TextStyle(
+                color: Color(0xFFF4B4B4),
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
