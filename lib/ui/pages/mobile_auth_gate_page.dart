@@ -40,6 +40,7 @@ class _MobileAuthGatePageState extends ConsumerState<MobileAuthGatePage> {
       error: (error, _) =>
           _buildLoginView(context, errorText: error.toString()),
       loading: () => const Scaffold(
+        backgroundColor: Color(0xFF202020),
         body: Center(child: CircularProgressIndicator()),
       ),
     );
@@ -47,247 +48,293 @@ class _MobileAuthGatePageState extends ConsumerState<MobileAuthGatePage> {
 
   Widget _buildLoginView(BuildContext context, {String? errorText}) {
     final controller = ref.read(authProvider.notifier);
-    final colorScheme = Theme.of(context).colorScheme;
 
     return Scaffold(
-      body: DecoratedBox(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: <Color>[
-              Color(0xFF08111A),
-              Color(0xFF102235),
-              Color(0xFFF5F7F4),
-            ],
-            stops: <double>[0, 0.42, 0.42],
-          ),
-        ),
-        child: SafeArea(
-          child: Center(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(20),
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 460),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: <Widget>[
-                    Container(
+      backgroundColor: const Color(0xFF202020),
+      body: SafeArea(
+        child: Column(
+          children: <Widget>[
+            Container(
+              padding: const EdgeInsets.fromLTRB(18, 14, 18, 14),
+              decoration: const BoxDecoration(
+                color: Color(0xFF1A1A1A),
+                border: Border(
+                  bottom: BorderSide(color: Color(0xFF353535)),
+                ),
+              ),
+              child: const Row(
+                children: <Widget>[
+                  _AuthBrand(),
+                ],
+              ),
+            ),
+            Expanded(
+              child: Center(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.all(20),
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 460),
+                    child: Container(
                       padding: const EdgeInsets.all(24),
                       decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(28),
-                        color: const Color(0xFF0F172A),
+                        color: const Color(0xFF2A2A2A),
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(color: const Color(0xFF3A3A3A)),
                         boxShadow: const <BoxShadow>[
                           BoxShadow(
-                            color: Color(0x33000000),
-                            blurRadius: 36,
-                            offset: Offset(0, 18),
+                            color: Color(0x14000000),
+                            blurRadius: 18,
+                            offset: Offset(0, 8),
                           ),
                         ],
                       ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: <Widget>[
-                          Wrap(
-                            spacing: 8,
-                            runSpacing: 8,
-                            children: const <Widget>[
-                              _Badge(label: 'Mobil analiz'),
-                              _Badge(label: 'Google + yerel profil'),
-                            ],
+                          Text(
+                            _registerMode
+                                ? 'Yeni profil olustur'
+                                : 'Profil girisi',
+                            style: Theme.of(context)
+                                .textTheme
+                                .titleLarge
+                                ?.copyWith(
+                                  color: const Color(0xFFE8E8E8),
+                                  fontWeight: FontWeight.w700,
+                                ),
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            'Dashboard, oyunlar ve analizler artik profile bagli calisacak.',
+                            style:
+                                Theme.of(context).textTheme.bodySmall?.copyWith(
+                                      color: const Color(0xFF98A2B3),
+                                      height: 1.4,
+                                    ),
                           ),
                           const SizedBox(height: 18),
-                          Text(
-                            'Her oyundan sonra net kararlar ureten mobil satranc atolyen.',
-                            style: Theme.of(context)
-                                .textTheme
-                                .headlineMedium
-                                ?.copyWith(
-                                  color: const Color(0xFFF9F3E7),
-                                  fontWeight: FontWeight.w900,
-                                  height: 1.05,
-                                  letterSpacing: -1.1,
-                                ),
+                          if (_registerMode) ...<Widget>[
+                            _ShellTextField(
+                              controller: _displayNameController,
+                              label: 'Gorunen isim',
+                            ),
+                            const SizedBox(height: 10),
+                          ],
+                          _ShellTextField(
+                            controller: _usernameController,
+                            label: 'Kullanici adi',
+                          ),
+                          const SizedBox(height: 10),
+                          _ShellTextField(
+                            controller: _passwordController,
+                            label: 'Sifre',
+                            obscureText: true,
                           ),
                           const SizedBox(height: 12),
-                          Text(
-                            'Google ile hizli giris yapin ya da yerel profilinizle devam edin. Acilis, motor ve koc akisi mobilde ayni kimlikle ilerlesin.',
-                            style: Theme.of(context)
-                                .textTheme
-                                .bodyMedium
-                                ?.copyWith(
-                                  color: const Color(0xFFD9D3C6),
-                                  height: 1.5,
-                                ),
+                          SwitchListTile.adaptive(
+                            value: _rememberMe,
+                            contentPadding: EdgeInsets.zero,
+                            activeThumbColor: const Color(0xFF3FC9BC),
+                            activeTrackColor:
+                                const Color(0xFF3FC9BC).withValues(alpha: 0.4),
+                            title: const Text(
+                              'Beni hatirla',
+                              style: TextStyle(color: Color(0xFFD0D5DD)),
+                            ),
+                            onChanged: (value) =>
+                                setState(() => _rememberMe = value),
                           ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 18),
-                    Card(
-                      elevation: 0,
-                      color: colorScheme.surface,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(28),
-                        side: BorderSide(color: colorScheme.outlineVariant),
-                      ),
-                      child: Padding(
-                        padding: const EdgeInsets.all(24),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: <Widget>[
-                            Text(
-                              _registerMode
-                                  ? 'Yeni profil olustur'
-                                  : 'Mobil ChessCoach girisi',
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .titleLarge
-                                  ?.copyWith(fontWeight: FontWeight.w800),
-                            ),
-                            const SizedBox(height: 8),
-                            Text(
-                              'Masaustu dilini koruyan daha hizli bir mobil akis.',
-                              style: Theme.of(context).textTheme.bodyMedium,
-                            ),
-                            const SizedBox(height: 20),
-                            if (_registerMode) ...<Widget>[
-                              TextField(
-                                controller: _displayNameController,
-                                decoration: const InputDecoration(
-                                  labelText: 'Gorunen isim',
-                                ),
-                              ),
-                              const SizedBox(height: 12),
-                            ],
-                            TextField(
-                              controller: _usernameController,
-                              decoration: const InputDecoration(
-                                labelText: 'Kullanici adi',
-                              ),
-                            ),
+                          if (errorText != null) ...<Widget>[
                             const SizedBox(height: 12),
-                            TextField(
-                              controller: _passwordController,
-                              obscureText: true,
-                              decoration: const InputDecoration(
-                                labelText: 'Sifre',
-                              ),
-                            ),
-                            const SizedBox(height: 12),
-                            SwitchListTile.adaptive(
-                              value: _rememberMe,
-                              contentPadding: EdgeInsets.zero,
-                              title: const Text('Beni hatirla'),
-                              onChanged: (value) =>
-                                  setState(() => _rememberMe = value),
-                            ),
-                            if (errorText != null) ...<Widget>[
-                              const SizedBox(height: 8),
-                              Container(
-                                width: double.infinity,
-                                padding: const EdgeInsets.all(12),
-                                decoration: BoxDecoration(
-                                  color: colorScheme.errorContainer,
-                                  borderRadius: BorderRadius.circular(16),
-                                ),
-                                child: Text(
-                                  errorText,
-                                  style: TextStyle(
-                                    color: colorScheme.onErrorContainer,
-                                  ),
+                            Container(
+                              width: double.infinity,
+                              padding: const EdgeInsets.all(12),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFF3A2323),
+                                borderRadius: BorderRadius.circular(12),
+                                border: Border.all(
+                                  color: const Color(0xFF7A2E2E),
                                 ),
                               ),
-                            ],
-                            const SizedBox(height: 16),
-                            SizedBox(
-                              width: double.infinity,
-                              child: FilledButton(
-                                onPressed: () async {
-                                  if (_registerMode) {
-                                    await controller.registerLocal(
-                                      username: _usernameController.text,
-                                      password: _passwordController.text,
-                                      displayName: _displayNameController.text,
-                                      rememberMe: _rememberMe,
-                                    );
-                                    return;
-                                  }
-                                  await controller.loginLocal(
-                                    username: _usernameController.text,
-                                    password: _passwordController.text,
-                                    rememberMe: _rememberMe,
-                                  );
-                                },
-                                child: Text(
-                                  _registerMode
-                                      ? 'Profil olustur'
-                                      : 'Yerel giris yap',
-                                ),
-                              ),
-                            ),
-                            const SizedBox(height: 10),
-                            SizedBox(
-                              width: double.infinity,
-                              child: OutlinedButton.icon(
-                                onPressed: () async {
-                                  await controller.loginWithGoogle(
-                                    rememberMe: _rememberMe,
-                                  );
-                                },
-                                icon: const Icon(Icons.account_circle_outlined),
-                                label: const Text('Google ile devam et'),
-                              ),
-                            ),
-                            const SizedBox(height: 10),
-                            SizedBox(
-                              width: double.infinity,
-                              child: TextButton(
-                                onPressed: () => setState(
-                                    () => _registerMode = !_registerMode),
-                                child: Text(
-                                  _registerMode
-                                      ? 'Mevcut profile don'
-                                      : 'Yeni profil olustur',
+                              child: Text(
+                                errorText,
+                                style: const TextStyle(
+                                  color: Color(0xFFF4B4B4),
                                 ),
                               ),
                             ),
                           ],
-                        ),
+                          const SizedBox(height: 16),
+                          SizedBox(
+                            width: double.infinity,
+                            child: FilledButton(
+                              style: FilledButton.styleFrom(
+                                backgroundColor: const Color(0xFF3FC9BC),
+                                foregroundColor: const Color(0xFF0E1F1D),
+                                padding:
+                                    const EdgeInsets.symmetric(vertical: 14),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                              ),
+                              onPressed: () async {
+                                if (_registerMode) {
+                                  await controller.registerLocal(
+                                    username: _usernameController.text,
+                                    password: _passwordController.text,
+                                    displayName: _displayNameController.text,
+                                    rememberMe: _rememberMe,
+                                  );
+                                  return;
+                                }
+                                await controller.loginLocal(
+                                  username: _usernameController.text,
+                                  password: _passwordController.text,
+                                  rememberMe: _rememberMe,
+                                );
+                              },
+                              child: Text(
+                                _registerMode ? 'Profil olustur' : 'Giris yap',
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 10),
+                          SizedBox(
+                            width: double.infinity,
+                            child: OutlinedButton(
+                              style: OutlinedButton.styleFrom(
+                                foregroundColor: const Color(0xFFE8E8E8),
+                                side: const BorderSide(
+                                  color: Color(0xFF3A3A3A),
+                                ),
+                                padding:
+                                    const EdgeInsets.symmetric(vertical: 14),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                              ),
+                              onPressed: () async {
+                                await controller.loginWithGoogle(
+                                  rememberMe: _rememberMe,
+                                );
+                              },
+                              child: const Text('Google hesabi ile giris'),
+                            ),
+                          ),
+                          const SizedBox(height: 10),
+                          TextButton(
+                            onPressed: () =>
+                                setState(() => _registerMode = !_registerMode),
+                            style: TextButton.styleFrom(
+                              foregroundColor: const Color(0xFF98A2B3),
+                              padding: EdgeInsets.zero,
+                            ),
+                            child: Text(
+                              _registerMode
+                                  ? 'Mevcut profile don'
+                                  : 'Yeni profil olustur',
+                            ),
+                          ),
+                          const SizedBox(height: 10),
+                          Text(
+                            'Google girisi icin proje kokundeki google_oauth_client.json dosyasi kullanilir.',
+                            style:
+                                Theme.of(context).textTheme.bodySmall?.copyWith(
+                                      color: const Color(0xFF98A2B3),
+                                      height: 1.4,
+                                    ),
+                          ),
+                        ],
                       ),
                     ),
-                  ],
+                  ),
                 ),
               ),
             ),
-          ),
+          ],
         ),
       ),
     );
   }
 }
 
-class _Badge extends StatelessWidget {
-  const _Badge({required this.label});
-
-  final String label;
+class _AuthBrand extends StatelessWidget {
+  const _AuthBrand();
 
   @override
   Widget build(BuildContext context) {
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: const Color(0x3322C55E),
-        borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: const Color(0x665EEAD4)),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-        child: Text(
-          label,
-          style: const TextStyle(
-            color: Color(0xFFE6F8F4),
-            fontWeight: FontWeight.w700,
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: <Widget>[
+        Container(
+          width: 38,
+          height: 38,
+          decoration: BoxDecoration(
+            color: const Color(0xFF223836),
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: const Color(0xFF31514D)),
           ),
+          child: const Icon(
+            Icons.sports_esports_rounded,
+            color: Color(0xFF55D6CA),
+            size: 18,
+          ),
+        ),
+        const SizedBox(width: 12),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: const <Widget>[
+            Text(
+              'ChessCoach',
+              style: TextStyle(
+                color: Color(0xFFE8E8E8),
+                fontWeight: FontWeight.w700,
+                fontSize: 16,
+              ),
+            ),
+            Text(
+              'Desktop Training Workspace',
+              style: TextStyle(
+                color: Color(0xFF98A2B3),
+                fontSize: 12,
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+class _ShellTextField extends StatelessWidget {
+  const _ShellTextField({
+    required this.controller,
+    required this.label,
+    this.obscureText = false,
+  });
+
+  final TextEditingController controller;
+  final String label;
+  final bool obscureText;
+
+  @override
+  Widget build(BuildContext context) {
+    return TextField(
+      controller: controller,
+      obscureText: obscureText,
+      style: const TextStyle(color: Color(0xFFE8E8E8)),
+      decoration: InputDecoration(
+        labelText: label,
+        labelStyle: const TextStyle(color: Color(0xFF98A2B3)),
+        filled: true,
+        fillColor: const Color(0xFF242424),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: Color(0xFF3A3A3A)),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: Color(0xFF3FC9BC)),
         ),
       ),
     );
