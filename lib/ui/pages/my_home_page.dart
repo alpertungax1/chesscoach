@@ -1026,6 +1026,14 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
     const accent = Color(0xFF3FC9BC);
     final activeGame = analysisState.game;
     final headerTitle = activeGame?.localizedTitle ?? 'Oyun secilmedi';
+    final activeSectionLabel = switch (_mobileSection) {
+      _MobileShellSection.desk => 'Masa',
+      _MobileShellSection.batch => 'Coklu Analiz',
+      _MobileShellSection.coach => 'Antrenor',
+      _MobileShellSection.games => 'Oyunlar',
+      _MobileShellSection.puzzle => 'Puzzle',
+      _MobileShellSection.settings => 'Ayar',
+    };
 
     return Scaffold(
       backgroundColor: shellBackground,
@@ -1041,11 +1049,73 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                 ),
               ),
               child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
-                  _MobileShellBrand(
-                    displayName: currentProfile?.displayName,
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        _MobileShellBrand(
+                          displayName: currentProfile?.displayName,
+                        ),
+                        const SizedBox(height: 10),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: <Widget>[
+                            _ShellStatusChip(
+                              label: 'Bolum',
+                              value: activeSectionLabel,
+                            ),
+                            _ShellStatusChip(
+                              label: 'Masa',
+                              value: activeGame == null ? 'Hazir' : 'Acik oyun',
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 10),
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.all(12),
+                          decoration: BoxDecoration(
+                            color: shellSurface,
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(color: shellBorder),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: <Widget>[
+                              Text(
+                                headerTitle,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  color: Color(0xFFE8E8E8),
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                activeGame == null
+                                    ? 'Secili oyun yok. Workspace hazir.'
+                                    : (activeGame
+                                            .opening?.localizedDisplayName ??
+                                        'Acilis tespit edilmedi'),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  color: Color(0xFF98A2B3),
+                                  fontSize: 12,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-                  const Spacer(),
+                  const SizedBox(width: 12),
                   IconButton(
                     tooltip: 'Cikis yap',
                     onPressed: () async {
