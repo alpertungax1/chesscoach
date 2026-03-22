@@ -6,16 +6,28 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:chesscoach/application/providers.dart';
+import 'package:chesscoach/application/state/analysis_state.dart';
 import 'package:chesscoach/domain/models/analysis_models.dart';
 import 'package:chesscoach/ui/board_piece_assets.dart';
 
-class MobileAnalysisPage extends ConsumerWidget {
+enum _MobileAnalysisTab { notation, notes, report, archive }
+
+class MobileAnalysisPage extends ConsumerStatefulWidget {
   const MobileAnalysisPage({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<MobileAnalysisPage> createState() => _MobileAnalysisPageState();
+}
+
+class _MobileAnalysisPageState extends ConsumerState<MobileAnalysisPage> {
+  _MobileAnalysisTab _tab = _MobileAnalysisTab.notation;
+
+  @override
+  Widget build(BuildContext context) {
     final state = ref.watch(analysisProvider);
     final controller = ref.read(analysisProvider.notifier);
+    final recentGames =
+        ref.watch(recentGamesProvider).valueOrNull ?? const <StoredGame>[];
     final game = state.game;
     final selectedAnalysis =
         state.currentPly > 0 && state.currentPly <= state.analyses.length
@@ -23,19 +35,47 @@ class MobileAnalysisPage extends ConsumerWidget {
             : state.analyses.isNotEmpty
                 ? state.analyses.first
                 : null;
-    final topMistakes = [...state.annotations]
+    final annotations = [...state.annotations];
+    final topMistakes = [...annotations]
       ..sort((a, b) => b.centipawnLoss.compareTo(a.centipawnLoss));
-    final hasSummary = state.summary != null;
+    final summary = state.summary;
     final openingLabel =
-        game?.opening?.localizedDisplayName ?? 'Acilis henuz tespit edilmedi';
-    final ecoLabel = game?.opening?.eco ?? 'Yerel analiz akisi';
-    final primaryLine = selectedAnalysis?.primaryLine;
+        game?.opening?.localizedDisplayName ?? 'Acilis tespit edilmedi';
+    final ecoLabel = game?.opening?.eco ?? 'Yerel analiz';
+    final selectedMoveLabel = state.selectedMove == null
+        ? 'Baslangic pozisyonu'
+        : 'Ply ${state.currentPly}  ${state.selectedMove!.san}';
 
     return Scaffold(
+      backgroundColor: const Color(0xFF202020),
       appBar: AppBar(
-        backgroundColor: const Color(0xFF0F172A),
-        foregroundColor: const Color(0xFFF9F3E7),
-        title: Text(game?.localizedTitle ?? 'Mobil analiz'),
+        backgroundColor: const Color(0xFF1A1A1A),
+        foregroundColor: const Color(0xFFF3F3F3),
+        elevation: 0,
+        titleSpacing: 12,
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Text(
+              game?.localizedTitle ?? 'Detayli Analiz',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            Text(
+              '$openingLabel • $ecoLabel',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                fontSize: 12,
+                color: Color(0xFF9BA3AF),
+              ),
+            ),
+          ],
+        ),
         actions: <Widget>[
           IconButton(
             tooltip: 'FEN kopyala',
@@ -53,282 +93,225 @@ class MobileAnalysisPage extends ConsumerWidget {
                   },
             icon: const Icon(Icons.content_copy_rounded),
           ),
-          IconButton(
-            tooltip: state.isAnalyzing ? 'Analizi durdur' : 'Oyunu analiz et',
-            onPressed: state.isAnalyzing
-                ? controller.stopActiveAnalysis
-                : game == null
-                    ? null
-                    : controller.analyzeCurrentGame,
-            icon: Icon(
-              state.isAnalyzing
-                  ? Icons.stop_circle_outlined
-                  : Icons.psychology_alt_outlined,
-            ),
-          ),
         ],
       ),
-      backgroundColor: const Color(0xFFF5F7F4),
       body: SafeArea(
         child: state.error != null
             ? _ErrorBody(message: state.error!)
             : SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+                padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: <Widget>[
-                    Container(
-                      padding: const EdgeInsets.all(24),
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(28),
-                        color: const Color(0xFF0F172A),
-                        boxShadow: const <BoxShadow>[
-                          BoxShadow(
-                            color: Color(0x260F172A),
-                            blurRadius: 32,
-                            offset: Offset(0, 16),
-                          ),
-                        ],
-                      ),
+                    _ShellHeaderCard(
+                      game: game,
+                      openingLabel: openingLabel,
+                      ecoLabel: ecoLabel,
+                      selectedMoveLabel: selectedMoveLabel,
+                      state: state,
+                      onImportPgn: controller.pickAndImportPgn,
+                      onAnalyze: state.isAnalyzing
+                          ? controller.stopActiveAnalysis
+                          : game == null
+                              ? null
+                              : controller.analyzeCurrentGame,
+                    ),
+                    const SizedBox(height: 12),
+                    _PanelCard(
+                      title: game == null
+                          ? 'Gecerli pozisyon'
+                          : 'Beyaz: ${game.whitePlayer}  •  Siyah: ${game.blackPlayer}',
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: <Widget>[
+                          LayoutBuilder(
+                            builder: (context, constraints) {
+                              final boardSize = math.min(
+                                constraints.maxWidth,
+                                420.0,
+                              );
+                              return Center(
+                                child: MobileAnalysisBoard(
+                                  size: boardSize,
+                                  fen: state.currentFen,
+                                  onMove: controller.playManualMove,
+                                ),
+                              );
+                            },
+                          ),
+                          const SizedBox(height: 14),
+                          _BoardNavigationRow(
+                            currentPly: state.currentPly,
+                            maxPly: game?.moves.length ?? 0,
+                            selectedMove: state.selectedMove,
+                            onStart: () => controller.jumpToPly(0),
+                            onPrevious: controller.stepBackward,
+                            onNext: controller.stepForward,
+                            onEnd: () =>
+                                controller.jumpToPly(game?.moves.length ?? 0),
+                          ),
+                          const SizedBox(height: 14),
                           Wrap(
                             spacing: 8,
                             runSpacing: 8,
                             children: <Widget>[
-                              const _HeroBadge(label: 'Analiz masasi'),
-                              _HeroBadge(
-                                label: state.isAnalyzing
-                                    ? 'Canli analiz'
-                                    : 'Hazir inceleme',
+                              _StatusChip(
+                                label: 'Motor',
+                                value: state.analyses.isEmpty
+                                    ? 'Beklemede'
+                                    : 'Hazir',
+                              ),
+                              _StatusChip(
+                                label: 'Analiz',
+                                value: state.isAnalyzing
+                                    ? (state.analysisStepLabel ?? 'Suruyor')
+                                    : 'Beklemede',
+                                accent: state.isAnalyzing,
+                              ),
+                              _StatusChip(
+                                label: 'Hamle',
+                                value: selectedMoveLabel,
                               ),
                             ],
                           ),
-                          const SizedBox(height: 18),
-                          Text(
-                            game?.localizedTitle ?? 'Mobil analiz',
-                            style: Theme.of(context)
-                                .textTheme
-                                .headlineMedium
-                                ?.copyWith(
-                                  color: const Color(0xFFF9F3E7),
-                                  fontWeight: FontWeight.w900,
-                                  height: 1.02,
-                                  letterSpacing: -1.1,
-                                ),
-                          ),
-                          const SizedBox(height: 10),
-                          Text(
-                            hasSummary
-                                ? state.summary!.summary
-                                : 'Bu oyun icin henuz tam analiz uretilmedi. Motor ve koc katmanini calistirip kritik karar anlarini toplayabilirsiniz.',
-                            style: Theme.of(context)
-                                .textTheme
-                                .bodyMedium
-                                ?.copyWith(
-                                  color: const Color(0xFFD9D3C6),
-                                  height: 1.55,
-                                ),
-                          ),
-                          const SizedBox(height: 18),
-                          Wrap(
-                            spacing: 10,
-                            runSpacing: 10,
-                            children: <Widget>[
-                              _HeroMetric(
-                                label: 'Acilis',
-                                value: openingLabel,
+                          const SizedBox(height: 12),
+                          Container(
+                            width: double.infinity,
+                            padding: const EdgeInsets.all(14),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFF313131),
+                              borderRadius: BorderRadius.circular(14),
+                              border:
+                                  Border.all(color: const Color(0xFF404040)),
+                            ),
+                            child: Text(
+                              summary?.summary ??
+                                  'Bir oyun secildiginde analiz ozeti ve antrenor notlari bu panelde calisma diliyle gorunur.',
+                              style: const TextStyle(
+                                color: Color(0xFFD5D7DB),
+                                height: 1.4,
                               ),
-                              _HeroMetric(
-                                label: 'Kod',
-                                value: ecoLabel,
-                              ),
-                              _HeroMetric(
-                                label: 'En iyi cizgi',
-                                value: primaryLine?.score.label ?? 'Bekleniyor',
-                              ),
-                            ],
+                            ),
                           ),
                           if (state.isAnalyzing) ...<Widget>[
-                            const SizedBox(height: 18),
+                            const SizedBox(height: 12),
                             ClipRRect(
                               borderRadius: BorderRadius.circular(999),
                               child: LinearProgressIndicator(
                                 value: state.analysisProgress,
-                                minHeight: 10,
-                                backgroundColor: const Color(0x332B3B50),
+                                minHeight: 8,
+                                backgroundColor: const Color(0xFF2A2A2A),
                                 valueColor: const AlwaysStoppedAnimation<Color>(
                                   Color(0xFF3FC9BC),
                                 ),
                               ),
                             ),
-                            const SizedBox(height: 8),
-                            Text(
-                              state.analysisStepLabel ?? 'Analiz suruyor',
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .bodySmall
-                                  ?.copyWith(color: const Color(0xFFD9D3C6)),
-                            ),
                           ],
+                          const SizedBox(height: 14),
+                          Wrap(
+                            spacing: 10,
+                            runSpacing: 10,
+                            children: <Widget>[
+                              _ActionButton(
+                                icon: Icons.folder_open_rounded,
+                                label: 'PGN Ac',
+                                onPressed: controller.pickAndImportPgn,
+                              ),
+                              _ActionButton(
+                                icon: state.isAnalyzing
+                                    ? Icons.stop_circle_outlined
+                                    : Icons.psychology_alt_outlined,
+                                label: state.isAnalyzing
+                                    ? 'Analizi durdur'
+                                    : 'Tekrar analiz',
+                                primary: true,
+                                onPressed: state.isAnalyzing
+                                    ? controller.stopActiveAnalysis
+                                    : game == null
+                                        ? null
+                                        : controller.analyzeCurrentGame,
+                              ),
+                              _ActionButton(
+                                icon: Icons.sports_esports_rounded,
+                                label: 'Ornek oyun',
+                                onPressed: controller.loadDemoGame,
+                              ),
+                            ],
+                          ),
                         ],
                       ),
                     ),
-                    const SizedBox(height: 16),
-                    _SectionCard(
-                      title: 'Oyun durumu',
+                    const SizedBox(height: 12),
+                    _PanelCard(
+                      title: null,
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: <Widget>[
-                          Text(
-                            openingLabel,
-                            style: Theme.of(context)
-                                .textTheme
-                                .titleMedium
-                                ?.copyWith(fontWeight: FontWeight.w700),
+                          SingleChildScrollView(
+                            scrollDirection: Axis.horizontal,
+                            child: Row(
+                              children: <Widget>[
+                                _TabButton(
+                                  label: 'Notasyon',
+                                  selected: _tab == _MobileAnalysisTab.notation,
+                                  onTap: () => setState(
+                                    () => _tab = _MobileAnalysisTab.notation,
+                                  ),
+                                ),
+                                _TabButton(
+                                  label: 'Notlar',
+                                  selected: _tab == _MobileAnalysisTab.notes,
+                                  onTap: () => setState(
+                                    () => _tab = _MobileAnalysisTab.notes,
+                                  ),
+                                ),
+                                _TabButton(
+                                  label: 'Rapor',
+                                  selected: _tab == _MobileAnalysisTab.report,
+                                  onTap: () => setState(
+                                    () => _tab = _MobileAnalysisTab.report,
+                                  ),
+                                ),
+                                _TabButton(
+                                  label: 'Oyunlar',
+                                  selected: _tab == _MobileAnalysisTab.archive,
+                                  onTap: () => setState(
+                                    () => _tab = _MobileAnalysisTab.archive,
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
-                          const SizedBox(height: 6),
-                          Text(ecoLabel),
-                          if (state.summary != null) ...<Widget>[
-                            const SizedBox(height: 12),
-                            Text(state.summary!.summary),
-                          ] else ...<Widget>[
-                            const SizedBox(height: 12),
-                            const Text(
-                              'Bu oyun icin henuz tam analiz uretilmedi. Yukaridaki analiz dugmesi ile motor ve koc ciktisini olusturabilirsiniz.',
-                            ),
-                          ],
-                          if (state.isAnalyzing) ...<Widget>[
-                            const SizedBox(height: 14),
-                            LinearProgressIndicator(
-                              value: state.analysisProgress,
-                            ),
-                            const SizedBox(height: 8),
-                            Text(
-                              state.analysisStepLabel ?? 'Analiz suruyor',
-                              style: Theme.of(context).textTheme.bodySmall,
-                            ),
-                          ],
+                          const SizedBox(height: 14),
+                          switch (_tab) {
+                            _MobileAnalysisTab.notation => _NotationTab(
+                                game: game,
+                                currentPly: state.currentPly,
+                                onJumpToPly: controller.jumpToPly,
+                              ),
+                            _MobileAnalysisTab.notes => _NotesTab(
+                                annotations: annotations,
+                                topMistakes: topMistakes,
+                                selectedAnalysis: selectedAnalysis,
+                                onJumpToPly: controller.jumpToPly,
+                              ),
+                            _MobileAnalysisTab.report => _ReportTab(
+                                summary: summary,
+                                openingLabel: openingLabel,
+                                ecoLabel: ecoLabel,
+                                topMistakes: topMistakes,
+                              ),
+                            _MobileAnalysisTab.archive => _ArchiveTab(
+                                currentGame: game,
+                                recentGames: recentGames,
+                                onOpenGame: (storedGame) async {
+                                  await controller.loadGame(storedGame);
+                                },
+                              ),
+                          },
                         ],
                       ),
                     ),
-                    const SizedBox(height: 16),
-                    LayoutBuilder(
-                      builder: (context, constraints) {
-                        final boardSize = math.min(
-                          constraints.maxWidth,
-                          420.0,
-                        );
-                        return Column(
-                          children: <Widget>[
-                            MobileAnalysisBoard(
-                              size: boardSize,
-                              fen: state.currentFen,
-                              onMove: controller.playManualMove,
-                            ),
-                            const SizedBox(height: 14),
-                            _BoardNavigationRow(
-                              currentPly: state.currentPly,
-                              maxPly: game?.moves.length ?? 0,
-                              selectedMove: state.selectedMove,
-                              onStart: () => controller.jumpToPly(0),
-                              onPrevious: controller.stepBackward,
-                              onNext: controller.stepForward,
-                              onEnd: () =>
-                                  controller.jumpToPly(game?.moves.length ?? 0),
-                            ),
-                          ],
-                        );
-                      },
-                    ),
-                    const SizedBox(height: 16),
-                    _SectionCard(
-                      title: 'Motor varyantlari',
-                      child: (selectedAnalysis?.lines ?? const <EngineLine>[])
-                              .isEmpty
-                          ? const Text('Henuz motor varyanti yok.')
-                          : Column(
-                              children: (selectedAnalysis?.lines ??
-                                      const <EngineLine>[])
-                                  .map(
-                                    (line) => ListTile(
-                                      contentPadding: EdgeInsets.zero,
-                                      title: Text(
-                                        '#${line.multiPv} • ${line.score.label}',
-                                        style: const TextStyle(
-                                          fontWeight: FontWeight.w700,
-                                        ),
-                                      ),
-                                      subtitle: Padding(
-                                        padding: const EdgeInsets.only(top: 6),
-                                        child: Text(
-                                          line.principalVariation.join(' '),
-                                        ),
-                                      ),
-                                    ),
-                                  )
-                                  .toList(),
-                            ),
-                    ),
-                    const SizedBox(height: 16),
-                    _SectionCard(
-                      title: 'Kritik hatalar',
-                      child: topMistakes.isEmpty
-                          ? const Text('Henuz hata ozeti yok.')
-                          : Column(
-                              children: topMistakes.take(8).map((annotation) {
-                                return ListTile(
-                                  contentPadding: EdgeInsets.zero,
-                                  leading: CircleAvatar(
-                                    child: Text('${annotation.ply}'),
-                                  ),
-                                  title: Text(
-                                    '${annotation.san} • ${_severityLabel(annotation.severity)}',
-                                  ),
-                                  subtitle: Text(annotation.note),
-                                  trailing: Text(
-                                    '${annotation.centipawnLoss} cp',
-                                    style: const TextStyle(
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                  ),
-                                );
-                              }).toList(),
-                            ),
-                    ),
-                    if (state.summary != null) ...<Widget>[
-                      const SizedBox(height: 16),
-                      _SectionCard(
-                        title: 'Koc notlari',
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: <Widget>[
-                            Text(state.summary!.confidenceNote),
-                            const SizedBox(height: 12),
-                            ...state.summary!.insights.take(4).map(
-                                  (insight) => Padding(
-                                    padding: const EdgeInsets.only(bottom: 10),
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: <Widget>[
-                                        Text(
-                                          insight.title,
-                                          style: const TextStyle(
-                                            fontWeight: FontWeight.w700,
-                                          ),
-                                        ),
-                                        const SizedBox(height: 4),
-                                        Text(insight.body),
-                                      ],
-                                    ),
-                                  ),
-                                ),
-                          ],
-                        ),
-                      ),
-                    ],
                   ],
                 ),
               ),
@@ -337,40 +320,859 @@ class MobileAnalysisPage extends ConsumerWidget {
   }
 }
 
-class _SectionCard extends StatelessWidget {
-  const _SectionCard({
+class _ShellHeaderCard extends StatelessWidget {
+  const _ShellHeaderCard({
+    required this.game,
+    required this.openingLabel,
+    required this.ecoLabel,
+    required this.selectedMoveLabel,
+    required this.state,
+    required this.onImportPgn,
+    required this.onAnalyze,
+  });
+
+  final StoredGame? game;
+  final String openingLabel;
+  final String ecoLabel;
+  final String selectedMoveLabel;
+  final AnalysisState state;
+  final Future<void> Function() onImportPgn;
+  final Future<void> Function()? onAnalyze;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: const Color(0xFF1A1A1A),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: const Color(0xFF2E2E2E)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Row(
+            children: <Widget>[
+              Container(
+                width: 42,
+                height: 42,
+                decoration: BoxDecoration(
+                  color: const Color(0xFF213836),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: const Color(0xFF2F5D58)),
+                ),
+                child: const Icon(
+                  Icons.dashboard_customize_rounded,
+                  color: Color(0xFF3FC9BC),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    const Text(
+                      'ChessCoach',
+                      style: TextStyle(
+                        color: Color(0xFFF3F3F3),
+                        fontSize: 16,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    Text(
+                      game == null
+                          ? 'Detayli analiz workspace'
+                          : '$openingLabel • ${_formatDate(game?.createdAt)}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: Color(0xFF9BA3AF),
+                        fontSize: 12,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: <Widget>[
+              const _StatusChip(label: 'Motor', value: 'Hazir'),
+              _StatusChip(
+                label: 'Analiz',
+                value: state.isAnalyzing ? 'Calisiyor' : 'Beklemede',
+                accent: state.isAnalyzing,
+              ),
+              _StatusChip(label: 'Acilis', value: ecoLabel),
+            ],
+          ),
+          const SizedBox(height: 14),
+          Text(
+            game?.localizedTitle ?? 'Oyun secilmedi',
+            style: const TextStyle(
+              color: Color(0xFFF3F3F3),
+              fontSize: 28,
+              fontWeight: FontWeight.w800,
+              height: 1.06,
+            ),
+          ),
+          const SizedBox(height: 10),
+          Text(
+            selectedMoveLabel,
+            style: const TextStyle(
+              color: Color(0xFFD5D7DB),
+              fontSize: 14,
+            ),
+          ),
+          const SizedBox(height: 14),
+          Wrap(
+            spacing: 10,
+            runSpacing: 10,
+            children: <Widget>[
+              _ActionButton(
+                icon: Icons.folder_open_rounded,
+                label: 'PGN Ac',
+                onPressed: onImportPgn,
+              ),
+              _ActionButton(
+                icon: state.isAnalyzing
+                    ? Icons.stop_circle_outlined
+                    : Icons.play_circle_outline_rounded,
+                label: state.isAnalyzing ? 'Durdur' : 'Analizi ac',
+                primary: true,
+                onPressed: onAnalyze,
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _NotationTab extends StatelessWidget {
+  const _NotationTab({
+    required this.game,
+    required this.currentPly,
+    required this.onJumpToPly,
+  });
+
+  final StoredGame? game;
+  final int currentPly;
+  final void Function(int ply) onJumpToPly;
+
+  @override
+  Widget build(BuildContext context) {
+    if (game == null || game!.moves.isEmpty) {
+      return const _EmptyWorkspace(
+        title: 'Notasyon bekleniyor',
+        body:
+            'Bir oyun yuklediginizde hamleler ve secili ply vurgusu burada gorunur.',
+      );
+    }
+
+    final rows = <List<ParsedMove>>[];
+    for (var index = 0; index < game!.moves.length; index += 2) {
+      rows.add(game!.moves.skip(index).take(2).toList());
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        const Text(
+          'Notasyon',
+          style: TextStyle(
+            color: Color(0xFFF3F3F3),
+            fontSize: 15,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        const SizedBox(height: 6),
+        const Text(
+          'Hamlelere dokunarak tahtayi secilen ply konumuna getirin.',
+          style: TextStyle(color: Color(0xFF9BA3AF)),
+        ),
+        const SizedBox(height: 12),
+        ...rows.asMap().entries.map((entry) {
+          final moveNumber = entry.key + 1;
+          final pair = entry.value;
+          final white = pair.first;
+          final black = pair.length > 1 ? pair[1] : null;
+          return Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Row(
+              children: <Widget>[
+                SizedBox(
+                  width: 28,
+                  child: Text(
+                    '$moveNumber.',
+                    style: const TextStyle(
+                      color: Color(0xFF9BA3AF),
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+                Expanded(
+                  child: _MoveCell(
+                    move: white,
+                    selected: currentPly == white.ply,
+                    onTap: () => onJumpToPly(white.ply),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: black == null
+                      ? const SizedBox.shrink()
+                      : _MoveCell(
+                          move: black,
+                          selected: currentPly == black.ply,
+                          onTap: () => onJumpToPly(black.ply),
+                        ),
+                ),
+              ],
+            ),
+          );
+        }),
+      ],
+    );
+  }
+}
+
+class _NotesTab extends StatelessWidget {
+  const _NotesTab({
+    required this.annotations,
+    required this.topMistakes,
+    required this.selectedAnalysis,
+    required this.onJumpToPly,
+  });
+
+  final List<MoveAnnotation> annotations;
+  final List<MoveAnnotation> topMistakes;
+  final PositionAnalysis? selectedAnalysis;
+  final void Function(int ply) onJumpToPly;
+
+  @override
+  Widget build(BuildContext context) {
+    if (annotations.isEmpty &&
+        (selectedAnalysis?.lines ?? const <EngineLine>[]).isEmpty) {
+      return const _EmptyWorkspace(
+        title: 'Analiz notlari bekleniyor',
+        body:
+            'Motor calistiktan sonra varyantlar, hata etiketleri ve kritik hamleler bu panelde toplanir.',
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        if ((selectedAnalysis?.lines ?? const <EngineLine>[])
+            .isNotEmpty) ...<Widget>[
+          const Text(
+            'Motor varyantlari',
+            style: TextStyle(
+              color: Color(0xFFF3F3F3),
+              fontSize: 15,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: 10),
+          ...(selectedAnalysis?.lines ?? const <EngineLine>[]).take(3).map(
+                (line) => Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: _InsightCard(
+                    title: '#${line.multiPv}  ${line.score.label}',
+                    body: line.principalVariation.join(' '),
+                  ),
+                ),
+              ),
+          const SizedBox(height: 10),
+        ],
+        if (topMistakes.isNotEmpty) ...<Widget>[
+          const Text(
+            'Kritik hamleler',
+            style: TextStyle(
+              color: Color(0xFFF3F3F3),
+              fontSize: 15,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: 10),
+          ...topMistakes.take(8).map(
+                (annotation) => Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: InkWell(
+                    onTap: () => onJumpToPly(annotation.ply),
+                    borderRadius: BorderRadius.circular(12),
+                    child: Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF2A2A2A),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: const Color(0xFF3A3A3A)),
+                      ),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          Container(
+                            width: 34,
+                            height: 34,
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              color: const Color(0xFF213836),
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: Text(
+                              '${annotation.ply}',
+                              style: const TextStyle(
+                                color: Color(0xFF3FC9BC),
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: <Widget>[
+                                Text(
+                                  '${annotation.san} • ${_severityLabel(annotation.severity)}',
+                                  style: const TextStyle(
+                                    color: Color(0xFFF3F3F3),
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  annotation.note,
+                                  style: const TextStyle(
+                                    color: Color(0xFFD5D7DB),
+                                    height: 1.35,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Text(
+                            '${annotation.centipawnLoss} cp',
+                            style: const TextStyle(
+                              color: Color(0xFFF3F3F3),
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+        ],
+      ],
+    );
+  }
+}
+
+class _ReportTab extends StatelessWidget {
+  const _ReportTab({
+    required this.summary,
+    required this.openingLabel,
+    required this.ecoLabel,
+    required this.topMistakes,
+  });
+
+  final GameAnalysisSummary? summary;
+  final String openingLabel;
+  final String ecoLabel;
+  final List<MoveAnnotation> topMistakes;
+
+  @override
+  Widget build(BuildContext context) {
+    if (summary == null) {
+      return _EmptyWorkspace(
+        title: 'Rapor bekleniyor',
+        body:
+            '$openingLabel icin henuz antrenor ozeti hazir degil. Analiz tamamlandiginda confidence, odak maddeleri ve icgoruler burada toplanacak.',
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: <Widget>[
+            _StatusChip(label: 'Acilis', value: ecoLabel),
+            _StatusChip(label: 'Icgoru', value: '${summary!.insights.length}'),
+            _StatusChip(
+                label: 'Odak', value: '${summary!.trainingFocus.length}'),
+          ],
+        ),
+        const SizedBox(height: 14),
+        _InsightCard(
+          title: 'Mac ozeti',
+          body: summary!.summary,
+        ),
+        const SizedBox(height: 10),
+        _InsightCard(
+          title: 'Guven notu',
+          body: summary!.confidenceNote,
+        ),
+        if (summary!.trainingFocus.isNotEmpty) ...<Widget>[
+          const SizedBox(height: 10),
+          const Text(
+            'Calisma odagi',
+            style: TextStyle(
+              color: Color(0xFFF3F3F3),
+              fontSize: 15,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: 10),
+          ...summary!.trainingFocus.map(
+            (item) => Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: _InsightCard(title: 'Odak', body: item),
+            ),
+          ),
+        ],
+        if (summary!.insights.isNotEmpty) ...<Widget>[
+          const SizedBox(height: 10),
+          const Text(
+            'Antrenor notlari',
+            style: TextStyle(
+              color: Color(0xFFF3F3F3),
+              fontSize: 15,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: 10),
+          ...summary!.insights.take(6).map(
+                (insight) => Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: _InsightCard(
+                    title: insight.title,
+                    body: insight.body,
+                  ),
+                ),
+              ),
+        ],
+        if (topMistakes.isNotEmpty) ...<Widget>[
+          const SizedBox(height: 10),
+          Text(
+            'En buyuk kayip: ${topMistakes.first.san} • ${topMistakes.first.centipawnLoss} cp',
+            style: const TextStyle(
+              color: Color(0xFF9BA3AF),
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+class _ArchiveTab extends StatelessWidget {
+  const _ArchiveTab({
+    required this.currentGame,
+    required this.recentGames,
+    required this.onOpenGame,
+  });
+
+  final StoredGame? currentGame;
+  final List<StoredGame> recentGames;
+  final Future<void> Function(StoredGame game) onOpenGame;
+
+  @override
+  Widget build(BuildContext context) {
+    final analyzedGames =
+        recentGames.where((game) => game.summary != null).toList();
+    final visibleGames = analyzedGames.isNotEmpty ? analyzedGames : recentGames;
+
+    if (visibleGames.isEmpty) {
+      return const _EmptyWorkspace(
+        title: 'Arsiv bos',
+        body:
+            'Kayitli oyunlar geldikce buradan secip masaustu uygulamadaki gibi hizli gecis yapabileceksiniz.',
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        const Text(
+          'Son oyunlar',
+          style: TextStyle(
+            color: Color(0xFFF3F3F3),
+            fontSize: 15,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          '${visibleGames.length} oyun hazir. Bir satira dokunarak analizi bu oyuna tasiyin.',
+          style: const TextStyle(color: Color(0xFF9BA3AF)),
+        ),
+        const SizedBox(height: 12),
+        ...visibleGames.take(8).map(
+              (storedGame) => Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF2A2A2A),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: _sameGame(currentGame, storedGame)
+                          ? const Color(0xFF3FC9BC)
+                          : const Color(0xFF3A3A3A),
+                    ),
+                  ),
+                  child: Row(
+                    children: <Widget>[
+                      const Icon(
+                        Icons.check_rounded,
+                        color: Color(0xFF3FC9BC),
+                        size: 18,
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: <Widget>[
+                            Text(
+                              storedGame.localizedTitle,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                color: Color(0xFFF3F3F3),
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              storedGame.opening?.localizedDisplayName ??
+                                  'Acilis tespit edilmedi',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(color: Color(0xFF9BA3AF)),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      OutlinedButton(
+                        onPressed: () async {
+                          await onOpenGame(storedGame);
+                        },
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: const Color(0xFFF3F3F3),
+                          side: const BorderSide(color: Color(0xFF505050)),
+                          backgroundColor: const Color(0xFF353535),
+                        ),
+                        child: const Text('Ac'),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+      ],
+    );
+  }
+}
+
+class _PanelCard extends StatelessWidget {
+  const _PanelCard({
     required this.title,
     required this.child,
   });
 
-  final String title;
+  final String? title;
   final Widget child;
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      elevation: 0,
-      color: Theme.of(context).colorScheme.surface,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(24),
-        side: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: const Color(0xFF242424),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: const Color(0xFF353535)),
       ),
-      child: Padding(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          if (title != null) ...<Widget>[
             Text(
-              title,
-              style: Theme.of(context)
-                  .textTheme
-                  .titleMedium
-                  ?.copyWith(fontWeight: FontWeight.w800),
+              title!,
+              style: const TextStyle(
+                color: Color(0xFFF3F3F3),
+                fontSize: 15,
+                fontWeight: FontWeight.w700,
+              ),
             ),
-            const SizedBox(height: 12),
-            child,
+            const SizedBox(height: 14),
           ],
+          child,
+        ],
+      ),
+    );
+  }
+}
+
+class _ActionButton extends StatelessWidget {
+  const _ActionButton({
+    required this.icon,
+    required this.label,
+    required this.onPressed,
+    this.primary = false,
+  });
+
+  final IconData icon;
+  final String label;
+  final Future<void> Function()? onPressed;
+  final bool primary;
+
+  @override
+  Widget build(BuildContext context) {
+    final background =
+        primary ? const Color(0xFF3FC9BC) : const Color(0xFF2A2A2A);
+    final foreground =
+        primary ? const Color(0xFF0F1115) : const Color(0xFFF3F3F3);
+    final border = primary ? const Color(0xFF3FC9BC) : const Color(0xFF404040);
+    return FilledButton.tonal(
+      onPressed: onPressed == null
+          ? null
+          : () async {
+              await onPressed!.call();
+            },
+      style: FilledButton.styleFrom(
+        backgroundColor: background,
+        foregroundColor: foreground,
+        side: BorderSide(color: border),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
         ),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          Icon(icon, size: 18),
+          const SizedBox(width: 8),
+          Text(label),
+        ],
+      ),
+    );
+  }
+}
+
+class _StatusChip extends StatelessWidget {
+  const _StatusChip({
+    required this.label,
+    required this.value,
+    this.accent = false,
+  });
+
+  final String label;
+  final String value;
+  final bool accent;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      decoration: BoxDecoration(
+        color: accent ? const Color(0xFF213836) : const Color(0xFF353535),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(
+          color: accent ? const Color(0xFF3FC9BC) : const Color(0xFF474747),
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          Text(
+            label,
+            style: const TextStyle(
+              color: Color(0xFF9BA3AF),
+              fontSize: 11,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            value,
+            style: TextStyle(
+              color: accent ? const Color(0xFFB7F0EA) : const Color(0xFFF3F3F3),
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _TabButton extends StatelessWidget {
+  const _TabButton({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(right: 8),
+      child: OutlinedButton(
+        onPressed: onTap,
+        style: OutlinedButton.styleFrom(
+          foregroundColor:
+              selected ? const Color(0xFF0F1115) : const Color(0xFFF3F3F3),
+          backgroundColor:
+              selected ? const Color(0xFF3FC9BC) : const Color(0xFF353535),
+          side: BorderSide(
+            color: selected ? const Color(0xFF3FC9BC) : const Color(0xFF505050),
+          ),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(10),
+          ),
+        ),
+        child: Text(label),
+      ),
+    );
+  }
+}
+
+class _MoveCell extends StatelessWidget {
+  const _MoveCell({
+    required this.move,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final ParsedMove move;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(10),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        decoration: BoxDecoration(
+          color: selected ? const Color(0xFF213836) : const Color(0xFF2A2A2A),
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(
+            color: selected ? const Color(0xFF3FC9BC) : const Color(0xFF3A3A3A),
+          ),
+        ),
+        child: Text(
+          move.san,
+          style: TextStyle(
+            color: selected ? const Color(0xFFB7F0EA) : const Color(0xFFF3F3F3),
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _InsightCard extends StatelessWidget {
+  const _InsightCard({
+    required this.title,
+    required this.body,
+  });
+
+  final String title;
+  final String body;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: const Color(0xFF2A2A2A),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: const Color(0xFF3A3A3A)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Text(
+            title,
+            style: const TextStyle(
+              color: Color(0xFFF3F3F3),
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            body,
+            style: const TextStyle(
+              color: Color(0xFFD5D7DB),
+              height: 1.35,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _EmptyWorkspace extends StatelessWidget {
+  const _EmptyWorkspace({
+    required this.title,
+    required this.body,
+  });
+
+  final String title;
+  final String body;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: const Color(0xFF2A2A2A),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: const Color(0xFF3A3A3A)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Text(
+            title,
+            style: const TextStyle(
+              color: Color(0xFFF3F3F3),
+              fontSize: 15,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            body,
+            style: const TextStyle(
+              color: Color(0xFFD5D7DB),
+              height: 1.35,
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -385,44 +1187,43 @@ class _ErrorBody extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.all(24),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: <Widget>[
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(24),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(28),
-              color: const Color(0xFF0F172A),
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: <Widget>[
-                const Icon(
-                  Icons.error_outline_rounded,
-                  size: 42,
-                  color: Color(0xFFF9F3E7),
-                ),
-                const SizedBox(height: 12),
-                Text(
-                  'Analiz hatasi',
-                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                        fontWeight: FontWeight.w800,
-                        color: const Color(0xFFF9F3E7),
-                      ),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  message,
-                  textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        color: const Color(0xFFD9D3C6),
-                      ),
-                ),
-              ],
-            ),
+      child: Center(
+        child: Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(24),
+          decoration: BoxDecoration(
+            color: const Color(0xFF242424),
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: const Color(0xFF3A3A3A)),
           ),
-        ],
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              const Icon(
+                Icons.error_outline_rounded,
+                size: 40,
+                color: Color(0xFFF3F3F3),
+              ),
+              const SizedBox(height: 12),
+              const Text(
+                'Analiz hatasi',
+                style: TextStyle(
+                  color: Color(0xFFF3F3F3),
+                  fontSize: 18,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                message,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  color: Color(0xFFD5D7DB),
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -456,21 +1257,21 @@ class _BoardNavigationRow extends StatelessWidget {
           spacing: 8,
           runSpacing: 8,
           children: <Widget>[
-            IconButton.filledTonal(
+            _NavButton(
               onPressed: currentPly > 0 ? onStart : null,
-              icon: const Icon(Icons.first_page_rounded),
+              icon: Icons.first_page_rounded,
             ),
-            IconButton.filledTonal(
+            _NavButton(
               onPressed: currentPly > 0 ? onPrevious : null,
-              icon: const Icon(Icons.chevron_left_rounded),
+              icon: Icons.chevron_left_rounded,
             ),
-            IconButton.filledTonal(
+            _NavButton(
               onPressed: currentPly < maxPly ? onNext : null,
-              icon: const Icon(Icons.chevron_right_rounded),
+              icon: Icons.chevron_right_rounded,
             ),
-            IconButton.filledTonal(
+            _NavButton(
               onPressed: currentPly < maxPly ? onEnd : null,
-              icon: const Icon(Icons.last_page_rounded),
+              icon: Icons.last_page_rounded,
             ),
           ],
         ),
@@ -479,11 +1280,37 @@ class _BoardNavigationRow extends StatelessWidget {
           selectedMove == null
               ? 'Baslangic pozisyonu'
               : 'Ply $currentPly • ${selectedMove!.san}',
-          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                fontWeight: FontWeight.w600,
-              ),
+          style: const TextStyle(
+            color: Color(0xFFD5D7DB),
+            fontWeight: FontWeight.w600,
+          ),
         ),
       ],
+    );
+  }
+}
+
+class _NavButton extends StatelessWidget {
+  const _NavButton({
+    required this.onPressed,
+    required this.icon,
+  });
+
+  final VoidCallback? onPressed;
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) {
+    return IconButton(
+      onPressed: onPressed,
+      style: IconButton.styleFrom(
+        backgroundColor: const Color(0xFF353535),
+        disabledBackgroundColor: const Color(0xFF2A2A2A),
+        foregroundColor: const Color(0xFFF3F3F3),
+        disabledForegroundColor: const Color(0xFF6B7280),
+        side: const BorderSide(color: Color(0xFF4A4A4A)),
+      ),
+      icon: Icon(icon),
     );
   }
 }
@@ -598,10 +1425,10 @@ class MobileAnalysisBoard extends StatelessWidget {
                 bottom: 4,
                 child: Text(
                   String.fromCharCode(97 + file),
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: const Color(0xFFF7EEE0),
-                        fontWeight: FontWeight.w700,
-                      ),
+                  style: const TextStyle(
+                    color: Color(0xFFF7EEE0),
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
               ),
             for (var rank = 0; rank < 8; rank++)
@@ -610,10 +1437,10 @@ class MobileAnalysisBoard extends StatelessWidget {
                 top: boardPadding + (rank * squareSize) + 4,
                 child: Text(
                   '${8 - rank}',
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: const Color(0xFFF7EEE0),
-                        fontWeight: FontWeight.w700,
-                      ),
+                  style: const TextStyle(
+                    color: Color(0xFFF7EEE0),
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
               ),
           ],
@@ -696,74 +1523,18 @@ String _severityLabel(AnnotationSeverity severity) {
   };
 }
 
-class _HeroBadge extends StatelessWidget {
-  const _HeroBadge({required this.label});
-
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: const Color(0x3322C55E),
-        borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: const Color(0x665EEAD4)),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-        child: Text(
-          label,
-          style: const TextStyle(
-            color: Color(0xFFE6F8F4),
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-      ),
-    );
+String _formatDate(DateTime? value) {
+  if (value == null) {
+    return 'Tarih yok';
   }
+  return '${value.day.toString().padLeft(2, '0')}.${value.month.toString().padLeft(2, '0')}.${value.year}';
 }
 
-class _HeroMetric extends StatelessWidget {
-  const _HeroMetric({
-    required this.label,
-    required this.value,
-  });
-
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) {
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: const Color(0x1AF8FAFC),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0x223FC9BC)),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: <Widget>[
-            Text(
-              label,
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: const Color(0xFFD9D3C6),
-                    fontWeight: FontWeight.w700,
-                  ),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              value,
-              style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                    color: const Color(0xFFF9F3E7),
-                    fontWeight: FontWeight.w800,
-                  ),
-            ),
-          ],
-        ),
-      ),
-    );
+bool _sameGame(StoredGame? currentGame, StoredGame candidate) {
+  if (currentGame == null) {
+    return false;
   }
+  return currentGame.id == candidate.id &&
+      currentGame.title == candidate.title &&
+      currentGame.createdAt == candidate.createdAt;
 }
