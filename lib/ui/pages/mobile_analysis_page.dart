@@ -10,7 +10,7 @@ import 'package:chesscoach/application/state/analysis_state.dart';
 import 'package:chesscoach/domain/models/analysis_models.dart';
 import 'package:chesscoach/ui/board_piece_assets.dart';
 
-enum _MobileAnalysisTab { notation, notes, report, archive }
+enum _MobileAnalysisTab { notation, notes, report, coach, archive }
 
 class MobileAnalysisPage extends ConsumerStatefulWidget {
   const MobileAnalysisPage({super.key});
@@ -28,6 +28,7 @@ class _MobileAnalysisPageState extends ConsumerState<MobileAnalysisPage> {
     final controller = ref.read(analysisProvider.notifier);
     final recentGames =
         ref.watch(recentGamesProvider).valueOrNull ?? const <StoredGame>[];
+    final profileCoach = ref.watch(profileCoachSnapshotProvider).valueOrNull;
     final game = state.game;
     final selectedAnalysis =
         state.currentPly > 0 && state.currentPly <= state.analyses.length
@@ -273,6 +274,13 @@ class _MobileAnalysisPageState extends ConsumerState<MobileAnalysisPage> {
                                   ),
                                 ),
                                 _TabButton(
+                                  label: 'Koc',
+                                  selected: _tab == _MobileAnalysisTab.coach,
+                                  onTap: () => setState(
+                                    () => _tab = _MobileAnalysisTab.coach,
+                                  ),
+                                ),
+                                _TabButton(
                                   label: 'Oyunlar',
                                   selected: _tab == _MobileAnalysisTab.archive,
                                   onTap: () => setState(
@@ -300,6 +308,10 @@ class _MobileAnalysisPageState extends ConsumerState<MobileAnalysisPage> {
                                 openingLabel: openingLabel,
                                 ecoLabel: ecoLabel,
                                 topMistakes: topMistakes,
+                              ),
+                            _MobileAnalysisTab.coach => _CoachTab(
+                                summary: summary,
+                                profileCoach: profileCoach,
                               ),
                             _MobileAnalysisTab.archive => _ArchiveTab(
                                 currentGame: game,
@@ -739,6 +751,27 @@ class _ReportTab extends StatelessWidget {
             ),
           ),
         ],
+        if (summary!.nextGameRules.isNotEmpty) ...<Widget>[
+          const SizedBox(height: 10),
+          const Text(
+            'Sonraki oyun kurallari',
+            style: TextStyle(
+              color: Color(0xFFF3F3F3),
+              fontSize: 15,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: 10),
+          ...summary!.nextGameRules.take(4).map(
+                (rule) => Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: _InsightCard(
+                    title: 'Kural',
+                    body: rule,
+                  ),
+                ),
+              ),
+        ],
         if (summary!.insights.isNotEmpty) ...<Widget>[
           const SizedBox(height: 10),
           const Text(
@@ -769,6 +802,91 @@ class _ReportTab extends StatelessWidget {
               fontWeight: FontWeight.w600,
             ),
           ),
+        ],
+      ],
+    );
+  }
+}
+
+class _CoachTab extends StatelessWidget {
+  const _CoachTab({
+    required this.summary,
+    required this.profileCoach,
+  });
+
+  final GameAnalysisSummary? summary;
+  final ProfileCoachSnapshot? profileCoach;
+
+  @override
+  Widget build(BuildContext context) {
+    if (summary == null && profileCoach == null) {
+      return const _EmptyWorkspace(
+        title: 'Koc paneli bekleniyor',
+        body:
+            'Analiz ve profil birikimi geldikce bu alanda oyun ici tavsiyeler ve oyuncu kalibi gorunecek.',
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        if (summary != null) ...<Widget>[
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: <Widget>[
+              _StatusChip(
+                  label: 'Icgoru', value: '${summary!.insights.length}'),
+              _StatusChip(
+                  label: 'Kural', value: '${summary!.nextGameRules.length}'),
+              _StatusChip(
+                  label: 'Odak', value: '${summary!.trainingFocus.length}'),
+            ],
+          ),
+          const SizedBox(height: 14),
+          _InsightCard(
+            title: 'Guven notu',
+            body: summary!.confidenceNote,
+          ),
+          if (summary!.nextGameRules.isNotEmpty) ...<Widget>[
+            const SizedBox(height: 10),
+            ...summary!.nextGameRules.take(3).map(
+                  (rule) => Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: _InsightCard(
+                      title: 'Sonraki oyun kurali',
+                      body: rule,
+                    ),
+                  ),
+                ),
+          ],
+        ],
+        if (profileCoach != null) ...<Widget>[
+          if (summary != null) const SizedBox(height: 10),
+          _InsightCard(
+            title: 'Profil antrenoru',
+            body: profileCoach!.headline,
+          ),
+          const SizedBox(height: 8),
+          _InsightCard(
+            title: 'Oyuncu profili',
+            body:
+                '${profileCoach!.playerProfile}\n\n${profileCoach!.overallAssessment}',
+          ),
+          if (profileCoach!.recurringMistakes.isNotEmpty) ...<Widget>[
+            const SizedBox(height: 8),
+            _InsightCard(
+              title: 'Tekrarlayan hata',
+              body: profileCoach!.recurringMistakes.first,
+            ),
+          ],
+          if (profileCoach!.trainingBlueprint.isNotEmpty) ...<Widget>[
+            const SizedBox(height: 8),
+            _InsightCard(
+              title: 'Antrenman plani',
+              body: profileCoach!.trainingBlueprint.take(3).join(' • '),
+            ),
+          ],
         ],
       ],
     );
