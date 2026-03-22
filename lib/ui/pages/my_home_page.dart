@@ -2128,17 +2128,49 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
             ),
           ),
           const SizedBox(height: 12),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: <Widget>[
+              _ShellFilterChip(
+                label: 'Tumu',
+                selected: _recentFilter == _RecentFilter.all,
+                onTap: () => setState(() => _recentFilter = _RecentFilter.all),
+              ),
+              _ShellFilterChip(
+                label: 'Analizli',
+                selected: _recentFilter == _RecentFilter.analyzed,
+                onTap: () =>
+                    setState(() => _recentFilter = _RecentFilter.analyzed),
+              ),
+              _ShellFilterChip(
+                label: 'Bekleyen',
+                selected: _recentFilter == _RecentFilter.pending,
+                onTap: () =>
+                    setState(() => _recentFilter = _RecentFilter.pending),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
           recentGames.when(
             data: (games) {
-              if (games.isEmpty) {
+              final visibleGames = games.where((game) {
+                return switch (_recentFilter) {
+                  _RecentFilter.all => true,
+                  _RecentFilter.analyzed => game.summary != null,
+                  _RecentFilter.pending => game.summary == null,
+                };
+              }).toList();
+
+              if (visibleGames.isEmpty) {
                 return const Text(
-                  'Kutuphane bos. Ilk oyunu yukleyelim.',
+                  'Bu filtre icin gosterilecek oyun yok.',
                   style: TextStyle(color: Color(0xFFD0D5DD)),
                 );
               }
 
               return Column(
-                children: games.take(5).map((game) {
+                children: visibleGames.take(6).map((game) {
                   final analyzed = game.summary != null;
                   return Padding(
                     padding: const EdgeInsets.only(bottom: 8),
