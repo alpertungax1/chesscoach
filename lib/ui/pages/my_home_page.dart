@@ -18,6 +18,8 @@ enum _MobilePuzzleSource { personal, gm }
 
 enum _MobileDashboardTab { progress, opening, plan, report, games }
 
+enum _MobileBatchPreset { quick, balanced, deep }
+
 class MyHomePage extends ConsumerStatefulWidget {
   const MyHomePage({super.key});
 
@@ -30,6 +32,9 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
   _MobileShellSection _mobileSection = _MobileShellSection.desk;
   _MobilePuzzleSource _mobilePuzzleSource = _MobilePuzzleSource.personal;
   _MobileDashboardTab _mobileTab = _MobileDashboardTab.progress;
+  _MobileBatchPreset _mobileBatchPreset = _MobileBatchPreset.balanced;
+  bool _mobileOnlyUnanalyzed = false;
+  bool _mobileProtectSystem = true;
 
   @override
   Widget build(BuildContext context) {
@@ -1719,76 +1724,13 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
         return <Widget>[
           introBanner,
           const SizedBox(height: 12),
-          _MobilePanelCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                const Text(
-                  'Coklu analiz',
-                  style: TextStyle(
-                    color: Color(0xFFE8E8E8),
-                    fontSize: 15,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(height: 12),
-                const Text(
-                  'Bu bolum masaustundeki analiz gecislerinin mobil karsiligidir. Hemen bir oyun acip detayli analiz workspace ekranina gecin.',
-                  style: TextStyle(
-                    color: Color(0xFFD0D5DD),
-                    height: 1.45,
-                  ),
-                ),
-                const SizedBox(height: 14),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: <Widget>[
-                    _ShellStatusChip(
-                      label: 'Motor',
-                      value: isEngineReady ? 'Hazir' : 'Eksik',
-                    ),
-                    _ShellStatusChip(
-                      label: 'Analiz',
-                      value: analysisState.isAnalyzing ? 'Suruyor' : 'Hazir',
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 14),
-                Row(
-                  children: <Widget>[
-                    Expanded(
-                      child: _MobileActionPill(
-                        label: 'PGN Ac',
-                        onTap: () async {
-                          await controller.pickAndImportPgn();
-                        },
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: _MobileActionPill(
-                        label: 'Detayli Analiz',
-                        filled: true,
-                        onTap: () async {
-                          if (activeGame == null) {
-                            await controller.loadDemoGame();
-                          }
-                          if (context.mounted &&
-                              ref.read(analysisProvider).game != null) {
-                            await Navigator.of(context).push(
-                              MaterialPageRoute<void>(
-                                builder: (_) => const MobileAnalysisPage(),
-                              ),
-                            );
-                          }
-                        },
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
+          _buildMobileBatchWorkspace(
+            context,
+            controller: controller,
+            analysisState: analysisState,
+            recentGames: recentGames,
+            isEngineReady: isEngineReady,
+            activeGame: activeGame,
           ),
           const SizedBox(height: 12),
           _buildMobileRecentGamesCard(
@@ -2205,6 +2147,237 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                 }
               },
               child: const Text('Detayli Analizi Ac'),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildMobileBatchWorkspace(
+    BuildContext context, {
+    required AnalysisController controller,
+    required AnalysisState analysisState,
+    required AsyncValue<List<StoredGame>> recentGames,
+    required bool isEngineReady,
+    required StoredGame? activeGame,
+  }) {
+    return _MobilePanelCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          const Text(
+            'Coklu analiz',
+            style: TextStyle(
+              color: Color(0xFFE8E8E8),
+              fontSize: 15,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: 12),
+          Text(
+            analysisState.isBatchAnalyzing
+                ? (analysisState.analysisStepLabel ?? 'Toplu analiz suruyor')
+                : 'Son oyunlar uzerinden hizli bir kuyruk olusturup tek seferde analiz baslatin.',
+            style: const TextStyle(
+              color: Color(0xFFD0D5DD),
+              height: 1.45,
+            ),
+          ),
+          const SizedBox(height: 14),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: <Widget>[
+              _ShellStatusChip(
+                label: 'Motor',
+                value: isEngineReady ? 'Hazir' : 'Eksik',
+              ),
+              _ShellStatusChip(
+                label: 'Kuyruk',
+                value: '${analysisState.batchGames.length}',
+              ),
+              _ShellStatusChip(
+                label: 'Hazir',
+                value: '${analysisState.completedBatchGamesCount}',
+              ),
+              _ShellStatusChip(
+                label: 'Hata',
+                value: '${analysisState.failedBatchGamesCount}',
+              ),
+            ],
+          ),
+          if (analysisState.isBatchAnalyzing) ...<Widget>[
+            const SizedBox(height: 12),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(999),
+              child: LinearProgressIndicator(
+                value: analysisState.overallAnalysisProgress,
+                minHeight: 8,
+                backgroundColor: const Color(0xFF2A2A2A),
+                valueColor: const AlwaysStoppedAnimation<Color>(
+                  Color(0xFF3FC9BC),
+                ),
+              ),
+            ),
+          ],
+          const SizedBox(height: 14),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: _MobileBatchPreset.values.map((preset) {
+              final selected = _mobileBatchPreset == preset;
+              return _MobileDashboardTabButton(
+                label: preset.label,
+                selected: selected,
+                onTap: () => setState(() => _mobileBatchPreset = preset),
+              );
+            }).toList(),
+          ),
+          const SizedBox(height: 12),
+          SwitchListTile.adaptive(
+            value: _mobileOnlyUnanalyzed,
+            contentPadding: EdgeInsets.zero,
+            activeThumbColor: const Color(0xFF3FC9BC),
+            title: const Text(
+              'Sadece analizsiz oyunlar',
+              style: TextStyle(color: Color(0xFFD0D5DD)),
+            ),
+            onChanged: (value) => setState(() => _mobileOnlyUnanalyzed = value),
+          ),
+          SwitchListTile.adaptive(
+            value: _mobileProtectSystem,
+            contentPadding: EdgeInsets.zero,
+            activeThumbColor: const Color(0xFF3FC9BC),
+            title: const Text(
+              'Sistemi koru',
+              style: TextStyle(color: Color(0xFFD0D5DD)),
+            ),
+            onChanged: (value) => setState(() => _mobileProtectSystem = value),
+          ),
+          const SizedBox(height: 10),
+          recentGames.when(
+            data: (games) {
+              final queue = games.take(6).toList();
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Wrap(
+                    spacing: 10,
+                    runSpacing: 10,
+                    children: <Widget>[
+                      SizedBox(
+                        width: 180,
+                        child: _MobileActionPill(
+                          label: 'Son 6 oyunu analiz et',
+                          filled: true,
+                          onTap: queue.isEmpty
+                              ? () {}
+                              : () async {
+                                  await controller.analyzeGames(
+                                    queue,
+                                    depth: _mobileBatchPreset.depth,
+                                    multiPv: _mobileBatchPreset.multiPv,
+                                    onlyUnanalyzed: _mobileOnlyUnanalyzed,
+                                    protectSystem: _mobileProtectSystem,
+                                  );
+                                },
+                        ),
+                      ),
+                      SizedBox(
+                        width: 160,
+                        child: _MobileActionPill(
+                          label: 'Aktif oyunu ac',
+                          onTap: () async {
+                            if (activeGame == null) {
+                              await controller.loadDemoGame();
+                            }
+                            if (context.mounted &&
+                                ref.read(analysisProvider).game != null) {
+                              await Navigator.of(context).push(
+                                MaterialPageRoute<void>(
+                                  builder: (_) => const MobileAnalysisPage(),
+                                ),
+                              );
+                            }
+                          },
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 14),
+                  if (queue.isEmpty)
+                    const Text(
+                      'Toplu analiz icin oyun bulunamadi.',
+                      style: TextStyle(color: Color(0xFFD0D5DD)),
+                    )
+                  else
+                    ...queue.asMap().entries.map(
+                          (entry) => Padding(
+                            padding: const EdgeInsets.only(bottom: 8),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 10,
+                              ),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFF353535),
+                                borderRadius: BorderRadius.circular(10),
+                                border: Border.all(
+                                  color: analysisState.batchSelectedIndex ==
+                                          entry.key
+                                      ? const Color(0xFF3FC9BC)
+                                      : const Color(0xFF454545),
+                                ),
+                              ),
+                              child: Row(
+                                children: <Widget>[
+                                  Text(
+                                    '${entry.key + 1}.',
+                                    style: const TextStyle(
+                                      color: Color(0xFF98A2B3),
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 10),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: <Widget>[
+                                        Text(
+                                          entry.value.localizedTitle,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: const TextStyle(
+                                            color: Color(0xFFE8E8E8),
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 3),
+                                        Text(
+                                          entry.value.summary != null
+                                              ? 'Analiz hazir'
+                                              : 'Sirada',
+                                          style: const TextStyle(
+                                            color: Color(0xFF98A2B3),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                ],
+              );
+            },
+            loading: () => const LinearProgressIndicator(),
+            error: (error, _) => Text(
+              error.toString(),
+              style: const TextStyle(color: Color(0xFFF4B4B4)),
             ),
           ),
         ],
@@ -2825,6 +2998,26 @@ class _ShellFilterChip extends StatelessWidget {
       ),
     );
   }
+}
+
+extension on _MobileBatchPreset {
+  String get label => switch (this) {
+        _MobileBatchPreset.quick => 'Hizli',
+        _MobileBatchPreset.balanced => 'Dengeli',
+        _MobileBatchPreset.deep => 'Derin',
+      };
+
+  int get depth => switch (this) {
+        _MobileBatchPreset.quick => 10,
+        _MobileBatchPreset.balanced => 14,
+        _MobileBatchPreset.deep => 18,
+      };
+
+  int get multiPv => switch (this) {
+        _MobileBatchPreset.quick => 1,
+        _MobileBatchPreset.balanced => 2,
+        _MobileBatchPreset.deep => 3,
+      };
 }
 
 String _formatTrendPercent(double delta) {
