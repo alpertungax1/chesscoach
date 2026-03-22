@@ -295,6 +295,7 @@ class _MobileAnalysisPageState extends ConsumerState<MobileAnalysisPage> {
                               children: <Widget>[
                                 _TabButton(
                                   label: 'Notasyon',
+                                  icon: Icons.format_list_numbered_rounded,
                                   selected: _tab == _MobileAnalysisTab.notation,
                                   onTap: () => setState(
                                     () => _tab = _MobileAnalysisTab.notation,
@@ -302,6 +303,7 @@ class _MobileAnalysisPageState extends ConsumerState<MobileAnalysisPage> {
                                 ),
                                 _TabButton(
                                   label: 'Notlar',
+                                  icon: Icons.sticky_note_2_outlined,
                                   selected: _tab == _MobileAnalysisTab.notes,
                                   onTap: () => setState(
                                     () => _tab = _MobileAnalysisTab.notes,
@@ -309,6 +311,7 @@ class _MobileAnalysisPageState extends ConsumerState<MobileAnalysisPage> {
                                 ),
                                 _TabButton(
                                   label: 'Rapor',
+                                  icon: Icons.assessment_outlined,
                                   selected: _tab == _MobileAnalysisTab.report,
                                   onTap: () => setState(
                                     () => _tab = _MobileAnalysisTab.report,
@@ -316,6 +319,7 @@ class _MobileAnalysisPageState extends ConsumerState<MobileAnalysisPage> {
                                 ),
                                 _TabButton(
                                   label: 'Koc',
+                                  icon: Icons.forum_outlined,
                                   selected: _tab == _MobileAnalysisTab.coach,
                                   onTap: () => setState(
                                     () => _tab = _MobileAnalysisTab.coach,
@@ -323,6 +327,7 @@ class _MobileAnalysisPageState extends ConsumerState<MobileAnalysisPage> {
                                 ),
                                 _TabButton(
                                   label: 'Oyunlar',
+                                  icon: Icons.folder_open_rounded,
                                   selected: _tab == _MobileAnalysisTab.archive,
                                   onTap: () => setState(
                                     () => _tab = _MobileAnalysisTab.archive,
@@ -1370,11 +1375,13 @@ class _StatusChip extends StatelessWidget {
 class _TabButton extends StatelessWidget {
   const _TabButton({
     required this.label,
+    required this.icon,
     required this.selected,
     required this.onTap,
   });
 
   final String label;
+  final IconData icon;
   final bool selected;
   final VoidCallback onTap;
 
@@ -1394,14 +1401,28 @@ class _TabButton extends StatelessWidget {
                   selected ? const Color(0xFF3FC9BC) : const Color(0xFF353535),
             ),
           ),
-          child: Text(
-            label,
-            style: TextStyle(
-              color:
-                  selected ? const Color(0xFF0F1115) : const Color(0xFFD0D5DD),
-              fontWeight: FontWeight.w700,
-              fontSize: 13,
-            ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              Icon(
+                icon,
+                size: 16,
+                color: selected
+                    ? const Color(0xFF0F1115)
+                    : const Color(0xFFD0D5DD),
+              ),
+              const SizedBox(width: 8),
+              Text(
+                label,
+                style: TextStyle(
+                  color: selected
+                      ? const Color(0xFF0F1115)
+                      : const Color(0xFFD0D5DD),
+                  fontWeight: FontWeight.w700,
+                  fontSize: 13,
+                ),
+              ),
+            ],
           ),
         ),
       ),
