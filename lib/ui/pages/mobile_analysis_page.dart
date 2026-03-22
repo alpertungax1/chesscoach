@@ -1307,7 +1307,7 @@ class _ActionButton extends StatelessWidget {
         backgroundColor: background,
         foregroundColor: foreground,
         side: BorderSide(color: border),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(10),
         ),
@@ -1315,9 +1315,15 @@ class _ActionButton extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
-          Icon(icon, size: 18),
+          Icon(icon, size: 16),
           const SizedBox(width: 8),
-          Text(label),
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: primary ? FontWeight.w700 : FontWeight.w600,
+            ),
+          ),
         ],
       ),
     );
