@@ -2726,13 +2726,13 @@ class _MobileNavButton extends StatelessWidget {
       child: GestureDetector(
         onTap: onTap,
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
           decoration: BoxDecoration(
-            color: selected ? const Color(0xFF213836) : const Color(0xFF2A2A2A),
+            color: selected ? const Color(0xFF213836) : const Color(0xFF252525),
             borderRadius: BorderRadius.circular(10),
             border: Border.all(
               color:
-                  selected ? const Color(0xFF31514D) : const Color(0xFF3A3A3A),
+                  selected ? const Color(0xFF3FC9BC) : const Color(0xFF353535),
             ),
           ),
           child: Row(
@@ -2751,8 +2751,9 @@ class _MobileNavButton extends StatelessWidget {
                 style: TextStyle(
                   color: selected
                       ? const Color(0xFF3FC9BC)
-                      : const Color(0xFFE8E8E8),
+                      : const Color(0xFFD0D5DD),
                   fontWeight: FontWeight.w700,
+                  fontSize: 13,
                 ),
               ),
             ],
