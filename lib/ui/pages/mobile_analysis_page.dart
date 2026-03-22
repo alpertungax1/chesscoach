@@ -1224,9 +1224,9 @@ class _PanelCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: const Color(0xFF242424),
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: const Color(0xFF353535)),
+        color: const Color(0xFF2A2A2A),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFF3A3A3A)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1265,10 +1265,10 @@ class _ActionButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final background =
-        primary ? const Color(0xFF3FC9BC) : const Color(0xFF2A2A2A);
+        primary ? const Color(0xFF3FC9BC) : const Color(0xFF353535);
     final foreground =
         primary ? const Color(0xFF0F1115) : const Color(0xFFF3F3F3);
-    final border = primary ? const Color(0xFF3FC9BC) : const Color(0xFF404040);
+    final border = primary ? const Color(0xFF3FC9BC) : const Color(0xFF454545);
     return FilledButton.tonal(
       onPressed: onPressed == null
           ? null
@@ -1279,9 +1279,9 @@ class _ActionButton extends StatelessWidget {
         backgroundColor: background,
         foregroundColor: foreground,
         side: BorderSide(color: border),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(10),
         ),
       ),
       child: Row(
@@ -1312,10 +1312,10 @@ class _StatusChip extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
       decoration: BoxDecoration(
-        color: accent ? const Color(0xFF213836) : const Color(0xFF353535),
+        color: accent ? const Color(0xFF213836) : const Color(0xFF2B2B2B),
         borderRadius: BorderRadius.circular(10),
         border: Border.all(
-          color: accent ? const Color(0xFF3FC9BC) : const Color(0xFF474747),
+          color: accent ? const Color(0xFF3FC9BC) : const Color(0xFF3A3A3A),
         ),
       ),
       child: Column(
@@ -1359,21 +1359,27 @@ class _TabButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.only(right: 8),
-      child: OutlinedButton(
-        onPressed: onTap,
-        style: OutlinedButton.styleFrom(
-          foregroundColor:
-              selected ? const Color(0xFF0F1115) : const Color(0xFFF3F3F3),
-          backgroundColor:
-              selected ? const Color(0xFF3FC9BC) : const Color(0xFF353535),
-          side: BorderSide(
-            color: selected ? const Color(0xFF3FC9BC) : const Color(0xFF505050),
-          ),
-          shape: RoundedRectangleBorder(
+      child: GestureDetector(
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          decoration: BoxDecoration(
+            color: selected ? const Color(0xFF3FC9BC) : const Color(0xFF2B2B2B),
             borderRadius: BorderRadius.circular(10),
+            border: Border.all(
+              color:
+                  selected ? const Color(0xFF3FC9BC) : const Color(0xFF3A3A3A),
+            ),
+          ),
+          child: Text(
+            label,
+            style: TextStyle(
+              color:
+                  selected ? const Color(0xFF0F1115) : const Color(0xFFD0D5DD),
+              fontWeight: FontWeight.w700,
+            ),
           ),
         ),
-        child: Text(label),
       ),
     );
   }
@@ -1431,9 +1437,9 @@ class _InsightCard extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: const Color(0xFF2A2A2A),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFF3A3A3A)),
+        color: const Color(0xFF353535),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: const Color(0xFF454545)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
