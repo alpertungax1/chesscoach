@@ -39,6 +39,8 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
     final openingSnapshot = ref.watch(openingProfileSnapshotProvider);
     final weeklyPlan = ref.watch(weeklyTrainingPlanProvider);
     final weeklyReport = ref.watch(weeklyReportSnapshotProvider);
+    final puzzleFocusSnapshot = ref.watch(puzzleFocusSnapshotProvider);
+    final profileCoachSnapshot = ref.watch(profileCoachSnapshotProvider);
     final stockfishLocation = StockfishLocator.locate();
     final isEngineReady = isMobilePlatform || stockfishLocation.exists;
 
@@ -54,6 +56,8 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
         openingSnapshot: openingSnapshot,
         weeklyPlan: weeklyPlan,
         weeklyReport: weeklyReport,
+        puzzleFocusSnapshot: puzzleFocusSnapshot,
+        profileCoachSnapshot: profileCoachSnapshot,
         isEngineReady: isEngineReady,
       );
     }
@@ -995,6 +999,8 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
     required AsyncValue<OpeningProfileSnapshot?> openingSnapshot,
     required AsyncValue<WeeklyTrainingPlan?> weeklyPlan,
     required AsyncValue<WeeklyReportSnapshot?> weeklyReport,
+    required AsyncValue<PuzzleFocusSnapshot?> puzzleFocusSnapshot,
+    required AsyncValue<ProfileCoachSnapshot?> profileCoachSnapshot,
     required bool isEngineReady,
   }) {
     const shellBackground = Color(0xFF202020);
@@ -1159,6 +1165,8 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                         openingSnapshot: openingSnapshot,
                         weeklyPlan: weeklyPlan,
                         weeklyReport: weeklyReport,
+                        puzzleFocusSnapshot: puzzleFocusSnapshot,
+                        profileCoachSnapshot: profileCoachSnapshot,
                         isEngineReady: isEngineReady,
                         headerTitle: headerTitle,
                         accent: accent,
@@ -1181,6 +1189,8 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
     required AsyncValue<OpeningProfileSnapshot?> openingSnapshot,
     required AsyncValue<WeeklyTrainingPlan?> weeklyPlan,
     required AsyncValue<WeeklyReportSnapshot?> weeklyReport,
+    required AsyncValue<PuzzleFocusSnapshot?> puzzleFocusSnapshot,
+    required AsyncValue<ProfileCoachSnapshot?> profileCoachSnapshot,
     required AsyncValue<List<StoredGame>> recentGames,
     required ProgressPeriod selectedPeriod,
     _MobileDashboardTab? forcedTab,
@@ -1595,6 +1605,8 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
     required AsyncValue<OpeningProfileSnapshot?> openingSnapshot,
     required AsyncValue<WeeklyTrainingPlan?> weeklyPlan,
     required AsyncValue<WeeklyReportSnapshot?> weeklyReport,
+    required AsyncValue<PuzzleFocusSnapshot?> puzzleFocusSnapshot,
+    required AsyncValue<ProfileCoachSnapshot?> profileCoachSnapshot,
     required bool isEngineReady,
     required String headerTitle,
     required Color accent,
@@ -1675,6 +1687,8 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
           openingSnapshot: openingSnapshot,
           weeklyPlan: weeklyPlan,
           weeklyReport: weeklyReport,
+          puzzleFocusSnapshot: puzzleFocusSnapshot,
+          profileCoachSnapshot: profileCoachSnapshot,
           recentGames: recentGames,
           selectedPeriod: selectedPeriod,
         ),
@@ -1772,15 +1786,87 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
           introBanner,
           const SizedBox(height: 12),
           _MobilePanelCard(
-            child: _buildMobileDashboardPanel(
-              context,
-              progressSnapshot: progressSnapshot,
-              openingSnapshot: openingSnapshot,
-              weeklyPlan: weeklyPlan,
-              weeklyReport: weeklyReport,
-              recentGames: recentGames,
-              selectedPeriod: selectedPeriod,
-              forcedTab: _MobileDashboardTab.plan,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                profileCoachSnapshot.when(
+                  data: (snapshot) {
+                    if (snapshot == null) {
+                      return const _MobileInsightCard(
+                        title: 'Antrenor bekleniyor',
+                        body:
+                            'Yeterli analiz geldikce oyuncu profili, tekrar eden hatalar ve antrenman mavisi burada gorunecek.',
+                      );
+                    }
+
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        Text(
+                          snapshot.headline,
+                          style: const TextStyle(
+                            color: Color(0xFFE8E8E8),
+                            fontSize: 16,
+                            fontWeight: FontWeight.w700,
+                            height: 1.4,
+                          ),
+                        ),
+                        const SizedBox(height: 14),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: <Widget>[
+                            _ShellStatusChip(
+                              label: 'Analiz',
+                              value: '${snapshot.analyzedGames}',
+                            ),
+                            _ShellStatusChip(
+                              label: 'Hamle',
+                              value: '${snapshot.totalAnnotatedMoves}',
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 14),
+                        _MobileInsightCard(
+                          title: 'Oyuncu profili',
+                          body: snapshot.playerProfile,
+                        ),
+                        const SizedBox(height: 8),
+                        if (snapshot.recurringMistakes.isNotEmpty)
+                          _MobileInsightCard(
+                            title: 'Tekrarlayan hata',
+                            body: snapshot.recurringMistakes.first,
+                          ),
+                        if (snapshot.openingAdvice.isNotEmpty) ...<Widget>[
+                          const SizedBox(height: 8),
+                          _MobileInsightCard(
+                            title: 'Acilis tavsiyesi',
+                            body: snapshot.openingAdvice.first,
+                          ),
+                        ],
+                      ],
+                    );
+                  },
+                  loading: () => const LinearProgressIndicator(),
+                  error: (error, _) => Text(
+                    error.toString(),
+                    style: const TextStyle(color: Color(0xFFF4B4B4)),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                _buildMobileDashboardPanel(
+                  context,
+                  progressSnapshot: progressSnapshot,
+                  openingSnapshot: openingSnapshot,
+                  weeklyPlan: weeklyPlan,
+                  weeklyReport: weeklyReport,
+                  puzzleFocusSnapshot: puzzleFocusSnapshot,
+                  profileCoachSnapshot: profileCoachSnapshot,
+                  recentGames: recentGames,
+                  selectedPeriod: selectedPeriod,
+                  forcedTab: _MobileDashboardTab.plan,
+                ),
+              ],
             ),
           ),
         ];
@@ -1800,33 +1886,70 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
           introBanner,
           const SizedBox(height: 12),
           _MobilePanelCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                const Text(
-                  'Puzzle odagi',
-                  style: TextStyle(
-                    color: Color(0xFFE8E8E8),
-                    fontSize: 15,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(height: 12),
-                Text(
-                  weeklyPlan.valueOrNull?.headline ??
-                      'Haftalik plan olustukca puzzle ve drill odaklari burada yuzeye cikar.',
-                  style: const TextStyle(
-                    color: Color(0xFFD0D5DD),
-                    height: 1.45,
-                  ),
-                ),
-                const SizedBox(height: 14),
-                _MobileInsightCard(
-                  title: 'Antrenman notu',
-                  body: openingSnapshot.valueOrNull?.headline ??
-                      'Acilis zayifliklari ve tekrar eden hata tipleri puzzle odagini besler.',
-                ),
-              ],
+            child: puzzleFocusSnapshot.when(
+              data: (snapshot) {
+                if (snapshot == null) {
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      const Text(
+                        'Puzzle odagi',
+                        style: TextStyle(
+                          color: Color(0xFFE8E8E8),
+                          fontSize: 15,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      Text(
+                        weeklyPlan.valueOrNull?.headline ??
+                            'Haftalik plan olustukca puzzle ve drill odaklari burada yuzeye cikar.',
+                        style: const TextStyle(
+                          color: Color(0xFFD0D5DD),
+                          height: 1.45,
+                        ),
+                      ),
+                    ],
+                  );
+                }
+
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    const Text(
+                      'Puzzle odagi',
+                      style: TextStyle(
+                        color: Color(0xFFE8E8E8),
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    Text(
+                      snapshot.headline,
+                      style: const TextStyle(
+                        color: Color(0xFFD0D5DD),
+                        height: 1.45,
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    ...snapshot.items.take(3).map(
+                          (item) => Padding(
+                            padding: const EdgeInsets.only(bottom: 8),
+                            child: _MobileInsightCard(
+                              title: '${item.title} • ${item.sampleMove}',
+                              body: item.drill,
+                            ),
+                          ),
+                        ),
+                  ],
+                );
+              },
+              loading: () => const LinearProgressIndicator(),
+              error: (error, _) => Text(
+                error.toString(),
+                style: const TextStyle(color: Color(0xFFF4B4B4)),
+              ),
             ),
           ),
         ];
@@ -1860,9 +1983,21 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                       value: ref.watch(authProvider).valueOrNull?.displayName ??
                           'Bilinmiyor',
                     ),
+                    _ShellStatusChip(
+                      label: 'Saglayici',
+                      value:
+                          ref.watch(authProvider).valueOrNull?.authProvider ??
+                              '-',
+                    ),
                   ],
                 ),
                 const SizedBox(height: 14),
+                _MobileInsightCard(
+                  title: 'Durum',
+                  body: profileCoachSnapshot.valueOrNull?.headline ??
+                      'Profil ozetleri geldikce bu alanda oyuncu kalibi ve tekrar eden temalar gorunecek.',
+                ),
+                const SizedBox(height: 12),
                 SizedBox(
                   width: double.infinity,
                   child: OutlinedButton(
