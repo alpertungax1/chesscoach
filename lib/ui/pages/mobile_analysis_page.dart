@@ -12,6 +12,8 @@ import 'package:chesscoach/ui/board_piece_assets.dart';
 
 enum _MobileAnalysisTab { notation, notes, report, coach, archive }
 
+enum _MobileArchiveFilter { all, sameOpening, samePlayers }
+
 class MobileAnalysisPage extends ConsumerStatefulWidget {
   const MobileAnalysisPage({super.key});
 
@@ -21,6 +23,15 @@ class MobileAnalysisPage extends ConsumerStatefulWidget {
 
 class _MobileAnalysisPageState extends ConsumerState<MobileAnalysisPage> {
   _MobileAnalysisTab _tab = _MobileAnalysisTab.notation;
+  final TextEditingController _archiveSearchController =
+      TextEditingController();
+  _MobileArchiveFilter _archiveFilter = _MobileArchiveFilter.all;
+
+  @override
+  void dispose() {
+    _archiveSearchController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -43,6 +54,9 @@ class _MobileAnalysisPageState extends ConsumerState<MobileAnalysisPage> {
     final openingLabel =
         game?.opening?.localizedDisplayName ?? 'Acilis tespit edilmedi';
     final ecoLabel = game?.opening?.eco ?? 'Yerel analiz';
+    final selectedAnnotation =
+        _annotationForPly(annotations, state.currentPly) ??
+            (annotations.isEmpty ? null : annotations.first);
     final selectedMoveLabel = state.selectedMove == null
         ? 'Baslangic pozisyonu'
         : 'Ply ${state.currentPly}  ${state.selectedMove!.san}';
@@ -295,6 +309,9 @@ class _MobileAnalysisPageState extends ConsumerState<MobileAnalysisPage> {
                             _MobileAnalysisTab.notation => _NotationTab(
                                 game: game,
                                 currentPly: state.currentPly,
+                                annotations: annotations,
+                                selectedAnnotation: selectedAnnotation,
+                                selectedAnalysis: selectedAnalysis,
                                 onJumpToPly: controller.jumpToPly,
                               ),
                             _MobileAnalysisTab.notes => _NotesTab(
@@ -316,6 +333,13 @@ class _MobileAnalysisPageState extends ConsumerState<MobileAnalysisPage> {
                             _MobileAnalysisTab.archive => _ArchiveTab(
                                 currentGame: game,
                                 recentGames: recentGames,
+                                query: _archiveSearchController.text.trim(),
+                                archiveFilter: _archiveFilter,
+                                searchController: _archiveSearchController,
+                                onQueryChanged: (_) => setState(() {}),
+                                onArchiveFilterChanged: (filter) => setState(
+                                  () => _archiveFilter = filter,
+                                ),
                                 onOpenGame: (storedGame) async {
                                   await controller.loadGame(storedGame);
                                 },
@@ -469,11 +493,17 @@ class _NotationTab extends StatelessWidget {
   const _NotationTab({
     required this.game,
     required this.currentPly,
+    required this.annotations,
+    required this.selectedAnnotation,
+    required this.selectedAnalysis,
     required this.onJumpToPly,
   });
 
   final StoredGame? game;
   final int currentPly;
+  final List<MoveAnnotation> annotations;
+  final MoveAnnotation? selectedAnnotation;
+  final PositionAnalysis? selectedAnalysis;
   final void Function(int ply) onJumpToPly;
 
   @override
@@ -494,6 +524,32 @@ class _NotationTab extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: <Widget>[
+            _StatusChip(label: 'Ply', value: '$currentPly'),
+            _StatusChip(label: 'Hamle', value: '${game!.moves.length}'),
+            _StatusChip(label: 'Not', value: '${annotations.length}'),
+          ],
+        ),
+        const SizedBox(height: 12),
+        _SelectedMoveMiniBar(
+          annotation: selectedAnnotation,
+          fallbackLabel: currentPly <= 0
+              ? 'Baslangic pozisyonu secili.'
+              : 'Bu ply icin motor notu henuz olusmadi.',
+        ),
+        const SizedBox(height: 10),
+        _VariationStrip(
+          analysis: selectedAnalysis,
+          fallbackFen: game!.moves.isEmpty
+              ? ''
+              : (currentPly > 0 && currentPly <= game!.moves.length
+                  ? game!.moves[currentPly - 1].fenAfter
+                  : game!.moves.first.fenBefore),
+        ),
+        const SizedBox(height: 12),
         const Text(
           'Notasyon',
           style: TextStyle(
@@ -504,50 +560,63 @@ class _NotationTab extends StatelessWidget {
         ),
         const SizedBox(height: 6),
         const Text(
-          'Hamlelere dokunarak tahtayi secilen ply konumuna getirin.',
+          'Masaustundeki skor kagidi gibi hamlelere dokunarak tahtayi secilen ply konumuna getirin.',
           style: TextStyle(color: Color(0xFF9BA3AF)),
         ),
         const SizedBox(height: 12),
-        ...rows.asMap().entries.map((entry) {
-          final moveNumber = entry.key + 1;
-          final pair = entry.value;
-          final white = pair.first;
-          final black = pair.length > 1 ? pair[1] : null;
-          return Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: Row(
-              children: <Widget>[
-                SizedBox(
-                  width: 28,
-                  child: Text(
-                    '$moveNumber.',
-                    style: const TextStyle(
-                      color: Color(0xFF9BA3AF),
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: const Color(0xFF2A2A2A),
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: const Color(0xFF3A3A3A)),
+          ),
+          child: Column(
+            children: rows.asMap().entries.map((entry) {
+              final moveNumber = entry.key + 1;
+              final pair = entry.value;
+              final white = pair.first;
+              final black = pair.length > 1 ? pair[1] : null;
+              return Padding(
+                padding: EdgeInsets.only(
+                  bottom: entry.key == rows.length - 1 ? 0 : 8,
                 ),
-                Expanded(
-                  child: _MoveCell(
-                    move: white,
-                    selected: currentPly == white.ply,
-                    onTap: () => onJumpToPly(white.ply),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: black == null
-                      ? const SizedBox.shrink()
-                      : _MoveCell(
-                          move: black,
-                          selected: currentPly == black.ply,
-                          onTap: () => onJumpToPly(black.ply),
+                child: Row(
+                  children: <Widget>[
+                    SizedBox(
+                      width: 28,
+                      child: Text(
+                        '$moveNumber.',
+                        style: const TextStyle(
+                          color: Color(0xFF9BA3AF),
+                          fontWeight: FontWeight.w700,
                         ),
+                      ),
+                    ),
+                    Expanded(
+                      child: _MoveCell(
+                        move: white,
+                        selected: currentPly == white.ply,
+                        onTap: () => onJumpToPly(white.ply),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: black == null
+                          ? const SizedBox.shrink()
+                          : _MoveCell(
+                              move: black,
+                              selected: currentPly == black.ply,
+                              onTap: () => onJumpToPly(black.ply),
+                            ),
+                    ),
+                  ],
                 ),
-              ],
-            ),
-          );
-        }),
+              );
+            }).toList(),
+          ),
+        ),
       ],
     );
   }
@@ -897,24 +966,61 @@ class _ArchiveTab extends StatelessWidget {
   const _ArchiveTab({
     required this.currentGame,
     required this.recentGames,
+    required this.query,
+    required this.archiveFilter,
+    required this.searchController,
+    required this.onQueryChanged,
+    required this.onArchiveFilterChanged,
     required this.onOpenGame,
   });
 
   final StoredGame? currentGame;
   final List<StoredGame> recentGames;
+  final String query;
+  final _MobileArchiveFilter archiveFilter;
+  final TextEditingController searchController;
+  final ValueChanged<String> onQueryChanged;
+  final ValueChanged<_MobileArchiveFilter> onArchiveFilterChanged;
   final Future<void> Function(StoredGame game) onOpenGame;
 
   @override
   Widget build(BuildContext context) {
     final analyzedGames =
         recentGames.where((game) => game.summary != null).toList();
-    final visibleGames = analyzedGames.isNotEmpty ? analyzedGames : recentGames;
+    final sourceGames = analyzedGames.isNotEmpty ? analyzedGames : recentGames;
+    final normalizedQuery = query.trim().toLowerCase();
+    final visibleGames = sourceGames.where((storedGame) {
+      final matchesFilter = switch (archiveFilter) {
+        _MobileArchiveFilter.all => true,
+        _MobileArchiveFilter.sameOpening => currentGame?.opening?.eco != null &&
+            storedGame.opening?.eco == currentGame!.opening!.eco,
+        _MobileArchiveFilter.samePlayers =>
+          currentGame != null && _samePlayers(currentGame!, storedGame),
+      };
+      if (!matchesFilter) {
+        return false;
+      }
+      if (normalizedQuery.isEmpty) {
+        return true;
+      }
+      final haystack = <String>[
+        storedGame.localizedTitle,
+        storedGame.whitePlayer,
+        storedGame.blackPlayer,
+        storedGame.opening?.localizedDisplayName ?? '',
+        storedGame.opening?.eco ?? '',
+        _formatDate(storedGame.createdAt),
+      ].join(' ').toLowerCase();
+      return haystack.contains(normalizedQuery);
+    }).toList();
 
     if (visibleGames.isEmpty) {
-      return const _EmptyWorkspace(
+      return _EmptyWorkspace(
         title: 'Arsiv bos',
-        body:
-            'Kayitli oyunlar geldikce buradan secip masaustu uygulamadaki gibi hizli gecis yapabileceksiniz.',
+        body: normalizedQuery.isNotEmpty ||
+                archiveFilter != _MobileArchiveFilter.all
+            ? 'Bu filtre icin eslesen oyun bulunmadi. Aramayi genisletin veya filtreyi sifirlayin.'
+            : 'Kayitli oyunlar geldikce buradan secip masaustu uygulamadaki gibi hizli gecis yapabileceksiniz.',
       );
     }
 
@@ -931,8 +1037,59 @@ class _ArchiveTab extends StatelessWidget {
         ),
         const SizedBox(height: 6),
         Text(
-          '${visibleGames.length} oyun hazir. Bir satira dokunarak analizi bu oyuna tasiyin.',
+          '${visibleGames.length}/${sourceGames.length} oyun gorunuyor. Bir satira dokunarak analizi bu oyuna tasiyin.',
           style: const TextStyle(color: Color(0xFF9BA3AF)),
+        ),
+        const SizedBox(height: 12),
+        TextField(
+          controller: searchController,
+          onChanged: onQueryChanged,
+          style: const TextStyle(color: Color(0xFFF3F3F3)),
+          decoration: InputDecoration(
+            hintText: 'Oyuncu, acilis veya tarihe gore ara',
+            prefixIcon: const Icon(Icons.search_rounded),
+            filled: true,
+            fillColor: const Color(0xFF2A2A2A),
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 14,
+              vertical: 12,
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: const BorderSide(color: Color(0xFF3A3A3A)),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: const BorderSide(color: Color(0xFF3FC9BC)),
+            ),
+          ),
+        ),
+        const SizedBox(height: 10),
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            children: <Widget>[
+              _ArchiveFilterButton(
+                label: 'Tumu',
+                selected: archiveFilter == _MobileArchiveFilter.all,
+                onTap: () => onArchiveFilterChanged(_MobileArchiveFilter.all),
+              ),
+              _ArchiveFilterButton(
+                label: 'Ayni acilis',
+                selected: archiveFilter == _MobileArchiveFilter.sameOpening,
+                onTap: () => onArchiveFilterChanged(
+                  _MobileArchiveFilter.sameOpening,
+                ),
+              ),
+              _ArchiveFilterButton(
+                label: 'Ayni oyuncular',
+                selected: archiveFilter == _MobileArchiveFilter.samePlayers,
+                onTap: () => onArchiveFilterChanged(
+                  _MobileArchiveFilter.samePlayers,
+                ),
+              ),
+            ],
+          ),
         ),
         const SizedBox(height: 12),
         ...visibleGames.take(8).map(
@@ -1247,6 +1404,179 @@ class _InsightCard extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _SelectedMoveMiniBar extends StatelessWidget {
+  const _SelectedMoveMiniBar({
+    required this.annotation,
+    required this.fallbackLabel,
+  });
+
+  final MoveAnnotation? annotation;
+  final String fallbackLabel;
+
+  @override
+  Widget build(BuildContext context) {
+    final borderColor = annotation == null
+        ? const Color(0xFF3A3A3A)
+        : _severityColor(annotation!.severity).withValues(alpha: 0.55);
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: const Color(0xFF2A2A2A),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: borderColor),
+      ),
+      child: annotation == null
+          ? Text(
+              fallbackLabel,
+              style: const TextStyle(
+                color: Color(0xFFD5D7DB),
+                height: 1.35,
+              ),
+            )
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: <Widget>[
+                    _StatusChip(
+                      label: 'Hamle',
+                      value: annotation!.san,
+                      accent: true,
+                    ),
+                    _StatusChip(
+                      label: 'Durum',
+                      value: _severityLabel(annotation!.severity),
+                    ),
+                    _StatusChip(
+                      label: 'Faz',
+                      value: _phaseLabel(annotation!.phase),
+                    ),
+                    _StatusChip(
+                      label: 'Kayip',
+                      value: '${annotation!.centipawnLoss} cp',
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                Text(
+                  annotation!.note,
+                  style: const TextStyle(
+                    color: Color(0xFFD5D7DB),
+                    height: 1.35,
+                  ),
+                ),
+              ],
+            ),
+    );
+  }
+}
+
+class _VariationStrip extends StatelessWidget {
+  const _VariationStrip({
+    required this.analysis,
+    required this.fallbackFen,
+  });
+
+  final PositionAnalysis? analysis;
+  final String fallbackFen;
+
+  @override
+  Widget build(BuildContext context) {
+    final lines = analysis?.lines ?? const <EngineLine>[];
+    if (lines.isEmpty) {
+      return const _InsightCard(
+        title: 'Motor varyantlari',
+        body: 'Secili konum icin henuz principal variation olusmadi.',
+      );
+    }
+
+    return SizedBox(
+      height: 86,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        itemCount: lines.length,
+        separatorBuilder: (_, __) => const SizedBox(width: 8),
+        itemBuilder: (context, index) {
+          final line = lines[index];
+          final preview = _variationPreview(
+            analysis?.fen ?? fallbackFen,
+            line.principalVariation,
+          );
+          return Container(
+            width: 240,
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: const Color(0xFF2A2A2A),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: const Color(0xFF3A3A3A)),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text(
+                  '#${line.multiPv}  ${line.score.label}',
+                  style: const TextStyle(
+                    color: Color(0xFFF3F3F3),
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  preview,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: Color(0xFFD5D7DB),
+                    height: 1.3,
+                  ),
+                ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _ArchiveFilterButton extends StatelessWidget {
+  const _ArchiveFilterButton({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(right: 8),
+      child: OutlinedButton(
+        onPressed: onTap,
+        style: OutlinedButton.styleFrom(
+          foregroundColor:
+              selected ? const Color(0xFF0F1115) : const Color(0xFFF3F3F3),
+          backgroundColor:
+              selected ? const Color(0xFF3FC9BC) : const Color(0xFF2A2A2A),
+          side: BorderSide(
+            color: selected ? const Color(0xFF3FC9BC) : const Color(0xFF505050),
+          ),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(10),
+          ),
+        ),
+        child: Text(label),
       ),
     );
   }
@@ -1641,6 +1971,56 @@ String _severityLabel(AnnotationSeverity severity) {
   };
 }
 
+Color _severityColor(AnnotationSeverity severity) {
+  return switch (severity) {
+    AnnotationSeverity.good => const Color(0xFF58B96E),
+    AnnotationSeverity.inaccuracy => const Color(0xFFE0A94C),
+    AnnotationSeverity.mistake => const Color(0xFFE47A4C),
+    AnnotationSeverity.blunder => const Color(0xFFE06464),
+  };
+}
+
+String _phaseLabel(GamePhase phase) {
+  return switch (phase) {
+    GamePhase.opening => 'Acilis',
+    GamePhase.middlegame => 'Orta oyun',
+    GamePhase.endgame => 'Oyun sonu',
+  };
+}
+
+MoveAnnotation? _annotationForPly(List<MoveAnnotation> annotations, int ply) {
+  for (final annotation in annotations) {
+    if (annotation.ply == ply) {
+      return annotation;
+    }
+  }
+  return null;
+}
+
+String _variationPreview(String fen, List<String> principalVariation) {
+  if (principalVariation.isEmpty) {
+    return 'Varyant yok';
+  }
+
+  try {
+    Position position = Chess.fromSetup(Setup.parseFen(fen));
+    final buffer = <String>[];
+    for (final uci in principalVariation.take(4)) {
+      final move = NormalMove.fromUci(uci);
+      if (!position.isLegal(move)) {
+        buffer.add(uci);
+        continue;
+      }
+      final (nextPosition, san) = position.makeSan(move);
+      buffer.add(san);
+      position = nextPosition;
+    }
+    return buffer.join('  ');
+  } catch (_) {
+    return principalVariation.take(4).join('  ');
+  }
+}
+
 String _formatDate(DateTime? value) {
   if (value == null) {
     return 'Tarih yok';
@@ -1655,4 +2035,9 @@ bool _sameGame(StoredGame? currentGame, StoredGame candidate) {
   return currentGame.id == candidate.id &&
       currentGame.title == candidate.title &&
       currentGame.createdAt == candidate.createdAt;
+}
+
+bool _samePlayers(StoredGame first, StoredGame second) {
+  return first.whitePlayer == second.whitePlayer &&
+      first.blackPlayer == second.blackPlayer;
 }
