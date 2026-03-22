@@ -14,6 +14,8 @@ enum _RecentFilter { all, analyzed, pending }
 
 enum _MobileShellSection { desk, batch, coach, games, puzzle, settings }
 
+enum _MobilePuzzleSource { personal, gm }
+
 enum _MobileDashboardTab { progress, opening, plan, report, games }
 
 class MyHomePage extends ConsumerStatefulWidget {
@@ -26,6 +28,7 @@ class MyHomePage extends ConsumerStatefulWidget {
 class _MyHomePageState extends ConsumerState<MyHomePage> {
   _RecentFilter _recentFilter = _RecentFilter.all;
   _MobileShellSection _mobileSection = _MobileShellSection.desk;
+  _MobilePuzzleSource _mobilePuzzleSource = _MobilePuzzleSource.personal;
   _MobileDashboardTab _mobileTab = _MobileDashboardTab.progress;
 
   @override
@@ -41,6 +44,8 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
     final weeklyReport = ref.watch(weeklyReportSnapshotProvider);
     final puzzleFocusSnapshot = ref.watch(puzzleFocusSnapshotProvider);
     final profileCoachSnapshot = ref.watch(profileCoachSnapshotProvider);
+    final gmPuzzleWorkspaceSnapshot =
+        ref.watch(gmPuzzleWorkspaceSnapshotProvider);
     final stockfishLocation = StockfishLocator.locate();
     final isEngineReady = isMobilePlatform || stockfishLocation.exists;
 
@@ -58,6 +63,7 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
         weeklyReport: weeklyReport,
         puzzleFocusSnapshot: puzzleFocusSnapshot,
         profileCoachSnapshot: profileCoachSnapshot,
+        gmPuzzleWorkspaceSnapshot: gmPuzzleWorkspaceSnapshot,
         isEngineReady: isEngineReady,
       );
     }
@@ -1001,6 +1007,7 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
     required AsyncValue<WeeklyReportSnapshot?> weeklyReport,
     required AsyncValue<PuzzleFocusSnapshot?> puzzleFocusSnapshot,
     required AsyncValue<ProfileCoachSnapshot?> profileCoachSnapshot,
+    required AsyncValue<PuzzleWorkspaceSnapshot?> gmPuzzleWorkspaceSnapshot,
     required bool isEngineReady,
   }) {
     const shellBackground = Color(0xFF202020);
@@ -1167,6 +1174,7 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                         weeklyReport: weeklyReport,
                         puzzleFocusSnapshot: puzzleFocusSnapshot,
                         profileCoachSnapshot: profileCoachSnapshot,
+                        gmPuzzleWorkspaceSnapshot: gmPuzzleWorkspaceSnapshot,
                         isEngineReady: isEngineReady,
                         headerTitle: headerTitle,
                         accent: accent,
@@ -1191,6 +1199,7 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
     required AsyncValue<WeeklyReportSnapshot?> weeklyReport,
     required AsyncValue<PuzzleFocusSnapshot?> puzzleFocusSnapshot,
     required AsyncValue<ProfileCoachSnapshot?> profileCoachSnapshot,
+    required AsyncValue<PuzzleWorkspaceSnapshot?> gmPuzzleWorkspaceSnapshot,
     required AsyncValue<List<StoredGame>> recentGames,
     required ProgressPeriod selectedPeriod,
     _MobileDashboardTab? forcedTab,
@@ -1607,6 +1616,7 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
     required AsyncValue<WeeklyReportSnapshot?> weeklyReport,
     required AsyncValue<PuzzleFocusSnapshot?> puzzleFocusSnapshot,
     required AsyncValue<ProfileCoachSnapshot?> profileCoachSnapshot,
+    required AsyncValue<PuzzleWorkspaceSnapshot?> gmPuzzleWorkspaceSnapshot,
     required bool isEngineReady,
     required String headerTitle,
     required Color accent,
@@ -1689,6 +1699,7 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
           weeklyReport: weeklyReport,
           puzzleFocusSnapshot: puzzleFocusSnapshot,
           profileCoachSnapshot: profileCoachSnapshot,
+          gmPuzzleWorkspaceSnapshot: gmPuzzleWorkspaceSnapshot,
           recentGames: recentGames,
           selectedPeriod: selectedPeriod,
         ),
@@ -1862,6 +1873,7 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                   weeklyReport: weeklyReport,
                   puzzleFocusSnapshot: puzzleFocusSnapshot,
                   profileCoachSnapshot: profileCoachSnapshot,
+                  gmPuzzleWorkspaceSnapshot: gmPuzzleWorkspaceSnapshot,
                   recentGames: recentGames,
                   selectedPeriod: selectedPeriod,
                   forcedTab: _MobileDashboardTab.plan,
@@ -1886,70 +1898,142 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
           introBanner,
           const SizedBox(height: 12),
           _MobilePanelCard(
-            child: puzzleFocusSnapshot.when(
-              data: (snapshot) {
-                if (snapshot == null) {
-                  return Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: <Widget>[
-                      const Text(
-                        'Puzzle odagi',
-                        style: TextStyle(
-                          color: Color(0xFFE8E8E8),
-                          fontSize: 15,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      Text(
-                        weeklyPlan.valueOrNull?.headline ??
-                            'Haftalik plan olustukca puzzle ve drill odaklari burada yuzeye cikar.',
-                        style: const TextStyle(
-                          color: Color(0xFFD0D5DD),
-                          height: 1.45,
-                        ),
-                      ),
-                    ],
-                  );
-                }
-
-                return Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
                   children: <Widget>[
-                    const Text(
-                      'Puzzle odagi',
-                      style: TextStyle(
-                        color: Color(0xFFE8E8E8),
-                        fontSize: 15,
-                        fontWeight: FontWeight.w700,
+                    _MobileDashboardTabButton(
+                      label: 'Kisisel',
+                      selected:
+                          _mobilePuzzleSource == _MobilePuzzleSource.personal,
+                      onTap: () => setState(
+                        () =>
+                            _mobilePuzzleSource = _MobilePuzzleSource.personal,
                       ),
                     ),
-                    const SizedBox(height: 12),
-                    Text(
-                      snapshot.headline,
-                      style: const TextStyle(
-                        color: Color(0xFFD0D5DD),
-                        height: 1.45,
+                    _MobileDashboardTabButton(
+                      label: 'GM',
+                      selected: _mobilePuzzleSource == _MobilePuzzleSource.gm,
+                      onTap: () => setState(
+                        () => _mobilePuzzleSource = _MobilePuzzleSource.gm,
                       ),
                     ),
-                    const SizedBox(height: 14),
-                    ...snapshot.items.take(3).map(
-                          (item) => Padding(
-                            padding: const EdgeInsets.only(bottom: 8),
-                            child: _MobileInsightCard(
-                              title: '${item.title} • ${item.sampleMove}',
-                              body: item.drill,
+                  ],
+                ),
+                const SizedBox(height: 12),
+                if (_mobilePuzzleSource == _MobilePuzzleSource.personal)
+                  puzzleFocusSnapshot.when(
+                    data: (snapshot) {
+                      if (snapshot == null) {
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: <Widget>[
+                            const Text(
+                              'Puzzle odagi',
+                              style: TextStyle(
+                                color: Color(0xFFE8E8E8),
+                                fontSize: 15,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            const SizedBox(height: 12),
+                            Text(
+                              weeklyPlan.valueOrNull?.headline ??
+                                  'Haftalik plan olustukca puzzle ve drill odaklari burada yuzeye cikar.',
+                              style: const TextStyle(
+                                color: Color(0xFFD0D5DD),
+                                height: 1.45,
+                              ),
+                            ),
+                          ],
+                        );
+                      }
+
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          const Text(
+                            'Kisisel puzzle odagi',
+                            style: TextStyle(
+                              color: Color(0xFFE8E8E8),
+                              fontSize: 15,
+                              fontWeight: FontWeight.w700,
                             ),
                           ),
-                        ),
-                  ],
-                );
-              },
-              loading: () => const LinearProgressIndicator(),
-              error: (error, _) => Text(
-                error.toString(),
-                style: const TextStyle(color: Color(0xFFF4B4B4)),
-              ),
+                          const SizedBox(height: 12),
+                          Text(
+                            snapshot.headline,
+                            style: const TextStyle(
+                              color: Color(0xFFD0D5DD),
+                              height: 1.45,
+                            ),
+                          ),
+                          const SizedBox(height: 14),
+                          ...snapshot.items.take(3).map(
+                                (item) => Padding(
+                                  padding: const EdgeInsets.only(bottom: 8),
+                                  child: _MobileInsightCard(
+                                    title: '${item.title} • ${item.sampleMove}',
+                                    body: item.drill,
+                                  ),
+                                ),
+                              ),
+                        ],
+                      );
+                    },
+                    loading: () => const LinearProgressIndicator(),
+                    error: (error, _) => Text(
+                      error.toString(),
+                      style: const TextStyle(color: Color(0xFFF4B4B4)),
+                    ),
+                  ),
+                if (_mobilePuzzleSource == _MobilePuzzleSource.gm)
+                  gmPuzzleWorkspaceSnapshot.when(
+                    data: (snapshot) {
+                      if (snapshot == null || snapshot.exercises.isEmpty) {
+                        return const _MobileInsightCard(
+                          title: 'GM puzzle havuzu',
+                          body:
+                              'GM puzzle havuzu su an doldurulamadi. Agi kontrol edip tekrar deneyin.',
+                        );
+                      }
+
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          Text(
+                            snapshot.headline,
+                            style: const TextStyle(
+                              color: Color(0xFFE8E8E8),
+                              fontSize: 15,
+                              fontWeight: FontWeight.w700,
+                              height: 1.4,
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          ...snapshot.exercises.take(3).map(
+                                (exercise) => Padding(
+                                  padding: const EdgeInsets.only(bottom: 8),
+                                  child: _MobileInsightCard(
+                                    title:
+                                        '${exercise.title} • ${exercise.expectedMove}',
+                                    body: exercise.prompt,
+                                  ),
+                                ),
+                              ),
+                        ],
+                      );
+                    },
+                    loading: () => const LinearProgressIndicator(),
+                    error: (error, _) => Text(
+                      error.toString(),
+                      style: const TextStyle(color: Color(0xFFF4B4B4)),
+                    ),
+                  ),
+              ],
             ),
           ),
         ];
