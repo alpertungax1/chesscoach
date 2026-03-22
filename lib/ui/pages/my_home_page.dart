@@ -46,6 +46,8 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
     final profileCoachSnapshot = ref.watch(profileCoachSnapshotProvider);
     final gmPuzzleWorkspaceSnapshot =
         ref.watch(gmPuzzleWorkspaceSnapshotProvider);
+    final trainingDataIndexSnapshot =
+        ref.watch(trainingDataIndexSnapshotProvider);
     final stockfishLocation = StockfishLocator.locate();
     final isEngineReady = isMobilePlatform || stockfishLocation.exists;
 
@@ -64,6 +66,7 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
         puzzleFocusSnapshot: puzzleFocusSnapshot,
         profileCoachSnapshot: profileCoachSnapshot,
         gmPuzzleWorkspaceSnapshot: gmPuzzleWorkspaceSnapshot,
+        trainingDataIndexSnapshot: trainingDataIndexSnapshot,
         isEngineReady: isEngineReady,
       );
     }
@@ -1008,6 +1011,7 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
     required AsyncValue<PuzzleFocusSnapshot?> puzzleFocusSnapshot,
     required AsyncValue<ProfileCoachSnapshot?> profileCoachSnapshot,
     required AsyncValue<PuzzleWorkspaceSnapshot?> gmPuzzleWorkspaceSnapshot,
+    required AsyncValue<TrainingDataIndexSnapshot> trainingDataIndexSnapshot,
     required bool isEngineReady,
   }) {
     const shellBackground = Color(0xFF202020);
@@ -1175,6 +1179,7 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                         puzzleFocusSnapshot: puzzleFocusSnapshot,
                         profileCoachSnapshot: profileCoachSnapshot,
                         gmPuzzleWorkspaceSnapshot: gmPuzzleWorkspaceSnapshot,
+                        trainingDataIndexSnapshot: trainingDataIndexSnapshot,
                         isEngineReady: isEngineReady,
                         headerTitle: headerTitle,
                         accent: accent,
@@ -1617,6 +1622,7 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
     required AsyncValue<PuzzleFocusSnapshot?> puzzleFocusSnapshot,
     required AsyncValue<ProfileCoachSnapshot?> profileCoachSnapshot,
     required AsyncValue<PuzzleWorkspaceSnapshot?> gmPuzzleWorkspaceSnapshot,
+    required AsyncValue<TrainingDataIndexSnapshot> trainingDataIndexSnapshot,
     required bool isEngineReady,
     required String headerTitle,
     required Color accent,
@@ -2080,6 +2086,19 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                   title: 'Durum',
                   body: profileCoachSnapshot.valueOrNull?.headline ??
                       'Profil ozetleri geldikce bu alanda oyuncu kalibi ve tekrar eden temalar gorunecek.',
+                ),
+                const SizedBox(height: 12),
+                trainingDataIndexSnapshot.when(
+                  data: (snapshot) => _MobileInsightCard(
+                    title: 'Training data',
+                    body:
+                        '${snapshot.totalFiles} dosya • ortak ${snapshot.sharedFiles} • kisisel ${snapshot.profileFiles}. En aktif etiket: ${snapshot.topTags.isEmpty ? '-' : snapshot.topTags.first.tag}',
+                  ),
+                  loading: () => const LinearProgressIndicator(),
+                  error: (error, _) => Text(
+                    error.toString(),
+                    style: const TextStyle(color: Color(0xFFF4B4B4)),
+                  ),
                 ),
                 const SizedBox(height: 12),
                 SizedBox(
