@@ -1051,7 +1051,7 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                     ],
                   ),
                   child: ListView(
-                    padding: const EdgeInsets.all(14),
+                    padding: const EdgeInsets.fromLTRB(12, 12, 12, 14),
                     children: <Widget>[
                       SingleChildScrollView(
                         scrollDirection: Axis.horizontal,
@@ -1115,6 +1115,37 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                         ),
                       ),
                       const SizedBox(height: 12),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 10,
+                        ),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF242424),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: const Color(0xFF353535)),
+                        ),
+                        child: const Row(
+                          children: <Widget>[
+                            Icon(
+                              Icons.dashboard_outlined,
+                              color: Color(0xFF3FC9BC),
+                              size: 18,
+                            ),
+                            SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                'Masa workspace mobil yerlesimi',
+                                style: TextStyle(
+                                  color: Color(0xFFE8E8E8),
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 12),
                       _MobilePanelCard(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -1146,7 +1177,7 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                               headerTitle,
                               style: const TextStyle(
                                 color: Color(0xFFE8E8E8),
-                                fontSize: 22,
+                                fontSize: 20,
                                 fontWeight: FontWeight.w700,
                               ),
                             ),
@@ -1203,10 +1234,18 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                       ),
                       const SizedBox(height: 12),
                       _MobilePanelCard(
-                        title: 'Son oyunlar',
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: <Widget>[
+                            const Text(
+                              'Son oyunlar',
+                              style: TextStyle(
+                                color: Color(0xFFE8E8E8),
+                                fontSize: 15,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            const SizedBox(height: 12),
                             recentGames.when(
                               data: (games) {
                                 if (games.isEmpty) {
@@ -1220,17 +1259,19 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                                   children: games.take(5).map((game) {
                                     final analyzed = game.summary != null;
                                     return Padding(
-                                      padding:
-                                          const EdgeInsets.only(bottom: 10),
+                                      padding: const EdgeInsets.only(bottom: 8),
                                       child: Container(
                                         padding: const EdgeInsets.symmetric(
                                           horizontal: 12,
                                           vertical: 10,
                                         ),
                                         decoration: BoxDecoration(
-                                          color: const Color(0xFF3A3A3A),
+                                          color: const Color(0xFF353535),
                                           borderRadius:
                                               BorderRadius.circular(10),
+                                          border: Border.all(
+                                            color: const Color(0xFF414141),
+                                          ),
                                         ),
                                         child: Row(
                                           children: <Widget>[
@@ -1282,6 +1323,8 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                                                   color: Color(0xFF555555),
                                                 ),
                                                 minimumSize: const Size(58, 40),
+                                                backgroundColor:
+                                                    const Color(0xFF3B3B3B),
                                               ),
                                               onPressed: () async {
                                                 await controller.loadGame(game);
@@ -1708,11 +1751,9 @@ class _MobileShellBrand extends StatelessWidget {
 
 class _MobilePanelCard extends StatelessWidget {
   const _MobilePanelCard({
-    this.title,
     required this.child,
   });
 
-  final String? title;
   final Widget child;
 
   @override
@@ -1721,22 +1762,19 @@ class _MobilePanelCard extends StatelessWidget {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: const Color(0xFF2A2A2A),
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(12),
         border: Border.all(color: const Color(0xFF3A3A3A)),
+        boxShadow: const <BoxShadow>[
+          BoxShadow(
+            color: Color(0x12000000),
+            blurRadius: 10,
+            offset: Offset(0, 4),
+          ),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          if (title != null) ...<Widget>[
-            Text(
-              title!,
-              style: const TextStyle(
-                color: Color(0xFFE8E8E8),
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-            const SizedBox(height: 12),
-          ],
           child,
         ],
       ),
@@ -1764,8 +1802,8 @@ class _MobileNavButton extends StatelessWidget {
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
           decoration: BoxDecoration(
-            color: selected ? const Color(0xFF213836) : Colors.transparent,
-            borderRadius: BorderRadius.circular(12),
+            color: selected ? const Color(0xFF213836) : const Color(0xFF2A2A2A),
+            borderRadius: BorderRadius.circular(10),
             border: Border.all(
               color:
                   selected ? const Color(0xFF31514D) : const Color(0xFF3A3A3A),
@@ -1804,11 +1842,15 @@ class _MobileActionPill extends StatelessWidget {
         style: OutlinedButton.styleFrom(
           foregroundColor:
               filled ? const Color(0xFF0E1F1D) : const Color(0xFFE8E8E8),
-          backgroundColor: filled ? const Color(0xFF3FC9BC) : null,
+          backgroundColor:
+              filled ? const Color(0xFF3FC9BC) : const Color(0xFF2A2A2A),
           side: BorderSide(
             color: filled ? const Color(0xFF3FC9BC) : const Color(0xFF3A3A3A),
           ),
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(10),
+          ),
         ),
         onPressed: onTap,
         child: Text(label),
@@ -1831,15 +1873,31 @@ class _ShellStatusChip extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: BoxDecoration(
-        color: const Color(0xFF3A3A3A),
+        color: const Color(0xFF353535),
         borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: const Color(0xFF474747)),
       ),
-      child: Text(
-        '$label: $value',
-        style: const TextStyle(
-          color: Color(0xFFD0D5DD),
-          fontWeight: FontWeight.w600,
-        ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          Text(
+            label,
+            style: const TextStyle(
+              color: Color(0xFF98A2B3),
+              fontSize: 11,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            value,
+            style: const TextStyle(
+              color: Color(0xFFD0D5DD),
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -1863,9 +1921,11 @@ class _MobileDashboardTabButton extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
         decoration: BoxDecoration(
-          color: selected ? const Color(0xFF3FC9BC) : const Color(0xFF3A3A3A),
-          borderRadius: BorderRadius.circular(6),
-          border: Border.all(color: const Color(0xFF555555)),
+          color: selected ? const Color(0xFF3FC9BC) : const Color(0xFF353535),
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(
+            color: selected ? const Color(0xFF3FC9BC) : const Color(0xFF555555),
+          ),
         ),
         child: Text(
           label,
@@ -1932,8 +1992,9 @@ class _MobileListTile extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
-        color: const Color(0xFF3A3A3A),
+        color: const Color(0xFF353535),
         borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: const Color(0xFF454545)),
       ),
       child: Row(
         children: <Widget>[
