@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:fl_chart/fl_chart.dart';
 
+import 'package:chesscoach/application/controllers/analysis_controller.dart';
 import 'package:chesscoach/application/providers.dart';
+import 'package:chesscoach/application/state/analysis_state.dart';
 import 'package:chesscoach/domain/models/analysis_models.dart';
 import 'package:chesscoach/engine/stockfish_locator.dart';
 import 'package:chesscoach/ui/pages/mobile_analysis_page.dart';
@@ -31,25 +33,20 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
     final stockfishLocation = StockfishLocator.locate();
     final isEngineReady = isMobilePlatform || stockfishLocation.exists;
 
+    if (isMobilePlatform) {
+      return _buildMobileShell(
+        context,
+        controller: controller,
+        analysisState: analysisState,
+        currentProfile: currentProfile,
+        recentGames: recentGames,
+        selectedPeriod: selectedPeriod,
+        progressSnapshot: progressSnapshot,
+        isEngineReady: isEngineReady,
+      );
+    }
+
     return Scaffold(
-      appBar: isMobilePlatform
-          ? AppBar(
-              title: Text(
-                currentProfile == null
-                    ? 'ChessCoach'
-                    : 'ChessCoach • ${currentProfile.displayName}',
-              ),
-              actions: <Widget>[
-                IconButton(
-                  tooltip: 'Cikis yap',
-                  onPressed: () async {
-                    await ref.read(authProvider.notifier).logout();
-                  },
-                  icon: const Icon(Icons.logout_rounded),
-                ),
-              ],
-            )
-          : null,
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: SafeArea(
         child: CustomScrollView(
@@ -970,6 +967,620 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildMobileShell(
+    BuildContext context, {
+    required AnalysisController controller,
+    required AnalysisState analysisState,
+    required AppProfile? currentProfile,
+    required AsyncValue<List<StoredGame>> recentGames,
+    required ProgressPeriod selectedPeriod,
+    required AsyncValue<ProgressSnapshot?> progressSnapshot,
+    required bool isEngineReady,
+  }) {
+    const shellBackground = Color(0xFF202020);
+    const shellSurface = Color(0xFF242424);
+    const shellBorder = Color(0xFF353535);
+    const headerBackground = Color(0xFF1A1A1A);
+    const accent = Color(0xFF3FC9BC);
+
+    return Scaffold(
+      backgroundColor: shellBackground,
+      body: SafeArea(
+        child: Column(
+          children: <Widget>[
+            Container(
+              padding: const EdgeInsets.fromLTRB(18, 14, 18, 14),
+              decoration: const BoxDecoration(
+                color: headerBackground,
+                border: Border(
+                  bottom: BorderSide(color: shellBorder),
+                ),
+              ),
+              child: Row(
+                children: <Widget>[
+                  _MobileShellBrand(
+                    displayName: currentProfile?.displayName,
+                  ),
+                  const Spacer(),
+                  IconButton(
+                    tooltip: 'Cikis yap',
+                    onPressed: () async {
+                      await ref.read(authProvider.notifier).logout();
+                    },
+                    icon: const Icon(
+                      Icons.logout_rounded,
+                      color: Color(0xFFE8E8E8),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: shellSurface,
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(color: shellBorder),
+                    boxShadow: const <BoxShadow>[
+                      BoxShadow(
+                        color: Color(0x14000000),
+                        blurRadius: 18,
+                        offset: Offset(0, 8),
+                      ),
+                    ],
+                  ),
+                  child: ListView(
+                    padding: const EdgeInsets.all(16),
+                    children: <Widget>[
+                      const _MobileWorkspaceHeader(
+                        title: 'Masa',
+                        subtitle:
+                            'Desktop training workspace tasariminin mobil duzeni.',
+                      ),
+                      const SizedBox(height: 12),
+                      _MobilePanelCard(
+                        title: 'Hizli eylemler',
+                        child: Column(
+                          children: <Widget>[
+                            _MobileActionTile(
+                              title: 'PGN yukle',
+                              subtitle:
+                                  'Dosya secip oyunu analiz ekranina tasiyin.',
+                              accent: accent,
+                              icon: Icons.upload_file_rounded,
+                              onTap: () async {
+                                await controller.pickAndImportPgn();
+                                if (context.mounted &&
+                                    ref.read(analysisProvider).game != null) {
+                                  await Navigator.of(context).push(
+                                    MaterialPageRoute<void>(
+                                      builder: (_) =>
+                                          const MobileAnalysisPage(),
+                                    ),
+                                  );
+                                }
+                              },
+                            ),
+                            const SizedBox(height: 10),
+                            _MobileActionTile(
+                              title: 'Motor testi',
+                              subtitle:
+                                  'Baslangic pozisyonunda hizli kontrol calistir.',
+                              accent: accent,
+                              icon: Icons.memory_rounded,
+                              enabled: isEngineReady,
+                              onTap: () async {
+                                await controller.analyzeStartPosition();
+                                if (context.mounted) {
+                                  await Navigator.of(context).push(
+                                    MaterialPageRoute<void>(
+                                      builder: (_) =>
+                                          const MobileAnalysisPage(),
+                                    ),
+                                  );
+                                }
+                              },
+                            ),
+                            const SizedBox(height: 10),
+                            _MobileActionTile(
+                              title: 'Ornek oyun',
+                              subtitle:
+                                  'Hazir oyunla akisi dosya secmeden deneyin.',
+                              accent: accent,
+                              icon: Icons.sports_esports_rounded,
+                              onTap: () async {
+                                await controller.loadDemoGame();
+                                if (context.mounted &&
+                                    ref.read(analysisProvider).game != null) {
+                                  await Navigator.of(context).push(
+                                    MaterialPageRoute<void>(
+                                      builder: (_) =>
+                                          const MobileAnalysisPage(),
+                                    ),
+                                  );
+                                }
+                              },
+                            ),
+                          ],
+                        ),
+                      ),
+                      if (analysisState.error != null) ...<Widget>[
+                        const SizedBox(height: 12),
+                        _MobilePanelCard(
+                          title: 'Son hata',
+                          child: Text(
+                            analysisState.error!,
+                            style: const TextStyle(color: Color(0xFFF4B4B4)),
+                          ),
+                        ),
+                      ],
+                      const SizedBox(height: 12),
+                      _MobilePanelCard(
+                        title: 'Motor durumu',
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: <Widget>[
+                            Icon(
+                              isEngineReady
+                                  ? Icons.check_circle_outline_rounded
+                                  : Icons.warning_amber_rounded,
+                              color: isEngineReady
+                                  ? accent
+                                  : const Color(0xFFE0A060),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Text(
+                                isEngineReady
+                                    ? 'Mobil Stockfish hazir. Analiz, masaustuyle ayni omurgayi kullaniyor.'
+                                    : 'Motor baglantisi kontrol edilmeli.',
+                                style: const TextStyle(
+                                  color: Color(0xFFD0D5DD),
+                                  height: 1.5,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      _MobilePanelCard(
+                        title: 'Gelisim ozeti',
+                        child: progressSnapshot.when(
+                          data: (snapshot) {
+                            if (snapshot == null) {
+                              return Text(
+                                '${selectedPeriod.label} icin yeterli analizli oyun yok.',
+                                style: const TextStyle(
+                                  color: Color(0xFFD0D5DD),
+                                ),
+                              );
+                            }
+
+                            return Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: <Widget>[
+                                Text(
+                                  snapshot.headline,
+                                  style: const TextStyle(
+                                    color: Color(0xFFE8E8E8),
+                                    fontWeight: FontWeight.w700,
+                                    height: 1.45,
+                                  ),
+                                ),
+                                const SizedBox(height: 12),
+                                Wrap(
+                                  spacing: 8,
+                                  runSpacing: 8,
+                                  children: <Widget>[
+                                    _ShellMetricChip(
+                                      label: 'Analiz',
+                                      value: '${snapshot.analyzedGames}',
+                                    ),
+                                    _ShellMetricChip(
+                                      label: 'Ort. CPL',
+                                      value: snapshot.averageCentipawnLoss
+                                          .toStringAsFixed(0),
+                                    ),
+                                    _ShellMetricChip(
+                                      label: 'Agir hata',
+                                      value:
+                                          '%${(snapshot.blunderRate * 100).toStringAsFixed(0)}',
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 12),
+                                Wrap(
+                                  spacing: 8,
+                                  runSpacing: 8,
+                                  children: ProgressPeriod.values
+                                      .map(
+                                        (period) => _ShellFilterChip(
+                                          label: period.label,
+                                          selected: selectedPeriod == period,
+                                          onTap: () => ref
+                                              .read(
+                                                selectedProgressPeriodProvider
+                                                    .notifier,
+                                              )
+                                              .state = period,
+                                        ),
+                                      )
+                                      .toList(),
+                                ),
+                              ],
+                            );
+                          },
+                          loading: () => const LinearProgressIndicator(),
+                          error: (error, _) => Text(
+                            error.toString(),
+                            style: const TextStyle(color: Color(0xFFF4B4B4)),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      _MobilePanelCard(
+                        title: 'Son oyunlar',
+                        child: recentGames.when(
+                          data: (games) {
+                            if (games.isEmpty) {
+                              return const Text(
+                                'Kutuphane bos. Ilk oyunu yukleyelim.',
+                                style: TextStyle(color: Color(0xFFD0D5DD)),
+                              );
+                            }
+
+                            return Column(
+                              children: games.take(5).map((game) {
+                                final analyzed = game.summary != null;
+                                return Padding(
+                                  padding: const EdgeInsets.only(bottom: 10),
+                                  child: Container(
+                                    padding: const EdgeInsets.all(12),
+                                    decoration: BoxDecoration(
+                                      color: const Color(0xFF2B2B2B),
+                                      borderRadius: BorderRadius.circular(12),
+                                      border: Border.all(
+                                        color: const Color(0xFF3A3A3A),
+                                      ),
+                                    ),
+                                    child: Row(
+                                      children: <Widget>[
+                                        Icon(
+                                          analyzed
+                                              ? Icons.check_circle_outline
+                                              : Icons.schedule_rounded,
+                                          color: analyzed
+                                              ? accent
+                                              : const Color(0xFF98A2B3),
+                                          size: 18,
+                                        ),
+                                        const SizedBox(width: 10),
+                                        Expanded(
+                                          child: Column(
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.start,
+                                            children: <Widget>[
+                                              Text(
+                                                game.localizedTitle,
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                                style: const TextStyle(
+                                                  color: Color(0xFFE8E8E8),
+                                                  fontWeight: FontWeight.w700,
+                                                ),
+                                              ),
+                                              const SizedBox(height: 2),
+                                              Text(
+                                                game.opening
+                                                        ?.localizedDisplayName ??
+                                                    'Acilis tespit edilmedi',
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                                style: const TextStyle(
+                                                  color: Color(0xFF98A2B3),
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                );
+                              }).toList(),
+                            );
+                          },
+                          loading: () => const LinearProgressIndicator(),
+                          error: (error, _) => Text(
+                            error.toString(),
+                            style: const TextStyle(color: Color(0xFFF4B4B4)),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _MobileShellBrand extends StatelessWidget {
+  const _MobileShellBrand({this.displayName});
+
+  final String? displayName;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: <Widget>[
+        Container(
+          width: 38,
+          height: 38,
+          decoration: BoxDecoration(
+            color: const Color(0xFF223836),
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: const Color(0xFF31514D)),
+          ),
+          child: const Icon(
+            Icons.sports_esports_rounded,
+            color: Color(0xFF55D6CA),
+            size: 18,
+          ),
+        ),
+        const SizedBox(width: 12),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            const Text(
+              'ChessCoach',
+              style: TextStyle(
+                color: Color(0xFFE8E8E8),
+                fontWeight: FontWeight.w700,
+                fontSize: 16,
+              ),
+            ),
+            Text(
+              displayName == null
+                  ? 'Desktop Training Workspace'
+                  : 'Desktop Workspace • $displayName',
+              style: const TextStyle(
+                color: Color(0xFF98A2B3),
+                fontSize: 12,
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+class _MobileWorkspaceHeader extends StatelessWidget {
+  const _MobileWorkspaceHeader({
+    required this.title,
+    required this.subtitle,
+  });
+
+  final String title;
+  final String subtitle;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        const Text(
+          'Masa',
+          style: TextStyle(
+            color: Color(0xFFE8E8E8),
+            fontSize: 24,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          subtitle,
+          style: const TextStyle(
+            color: Color(0xFF98A2B3),
+            height: 1.4,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _MobilePanelCard extends StatelessWidget {
+  const _MobilePanelCard({
+    required this.title,
+    required this.child,
+  });
+
+  final String title;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: const Color(0xFF2A2A2A),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: const Color(0xFF3A3A3A)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Text(
+            title,
+            style: const TextStyle(
+              color: Color(0xFFE8E8E8),
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: 12),
+          child,
+        ],
+      ),
+    );
+  }
+}
+
+class _MobileActionTile extends StatelessWidget {
+  const _MobileActionTile({
+    required this.title,
+    required this.subtitle,
+    required this.accent,
+    required this.icon,
+    required this.onTap,
+    this.enabled = true,
+  });
+
+  final String title;
+  final String subtitle;
+  final Color accent;
+  final IconData icon;
+  final VoidCallback onTap;
+  final bool enabled;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: const Color(0xFF2B2B2B),
+      borderRadius: BorderRadius.circular(12),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: enabled ? onTap : null,
+        child: Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: const Color(0xFF3A3A3A)),
+          ),
+          child: Row(
+            children: <Widget>[
+              Container(
+                width: 42,
+                height: 42,
+                decoration: BoxDecoration(
+                  color: accent.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(
+                  icon,
+                  color: enabled ? accent : const Color(0xFF667085),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text(
+                      title,
+                      style: TextStyle(
+                        color: enabled
+                            ? const Color(0xFFE8E8E8)
+                            : const Color(0xFF98A2B3),
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      subtitle,
+                      style: const TextStyle(
+                        color: Color(0xFF98A2B3),
+                        height: 1.4,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Icon(
+                Icons.arrow_forward_rounded,
+                color: enabled ? accent : const Color(0xFF667085),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ShellMetricChip extends StatelessWidget {
+  const _ShellMetricChip({
+    required this.label,
+    required this.value,
+  });
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration: BoxDecoration(
+        color: const Color(0xFF343434),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: const Color(0xFF3A3A3A)),
+      ),
+      child: Text(
+        '$label: $value',
+        style: const TextStyle(
+          color: Color(0xFFE8E8E8),
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+    );
+  }
+}
+
+class _ShellFilterChip extends StatelessWidget {
+  const _ShellFilterChip({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        decoration: BoxDecoration(
+          color: selected ? const Color(0xFF213836) : const Color(0xFF2B2B2B),
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(
+            color: selected ? const Color(0xFF3FC9BC) : const Color(0xFF3A3A3A),
+          ),
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            color: selected ? const Color(0xFF3FC9BC) : const Color(0xFFD0D5DD),
+            fontWeight: FontWeight.w700,
+          ),
         ),
       ),
     );
