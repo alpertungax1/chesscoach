@@ -1154,6 +1154,7 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                           children: <Widget>[
                             _MobileNavButton(
                               label: 'Masa',
+                              icon: Icons.grid_view_rounded,
                               selected:
                                   _mobileSection == _MobileShellSection.desk,
                               onTap: () => setState(
@@ -1162,6 +1163,7 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                             ),
                             _MobileNavButton(
                               label: 'Coklu Analiz',
+                              icon: Icons.auto_graph_rounded,
                               selected:
                                   _mobileSection == _MobileShellSection.batch,
                               onTap: () => setState(
@@ -1171,6 +1173,7 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                             ),
                             _MobileNavButton(
                               label: 'Antrenor',
+                              icon: Icons.forum_outlined,
                               selected:
                                   _mobileSection == _MobileShellSection.coach,
                               onTap: () => setState(
@@ -1180,6 +1183,7 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                             ),
                             _MobileNavButton(
                               label: 'Oyunlar',
+                              icon: Icons.menu_book_rounded,
                               selected:
                                   _mobileSection == _MobileShellSection.games,
                               onTap: () => setState(
@@ -1189,6 +1193,7 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                             ),
                             _MobileNavButton(
                               label: 'Puzzle',
+                              icon: Icons.extension_rounded,
                               selected:
                                   _mobileSection == _MobileShellSection.puzzle,
                               onTap: () => setState(
@@ -1198,6 +1203,7 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                             ),
                             _MobileNavButton(
                               label: 'Ayar',
+                              icon: Icons.settings_outlined,
                               selected: _mobileSection ==
                                   _MobileShellSection.settings,
                               onTap: () => setState(
@@ -1215,12 +1221,14 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                           children: <Widget>[
                             _MobileActionPill(
                               label: 'PGN/CBH Ac',
+                              icon: Icons.folder_open_rounded,
                               onTap: () async {
                                 await controller.pickAndImportPgn();
                               },
                             ),
                             _MobileActionPill(
                               label: 'Detayli Analiz',
+                              icon: Icons.open_in_new_rounded,
                               filled: true,
                               onTap: () async {
                                 if (activeGame == null) {
@@ -2340,6 +2348,7 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                         width: 180,
                         child: _MobileActionPill(
                           label: 'Son 6 oyunu analiz et',
+                          icon: Icons.play_circle_outline_rounded,
                           filled: true,
                           onTap: queue.isEmpty
                               ? () {}
@@ -2358,6 +2367,7 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                         width: 160,
                         child: _MobileActionPill(
                           label: 'Aktif oyunu ac',
+                          icon: Icons.open_in_new_rounded,
                           onTap: () async {
                             if (activeGame == null) {
                               await controller.loadDemoGame();
@@ -2699,11 +2709,13 @@ class _MobilePanelCard extends StatelessWidget {
 class _MobileNavButton extends StatelessWidget {
   const _MobileNavButton({
     required this.label,
+    required this.icon,
     this.selected = false,
     this.onTap,
   });
 
   final String label;
+  final IconData icon;
   final bool selected;
   final VoidCallback? onTap;
 
@@ -2723,13 +2735,27 @@ class _MobileNavButton extends StatelessWidget {
                   selected ? const Color(0xFF31514D) : const Color(0xFF3A3A3A),
             ),
           ),
-          child: Text(
-            label,
-            style: TextStyle(
-              color:
-                  selected ? const Color(0xFF3FC9BC) : const Color(0xFFE8E8E8),
-              fontWeight: FontWeight.w700,
-            ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              Icon(
+                icon,
+                size: 16,
+                color: selected
+                    ? const Color(0xFF3FC9BC)
+                    : const Color(0xFFE8E8E8),
+              ),
+              const SizedBox(width: 8),
+              Text(
+                label,
+                style: TextStyle(
+                  color: selected
+                      ? const Color(0xFF3FC9BC)
+                      : const Color(0xFFE8E8E8),
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
           ),
         ),
       ),
@@ -2740,11 +2766,13 @@ class _MobileNavButton extends StatelessWidget {
 class _MobileActionPill extends StatelessWidget {
   const _MobileActionPill({
     required this.label,
+    required this.icon,
     required this.onTap,
     this.filled = false,
   });
 
   final String label;
+  final IconData icon;
   final VoidCallback onTap;
   final bool filled;
 
@@ -2767,7 +2795,14 @@ class _MobileActionPill extends StatelessWidget {
           ),
         ),
         onPressed: onTap,
-        child: Text(label),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            Icon(icon, size: 16),
+            const SizedBox(width: 8),
+            Text(label),
+          ],
+        ),
       ),
     );
   }
