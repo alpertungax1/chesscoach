@@ -25,9 +25,16 @@ class MobileAnalysisPage extends ConsumerWidget {
                 : null;
     final topMistakes = [...state.annotations]
       ..sort((a, b) => b.centipawnLoss.compareTo(a.centipawnLoss));
+    final hasSummary = state.summary != null;
+    final openingLabel =
+        game?.opening?.localizedDisplayName ?? 'Acilis henuz tespit edilmedi';
+    final ecoLabel = game?.opening?.eco ?? 'Yerel analiz akisi';
+    final primaryLine = selectedAnalysis?.primaryLine;
 
     return Scaffold(
       appBar: AppBar(
+        backgroundColor: const Color(0xFF0F172A),
+        foregroundColor: const Color(0xFFF9F3E7),
         title: Text(game?.localizedTitle ?? 'Mobil analiz'),
         actions: <Widget>[
           IconButton(
@@ -61,29 +68,128 @@ class MobileAnalysisPage extends ConsumerWidget {
           ),
         ],
       ),
+      backgroundColor: const Color(0xFFF5F7F4),
       body: SafeArea(
         child: state.error != null
             ? _ErrorBody(message: state.error!)
             : SingleChildScrollView(
-                padding: const EdgeInsets.all(16),
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: <Widget>[
+                    Container(
+                      padding: const EdgeInsets.all(24),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(28),
+                        color: const Color(0xFF0F172A),
+                        boxShadow: const <BoxShadow>[
+                          BoxShadow(
+                            color: Color(0x260F172A),
+                            blurRadius: 32,
+                            offset: Offset(0, 16),
+                          ),
+                        ],
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
+                            children: <Widget>[
+                              const _HeroBadge(label: 'Analiz masasi'),
+                              _HeroBadge(
+                                label: state.isAnalyzing
+                                    ? 'Canli analiz'
+                                    : 'Hazir inceleme',
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 18),
+                          Text(
+                            game?.localizedTitle ?? 'Mobil analiz',
+                            style: Theme.of(context)
+                                .textTheme
+                                .headlineMedium
+                                ?.copyWith(
+                                  color: const Color(0xFFF9F3E7),
+                                  fontWeight: FontWeight.w900,
+                                  height: 1.02,
+                                  letterSpacing: -1.1,
+                                ),
+                          ),
+                          const SizedBox(height: 10),
+                          Text(
+                            hasSummary
+                                ? state.summary!.summary
+                                : 'Bu oyun icin henuz tam analiz uretilmedi. Motor ve koc katmanini calistirip kritik karar anlarini toplayabilirsiniz.',
+                            style: Theme.of(context)
+                                .textTheme
+                                .bodyMedium
+                                ?.copyWith(
+                                  color: const Color(0xFFD9D3C6),
+                                  height: 1.55,
+                                ),
+                          ),
+                          const SizedBox(height: 18),
+                          Wrap(
+                            spacing: 10,
+                            runSpacing: 10,
+                            children: <Widget>[
+                              _HeroMetric(
+                                label: 'Acilis',
+                                value: openingLabel,
+                              ),
+                              _HeroMetric(
+                                label: 'Kod',
+                                value: ecoLabel,
+                              ),
+                              _HeroMetric(
+                                label: 'En iyi cizgi',
+                                value: primaryLine?.score.label ?? 'Bekleniyor',
+                              ),
+                            ],
+                          ),
+                          if (state.isAnalyzing) ...<Widget>[
+                            const SizedBox(height: 18),
+                            ClipRRect(
+                              borderRadius: BorderRadius.circular(999),
+                              child: LinearProgressIndicator(
+                                value: state.analysisProgress,
+                                minHeight: 10,
+                                backgroundColor: const Color(0x332B3B50),
+                                valueColor: const AlwaysStoppedAnimation<Color>(
+                                  Color(0xFF3FC9BC),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              state.analysisStepLabel ?? 'Analiz suruyor',
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .bodySmall
+                                  ?.copyWith(color: const Color(0xFFD9D3C6)),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 16),
                     _SectionCard(
                       title: 'Oyun durumu',
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: <Widget>[
                           Text(
-                            game?.opening?.localizedDisplayName ??
-                                'Acilis henuz tespit edilmedi',
+                            openingLabel,
                             style: Theme.of(context)
                                 .textTheme
                                 .titleMedium
                                 ?.copyWith(fontWeight: FontWeight.w700),
                           ),
                           const SizedBox(height: 6),
-                          Text(game?.opening?.eco ?? 'Yerel analiz akisi'),
+                          Text(ecoLabel),
                           if (state.summary != null) ...<Widget>[
                             const SizedBox(height: 12),
                             Text(state.summary!.summary),
@@ -243,8 +349,14 @@ class _SectionCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Card(
+      elevation: 0,
+      color: Theme.of(context).colorScheme.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(24),
+        side: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
+      ),
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(20),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
@@ -271,30 +383,46 @@ class _ErrorBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Card(
-          child: Padding(
-            padding: const EdgeInsets.all(20),
+    return Padding(
+      padding: const EdgeInsets.all(24),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: <Widget>[
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(24),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(28),
+              color: const Color(0xFF0F172A),
+            ),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: <Widget>[
-                const Icon(Icons.error_outline_rounded, size: 42),
+                const Icon(
+                  Icons.error_outline_rounded,
+                  size: 42,
+                  color: Color(0xFFF9F3E7),
+                ),
                 const SizedBox(height: 12),
                 Text(
                   'Analiz hatasi',
-                  style: Theme.of(context)
-                      .textTheme
-                      .titleLarge
-                      ?.copyWith(fontWeight: FontWeight.w700),
+                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                        fontWeight: FontWeight.w800,
+                        color: const Color(0xFFF9F3E7),
+                      ),
                 ),
                 const SizedBox(height: 8),
-                Text(message, textAlign: TextAlign.center),
+                Text(
+                  message,
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                        color: const Color(0xFFD9D3C6),
+                      ),
+                ),
               ],
             ),
           ),
-        ),
+        ],
       ),
     );
   }
@@ -351,6 +479,9 @@ class _BoardNavigationRow extends StatelessWidget {
           selectedMove == null
               ? 'Baslangic pozisyonu'
               : 'Ply $currentPly • ${selectedMove!.san}',
+          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                fontWeight: FontWeight.w600,
+              ),
         ),
       ],
     );
@@ -563,4 +694,76 @@ String _severityLabel(AnnotationSeverity severity) {
     AnnotationSeverity.inaccuracy => 'Tutarsizlik',
     AnnotationSeverity.good => 'Iyi hamle',
   };
+}
+
+class _HeroBadge extends StatelessWidget {
+  const _HeroBadge({required this.label});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: const Color(0x3322C55E),
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: const Color(0x665EEAD4)),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        child: Text(
+          label,
+          style: const TextStyle(
+            color: Color(0xFFE6F8F4),
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _HeroMetric extends StatelessWidget {
+  const _HeroMetric({
+    required this.label,
+    required this.value,
+  });
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: const Color(0x1AF8FAFC),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0x223FC9BC)),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            Text(
+              label,
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: const Color(0xFFD9D3C6),
+                    fontWeight: FontWeight.w700,
+                  ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              value,
+              style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                    color: const Color(0xFFF9F3E7),
+                    fontWeight: FontWeight.w800,
+                  ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }
