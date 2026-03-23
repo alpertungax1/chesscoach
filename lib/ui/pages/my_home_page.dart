@@ -3046,17 +3046,17 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                               },
                               child: Container(
                                 padding: const EdgeInsets.symmetric(
-                                  horizontal: 12,
-                                  vertical: 10,
+                                  horizontal: 11,
+                                  vertical: 9,
                                 ),
                                 decoration: BoxDecoration(
                                   color: const Color(0xFF353535),
-                                  borderRadius: BorderRadius.circular(10),
+                                  borderRadius: BorderRadius.circular(9),
                                   border: Border.all(
                                     color: analysisState.batchSelectedIndex ==
                                             entry.key
                                         ? const Color(0xFF3FC9BC)
-                                        : const Color(0xFF454545),
+                                        : const Color(0xFF434343),
                                   ),
                                 ),
                                 child: Row(
@@ -3204,14 +3204,14 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                     padding: const EdgeInsets.only(bottom: 8),
                     child: Container(
                       padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 10,
+                        horizontal: 11,
+                        vertical: 9,
                       ),
                       decoration: BoxDecoration(
                         color: const Color(0xFF353535),
-                        borderRadius: BorderRadius.circular(10),
+                        borderRadius: BorderRadius.circular(9),
                         border: Border.all(
-                          color: const Color(0xFF414141),
+                          color: const Color(0xFF434343),
                         ),
                       ),
                       child: Row(
@@ -3355,16 +3355,16 @@ class _MobilePanelCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: const Color(0xFF2A2A2A),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFF3A3A3A)),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: const Color(0xFF383838)),
         boxShadow: const <BoxShadow>[
           BoxShadow(
-            color: Color(0x12000000),
-            blurRadius: 10,
-            offset: Offset(0, 4),
+            color: Color(0x0E000000),
+            blurRadius: 8,
+            offset: Offset(0, 3),
           ),
         ],
       ),
@@ -3499,11 +3499,11 @@ class _ShellStatusChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
       decoration: BoxDecoration(
         color: const Color(0xFF353535),
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: const Color(0xFF474747)),
+        borderRadius: BorderRadius.circular(9),
+        border: Border.all(color: const Color(0xFF444444)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -3547,10 +3547,10 @@ class _MobileDashboardTabButton extends StatelessWidget {
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+        padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
         decoration: BoxDecoration(
           color: selected ? const Color(0xFF3FC9BC) : const Color(0xFF353535),
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(7),
           border: Border.all(
             color: selected ? const Color(0xFF3FC9BC) : const Color(0xFF555555),
           ),
@@ -3617,11 +3617,11 @@ class _MobileMetricCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: const Color(0xFF353535),
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: const Color(0xFF454545)),
+        borderRadius: BorderRadius.circular(9),
+        border: Border.all(color: const Color(0xFF434343)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -3659,11 +3659,11 @@ class _MobileInsightCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.all(11),
       decoration: BoxDecoration(
         color: const Color(0xFF353535),
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: const Color(0xFF454545)),
+        borderRadius: BorderRadius.circular(9),
+        border: Border.all(color: const Color(0xFF434343)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -3703,11 +3703,11 @@ class _MobileListTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 9),
       decoration: BoxDecoration(
         color: const Color(0xFF353535),
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: const Color(0xFF454545)),
+        borderRadius: BorderRadius.circular(9),
+        border: Border.all(color: const Color(0xFF434343)),
       ),
       child: Row(
         children: <Widget>[
@@ -3764,10 +3764,10 @@ class _ShellFilterChip extends StatelessWidget {
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
         decoration: BoxDecoration(
           color: selected ? const Color(0xFF213836) : const Color(0xFF2B2B2B),
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(9),
           border: Border.all(
             color: selected ? const Color(0xFF3FC9BC) : const Color(0xFF3A3A3A),
           ),
