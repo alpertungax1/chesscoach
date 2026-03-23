@@ -1906,12 +1906,25 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                               label: 'Hamle',
                               value: '${snapshot.totalAnnotatedMoves}',
                             ),
+                            _ShellStatusChip(
+                              label: 'Acilis',
+                              value: '${snapshot.openingAdvice.length}',
+                            ),
+                            _ShellStatusChip(
+                              label: 'Plan',
+                              value: '${snapshot.trainingBlueprint.length}',
+                            ),
                           ],
                         ),
                         const SizedBox(height: 14),
                         _MobileInsightCard(
                           title: 'Oyuncu profili',
                           body: snapshot.playerProfile,
+                        ),
+                        const SizedBox(height: 8),
+                        _MobileInsightCard(
+                          title: 'Genel degerlendirme',
+                          body: snapshot.overallAssessment,
                         ),
                         const SizedBox(height: 8),
                         if (snapshot.recurringMistakes.isNotEmpty)
@@ -1923,9 +1936,29 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                           const SizedBox(height: 8),
                           _MobileInsightCard(
                             title: 'Acilis tavsiyesi',
-                            body: snapshot.openingAdvice.first,
+                            body: snapshot.openingAdvice.take(2).join(' • '),
                           ),
                         ],
+                        if (snapshot.gameAdvice.isNotEmpty) ...<Widget>[
+                          const SizedBox(height: 8),
+                          _MobileInsightCard(
+                            title: 'Oyun ici tavsiye',
+                            body: snapshot.gameAdvice.take(2).join(' • '),
+                          ),
+                        ],
+                        if (snapshot.trainingBlueprint.isNotEmpty) ...<Widget>[
+                          const SizedBox(height: 8),
+                          _MobileInsightCard(
+                            title: 'Antrenman plani',
+                            body:
+                                snapshot.trainingBlueprint.take(3).join(' • '),
+                          ),
+                        ],
+                        const SizedBox(height: 8),
+                        _MobileInsightCard(
+                          title: 'Guven notu',
+                          body: snapshot.confidenceNote,
+                        ),
                       ],
                     );
                   },
@@ -1957,11 +1990,73 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
         return <Widget>[
           introBanner,
           const SizedBox(height: 12),
+          _MobilePanelCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                const Text(
+                  'Oyun kutuphanesi',
+                  style: TextStyle(
+                    color: Color(0xFFE8E8E8),
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                recentGames.when(
+                  data: (games) {
+                    final analyzed =
+                        games.where((game) => game.summary != null).length;
+                    return Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: <Widget>[
+                        _ShellStatusChip(
+                          label: 'Toplam',
+                          value: '${games.length}',
+                        ),
+                        _ShellStatusChip(
+                          label: 'Analizli',
+                          value: '$analyzed',
+                        ),
+                        _ShellStatusChip(
+                          label: 'Bekleyen',
+                          value: '${games.length - analyzed}',
+                        ),
+                      ],
+                    );
+                  },
+                  loading: () => const LinearProgressIndicator(),
+                  error: (error, _) => Text(
+                    error.toString(),
+                    style: const TextStyle(color: Color(0xFFF4B4B4)),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
           _buildMobileRecentGamesCard(
             context,
             recentGames: recentGames,
             controller: controller,
             accent: accent,
+          ),
+          const SizedBox(height: 12),
+          _MobilePanelCard(
+            child: _buildMobileDashboardPanel(
+              context,
+              progressSnapshot: progressSnapshot,
+              openingSnapshot: openingSnapshot,
+              weeklyPlan: weeklyPlan,
+              weeklyReport: weeklyReport,
+              puzzleFocusSnapshot: puzzleFocusSnapshot,
+              profileCoachSnapshot: profileCoachSnapshot,
+              gmPuzzleWorkspaceSnapshot: gmPuzzleWorkspaceSnapshot,
+              recentGames: recentGames,
+              selectedPeriod: selectedPeriod,
+              forcedTab: _MobileDashboardTab.games,
+            ),
           ),
         ];
       case _MobileShellSection.puzzle:
@@ -2148,6 +2243,17 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                 ),
                 const SizedBox(height: 14),
                 _MobileInsightCard(
+                  title: 'Hesap',
+                  body: [
+                    ref.watch(authProvider).valueOrNull?.displayName ??
+                        'Bilinmiyor',
+                    ref.watch(authProvider).valueOrNull?.googleEmail ??
+                        ref.watch(authProvider).valueOrNull?.email ??
+                        'E-posta yok',
+                  ].join('\n'),
+                ),
+                const SizedBox(height: 12),
+                _MobileInsightCard(
                   title: 'Durum',
                   body: profileCoachSnapshot.valueOrNull?.headline ??
                       'Profil ozetleri geldikce bu alanda oyuncu kalibi ve tekrar eden temalar gorunecek.',
@@ -2166,9 +2272,35 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                   ),
                 ),
                 const SizedBox(height: 12),
+                trainingDataIndexSnapshot.when(
+                  data: (snapshot) => _MobileInsightCard(
+                    title: 'Etiket yogunlugu',
+                    body: snapshot.topTags.isEmpty
+                        ? 'Etiket ozetleri henuz olusmadi.'
+                        : snapshot.topTags
+                            .take(3)
+                            .map((tag) => '${tag.tag} (${tag.hits})')
+                            .join(' • '),
+                  ),
+                  loading: () => const LinearProgressIndicator(),
+                  error: (error, _) => Text(
+                    error.toString(),
+                    style: const TextStyle(color: Color(0xFFF4B4B4)),
+                  ),
+                ),
+                const SizedBox(height: 12),
                 SizedBox(
                   width: double.infinity,
                   child: OutlinedButton(
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: const Color(0xFFE8E8E8),
+                      backgroundColor: const Color(0xFF2A2A2A),
+                      side: const BorderSide(color: Color(0xFF3A3A3A)),
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                    ),
                     onPressed: () async {
                       await ref.read(authProvider.notifier).logout();
                     },
