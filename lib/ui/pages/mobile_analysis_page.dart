@@ -224,6 +224,65 @@ class _MobileAnalysisPageState extends ConsumerState<MobileAnalysisPage> {
           const SizedBox(width: 8),
         ],
       ),
+      bottomNavigationBar: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: scheme.surfaceContainerHigh,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: scheme.outlineVariant),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+              child: Row(
+                children: <Widget>[
+                  Expanded(
+                    child: _ActionButton(
+                      icon: Icons.home_rounded,
+                      label: 'Ana sayfa',
+                      onPressed: () async {
+                        await Navigator.of(context).pushAndRemoveUntil(
+                          MaterialPageRoute<void>(
+                            builder: (_) => const MyHomePage(),
+                          ),
+                          (route) => false,
+                        );
+                      },
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: _ActionButton(
+                      icon: Icons.inventory_2_outlined,
+                      label: 'Arsiv',
+                      onPressed: () async {
+                        setState(() => _tab = _MobileAnalysisTab.archive);
+                      },
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: _ActionButton(
+                      icon: state.isAnalyzing
+                          ? Icons.stop_circle_outlined
+                          : Icons.play_circle_outline_rounded,
+                      label: state.isAnalyzing ? 'Durdur' : 'Analiz',
+                      primary: true,
+                      onPressed: state.isAnalyzing
+                          ? controller.stopActiveAnalysis
+                          : game == null
+                              ? null
+                              : controller.analyzeCurrentGame,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
       body: SafeArea(
         child: state.error != null
             ? _ErrorBody(message: state.error!)

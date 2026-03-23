@@ -1133,6 +1133,18 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
           ),
         ],
       ),
+      floatingActionButton: FloatingActionButton.small(
+        heroTag: 'mobile-shell-actions',
+        tooltip: 'Hizli islemler',
+        onPressed: () => _showMobileQuickActionsSheet(
+          context,
+          controller: controller,
+          syncState: syncState,
+          themeMode: themeMode,
+          activeGame: activeGame,
+        ),
+        child: const Icon(Icons.bolt_rounded),
+      ),
       bottomNavigationBar: NavigationBar(
         backgroundColor: scheme.surface,
         indicatorColor: scheme.primaryContainer,
@@ -1289,6 +1301,184 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
           ],
         ),
       ),
+    );
+  }
+
+  Future<void> _showMobileQuickActionsSheet(
+    BuildContext context, {
+    required AnalysisController controller,
+    required DeviceSyncState syncState,
+    required fluent.ThemeMode themeMode,
+    required StoredGame? activeGame,
+  }) async {
+    final scheme = Theme.of(context).colorScheme;
+    await showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      backgroundColor: scheme.surface,
+      builder: (sheetContext) {
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text(
+                  'Hizli islemler',
+                  style: Theme.of(sheetContext).textTheme.titleMedium?.copyWith(
+                        color: scheme.onSurface,
+                        fontWeight: FontWeight.w700,
+                      ),
+                ),
+                const SizedBox(height: 12),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: <Widget>[
+                    _MobileActionPill(
+                      label: 'PGN',
+                      icon: Icons.folder_open_rounded,
+                      onTap: () async {
+                        Navigator.of(sheetContext).pop();
+                        await controller.pickAndImportPgn();
+                      },
+                    ),
+                    _MobileActionPill(
+                      label: 'Ornek oyun',
+                      icon: Icons.sports_esports_rounded,
+                      onTap: () async {
+                        Navigator.of(sheetContext).pop();
+                        await controller.loadDemoGame();
+                      },
+                    ),
+                    _MobileActionPill(
+                      label: 'Analiz',
+                      icon: Icons.open_in_new_rounded,
+                      filled: true,
+                      onTap: () async {
+                        Navigator.of(sheetContext).pop();
+                        if (activeGame == null) {
+                          await controller.loadDemoGame();
+                        }
+                        if (!context.mounted) {
+                          return;
+                        }
+                        if (ref.read(analysisProvider).game != null) {
+                          await Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) => const MobileAnalysisPage(),
+                            ),
+                          );
+                        }
+                      },
+                    ),
+                    _MobileActionPill(
+                      label: 'Senkron',
+                      icon: Icons.sync_rounded,
+                      onTap: () async {
+                        Navigator.of(sheetContext).pop();
+                        await ref
+                            .read(deviceSyncControllerProvider.notifier)
+                            .syncNow();
+                      },
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 14),
+                Text(
+                  'Bolumler',
+                  style: Theme.of(sheetContext).textTheme.titleSmall?.copyWith(
+                        color: scheme.onSurface,
+                        fontWeight: FontWeight.w700,
+                      ),
+                ),
+                const SizedBox(height: 10),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: _MobileShellSection.values.map((section) {
+                    final label = switch (section) {
+                      _MobileShellSection.desk => 'Masa',
+                      _MobileShellSection.batch => 'Analiz',
+                      _MobileShellSection.coach => 'Koc',
+                      _MobileShellSection.games => 'Oyunlar',
+                      _MobileShellSection.puzzle => 'Puzzle',
+                      _MobileShellSection.settings => 'Ayar',
+                    };
+                    final icon = switch (section) {
+                      _MobileShellSection.desk => Icons.grid_view_rounded,
+                      _MobileShellSection.batch => Icons.auto_graph_rounded,
+                      _MobileShellSection.coach => Icons.forum_outlined,
+                      _MobileShellSection.games => Icons.menu_book_rounded,
+                      _MobileShellSection.puzzle => Icons.extension_rounded,
+                      _MobileShellSection.settings => Icons.settings_outlined,
+                    };
+                    return _MobileActionPill(
+                      label: label,
+                      icon: icon,
+                      filled: _mobileSection == section,
+                      onTap: () {
+                        Navigator.of(sheetContext).pop();
+                        setState(() => _mobileSection = section);
+                      },
+                    );
+                  }).toList(),
+                ),
+                const SizedBox(height: 14),
+                Text(
+                  'Gorunum',
+                  style: Theme.of(sheetContext).textTheme.titleSmall?.copyWith(
+                        color: scheme.onSurface,
+                        fontWeight: FontWeight.w700,
+                      ),
+                ),
+                const SizedBox(height: 10),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: <Widget>[
+                    _MobileActionPill(
+                      label: themeMode == fluent.ThemeMode.dark
+                          ? 'Koyu aktif'
+                          : 'Koyu',
+                      icon: Icons.dark_mode_rounded,
+                      filled: themeMode == fluent.ThemeMode.dark,
+                      onTap: () {
+                        Navigator.of(sheetContext).pop();
+                        ref.read(themeModeProvider.notifier).state =
+                            fluent.ThemeMode.dark;
+                      },
+                    ),
+                    _MobileActionPill(
+                      label: themeMode == fluent.ThemeMode.light
+                          ? 'Acik aktif'
+                          : 'Acik',
+                      icon: Icons.light_mode_rounded,
+                      filled: themeMode == fluent.ThemeMode.light,
+                      onTap: () {
+                        Navigator.of(sheetContext).pop();
+                        ref.read(themeModeProvider.notifier).state =
+                            fluent.ThemeMode.light;
+                      },
+                    ),
+                    _MobileActionPill(
+                      label: syncState.isSyncing ? 'Esitleniyor' : 'Host',
+                      icon: Icons.devices_rounded,
+                      onTap: () {
+                        Navigator.of(sheetContext).pop();
+                        setState(
+                          () => _mobileSection = _MobileShellSection.settings,
+                        );
+                      },
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 
