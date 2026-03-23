@@ -14,6 +14,7 @@ import 'package:chesscoach/domain/models/analysis_models.dart';
 import 'package:chesscoach/engine/engine_factory.dart';
 import 'package:chesscoach/engine/stockfish_locator.dart';
 import 'package:chesscoach/ui/pages/mobile_analysis_page.dart';
+import 'package:chesscoach/ui/pages/mobile_puzzle_page.dart';
 import 'package:chesscoach/ui/platform/platform_utils.dart';
 
 enum _RecentFilter { all, analyzed, pending }
@@ -3014,6 +3015,18 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                   runSpacing: 8,
                   children: <Widget>[
                     _MobileActionPill(
+                      label: 'Seansi ac',
+                      icon: Icons.extension_rounded,
+                      filled: true,
+                      onTap: () async {
+                        await Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => const MobilePuzzlePage(),
+                          ),
+                        );
+                      },
+                    ),
+                    _MobileActionPill(
                       label: 'Antrenor',
                       icon: Icons.forum_outlined,
                       onTap: () => setState(
@@ -3028,15 +3041,16 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                       ),
                     ),
                     _MobileActionPill(
-                      label: 'Analiz',
+                      label: 'Kaynak oyun',
                       icon: Icons.open_in_new_rounded,
-                      filled: true,
                       onTap: () async {
-                        await _runMobileMotorTest(
-                          context,
-                          controller,
-                          openAnalysisOnSuccess: true,
-                        );
+                        if (analysisState.game != null) {
+                          await Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) => const MobileAnalysisPage(),
+                            ),
+                          );
+                        }
                       },
                     ),
                   ],
