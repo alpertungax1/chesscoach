@@ -3322,9 +3322,9 @@ class _MobileShellBrand extends StatelessWidget {
           width: 38,
           height: 38,
           decoration: BoxDecoration(
-            color: const Color(0xFF223836),
+            color: const Color(0xFF203533),
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: const Color(0xFF31514D)),
+            border: Border.all(color: const Color(0xFF2E4D49)),
           ),
           child: const Icon(
             Icons.sports_esports_rounded,
@@ -3374,9 +3374,9 @@ class _MobilePanelCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: const Color(0xFF2A2A2A),
+        color: const Color(0xFF292929),
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: const Color(0xFF383838)),
+        border: Border.all(color: const Color(0xFF363636)),
         boxShadow: const <BoxShadow>[
           BoxShadow(
             color: Color(0x0E000000),

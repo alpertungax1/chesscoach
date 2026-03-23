@@ -77,9 +77,9 @@ class _MobileAuthGatePageState extends ConsumerState<MobileAuthGatePage> {
                     width: double.infinity,
                     padding: const EdgeInsets.all(9),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF202020),
+                      color: const Color(0xFF1F1F1F),
                       borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: const Color(0xFF353535)),
+                      border: Border.all(color: const Color(0xFF343434)),
                     ),
                     child: Row(
                       children: <Widget>[
@@ -126,9 +126,9 @@ class _MobileAuthGatePageState extends ConsumerState<MobileAuthGatePage> {
                           width: double.infinity,
                           padding: const EdgeInsets.all(14),
                           decoration: BoxDecoration(
-                            color: const Color(0xFF242424),
+                            color: const Color(0xFF252525),
                             borderRadius: BorderRadius.circular(12),
-                            border: Border.all(color: const Color(0xFF383838)),
+                            border: Border.all(color: const Color(0xFF363636)),
                           ),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
@@ -192,9 +192,9 @@ class _MobileAuthGatePageState extends ConsumerState<MobileAuthGatePage> {
                         Container(
                           padding: const EdgeInsets.all(14),
                           decoration: BoxDecoration(
-                            color: const Color(0xFF2A2A2A),
+                            color: const Color(0xFF292929),
                             borderRadius: BorderRadius.circular(12),
-                            border: Border.all(color: const Color(0xFF383838)),
+                            border: Border.all(color: const Color(0xFF363636)),
                             boxShadow: const <BoxShadow>[
                               BoxShadow(
                                 color: Color(0x10000000),
@@ -399,9 +399,9 @@ class _MobileAuthGatePageState extends ConsumerState<MobileAuthGatePage> {
                           width: double.infinity,
                           padding: const EdgeInsets.all(12),
                           decoration: BoxDecoration(
-                            color: const Color(0xFF242424),
+                            color: const Color(0xFF252525),
                             borderRadius: BorderRadius.circular(12),
-                            border: Border.all(color: const Color(0xFF383838)),
+                            border: Border.all(color: const Color(0xFF363636)),
                           ),
                           child: const Column(
                             crossAxisAlignment: CrossAxisAlignment.start,

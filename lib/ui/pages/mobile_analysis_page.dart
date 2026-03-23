@@ -94,9 +94,9 @@ class _MobileAnalysisPageState extends ConsumerState<MobileAnalysisPage> {
               width: 34,
               height: 34,
               decoration: BoxDecoration(
-                color: const Color(0xFF223836),
+                color: const Color(0xFF203533),
                 borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: const Color(0xFF31514D)),
+                border: Border.all(color: const Color(0xFF2E4D49)),
               ),
               child: const Icon(
                 Icons.sports_esports_rounded,
@@ -529,9 +529,9 @@ class _ShellHeaderCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: const Color(0xFF1A1A1A),
+        color: const Color(0xFF191919),
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFF2E2E2E)),
+        border: Border.all(color: const Color(0xFF2C2C2C)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -542,9 +542,9 @@ class _ShellHeaderCard extends StatelessWidget {
                 width: 36,
                 height: 36,
                 decoration: BoxDecoration(
-                  color: const Color(0xFF213836),
+                  color: const Color(0xFF203533),
                   borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: const Color(0xFF2F5D58)),
+                  border: Border.all(color: const Color(0xFF2E4D49)),
                 ),
                 child: const Icon(
                   Icons.dashboard_customize_rounded,
@@ -604,9 +604,9 @@ class _ShellHeaderCard extends StatelessWidget {
             width: double.infinity,
             padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
-              color: const Color(0xFF242424),
+              color: const Color(0xFF262626),
               borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: const Color(0xFF353535)),
+              border: Border.all(color: const Color(0xFF383838)),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -1886,9 +1886,9 @@ class _InsightCard extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
-        color: const Color(0xFF353535),
+        color: const Color(0xFF343434),
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: const Color(0xFF454545)),
+        border: Border.all(color: const Color(0xFF424242)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
