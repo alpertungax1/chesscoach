@@ -71,7 +71,7 @@ class _MobileAnalysisPageState extends ConsumerState<MobileAnalysisPage> {
         elevation: 0,
         titleSpacing: 12,
         leading: Padding(
-          padding: const EdgeInsets.only(left: 10),
+          padding: const EdgeInsets.only(left: 8),
           child: IconButton(
             tooltip: 'Geri',
             onPressed: () => Navigator.of(context).maybePop(),
@@ -79,11 +79,13 @@ class _MobileAnalysisPageState extends ConsumerState<MobileAnalysisPage> {
               backgroundColor: const Color(0xFF2A2A2A),
               foregroundColor: const Color(0xFFE8E8E8),
               side: const BorderSide(color: Color(0xFF3A3A3A)),
+              padding: const EdgeInsets.all(8),
+              visualDensity: const VisualDensity(horizontal: -2, vertical: -2),
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(10),
+                borderRadius: BorderRadius.circular(8),
               ),
             ),
-            icon: const Icon(Icons.arrow_back_rounded),
+            icon: const Icon(Icons.arrow_back_rounded, size: 18),
           ),
         ),
         title: Row(
@@ -142,13 +144,15 @@ class _MobileAnalysisPageState extends ConsumerState<MobileAnalysisPage> {
               backgroundColor: const Color(0xFF2A2A2A),
               foregroundColor: const Color(0xFFE8E8E8),
               side: const BorderSide(color: Color(0xFF3A3A3A)),
+              padding: const EdgeInsets.all(8),
+              visualDensity: const VisualDensity(horizontal: -2, vertical: -2),
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(10),
+                borderRadius: BorderRadius.circular(8),
               ),
             ),
-            icon: const Icon(Icons.grid_view_rounded),
+            icon: const Icon(Icons.grid_view_rounded, size: 18),
           ),
-          const SizedBox(width: 6),
+          const SizedBox(width: 4),
           IconButton(
             tooltip: 'Hamleyi kopyala',
             onPressed: () async {
@@ -160,13 +164,15 @@ class _MobileAnalysisPageState extends ConsumerState<MobileAnalysisPage> {
               backgroundColor: const Color(0xFF2A2A2A),
               foregroundColor: const Color(0xFFE8E8E8),
               side: const BorderSide(color: Color(0xFF3A3A3A)),
+              padding: const EdgeInsets.all(8),
+              visualDensity: const VisualDensity(horizontal: -2, vertical: -2),
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(10),
+                borderRadius: BorderRadius.circular(8),
               ),
             ),
-            icon: const Icon(Icons.text_snippet_outlined),
+            icon: const Icon(Icons.text_snippet_outlined, size: 18),
           ),
-          const SizedBox(width: 6),
+          const SizedBox(width: 4),
           IconButton(
             tooltip: 'PGN kopyala',
             onPressed: game == null
@@ -180,13 +186,15 @@ class _MobileAnalysisPageState extends ConsumerState<MobileAnalysisPage> {
               disabledBackgroundColor: const Color(0xFF222222),
               disabledForegroundColor: const Color(0xFF6B7280),
               side: const BorderSide(color: Color(0xFF3A3A3A)),
+              padding: const EdgeInsets.all(8),
+              visualDensity: const VisualDensity(horizontal: -2, vertical: -2),
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(10),
+                borderRadius: BorderRadius.circular(8),
               ),
             ),
-            icon: const Icon(Icons.content_copy_rounded),
+            icon: const Icon(Icons.content_copy_rounded, size: 18),
           ),
-          const SizedBox(width: 10),
+          const SizedBox(width: 8),
         ],
       ),
       body: SafeArea(
@@ -1541,8 +1549,27 @@ class _ArchiveTab extends StatelessWidget {
                               foregroundColor: const Color(0xFFF3F3F3),
                               side: const BorderSide(color: Color(0xFF505050)),
                               backgroundColor: const Color(0xFF353535),
+                              minimumSize: const Size(0, 34),
+                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                              visualDensity: const VisualDensity(
+                                horizontal: -2,
+                                vertical: -2,
+                              ),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 8,
+                              ),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(8),
+                              ),
                             ),
-                            child: const Text('Ac'),
+                            child: const Text(
+                              'Ac',
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
                           ),
                         ],
                       ),
@@ -1625,20 +1652,24 @@ class _ActionButton extends StatelessWidget {
         backgroundColor: background,
         foregroundColor: foreground,
         side: BorderSide(color: border),
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        minimumSize: const Size(0, 34),
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        visualDensity: const VisualDensity(horizontal: -2, vertical: -2),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(8),
         ),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
-          Icon(icon, size: 16),
-          const SizedBox(width: 8),
+          Icon(icon, size: 15),
+          const SizedBox(width: 6),
           Text(
             label,
             style: TextStyle(
-              fontSize: 13,
+              fontSize: 11,
+              height: 1.0,
               fontWeight: primary ? FontWeight.w700 : FontWeight.w600,
             ),
           ),
@@ -1662,10 +1693,10 @@ class _StatusChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
       decoration: BoxDecoration(
         color: accent ? const Color(0xFF213836) : const Color(0xFF2B2B2B),
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(8),
         border: Border.all(
           color: accent ? const Color(0xFF3FC9BC) : const Color(0xFF3A3A3A),
         ),
@@ -1678,16 +1709,19 @@ class _StatusChip extends StatelessWidget {
             label,
             style: const TextStyle(
               color: Color(0xFF9BA3AF),
-              fontSize: 11,
+              fontSize: 10,
               fontWeight: FontWeight.w700,
+              height: 1.0,
             ),
           ),
-          const SizedBox(height: 2),
+          const SizedBox(height: 1),
           Text(
             value,
             style: TextStyle(
               color: accent ? const Color(0xFFB7F0EA) : const Color(0xFFF3F3F3),
               fontWeight: FontWeight.w700,
+              fontSize: 12,
+              height: 1.0,
             ),
           ),
         ],
@@ -1712,41 +1746,48 @@ class _TabButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(right: 8),
-      child: GestureDetector(
-        onTap: onTap,
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-          decoration: BoxDecoration(
-            color: selected ? const Color(0xFF3FC9BC) : const Color(0xFF252525),
-            borderRadius: BorderRadius.circular(10),
-            border: Border.all(
+      padding: const EdgeInsets.only(right: 6),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(8),
+          onTap: onTap,
+          child: Ink(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+            decoration: BoxDecoration(
               color:
-                  selected ? const Color(0xFF3FC9BC) : const Color(0xFF353535),
-            ),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: <Widget>[
-              Icon(
-                icon,
-                size: 16,
+                  selected ? const Color(0xFF3FC9BC) : const Color(0xFF252525),
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(
                 color: selected
-                    ? const Color(0xFF0F1115)
-                    : const Color(0xFFD0D5DD),
+                    ? const Color(0xFF3FC9BC)
+                    : const Color(0xFF353535),
               ),
-              const SizedBox(width: 8),
-              Text(
-                label,
-                style: TextStyle(
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                Icon(
+                  icon,
+                  size: 15,
                   color: selected
                       ? const Color(0xFF0F1115)
                       : const Color(0xFFD0D5DD),
-                  fontWeight: FontWeight.w700,
-                  fontSize: 13,
                 ),
-              ),
-            ],
+                const SizedBox(width: 6),
+                Text(
+                  label,
+                  style: TextStyle(
+                    color: selected
+                        ? const Color(0xFF0F1115)
+                        : const Color(0xFFD0D5DD),
+                    fontWeight: FontWeight.w700,
+                    fontSize: 11,
+                    height: 1.0,
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -1769,12 +1810,12 @@ class _MoveCell extends StatelessWidget {
   Widget build(BuildContext context) {
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(10),
+      borderRadius: BorderRadius.circular(8),
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
         decoration: BoxDecoration(
           color: selected ? const Color(0xFF213836) : const Color(0xFF2A2A2A),
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(8),
           border: Border.all(
             color: selected ? const Color(0xFF3FC9BC) : const Color(0xFF3A3A3A),
           ),
@@ -1787,7 +1828,8 @@ class _MoveCell extends StatelessWidget {
                 color: selected
                     ? const Color(0xFFB7F0EA)
                     : const Color(0xFF98A2B3),
-                fontSize: 11,
+                fontSize: 10,
+                height: 1.0,
                 fontWeight: FontWeight.w700,
               ),
             ),
@@ -1802,6 +1844,8 @@ class _MoveCell extends StatelessWidget {
                       ? const Color(0xFFB7F0EA)
                       : const Color(0xFFF3F3F3),
                   fontWeight: FontWeight.w700,
+                  fontSize: 12,
+                  height: 1.0,
                 ),
               ),
             ),
@@ -2028,7 +2072,7 @@ class _ArchiveFilterButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(right: 8),
+      padding: const EdgeInsets.only(right: 6),
       child: OutlinedButton(
         onPressed: onTap,
         style: OutlinedButton.styleFrom(
@@ -2039,11 +2083,22 @@ class _ArchiveFilterButton extends StatelessWidget {
           side: BorderSide(
             color: selected ? const Color(0xFF3FC9BC) : const Color(0xFF505050),
           ),
+          minimumSize: const Size(0, 34),
+          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          visualDensity: const VisualDensity(horizontal: -2, vertical: -2),
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: BorderRadius.circular(8),
           ),
         ),
-        child: Text(label),
+        child: Text(
+          label,
+          style: const TextStyle(
+            fontSize: 11,
+            fontWeight: FontWeight.w700,
+            height: 1.0,
+          ),
+        ),
       ),
     );
   }
