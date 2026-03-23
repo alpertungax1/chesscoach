@@ -2624,6 +2624,10 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                   data: (games) {
                     final analyzed =
                         games.where((game) => game.summary != null).length;
+                    final lichessCount =
+                        recentLichessGames.valueOrNull?.length ?? 0;
+                    final chessComCount =
+                        recentChessComGames.valueOrNull?.length ?? 0;
                     return Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: <Widget>[
@@ -2651,6 +2655,12 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                           body: games.isEmpty
                               ? 'Kutuphane bos. Ilk oyunu ekledigimizde arsiv hizi burada gorunecek.'
                               : 'Son oyun: ${games.first.localizedTitle}\nTempo: $analyzed/${games.length} analizli',
+                        ),
+                        const SizedBox(height: 10),
+                        _MobileInsightCard(
+                          title: 'Kaynak merkezi',
+                          body:
+                              'Yerel: ${games.length}\nLichess: $lichessCount\nChess.com: $chessComCount',
                         ),
                       ],
                     );
@@ -2780,6 +2790,17 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
+                _MobileInsightCard(
+                  title: 'Puzzle merkezi',
+                  body: [
+                    _mobilePuzzleSource == _MobilePuzzleSource.personal
+                        ? 'Kaynak: Kisisel puzzle akisi'
+                        : 'Kaynak: GM puzzle havuzu',
+                    'Puzzle puani: ${ref.watch(authProvider).valueOrNull?.puzzleScore ?? 1200}',
+                    'Bu alan kisa ozet + istege bagli detay mantigiyla calisir.',
+                  ].join('\n'),
+                ),
+                const SizedBox(height: 12),
                 Container(
                   padding: const EdgeInsets.all(8),
                   decoration: BoxDecoration(
@@ -3082,6 +3103,19 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                   title: 'Durum',
                   body: profileCoachSnapshot.valueOrNull?.headline ??
                       'Profil ozetleri geldikce bu alanda oyuncu kalibi ve tekrar eden temalar gorunecek.',
+                ),
+                const SizedBox(height: 12),
+                _MobileInsightCard(
+                  title: 'Gorunum ve senkron',
+                  body: [
+                    'Tema: ${themeMode == fluent.ThemeMode.dark ? 'Koyu' : 'Acik'}',
+                    if (syncState.savedEndpoint case final endpoint?)
+                      'Kayitli adres: $endpoint'
+                    else
+                      'Kayitli adres: -',
+                    'Son esitleme: ${syncState.lastSyncAt == null ? '-' : _formatTimestamp(syncState.lastSyncAt!).replaceAll(' • ', ' ')}',
+                    'Host: ${syncState.hostStatus.running ? 'Calisiyor' : 'Bekliyor'}',
+                  ].join('\n'),
                 ),
                 const SizedBox(height: 12),
                 _MobileInsightCard(
