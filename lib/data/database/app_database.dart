@@ -229,35 +229,32 @@ class AppDatabase {
         : normalizedEmail.split('@').first;
     final username = 'google:$normalizedEmail';
 
-    final rows = await _executor.runSelect(
-      '''
-      SELECT *
-      FROM profiles
-      WHERE lower(google_email) = lower(?) AND auth_provider = 'google'
-      LIMIT 1
-      ''',
-      <Object?>[normalizedEmail],
+    final existingGoogleRow = await _findGoogleProfileRow(
+      normalizedEmail: normalizedEmail,
+      googleUsername: username,
     );
-
-    if (rows.isNotEmpty) {
-      final existingProfile = _mapProfileRow(rows.first);
-      await _executor.runUpdate(
-        '''
-        UPDATE profiles
-        SET username = ?, display_name = ?, email = ?, google_email = ?
-        WHERE id = ?
-        ''',
-        <Object?>[
-          username,
-          resolvedDisplayName,
-          normalizedEmail,
-          normalizedEmail,
-          existingProfile.id,
-        ],
+    if (existingGoogleRow != null) {
+      return _activateGoogleLinkedProfile(
+        row: existingGoogleRow,
+        normalizedEmail: normalizedEmail,
+        fallbackUsername: username,
+        fallbackDisplayName: resolvedDisplayName,
+        rememberMe: rememberMe,
       );
-      await setActiveProfile(existingProfile.id, rememberMe: rememberMe);
-      final profile = await currentProfile();
-      return profile!;
+    }
+
+    final localCandidate = await _findLocalProfileForGoogleLink(
+      normalizedEmail: normalizedEmail,
+      resolvedDisplayName: resolvedDisplayName,
+    );
+    if (localCandidate != null) {
+      return _activateGoogleLinkedProfile(
+        row: localCandidate,
+        normalizedEmail: normalizedEmail,
+        fallbackUsername: username,
+        fallbackDisplayName: resolvedDisplayName,
+        rememberMe: rememberMe,
+      );
     }
 
     final profileId = await _executor.runInsert(
@@ -285,6 +282,121 @@ class AppDatabase {
     await setActiveProfile(profileId, rememberMe: rememberMe);
     final profile = await currentProfile();
     return profile!;
+  }
+
+  Future<AppProfile> _activateGoogleLinkedProfile({
+    required Map<String, Object?> row,
+    required String normalizedEmail,
+    required String fallbackUsername,
+    required String fallbackDisplayName,
+    required bool rememberMe,
+  }) async {
+    final profile = _mapProfileRow(row);
+    final currentUsername = profile.username.trim();
+    final currentDisplayName = profile.displayName.trim();
+    final nextUsername =
+        profile.authProvider == 'local' && currentUsername.isNotEmpty
+            ? currentUsername
+            : fallbackUsername;
+    final nextDisplayName = currentDisplayName.isNotEmpty
+        ? currentDisplayName
+        : fallbackDisplayName;
+
+    await _executor.runUpdate(
+      '''
+      UPDATE profiles
+      SET username = ?, display_name = ?, auth_provider = ?, email = ?, google_email = ?
+      WHERE id = ?
+      ''',
+      <Object?>[
+        nextUsername,
+        nextDisplayName,
+        'google',
+        normalizedEmail,
+        normalizedEmail,
+        profile.id,
+      ],
+    );
+
+    await setActiveProfile(profile.id, rememberMe: rememberMe);
+    final active = await currentProfile();
+    return active!;
+  }
+
+  Future<Map<String, Object?>?> _findGoogleProfileRow({
+    required String normalizedEmail,
+    required String googleUsername,
+  }) async {
+    final rows = await _executor.runSelect(
+      '''
+      SELECT *
+      FROM profiles
+      WHERE lower(google_email) = lower(?) OR lower(username) = lower(?)
+      ORDER BY
+        CASE
+          WHEN lower(google_email) = lower(?) THEN 0
+          WHEN lower(username) = lower(?) THEN 1
+          ELSE 2
+        END,
+        id DESC
+      LIMIT 1
+      ''',
+      <Object?>[
+        normalizedEmail,
+        googleUsername,
+        normalizedEmail,
+        googleUsername,
+      ],
+    );
+    return rows.isEmpty ? null : rows.first;
+  }
+
+  Future<Map<String, Object?>?> _findLocalProfileForGoogleLink({
+    required String normalizedEmail,
+    required String resolvedDisplayName,
+  }) async {
+    final emailRows = await _executor.runSelect(
+      '''
+      SELECT *
+      FROM profiles
+      WHERE auth_provider = 'local' AND lower(coalesce(email, '')) = lower(?)
+      ORDER BY id DESC
+      LIMIT 1
+      ''',
+      <Object?>[normalizedEmail],
+    );
+    if (emailRows.isNotEmpty) {
+      return emailRows.first;
+    }
+
+    final usernameRows = await _executor.runSelect(
+      '''
+      SELECT *
+      FROM profiles
+      WHERE auth_provider = 'local' AND lower(username) = lower(?)
+      ORDER BY id DESC
+      LIMIT 1
+      ''',
+      <Object?>[normalizedEmail.split('@').first],
+    );
+    if (usernameRows.isNotEmpty) {
+      return usernameRows.first;
+    }
+
+    final displayRows = await _executor.runSelect(
+      '''
+      SELECT *
+      FROM profiles
+      WHERE auth_provider = 'local' AND lower(display_name) = lower(?)
+      ORDER BY id DESC
+      ''',
+      <Object?>[resolvedDisplayName],
+    );
+    if (displayRows.length == 1) {
+      return displayRows.first;
+    }
+
+    return null;
   }
 
   Future<void> setActiveProfile(int? profileId,
