@@ -38,6 +38,9 @@ class _ManualGameStartRequest {
   final String initialFen;
 }
 
+const String _kBlackToMoveStartFen =
+    'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR b KQkq - 0 1';
+
 class DesktopShellPage extends ConsumerStatefulWidget {
   const DesktopShellPage({super.key});
 
@@ -576,6 +579,26 @@ class _DesktopShellPageState extends ConsumerState<DesktopShellPage> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    Button(
+                      child: const Text('Beyaz oynar'),
+                      onPressed: () => fenController.text = kStartFen,
+                    ),
+                    Button(
+                      child: const Text('Siyah oynar'),
+                      onPressed: () =>
+                          fenController.text = _kBlackToMoveStartFen,
+                    ),
+                    Button(
+                      child: const Text('FEN temizle'),
+                      onPressed: () => fenController.clear(),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
                 TextBox(
                   controller: whiteController,
                   placeholder: 'Beyaz oyuncu',

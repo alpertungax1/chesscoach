@@ -62,6 +62,9 @@ class _ManualGameStartRequest {
   final String initialFen;
 }
 
+const String _kBlackToMoveStartFen =
+    'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR b KQkq - 0 1';
+
 class MyHomePage extends ConsumerStatefulWidget {
   const MyHomePage({super.key});
 
@@ -103,6 +106,26 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    ActionChip(
+                      label: const Text('Beyaz oynar'),
+                      onPressed: () => fenController.text = kStartFen,
+                    ),
+                    ActionChip(
+                      label: const Text('Siyah oynar'),
+                      onPressed: () =>
+                          fenController.text = _kBlackToMoveStartFen,
+                    ),
+                    ActionChip(
+                      label: const Text('FEN temizle'),
+                      onPressed: () => fenController.clear(),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
                 TextField(
                   controller: whiteController,
                   decoration: const InputDecoration(labelText: 'Beyaz'),
