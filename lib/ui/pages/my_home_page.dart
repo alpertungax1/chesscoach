@@ -3369,23 +3369,54 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                 ),
                 if (_showTrainingDataDetails) ...<Widget>[
                   trainingDataIndexSnapshot.when(
-                    data: (snapshot) => Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
+                    data: (snapshot) => Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: <Widget>[
-                        _ShellStatusChip(
-                          label: 'Ortak',
-                          value: '${snapshot.sharedFiles}',
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: <Widget>[
+                            _ShellStatusChip(
+                              label: 'Ortak',
+                              value: '${snapshot.sharedFiles}',
+                            ),
+                            _ShellStatusChip(
+                              label: 'Kisisel',
+                              value: '${snapshot.profileFiles}',
+                            ),
+                            _ShellStatusChip(
+                              label: 'Tema',
+                              value: snapshot.topTags.isEmpty
+                                  ? '-'
+                                  : snapshot.topTags.first.tag,
+                            ),
+                          ],
                         ),
-                        _ShellStatusChip(
-                          label: 'Kisisel',
-                          value: '${snapshot.profileFiles}',
+                        const SizedBox(height: 12),
+                        _MobileInsightCard(
+                          title: 'Ortak antrenor bilgisi',
+                          body: snapshot.sharedBuckets.isEmpty
+                              ? 'Ortak bucket henuz yok.'
+                              : snapshot.sharedBuckets
+                                  .take(4)
+                                  .map(
+                                    (bucket) =>
+                                        '${bucket.label}: ${bucket.fileCount} dosya • ${bucket.formats.isEmpty ? 'bos' : bucket.formats.join(' ')}',
+                                  )
+                                  .join('\n'),
                         ),
-                        _ShellStatusChip(
-                          label: 'Tema',
-                          value: snapshot.topTags.isEmpty
-                              ? '-'
-                              : snapshot.topTags.first.tag,
+                        const SizedBox(height: 12),
+                        _MobileInsightCard(
+                          title: 'Kisisel oyuncu verisi',
+                          body: snapshot.profileBuckets.isEmpty
+                              ? 'Kisisel bucket henuz yok.'
+                              : snapshot.profileBuckets
+                                  .take(4)
+                                  .map(
+                                    (bucket) =>
+                                        '${bucket.label}: ${bucket.fileCount} dosya • ${bucket.formats.isEmpty ? 'bos' : bucket.formats.join(' ')}',
+                                  )
+                                  .join('\n'),
                         ),
                       ],
                     ),
@@ -3397,10 +3428,28 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                   ),
                   const SizedBox(height: 12),
                   trainingDataIndexSnapshot.when(
-                    data: (snapshot) => _MobileInsightCard(
-                      title: 'Training data',
-                      body:
-                          '${snapshot.totalFiles} dosya • ortak ${snapshot.sharedFiles} • kisisel ${snapshot.profileFiles}\nEn aktif etiket: ${snapshot.topTags.isEmpty ? '-' : snapshot.topTags.first.tag}\nTema: ${snapshot.topTags.take(3).map((tag) => '${tag.tag} (${tag.hits})').join(' • ')}',
+                    data: (snapshot) => Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        _MobileInsightCard(
+                          title: 'Training data',
+                          body:
+                              '${snapshot.totalFiles} dosya • ortak ${snapshot.sharedFiles} • kisisel ${snapshot.profileFiles}\nEn aktif etiket: ${snapshot.topTags.isEmpty ? '-' : snapshot.topTags.first.tag}\nTema: ${snapshot.topTags.take(3).map((tag) => '${tag.tag} (${tag.hits})').join(' • ')}',
+                        ),
+                        if (snapshot.documents.isNotEmpty) ...<Widget>[
+                          const SizedBox(height: 12),
+                          _MobileInsightCard(
+                            title: 'Son guncellenen kaynaklar',
+                            body: snapshot.documents
+                                .take(3)
+                                .map(
+                                  (document) =>
+                                      '${document.title}\n${document.scope == 'shared' ? 'Ortak' : 'Kisisel'} • ${document.bucketLabel} • ${document.extension}',
+                                )
+                                .join('\n\n'),
+                          ),
+                        ],
+                      ],
                     ),
                     loading: () => const LinearProgressIndicator(),
                     error: (error, _) => Text(
