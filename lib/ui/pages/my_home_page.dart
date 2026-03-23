@@ -1831,6 +1831,113 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
     }
   }
 
+  Future<void> _showProfileEditDialog(BuildContext context) async {
+    final profile = ref.read(authProvider).valueOrNull;
+    if (profile == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Profil oturumu bulunamadi.')),
+      );
+      return;
+    }
+
+    final displayNameController =
+        TextEditingController(text: profile.displayName);
+    final usernameController = TextEditingController(text: profile.username);
+    final emailController = TextEditingController(text: profile.email ?? '');
+    final passwordController = TextEditingController();
+    final scheme = Theme.of(context).colorScheme;
+
+    final saved = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          backgroundColor: scheme.surface,
+          title: Text(
+            'Profili duzenle',
+            style: TextStyle(color: scheme.onSurface),
+          ),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                TextField(
+                  controller: displayNameController,
+                  decoration: const InputDecoration(
+                    labelText: 'Gorunen ad',
+                  ),
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: usernameController,
+                  decoration: const InputDecoration(
+                    labelText: 'Kullanici adi',
+                  ),
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: emailController,
+                  decoration: const InputDecoration(
+                    labelText: 'E-posta',
+                  ),
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: passwordController,
+                  obscureText: true,
+                  decoration: InputDecoration(
+                    labelText: profile.isGoogleProfile
+                        ? 'Yeni uygulama sifresi'
+                        : 'Yeni sifre',
+                  ),
+                ),
+              ],
+            ),
+          ),
+          actions: <Widget>[
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: const Text('Iptal'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: const Text('Kaydet'),
+            ),
+          ],
+        );
+      },
+    );
+
+    if (saved != true || !context.mounted) {
+      return;
+    }
+
+    try {
+      await ref.read(authProvider.notifier).updateProfile(
+            username: usernameController.text,
+            displayName: displayNameController.text,
+            email: emailController.text,
+            password: passwordController.text,
+          );
+      if (!context.mounted) {
+        return;
+      }
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Profil bilgileri kaydedildi.')),
+      );
+    } catch (error) {
+      if (!context.mounted) {
+        return;
+      }
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            error.toString().replaceFirst('Bad state: ', ''),
+          ),
+        ),
+      );
+    }
+  }
+
   Widget _buildMobileDashboardPanel(
     BuildContext context, {
     required AsyncValue<ProgressSnapshot?> progressSnapshot,
@@ -3156,6 +3263,13 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                   spacing: 8,
                   runSpacing: 8,
                   children: <Widget>[
+                    _MobileActionPill(
+                      label: 'Profili duzenle',
+                      icon: Icons.person_outline_rounded,
+                      onTap: () async {
+                        await _showProfileEditDialog(context);
+                      },
+                    ),
                     _MobileActionPill(
                       label: 'Motor testi',
                       icon: Icons.memory_rounded,
