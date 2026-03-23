@@ -1776,6 +1776,13 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
       useEmbedded: useEmbedded,
       customPath: useEmbedded ? null : customPath,
     );
+    await ref.read(appDatabaseProvider).setMobileEnginePreference(
+          useEmbedded: useEmbedded,
+          customPath: useEmbedded ? null : customPath,
+        );
+    if (!context.mounted) {
+      return;
+    }
     ref.invalidate(chessEngineProvider);
     ref.invalidate(analysisProvider);
     setState(() {});

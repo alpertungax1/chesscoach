@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:fluent_ui/fluent_ui.dart' as fluent;
 import 'package:flutter/material.dart' as material;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -24,7 +26,17 @@ class ChessCoachApp extends ConsumerWidget {
 
   @override
   material.Widget build(material.BuildContext context, WidgetRef ref) {
+    ref.watch(themeSettingsBootstrapProvider);
+    ref.watch(mobileEngineSettingsBootstrapProvider);
     final themeMode = ref.watch(themeModeProvider);
+    ref.listen<fluent.ThemeMode>(themeModeProvider, (previous, next) {
+      if (previous == next) {
+        return;
+      }
+      unawaited(
+        ref.read(appDatabaseProvider).setThemeModePreference(next.name),
+      );
+    });
     if (isMobilePlatform) {
       final mobileThemeMode = material.ThemeMode.values.byName(themeMode.name);
       return DynamicColorBuilder(

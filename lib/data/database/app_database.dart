@@ -101,6 +101,30 @@ class AppDatabase {
           'ALTER TABLE app_session ADD COLUMN last_sync_at TEXT',
         );
       }
+      final hasThemeMode = sessionColumns.any(
+        (row) => row['name'] == 'theme_mode',
+      );
+      if (!hasThemeMode) {
+        await _executor.runCustom(
+          'ALTER TABLE app_session ADD COLUMN theme_mode TEXT',
+        );
+      }
+      final hasMobileEngineEmbedded = sessionColumns.any(
+        (row) => row['name'] == 'mobile_engine_embedded',
+      );
+      if (!hasMobileEngineEmbedded) {
+        await _executor.runCustom(
+          'ALTER TABLE app_session ADD COLUMN mobile_engine_embedded INTEGER NOT NULL DEFAULT 1',
+        );
+      }
+      final hasMobileEnginePath = sessionColumns.any(
+        (row) => row['name'] == 'mobile_engine_path',
+      );
+      if (!hasMobileEnginePath) {
+        await _executor.runCustom(
+          'ALTER TABLE app_session ADD COLUMN mobile_engine_path TEXT',
+        );
+      }
 
       await _executor.runCustom('''
       CREATE TABLE IF NOT EXISTS games (
@@ -540,6 +564,85 @@ class AppDatabase {
       ON CONFLICT(id) DO UPDATE SET last_sync_at = excluded.last_sync_at
       ''',
       <Object?>[completedAt.toUtc().toIso8601String()],
+    );
+  }
+
+  Future<String?> themeModePreference() async {
+    await init();
+    final rows = await _executor.runSelect(
+      'SELECT theme_mode FROM app_session WHERE id = 1 LIMIT 1',
+      const <Object?>[],
+    );
+    if (rows.isEmpty) {
+      return null;
+    }
+    final mode = rows.first['theme_mode'] as String?;
+    if (mode == null || mode.trim().isEmpty) {
+      return null;
+    }
+    return mode.trim();
+  }
+
+  Future<void> setThemeModePreference(String? mode) async {
+    await init();
+    final normalized = mode?.trim();
+    await _executor.runCustom(
+      '''
+      INSERT INTO app_session (id, theme_mode)
+      VALUES (1, ?)
+      ON CONFLICT(id) DO UPDATE SET theme_mode = excluded.theme_mode
+      ''',
+      <Object?>[
+        normalized == null || normalized.isEmpty ? null : normalized,
+      ],
+    );
+  }
+
+  Future<({bool useEmbedded, String? customPath})>
+      mobileEnginePreference() async {
+    await init();
+    final rows = await _executor.runSelect(
+      '''
+      SELECT mobile_engine_embedded, mobile_engine_path
+      FROM app_session
+      WHERE id = 1
+      LIMIT 1
+      ''',
+      const <Object?>[],
+    );
+    if (rows.isEmpty) {
+      return (useEmbedded: true, customPath: null);
+    }
+    final embedded = (rows.first['mobile_engine_embedded'] as int?) ?? 1;
+    final path = rows.first['mobile_engine_path'] as String?;
+    final normalizedPath =
+        path == null || path.trim().isEmpty ? null : path.trim();
+    return (
+      useEmbedded: embedded != 0,
+      customPath: normalizedPath,
+    );
+  }
+
+  Future<void> setMobileEnginePreference({
+    required bool useEmbedded,
+    String? customPath,
+  }) async {
+    await init();
+    final normalizedPath = customPath?.trim();
+    await _executor.runCustom(
+      '''
+      INSERT INTO app_session (id, mobile_engine_embedded, mobile_engine_path)
+      VALUES (1, ?, ?)
+      ON CONFLICT(id) DO UPDATE SET
+        mobile_engine_embedded = excluded.mobile_engine_embedded,
+        mobile_engine_path = excluded.mobile_engine_path
+      ''',
+      <Object?>[
+        useEmbedded ? 1 : 0,
+        normalizedPath == null || normalizedPath.isEmpty
+            ? null
+            : normalizedPath,
+      ],
     );
   }
 

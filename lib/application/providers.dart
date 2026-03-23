@@ -36,6 +36,30 @@ final themeModeProvider = StateProvider<ThemeMode>((ref) {
   return ThemeMode.dark;
 });
 
+final themeSettingsBootstrapProvider = FutureProvider<void>((ref) async {
+  final database = ref.watch(appDatabaseProvider);
+  final savedMode = await database.themeModePreference();
+  if (savedMode == null) {
+    return;
+  }
+  final resolvedMode = ThemeMode.values.cast<ThemeMode?>().firstWhere(
+        (mode) => mode?.name == savedMode,
+        orElse: () => null,
+      );
+  if (resolvedMode != null) {
+    ref.read(themeModeProvider.notifier).state = resolvedMode;
+  }
+});
+
+final mobileEngineSettingsBootstrapProvider = FutureProvider<void>((ref) async {
+  final database = ref.watch(appDatabaseProvider);
+  final saved = await database.mobileEnginePreference();
+  EngineFactory.configureMobileEngine(
+    useEmbedded: saved.useEmbedded,
+    customPath: saved.customPath,
+  );
+});
+
 final authProvider =
     StateNotifierProvider<AuthController, AsyncValue<AppProfile?>>(
   (ref) {
