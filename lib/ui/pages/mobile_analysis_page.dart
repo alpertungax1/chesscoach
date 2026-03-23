@@ -120,8 +120,17 @@ class _MobileAnalysisPageState extends ConsumerState<MobileAnalysisPage> {
             onPressed: () async {
               await Clipboard.setData(ClipboardData(text: state.currentFen));
             },
+            style: IconButton.styleFrom(
+              backgroundColor: const Color(0xFF2A2A2A),
+              foregroundColor: const Color(0xFFE8E8E8),
+              side: const BorderSide(color: Color(0xFF3A3A3A)),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(10),
+              ),
+            ),
             icon: const Icon(Icons.grid_view_rounded),
           ),
+          const SizedBox(width: 6),
           IconButton(
             tooltip: 'PGN kopyala',
             onPressed: game == null
@@ -129,8 +138,19 @@ class _MobileAnalysisPageState extends ConsumerState<MobileAnalysisPage> {
                 : () async {
                     await Clipboard.setData(ClipboardData(text: game.pgn));
                   },
+            style: IconButton.styleFrom(
+              backgroundColor: const Color(0xFF2A2A2A),
+              foregroundColor: const Color(0xFFE8E8E8),
+              disabledBackgroundColor: const Color(0xFF222222),
+              disabledForegroundColor: const Color(0xFF6B7280),
+              side: const BorderSide(color: Color(0xFF3A3A3A)),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(10),
+              ),
+            ),
             icon: const Icon(Icons.content_copy_rounded),
           ),
+          const SizedBox(width: 10),
         ],
       ),
       body: SafeArea(
