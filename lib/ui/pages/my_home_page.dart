@@ -52,6 +52,8 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
     final profileCoachSnapshot = ref.watch(profileCoachSnapshotProvider);
     final gmPuzzleWorkspaceSnapshot =
         ref.watch(gmPuzzleWorkspaceSnapshotProvider);
+    final recentLichessGames = ref.watch(recentLichessGamesProvider);
+    final recentChessComGames = ref.watch(recentChessComGamesProvider);
     final trainingDataIndexSnapshot =
         ref.watch(trainingDataIndexSnapshotProvider);
     final syncState = ref.watch(deviceSyncControllerProvider);
@@ -73,6 +75,8 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
         puzzleFocusSnapshot: puzzleFocusSnapshot,
         profileCoachSnapshot: profileCoachSnapshot,
         gmPuzzleWorkspaceSnapshot: gmPuzzleWorkspaceSnapshot,
+        recentLichessGames: recentLichessGames,
+        recentChessComGames: recentChessComGames,
         trainingDataIndexSnapshot: trainingDataIndexSnapshot,
         syncState: syncState,
         isEngineReady: isEngineReady,
@@ -1019,6 +1023,8 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
     required AsyncValue<PuzzleFocusSnapshot?> puzzleFocusSnapshot,
     required AsyncValue<ProfileCoachSnapshot?> profileCoachSnapshot,
     required AsyncValue<PuzzleWorkspaceSnapshot?> gmPuzzleWorkspaceSnapshot,
+    required AsyncValue<List<StoredGame>> recentLichessGames,
+    required AsyncValue<List<StoredGame>> recentChessComGames,
     required AsyncValue<TrainingDataIndexSnapshot> trainingDataIndexSnapshot,
     required DeviceSyncState syncState,
     required bool isEngineReady,
@@ -1224,6 +1230,8 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
               puzzleFocusSnapshot: puzzleFocusSnapshot,
               profileCoachSnapshot: profileCoachSnapshot,
               gmPuzzleWorkspaceSnapshot: gmPuzzleWorkspaceSnapshot,
+              recentLichessGames: recentLichessGames,
+              recentChessComGames: recentChessComGames,
               trainingDataIndexSnapshot: trainingDataIndexSnapshot,
               syncState: syncState,
               isEngineReady: isEngineReady,
@@ -1741,6 +1749,8 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
     required AsyncValue<PuzzleFocusSnapshot?> puzzleFocusSnapshot,
     required AsyncValue<ProfileCoachSnapshot?> profileCoachSnapshot,
     required AsyncValue<PuzzleWorkspaceSnapshot?> gmPuzzleWorkspaceSnapshot,
+    required AsyncValue<List<StoredGame>> recentLichessGames,
+    required AsyncValue<List<StoredGame>> recentChessComGames,
     required AsyncValue<TrainingDataIndexSnapshot> trainingDataIndexSnapshot,
     required DeviceSyncState syncState,
     required bool isEngineReady,
@@ -1982,6 +1992,13 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                     style: const TextStyle(color: Color(0xFFF4B4B4)),
                   ),
                 ),
+                const SizedBox(height: 12),
+                _buildMobileImportSourcesCard(
+                  context,
+                  controller: controller,
+                  recentLichessGames: recentLichessGames,
+                  recentChessComGames: recentChessComGames,
+                ),
               ],
             ),
           ),
@@ -2105,6 +2122,12 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                               height: 1.45,
                             ),
                           ),
+                          const SizedBox(height: 10),
+                          _MobileInsightCard(
+                            title: 'Kaynak durumu',
+                            body:
+                                'Kisisel puzzle odagi son analizlerden uretilir. Drill satiri dogrudan tekrar planina baglanir.',
+                          ),
                           const SizedBox(height: 14),
                           ...snapshot.items.take(2).map(
                                 (item) => Padding(
@@ -2158,6 +2181,12 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                               fontWeight: FontWeight.w700,
                               height: 1.4,
                             ),
+                          ),
+                          const SizedBox(height: 10),
+                          _MobileInsightCard(
+                            title: 'GM kaynak akisi',
+                            body:
+                                'Lichess GM havuzundan toplanan konumlar burada puzzle tekrarina doner.',
                           ),
                           const SizedBox(height: 12),
                           ...snapshot.exercises.take(2).map(
@@ -2241,6 +2270,19 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                   title: 'Durum',
                   body: profileCoachSnapshot.valueOrNull?.headline ??
                       'Profil ozetleri geldikce bu alanda oyuncu kalibi ve tekrar eden temalar gorunecek.',
+                ),
+                const SizedBox(height: 12),
+                _MobileInsightCard(
+                  title: 'Motor secimi',
+                  body: isEngineReady
+                      ? 'Mobilde yerlesik Stockfish motoru aktif. Analiz, batch ve puzzle ekranlari ayni motor omurgasini kullanir.'
+                      : 'Motor hazir degil. Masaustu build icin Stockfish konumu kontrol edilmeli.',
+                ),
+                const SizedBox(height: 12),
+                _MobileInsightCard(
+                  title: 'Puzzle sistemi',
+                  body:
+                      'Kisisel puzzle akisi analizlerden, GM puzzle akisi ise Lichess ust oyuncu havuzundan beslenir.',
                 ),
                 const SizedBox(height: 12),
                 trainingDataIndexSnapshot.when(
@@ -3103,6 +3145,171 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
         ],
       ),
     );
+  }
+
+  Widget _buildMobileImportSourcesCard(
+    BuildContext context, {
+    required AnalysisController controller,
+    required AsyncValue<List<StoredGame>> recentLichessGames,
+    required AsyncValue<List<StoredGame>> recentChessComGames,
+  }) {
+    final lichessCount = recentLichessGames.valueOrNull?.length ?? 0;
+    final chessComCount = recentChessComGames.valueOrNull?.length ?? 0;
+
+    return _MobilePanelCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          const Text(
+            'Bulut ice aktarma',
+            style: TextStyle(
+              color: Color(0xFFE8E8E8),
+              fontSize: 15,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: <Widget>[
+              _ShellStatusChip(label: 'Lichess', value: '$lichessCount'),
+              _ShellStatusChip(label: 'Chess.com', value: '$chessComCount'),
+            ],
+          ),
+          const SizedBox(height: 10),
+          const _MobileInsightCard(
+            title: 'Kaynaklar',
+            body:
+                'Masaustundeki kutuphane mantigi burada da var. Kullanici adi girerek son oyunlari ice aktarabilirsiniz.',
+          ),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: <Widget>[
+              _MobileActionPill(
+                label: 'Lichess',
+                icon: Icons.cloud_download_rounded,
+                onTap: () async {
+                  await _showCloudImportDialog(
+                    context,
+                    title: 'Lichess ice aktar',
+                    hintText: 'Lichess kullanici adi',
+                    onImport: (username, maxGames) =>
+                        controller.importLichessGames(
+                      username: username,
+                      maxGames: maxGames,
+                    ),
+                  );
+                },
+              ),
+              _MobileActionPill(
+                label: 'Chess.com',
+                icon: Icons.cloud_sync_outlined,
+                onTap: () async {
+                  await _showCloudImportDialog(
+                    context,
+                    title: 'Chess.com ice aktar',
+                    hintText: 'Chess.com kullanici adi',
+                    onImport: (username, maxGames) =>
+                        controller.importChessComGames(
+                      username: username,
+                      maxGames: maxGames,
+                    ),
+                  );
+                },
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _showCloudImportDialog(
+    BuildContext context, {
+    required String title,
+    required String hintText,
+    required Future<int> Function(String username, int maxGames) onImport,
+  }) async {
+    final usernameController = TextEditingController();
+    final countController = TextEditingController(text: '20');
+    try {
+      final result = await showDialog<(String, int)>(
+        context: context,
+        builder: (dialogContext) {
+          return AlertDialog(
+            title: Text(title),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                TextField(
+                  controller: usernameController,
+                  decoration: InputDecoration(hintText: hintText),
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: countController,
+                  keyboardType: TextInputType.number,
+                  decoration: const InputDecoration(
+                    hintText: 'Oyun sayisi',
+                  ),
+                ),
+              ],
+            ),
+            actions: <Widget>[
+              TextButton(
+                onPressed: () => Navigator.of(dialogContext).pop(),
+                child: const Text('Iptal'),
+              ),
+              FilledButton(
+                onPressed: () {
+                  final username = usernameController.text.trim();
+                  final maxGames =
+                      int.tryParse(countController.text.trim()) ?? 20;
+                  Navigator.of(dialogContext)
+                      .pop((username, maxGames.clamp(1, 100)));
+                },
+                child: const Text('Ice aktar'),
+              ),
+            ],
+          );
+        },
+      );
+
+      if (!context.mounted || result == null) {
+        return;
+      }
+      final (username, maxGames) = result;
+      if (username.isEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Kullanici adi girin.')),
+        );
+        return;
+      }
+      final importedCount = await onImport(username, maxGames);
+      if (!context.mounted) {
+        return;
+      }
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            '$username icin $importedCount oyun ice aktarildi.',
+          ),
+        ),
+      );
+    } catch (error) {
+      if (!context.mounted) {
+        return;
+      }
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(error.toString())),
+      );
+    } finally {
+      usernameController.dispose();
+      countController.dispose();
+    }
   }
 }
 
