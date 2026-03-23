@@ -1057,18 +1057,31 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
       appBar: AppBar(
         backgroundColor: headerBackground,
         elevation: 0,
-        titleSpacing: 12,
+        titleSpacing: 8,
         title: _MobileShellBrand(displayName: currentProfile?.displayName),
         actions: <Widget>[
           Padding(
             padding: const EdgeInsets.only(right: 8),
             child: Row(
               children: <Widget>[
-                _ShellStatusChip(
-                  label: 'Profil',
-                  value: currentProfile?.authProvider ?? 'Yerel',
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: shellSurface,
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: shellBorder),
+                  ),
+                  child: Text(
+                    currentProfile?.authProvider ?? 'Yerel',
+                    style: const TextStyle(
+                      color: Color(0xFFD0D5DD),
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(width: 6),
                 IconButton(
                   tooltip: 'Cikis yap',
                   style: IconButton.styleFrom(
@@ -1076,7 +1089,7 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                     foregroundColor: const Color(0xFFE8E8E8),
                     side: const BorderSide(color: shellBorder),
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(10),
                     ),
                   ),
                   onPressed: () async {
@@ -1136,92 +1149,89 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
         child: ListView(
           padding: EdgeInsets.zero,
           children: <Widget>[
-            _MobilePanelCard(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  Row(
-                    children: <Widget>[
-                      Icon(
-                        _mobileSection == _MobileShellSection.desk
-                            ? Icons.grid_view_rounded
-                            : _mobileSection == _MobileShellSection.batch
-                                ? Icons.auto_graph_rounded
-                                : _mobileSection == _MobileShellSection.coach
-                                    ? Icons.forum_outlined
-                                    : _mobileSection ==
-                                            _MobileShellSection.games
-                                        ? Icons.menu_book_rounded
-                                        : _mobileSection ==
-                                                _MobileShellSection.puzzle
-                                            ? Icons.extension_rounded
-                                            : Icons.settings_outlined,
-                        color: accent,
-                        size: 18,
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          '$activeSectionLabel • ${activeGame == null ? 'Hazir masa' : 'Aktif oyun'}',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            color: Color(0xFFE8E8E8),
-                            fontWeight: FontWeight.w700,
-                            fontSize: 14,
-                          ),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Row(
+                  children: <Widget>[
+                    Icon(
+                      _mobileSection == _MobileShellSection.desk
+                          ? Icons.grid_view_rounded
+                          : _mobileSection == _MobileShellSection.batch
+                              ? Icons.auto_graph_rounded
+                              : _mobileSection == _MobileShellSection.coach
+                                  ? Icons.forum_outlined
+                                  : _mobileSection == _MobileShellSection.games
+                                      ? Icons.menu_book_rounded
+                                      : _mobileSection ==
+                                              _MobileShellSection.puzzle
+                                          ? Icons.extension_rounded
+                                          : Icons.settings_outlined,
+                      color: accent,
+                      size: 18,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        activeSectionLabel,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: Color(0xFFE8E8E8),
+                          fontWeight: FontWeight.w700,
+                          fontSize: 15,
                         ),
                       ),
-                      _ShellStatusChip(
-                        label: 'Mod',
-                        value: _mobileSection == _MobileShellSection.batch
-                            ? _mobileBatchPreset.label
-                            : 'Tekil',
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 10),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: <Widget>[
+                    ),
+                    _ShellStatusChip(
+                      label: 'Mod',
+                      value: _mobileSection == _MobileShellSection.batch
+                          ? _mobileBatchPreset.label
+                          : 'Tekil',
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: <Widget>[
+                    _MobileActionPill(
+                      label: 'PGN',
+                      icon: Icons.folder_open_rounded,
+                      onTap: () async {
+                        await controller.pickAndImportPgn();
+                      },
+                    ),
+                    _MobileActionPill(
+                      label: 'Analiz',
+                      icon: Icons.open_in_new_rounded,
+                      filled: true,
+                      onTap: () async {
+                        if (activeGame == null) {
+                          await controller.loadDemoGame();
+                        }
+                        if (context.mounted &&
+                            ref.read(analysisProvider).game != null) {
+                          await Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) => const MobileAnalysisPage(),
+                            ),
+                          );
+                        }
+                      },
+                    ),
+                    if (_mobileSection != _MobileShellSection.desk)
                       _MobileActionPill(
-                        label: 'PGN',
-                        icon: Icons.folder_open_rounded,
-                        onTap: () async {
-                          await controller.pickAndImportPgn();
-                        },
-                      ),
-                      _MobileActionPill(
-                        label: 'Analiz',
-                        icon: Icons.open_in_new_rounded,
-                        filled: true,
-                        onTap: () async {
-                          if (activeGame == null) {
-                            await controller.loadDemoGame();
-                          }
-                          if (context.mounted &&
-                              ref.read(analysisProvider).game != null) {
-                            await Navigator.of(context).push(
-                              MaterialPageRoute<void>(
-                                builder: (_) => const MobileAnalysisPage(),
-                              ),
-                            );
-                          }
-                        },
-                      ),
-                      if (_mobileSection != _MobileShellSection.desk)
-                        _MobileActionPill(
-                          label: 'Ana sayfa',
-                          icon: Icons.home_rounded,
-                          onTap: () => setState(
-                            () => _mobileSection = _MobileShellSection.desk,
-                          ),
+                        label: 'Masa',
+                        icon: Icons.home_rounded,
+                        onTap: () => setState(
+                          () => _mobileSection = _MobileShellSection.desk,
                         ),
-                    ],
-                  ),
-                ],
-              ),
+                      ),
+                  ],
+                ),
+              ],
             ),
             const SizedBox(height: 12),
             ..._buildMobileSectionContent(
@@ -2259,6 +2269,42 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                       style: const TextStyle(color: Color(0xFFF4B4B4)),
                     ),
                   ),
+                const SizedBox(height: 12),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: <Widget>[
+                    _MobileActionPill(
+                      label: 'Antrenor',
+                      icon: Icons.forum_outlined,
+                      onTap: () => setState(
+                        () => _mobileSection = _MobileShellSection.coach,
+                      ),
+                    ),
+                    _MobileActionPill(
+                      label: 'Oyunlar',
+                      icon: Icons.menu_book_rounded,
+                      onTap: () => setState(
+                        () => _mobileSection = _MobileShellSection.games,
+                      ),
+                    ),
+                    _MobileActionPill(
+                      label: 'Analiz',
+                      icon: Icons.open_in_new_rounded,
+                      filled: true,
+                      onTap: () async {
+                        await controller.analyzeStartPosition();
+                        if (context.mounted) {
+                          await Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) => const MobileAnalysisPage(),
+                            ),
+                          );
+                        }
+                      },
+                    ),
+                  ],
+                ),
               ],
             ),
           ),
@@ -2346,46 +2392,48 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                         () => _mobileSection = _MobileShellSection.desk,
                       ),
                     ),
+                    _MobileActionPill(
+                      label: 'Senkron',
+                      icon: Icons.sync_rounded,
+                      onTap: () async {
+                        await ref
+                            .read(deviceSyncControllerProvider.notifier)
+                            .syncNow();
+                      },
+                    ),
                   ],
                 ),
                 const SizedBox(height: 12),
-                _MobilePanelCard(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: <Widget>[
-                      const Text(
-                        'Tema',
-                        style: TextStyle(
-                          color: Color(0xFFE8E8E8),
-                          fontSize: 14,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      const SizedBox(height: 10),
-                      SegmentedButton<fluent.ThemeMode>(
-                        segments: const <ButtonSegment<fluent.ThemeMode>>[
-                          ButtonSegment<fluent.ThemeMode>(
-                            value: fluent.ThemeMode.dark,
-                            icon: Icon(Icons.dark_mode_rounded),
-                            label: Text('Koyu'),
-                          ),
-                          ButtonSegment<fluent.ThemeMode>(
-                            value: fluent.ThemeMode.light,
-                            icon: Icon(Icons.light_mode_rounded),
-                            label: Text('Acik'),
-                          ),
-                        ],
-                        selected: <fluent.ThemeMode>{themeMode},
-                        onSelectionChanged: (selection) {
-                          if (selection.isEmpty) {
-                            return;
-                          }
-                          ref.read(themeModeProvider.notifier).state =
-                              selection.first;
-                        },
-                      ),
-                    ],
+                const Text(
+                  'Gorunum',
+                  style: TextStyle(
+                    color: Color(0xFFE8E8E8),
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
                   ),
+                ),
+                const SizedBox(height: 10),
+                SegmentedButton<fluent.ThemeMode>(
+                  segments: const <ButtonSegment<fluent.ThemeMode>>[
+                    ButtonSegment<fluent.ThemeMode>(
+                      value: fluent.ThemeMode.dark,
+                      icon: Icon(Icons.dark_mode_rounded),
+                      label: Text('Koyu'),
+                    ),
+                    ButtonSegment<fluent.ThemeMode>(
+                      value: fluent.ThemeMode.light,
+                      icon: Icon(Icons.light_mode_rounded),
+                      label: Text('Acik'),
+                    ),
+                  ],
+                  selected: <fluent.ThemeMode>{themeMode},
+                  onSelectionChanged: (selection) {
+                    if (selection.isEmpty) {
+                      return;
+                    }
+                    ref.read(themeModeProvider.notifier).state =
+                        selection.first;
+                  },
                 ),
                 const SizedBox(height: 12),
                 _MobileInsightCard(
@@ -3513,6 +3561,36 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                   );
                 },
               ),
+              if (lastLichess != null)
+                _MobileActionPill(
+                  label: 'Son Lichess',
+                  icon: Icons.open_in_new_rounded,
+                  onTap: () async {
+                    await controller.loadGame(lastLichess);
+                    if (context.mounted) {
+                      await Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => const MobileAnalysisPage(),
+                        ),
+                      );
+                    }
+                  },
+                ),
+              if (lastChessCom != null)
+                _MobileActionPill(
+                  label: 'Son Chess.com',
+                  icon: Icons.open_in_new_rounded,
+                  onTap: () async {
+                    await controller.loadGame(lastChessCom);
+                    if (context.mounted) {
+                      await Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => const MobileAnalysisPage(),
+                        ),
+                      );
+                    }
+                  },
+                ),
             ],
           ),
         ],
@@ -3616,47 +3694,51 @@ class _MobileShellBrand extends StatelessWidget {
     return Row(
       children: <Widget>[
         Container(
-          width: 38,
-          height: 38,
+          width: 34,
+          height: 34,
           decoration: BoxDecoration(
             color: const Color(0xFF203533),
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(10),
             border: Border.all(color: const Color(0xFF2E4D49)),
           ),
           child: const Icon(
             Icons.sports_esports_rounded,
             color: Color(0xFF55D6CA),
-            size: 17,
+            size: 16,
           ),
         ),
-        const SizedBox(width: 10),
+        const SizedBox(width: 8),
         Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+          child: Row(
             children: <Widget>[
-              const Text(
-                'ChessCoach',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  color: Color(0xFFE8E8E8),
-                  fontWeight: FontWeight.w700,
-                  fontSize: 15,
-                  height: 1.0,
+              const Flexible(
+                child: Text(
+                  'ChessCoach',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: Color(0xFFE8E8E8),
+                    fontWeight: FontWeight.w700,
+                    fontSize: 15,
+                    height: 1.0,
+                  ),
                 ),
               ),
-              Text(
-                displayName == null
-                    ? 'Mobil Training Workspace'
-                    : 'Mobil Workspace • $displayName',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  color: Color(0xFF98A2B3),
-                  fontSize: 11,
-                  height: 1.0,
+              if (displayName != null) ...<Widget>[
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    displayName!,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: Color(0xFF98A2B3),
+                      fontSize: 11,
+                      height: 1.0,
+                    ),
+                  ),
                 ),
-              ),
+              ],
             ],
           ),
         ),
