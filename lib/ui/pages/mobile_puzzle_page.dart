@@ -24,6 +24,8 @@ class _MobilePuzzlePageState extends ConsumerState<MobilePuzzlePage> {
   String? _feedback;
   String? _attemptFen;
   bool? _attemptCorrect;
+  int? _latestPuzzleScore;
+  int? _lastScoreDelta;
 
   void _selectSource(_PuzzleSourceTab next) {
     setState(() {
@@ -45,12 +47,17 @@ class _MobilePuzzlePageState extends ConsumerState<MobilePuzzlePage> {
     _feedback = null;
     _attemptFen = null;
     _attemptCorrect = null;
+    _lastScoreDelta = null;
   }
 
   Future<void> _recordPuzzleResult(bool success) async {
     final database = ref.read(appDatabaseProvider);
+    final previousScore =
+        ref.read(authProvider).valueOrNull?.puzzleScore ?? 1200;
     final updated = await database.applyPuzzleScoreResult(success: success);
     if (updated != null && mounted) {
+      _latestPuzzleScore = updated.puzzleScore;
+      _lastScoreDelta = updated.puzzleScore - previousScore;
       await ref.read(authProvider.notifier).refreshCurrentProfile();
     }
   }
@@ -174,6 +181,9 @@ class _MobilePuzzlePageState extends ConsumerState<MobilePuzzlePage> {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final profile = ref.watch(authProvider).valueOrNull;
+    final visiblePuzzleScore =
+        _latestPuzzleScore ?? profile?.puzzleScore ?? 1200;
     final personalSnapshot = ref.watch(puzzleWorkspaceSnapshotProvider);
     final gmSnapshot = ref.watch(gmPuzzleWorkspaceSnapshotProvider);
     final activeValue =
@@ -265,6 +275,29 @@ class _MobilePuzzlePageState extends ConsumerState<MobilePuzzlePage> {
                     '${_sideToMoveLabel(exercise.fen)} oynar. ${exercise.prompt}\nKaynak: ${exercise.sourceGame.localizedTitle}',
               ),
               const SizedBox(height: 12),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: <Widget>[
+                  _PuzzleMetaChip(
+                    label: 'Puzzle puani',
+                    value: '$visiblePuzzleScore',
+                  ),
+                  if (_lastScoreDelta != null)
+                    _PuzzleMetaChip(
+                      label: 'Son degisim',
+                      value: _lastScoreDelta! >= 0
+                          ? '+${_lastScoreDelta!}'
+                          : '${_lastScoreDelta!}',
+                    ),
+                  _PuzzleMetaChip(
+                    label: 'Kaynak',
+                    value:
+                        _source == _PuzzleSourceTab.personal ? 'Kisisel' : 'GM',
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
               LayoutBuilder(
                 builder: (context, constraints) {
                   final boardSize = math.min(constraints.maxWidth, 360.0);
@@ -307,8 +340,8 @@ class _MobilePuzzlePageState extends ConsumerState<MobilePuzzlePage> {
                     ? exercise.note
                     : _feedback ??
                         (_attemptCorrect!
-                            ? 'Dogru hamle bulundu.'
-                            : 'En iyi devam farkli.'),
+                            ? 'Dogru hamle bulundu. Puzzle puani guncellendi.'
+                            : 'En iyi devam farkli. Puzzle puani buna gore guncellendi.'),
               ),
               const SizedBox(height: 12),
               if (_revealed)

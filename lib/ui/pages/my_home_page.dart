@@ -3093,6 +3093,11 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                           ref.watch(authProvider).valueOrNull?.authProvider ??
                               '-',
                     ),
+                    _ShellStatusChip(
+                      label: 'Puzzle puani',
+                      value:
+                          '${ref.watch(authProvider).valueOrNull?.puzzleScore ?? 1200}',
+                    ),
                     if (trainingDataIndexSnapshot.valueOrNull != null)
                       _ShellStatusChip(
                         label: 'Dosya',
@@ -3107,9 +3112,13 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                   body: [
                     ref.watch(authProvider).valueOrNull?.displayName ??
                         'Bilinmiyor',
+                    'Kullanici adi: ${ref.watch(authProvider).valueOrNull?.username ?? '-'}',
                     ref.watch(authProvider).valueOrNull?.googleEmail ??
                         ref.watch(authProvider).valueOrNull?.email ??
                         'E-posta yok',
+                    'Giris yontemi: ${ref.watch(authProvider).valueOrNull?.isGoogleProfile == true ? 'Google' : 'Yerel'}',
+                    'Puzzle puani: ${ref.watch(authProvider).valueOrNull?.puzzleScore ?? 1200}',
+                    'Uygulama sifresi: ${ref.watch(authProvider).valueOrNull?.hasPassword == true ? 'Ayarlanmis' : 'Henuz yok'}',
                   ].join('\n'),
                 ),
                 const SizedBox(height: 12),
