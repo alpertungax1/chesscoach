@@ -18,6 +18,8 @@ enum _MobileShellSection { desk, batch, coach, games, puzzle, settings }
 
 enum _MobilePuzzleSource { personal, gm }
 
+enum _MobileGamesSource { local, lichess, chessCom }
+
 enum _MobileDashboardTab { progress, opening, plan, report, games }
 
 enum _MobileBatchPreset { quick, balanced, deep }
@@ -33,6 +35,7 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
   _RecentFilter _recentFilter = _RecentFilter.all;
   _MobileShellSection _mobileSection = _MobileShellSection.desk;
   _MobilePuzzleSource _mobilePuzzleSource = _MobilePuzzleSource.personal;
+  _MobileGamesSource _mobileGamesSource = _MobileGamesSource.local;
   _MobileDashboardTab _mobileTab = _MobileDashboardTab.progress;
   _MobileBatchPreset _mobileBatchPreset = _MobileBatchPreset.balanced;
   bool _mobileOnlyUnanalyzed = false;
@@ -2005,14 +2008,56 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                   recentLichessGames: recentLichessGames,
                   recentChessComGames: recentChessComGames,
                 ),
+                const SizedBox(height: 12),
+                Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF202020),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: const Color(0xFF353535)),
+                  ),
+                  child: Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: <Widget>[
+                      _MobileDashboardTabButton(
+                        label: 'Yerel',
+                        selected:
+                            _mobileGamesSource == _MobileGamesSource.local,
+                        onTap: () => setState(
+                          () => _mobileGamesSource = _MobileGamesSource.local,
+                        ),
+                      ),
+                      _MobileDashboardTabButton(
+                        label: 'Lichess',
+                        selected:
+                            _mobileGamesSource == _MobileGamesSource.lichess,
+                        onTap: () => setState(
+                          () => _mobileGamesSource = _MobileGamesSource.lichess,
+                        ),
+                      ),
+                      _MobileDashboardTabButton(
+                        label: 'Chess.com',
+                        selected:
+                            _mobileGamesSource == _MobileGamesSource.chessCom,
+                        onTap: () => setState(
+                          () =>
+                              _mobileGamesSource = _MobileGamesSource.chessCom,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               ],
             ),
           ),
-          _buildMobileRecentGamesCard(
+          _buildMobileSourceGamesCard(
             context,
-            recentGames: recentGames,
             controller: controller,
             accent: accent,
+            localGames: recentGames,
+            lichessGames: recentLichessGames,
+            chessComGames: recentChessComGames,
           ),
           const SizedBox(height: 12),
           _MobilePanelCard(
@@ -2283,6 +2328,25 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                   body: isEngineReady
                       ? 'Mobilde yerlesik Stockfish motoru aktif. Analiz, batch ve puzzle ekranlari ayni motor omurgasini kullanir.'
                       : 'Motor hazir degil. Masaustu build icin Stockfish konumu kontrol edilmeli.',
+                ),
+                const SizedBox(height: 12),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: <Widget>[
+                    _MobileActionPill(
+                      label: 'Motor testi',
+                      icon: Icons.memory_rounded,
+                      onTap: () async => controller.analyzeStartPosition(),
+                    ),
+                    _MobileActionPill(
+                      label: 'Ana sayfa',
+                      icon: Icons.home_rounded,
+                      onTap: () => setState(
+                        () => _mobileSection = _MobileShellSection.desk,
+                      ),
+                    ),
+                  ],
                 ),
                 const SizedBox(height: 12),
                 _MobilePanelCard(
@@ -3188,6 +3252,179 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildMobileSourceGamesCard(
+    BuildContext context, {
+    required AnalysisController controller,
+    required Color accent,
+    required AsyncValue<List<StoredGame>> localGames,
+    required AsyncValue<List<StoredGame>> lichessGames,
+    required AsyncValue<List<StoredGame>> chessComGames,
+  }) {
+    final selectedGamesValue = switch (_mobileGamesSource) {
+      _MobileGamesSource.local => localGames,
+      _MobileGamesSource.lichess => lichessGames,
+      _MobileGamesSource.chessCom => chessComGames,
+    };
+    final title = switch (_mobileGamesSource) {
+      _MobileGamesSource.local => 'Yerel oyunlar',
+      _MobileGamesSource.lichess => 'Lichess oyunlari',
+      _MobileGamesSource.chessCom => 'Chess.com oyunlari',
+    };
+
+    return _MobilePanelCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Text(
+            title,
+            style: const TextStyle(
+              color: Color(0xFFE8E8E8),
+              fontSize: 15,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: 12),
+          _buildMobileGamesList(
+            context,
+            gamesValue: selectedGamesValue,
+            controller: controller,
+            accent: accent,
+            emptyLabel: switch (_mobileGamesSource) {
+              _MobileGamesSource.local =>
+                'Bu filtre icin yerel oyun bulunmadi.',
+              _MobileGamesSource.lichess =>
+                'Henuz Lichess oyunu yok. Ustteki kutudan ice aktarabilirsiniz.',
+              _MobileGamesSource.chessCom =>
+                'Henuz Chess.com oyunu yok. Ustteki kutudan ice aktarabilirsiniz.',
+            },
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildMobileGamesList(
+    BuildContext context, {
+    required AsyncValue<List<StoredGame>> gamesValue,
+    required AnalysisController controller,
+    required Color accent,
+    required String emptyLabel,
+  }) {
+    return gamesValue.when(
+      data: (games) {
+        final visibleGames = _mobileGamesSource == _MobileGamesSource.local
+            ? games.where((game) {
+                return switch (_recentFilter) {
+                  _RecentFilter.all => true,
+                  _RecentFilter.analyzed => game.summary != null,
+                  _RecentFilter.pending => game.summary == null,
+                };
+              }).toList()
+            : games;
+
+        if (visibleGames.isEmpty) {
+          return Text(
+            emptyLabel,
+            style: const TextStyle(color: Color(0xFFD0D5DD)),
+          );
+        }
+
+        return Column(
+          children: visibleGames.take(6).map((game) {
+            final analyzed = game.summary != null;
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 11,
+                  vertical: 9,
+                ),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF353535),
+                  borderRadius: BorderRadius.circular(9),
+                  border: Border.all(
+                    color: const Color(0xFF434343),
+                  ),
+                ),
+                child: Row(
+                  children: <Widget>[
+                    Icon(
+                      analyzed ? Icons.check_rounded : Icons.schedule_rounded,
+                      color: accent,
+                      size: 18,
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          Text(
+                            game.localizedTitle,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: Color(0xFFE8E8E8),
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          const SizedBox(height: 3),
+                          Text(
+                            [
+                              game.opening?.localizedDisplayName ??
+                                  'Acilis tespit edilmedi',
+                              if (game.createdAt != null)
+                                _formatTimestamp(game.createdAt!)
+                                    .split(' • ')
+                                    .first,
+                            ].join(' • '),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: Color(0xFF98A2B3),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    OutlinedButton(
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: const Color(0xFFE8E8E8),
+                        side: const BorderSide(
+                          color: Color(0xFF555555),
+                        ),
+                        minimumSize: const Size(58, 40),
+                        backgroundColor: const Color(0xFF3B3B3B),
+                      ),
+                      onPressed: () async {
+                        await controller.loadGame(game);
+                        if (context.mounted) {
+                          await Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) => const MobileAnalysisPage(),
+                            ),
+                          );
+                        }
+                      },
+                      child: const Text('Ac'),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          }).toList(),
+        );
+      },
+      loading: () => const LinearProgressIndicator(),
+      error: (error, _) => Text(
+        error.toString(),
+        style: const TextStyle(
+          color: Color(0xFFF4B4B4),
+        ),
       ),
     );
   }
