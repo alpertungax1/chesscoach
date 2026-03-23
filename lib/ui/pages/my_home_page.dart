@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:dartchess/dartchess.dart' show Setup;
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -49,6 +50,18 @@ class _CloudImportRequest {
   final Set<String> timeClasses;
 }
 
+class _ManualGameStartRequest {
+  const _ManualGameStartRequest({
+    required this.whitePlayer,
+    required this.blackPlayer,
+    required this.initialFen,
+  });
+
+  final String whitePlayer;
+  final String blackPlayer;
+  final String initialFen;
+}
+
 class MyHomePage extends ConsumerStatefulWidget {
   const MyHomePage({super.key});
 
@@ -74,6 +87,88 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
   bool _showDeskInsights = false;
   bool _showCoachDetails = false;
   bool _showBatchQueueDetails = false;
+
+  Future<_ManualGameStartRequest?> _showManualGameStartDialog(
+    BuildContext context,
+  ) async {
+    final whiteController = TextEditingController(text: 'Beyaz');
+    final blackController = TextEditingController(text: 'Siyah');
+    final fenController = TextEditingController();
+    final result = await showDialog<_ManualGameStartRequest>(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          title: const Text('Tahtada oyna'),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextField(
+                  controller: whiteController,
+                  decoration: const InputDecoration(labelText: 'Beyaz'),
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: blackController,
+                  decoration: const InputDecoration(labelText: 'Siyah'),
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: fenController,
+                  decoration: const InputDecoration(
+                    labelText: 'Baslangic FEN',
+                    hintText: 'Bos ise normal dizilis',
+                  ),
+                  maxLines: 2,
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: const Text('Iptal'),
+            ),
+            FilledButton(
+              onPressed: () {
+                Navigator.of(dialogContext).pop(
+                  _ManualGameStartRequest(
+                    whitePlayer: whiteController.text.trim().isEmpty
+                        ? 'Beyaz'
+                        : whiteController.text.trim(),
+                    blackPlayer: blackController.text.trim().isEmpty
+                        ? 'Siyah'
+                        : blackController.text.trim(),
+                    initialFen: _normalizeManualFenOrDefault(
+                      fenController.text,
+                    ),
+                  ),
+                );
+              },
+              child: const Text('Baslat'),
+            ),
+          ],
+        );
+      },
+    );
+    whiteController.dispose();
+    blackController.dispose();
+    fenController.dispose();
+    return result;
+  }
+
+  String _normalizeManualFenOrDefault(String value) {
+    final trimmed = value.trim();
+    if (trimmed.isEmpty) {
+      return kStartFen;
+    }
+    try {
+      Setup.parseFen(trimmed);
+      return trimmed;
+    } catch (_) {
+      return kStartFen;
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -2684,7 +2779,16 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                       label: 'Tahtada oyna',
                       icon: Icons.edit_note_rounded,
                       onTap: () async {
-                        await controller.startManualGame();
+                        final request =
+                            await _showManualGameStartDialog(context);
+                        if (request == null) {
+                          return;
+                        }
+                        await controller.startManualGame(
+                          whitePlayer: request.whitePlayer,
+                          blackPlayer: request.blackPlayer,
+                          initialFen: request.initialFen,
+                        );
                         if (!context.mounted) {
                           return;
                         }

@@ -27,6 +27,7 @@ class _MobileAnalysisPageState extends ConsumerState<MobileAnalysisPage> {
   final TextEditingController _archiveSearchController =
       TextEditingController();
   _MobileArchiveFilter _archiveFilter = _MobileArchiveFilter.all;
+  bool _boardFlipped = false;
 
   @override
   void dispose() {
@@ -353,6 +354,27 @@ class _MobileAnalysisPageState extends ConsumerState<MobileAnalysisPage> {
             const SizedBox(width: 4),
           ],
           IconButton(
+            tooltip: 'Tahtayi dondur',
+            onPressed: () => setState(() => _boardFlipped = !_boardFlipped),
+            style: IconButton.styleFrom(
+              backgroundColor: scheme.surfaceContainerHigh,
+              foregroundColor: scheme.onSurface,
+              side: BorderSide(color: scheme.outlineVariant),
+              padding: const EdgeInsets.all(8),
+              visualDensity: const VisualDensity(horizontal: -2, vertical: -2),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(8),
+              ),
+            ),
+            icon: Icon(
+              _boardFlipped
+                  ? Icons.screen_rotation_alt_rounded
+                  : Icons.sync_alt_rounded,
+              size: 18,
+            ),
+          ),
+          const SizedBox(width: 4),
+          IconButton(
             tooltip: 'Ana sayfa',
             onPressed: () async {
               await Navigator.of(context).pushAndRemoveUntil(
@@ -581,6 +603,7 @@ class _MobileAnalysisPageState extends ConsumerState<MobileAnalysisPage> {
                                 child: MobileAnalysisBoard(
                                   size: boardSize,
                                   fen: state.currentFen,
+                                  flipped: _boardFlipped,
                                   onMove: controller.playManualMove,
                                 ),
                               );
@@ -2608,11 +2631,13 @@ class MobileAnalysisBoard extends StatelessWidget {
     super.key,
     required this.size,
     required this.fen,
+    this.flipped = false,
     this.onMove,
   });
 
   final double size;
   final String fen;
+  final bool flipped;
   final void Function(Move)? onMove;
 
   @override
@@ -2642,36 +2667,44 @@ class MobileAnalysisBoard extends StatelessWidget {
           children: <Widget>[
             for (var rank = 0; rank < 8; rank++)
               for (var file = 0; file < 8; file++)
-                Positioned(
-                  left: boardPadding + (file * squareSize),
-                  top: boardPadding + (rank * squareSize),
-                  width: squareSize,
-                  height: squareSize,
-                  child: DragTarget<_BoardPiece>(
-                    onWillAcceptWithDetails: (details) => onMove != null,
-                    onAcceptWithDetails: (details) {
-                      if (onMove == null) {
-                        return;
-                      }
-                      final fromSquare =
-                          '${String.fromCharCode(97 + details.data.file)}${8 - details.data.rank}';
-                      final toSquare =
-                          '${String.fromCharCode(97 + file)}${8 - rank}';
-                      onMove!(NormalMove.fromUci('$fromSquare$toSquare'));
-                    },
-                    builder: (context, candidateData, rejectedData) {
-                      return ColoredBox(
-                        color: (rank + file).isEven
-                            ? const Color(0xFFE6D1AE)
-                            : const Color(0xFFB98B63),
-                      );
-                    },
-                  ),
+                Builder(
+                  builder: (context) {
+                    final displayFile = flipped ? 7 - file : file;
+                    final displayRank = flipped ? 7 - rank : rank;
+                    return Positioned(
+                      left: boardPadding + (displayFile * squareSize),
+                      top: boardPadding + (displayRank * squareSize),
+                      width: squareSize,
+                      height: squareSize,
+                      child: DragTarget<_BoardPiece>(
+                        onWillAcceptWithDetails: (details) => onMove != null,
+                        onAcceptWithDetails: (details) {
+                          if (onMove == null) {
+                            return;
+                          }
+                          final fromSquare =
+                              '${String.fromCharCode(97 + details.data.file)}${8 - details.data.rank}';
+                          final toSquare =
+                              '${String.fromCharCode(97 + file)}${8 - rank}';
+                          onMove!(NormalMove.fromUci('$fromSquare$toSquare'));
+                        },
+                        builder: (context, candidateData, rejectedData) {
+                          return ColoredBox(
+                            color: (rank + file).isEven
+                                ? const Color(0xFFE6D1AE)
+                                : const Color(0xFFB98B63),
+                          );
+                        },
+                      ),
+                    );
+                  },
                 ),
             for (final piece in pieces)
               Positioned(
-                left: boardPadding + (piece.file * squareSize),
-                top: boardPadding + (piece.rank * squareSize),
+                left: boardPadding +
+                    ((flipped ? 7 - piece.file : piece.file) * squareSize),
+                top: boardPadding +
+                    ((flipped ? 7 - piece.rank : piece.rank) * squareSize),
                 width: squareSize,
                 height: squareSize,
                 child: Draggable<_BoardPiece>(
@@ -2712,7 +2745,7 @@ class MobileAnalysisBoard extends StatelessWidget {
                 left: boardPadding + (file * squareSize) + 6,
                 bottom: 4,
                 child: Text(
-                  String.fromCharCode(97 + file),
+                  String.fromCharCode(97 + (flipped ? 7 - file : file)),
                   style: const TextStyle(
                     color: Color(0xFFF7EEE0),
                     fontWeight: FontWeight.w700,
@@ -2724,7 +2757,7 @@ class MobileAnalysisBoard extends StatelessWidget {
                 right: 6,
                 top: boardPadding + (rank * squareSize) + 4,
                 child: Text(
-                  '${8 - rank}',
+                  '${flipped ? rank + 1 : 8 - rank}',
                   style: const TextStyle(
                     color: Color(0xFFF7EEE0),
                     fontWeight: FontWeight.w700,

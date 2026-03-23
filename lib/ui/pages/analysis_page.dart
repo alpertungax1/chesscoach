@@ -36,6 +36,7 @@ class _AnalysisPageState extends ConsumerState<AnalysisPage> {
       TextEditingController();
   _SeverityFilter _filter = _SeverityFilter.all;
   _AnalysisArchiveFilter _archiveFilter = _AnalysisArchiveFilter.all;
+  bool _boardFlipped = false;
 
   @override
   void dispose() {
@@ -334,6 +335,15 @@ class _AnalysisPageState extends ConsumerState<AnalysisPage> {
             ),
             CommandBarButton(
               icon: Icon(
+                _boardFlipped
+                    ? FluentIcons.locale_language
+                    : FluentIcons.switch_widget,
+              ),
+              label: const Text('Tahtayi dondur'),
+              onPressed: () => setState(() => _boardFlipped = !_boardFlipped),
+            ),
+            CommandBarButton(
+              icon: Icon(
                 state.isAnalyzing ? FluentIcons.stop : FluentIcons.processing,
               ),
               label: Text(
@@ -447,6 +457,7 @@ class _AnalysisPageState extends ConsumerState<AnalysisPage> {
                             game: game,
                             state: state,
                             controller: controller,
+                            boardFlipped: _boardFlipped,
                             boardFen: boardFen,
                             selectedAnalysis: selectedAnalysis,
                             topMistakes: topMistakes,
@@ -558,6 +569,7 @@ class _AnalysisPageState extends ConsumerState<AnalysisPage> {
                                             child: _AnalysisBoard(
                                               size: boardSize - 32,
                                               fen: state.currentFen,
+                                              flipped: _boardFlipped,
                                               onMove: controller.playManualMove,
                                             ),
                                           ),
@@ -1596,6 +1608,7 @@ class _AnalysisDesktopLayout extends StatelessWidget {
     required this.game,
     required this.state,
     required this.controller,
+    required this.boardFlipped,
     required this.boardFen,
     required this.selectedAnalysis,
     required this.topMistakes,
@@ -1618,6 +1631,7 @@ class _AnalysisDesktopLayout extends StatelessWidget {
   final StoredGame? game;
   final AnalysisState state;
   final AnalysisController controller;
+  final bool boardFlipped;
   final String boardFen;
   final PositionAnalysis? selectedAnalysis;
   final List<MoveAnnotation> topMistakes;
@@ -1953,6 +1967,7 @@ class _AnalysisDesktopLayout extends StatelessWidget {
                       child: _AnalysisBoard(
                         size: fittedBoardSize,
                         fen: state.currentFen,
+                        flipped: boardFlipped,
                         onMove: controller.playManualMove,
                       ),
                     ),
@@ -2734,11 +2749,13 @@ class _AnalysisBoard extends StatelessWidget {
   const _AnalysisBoard({
     required this.size,
     required this.fen,
+    this.flipped = false,
     this.onMove,
   });
 
   final double size;
   final String fen;
+  final bool flipped;
   final void Function(Move)? onMove;
 
   @override
@@ -2768,34 +2785,42 @@ class _AnalysisBoard extends StatelessWidget {
           children: <Widget>[
             for (var rank = 0; rank < 8; rank++)
               for (var file = 0; file < 8; file++)
-                Positioned(
-                  left: boardPadding + (file * squareSize),
-                  top: boardPadding + (rank * squareSize),
-                  width: squareSize,
-                  height: squareSize,
-                  child: DragTarget<_BoardPiece>(
-                    onWillAcceptWithDetails: (details) => onMove != null,
-                    onAcceptWithDetails: (details) {
-                      if (onMove != null) {
-                        final fromSquare =
-                            '${String.fromCharCode(97 + details.data.file)}${8 - details.data.rank}';
-                        final toSquare =
-                            '${String.fromCharCode(97 + file)}${8 - rank}';
-                        onMove!(NormalMove.fromUci('$fromSquare$toSquare'));
-                      }
-                    },
-                    builder: (context, candidateData, rejectedData) =>
-                        ColoredBox(
-                      color: (rank + file).isEven
-                          ? const Color(0xFFE6D1AE)
-                          : const Color(0xFFB98B63),
-                    ),
-                  ),
+                Builder(
+                  builder: (context) {
+                    final displayFile = flipped ? 7 - file : file;
+                    final displayRank = flipped ? 7 - rank : rank;
+                    return Positioned(
+                      left: boardPadding + (displayFile * squareSize),
+                      top: boardPadding + (displayRank * squareSize),
+                      width: squareSize,
+                      height: squareSize,
+                      child: DragTarget<_BoardPiece>(
+                        onWillAcceptWithDetails: (details) => onMove != null,
+                        onAcceptWithDetails: (details) {
+                          if (onMove != null) {
+                            final fromSquare =
+                                '${String.fromCharCode(97 + details.data.file)}${8 - details.data.rank}';
+                            final toSquare =
+                                '${String.fromCharCode(97 + file)}${8 - rank}';
+                            onMove!(NormalMove.fromUci('$fromSquare$toSquare'));
+                          }
+                        },
+                        builder: (context, candidateData, rejectedData) =>
+                            ColoredBox(
+                          color: (rank + file).isEven
+                              ? const Color(0xFFE6D1AE)
+                              : const Color(0xFFB98B63),
+                        ),
+                      ),
+                    );
+                  },
                 ),
             for (final piece in pieces)
               Positioned(
-                left: boardPadding + (piece.file * squareSize),
-                top: boardPadding + (piece.rank * squareSize),
+                left: boardPadding +
+                    ((flipped ? 7 - piece.file : piece.file) * squareSize),
+                top: boardPadding +
+                    ((flipped ? 7 - piece.rank : piece.rank) * squareSize),
                 width: squareSize,
                 height: squareSize,
                 child: Draggable<_BoardPiece>(
@@ -2836,7 +2861,7 @@ class _AnalysisBoard extends StatelessWidget {
                 left: boardPadding + (file * squareSize) + 6,
                 bottom: 4,
                 child: Text(
-                  String.fromCharCode(97 + file),
+                  String.fromCharCode(97 + (flipped ? 7 - file : file)),
                   style: FluentTheme.of(context).typography.caption?.copyWith(
                         color: const Color(0xFFF7EEE0),
                         fontWeight: FontWeight.w700,
@@ -2848,7 +2873,7 @@ class _AnalysisBoard extends StatelessWidget {
                 right: 6,
                 top: boardPadding + (rank * squareSize) + 4,
                 child: Text(
-                  '${8 - rank}',
+                  '${flipped ? rank + 1 : 8 - rank}',
                   style: FluentTheme.of(context).typography.caption?.copyWith(
                         color: const Color(0xFFF7EEE0),
                         fontWeight: FontWeight.w700,

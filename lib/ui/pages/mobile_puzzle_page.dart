@@ -21,6 +21,7 @@ class _MobilePuzzlePageState extends ConsumerState<MobilePuzzlePage> {
   _PuzzleSourceTab _source = _PuzzleSourceTab.personal;
   int _selectedIndex = 0;
   bool _revealed = false;
+  bool _boardFlipped = false;
   String? _feedback;
   String? _attemptFen;
   bool? _attemptCorrect;
@@ -194,6 +195,15 @@ class _MobilePuzzlePageState extends ConsumerState<MobilePuzzlePage> {
         title: const Text('Puzzle seansi'),
         actions: <Widget>[
           IconButton(
+            tooltip: 'Tahtayi dondur',
+            onPressed: () => setState(() => _boardFlipped = !_boardFlipped),
+            icon: Icon(
+              _boardFlipped
+                  ? Icons.screen_rotation_alt_rounded
+                  : Icons.sync_alt_rounded,
+            ),
+          ),
+          IconButton(
             tooltip: 'Ana sayfa',
             onPressed: () => Navigator.of(context).pop(),
             icon: const Icon(Icons.home_rounded),
@@ -305,6 +315,7 @@ class _MobilePuzzlePageState extends ConsumerState<MobilePuzzlePage> {
                     child: MobileAnalysisBoard(
                       size: boardSize,
                       fen: boardFen,
+                      flipped: _boardFlipped,
                       onMove: (move) => _handleMove(exercise, move),
                     ),
                   );

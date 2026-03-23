@@ -26,6 +26,18 @@ enum _ShellSection {
   profile,
 }
 
+class _ManualGameStartRequest {
+  const _ManualGameStartRequest({
+    required this.whitePlayer,
+    required this.blackPlayer,
+    required this.initialFen,
+  });
+
+  final String whitePlayer;
+  final String blackPlayer;
+  final String initialFen;
+}
+
 class DesktopShellPage extends ConsumerStatefulWidget {
   const DesktopShellPage({super.key});
 
@@ -535,11 +547,96 @@ class _DesktopShellPageState extends ConsumerState<DesktopShellPage> {
   }
 
   Future<void> _startManualGame() async {
-    await _controller.startManualGame();
+    final request = await _showManualGameStartDialog();
+    if (request == null) {
+      return;
+    }
+    await _controller.startManualGame(
+      whitePlayer: request.whitePlayer,
+      blackPlayer: request.blackPlayer,
+      initialFen: request.initialFen,
+    );
     if (!mounted) return;
     await Navigator.of(context).push(
       FluentPageRoute<void>(builder: (_) => const AnalysisPage()),
     );
+  }
+
+  Future<_ManualGameStartRequest?> _showManualGameStartDialog() async {
+    final whiteController = TextEditingController(text: 'Beyaz');
+    final blackController = TextEditingController(text: 'Siyah');
+    final fenController = TextEditingController();
+    final result = await showDialog<_ManualGameStartRequest>(
+      context: context,
+      builder: (dialogContext) {
+        return ContentDialog(
+          title: const Text('Tahtada oyna'),
+          content: SizedBox(
+            width: 420,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextBox(
+                  controller: whiteController,
+                  placeholder: 'Beyaz oyuncu',
+                ),
+                const SizedBox(height: 8),
+                TextBox(
+                  controller: blackController,
+                  placeholder: 'Siyah oyuncu',
+                ),
+                const SizedBox(height: 8),
+                TextBox(
+                  controller: fenController,
+                  placeholder: 'Baslangic FEN (bos ise normal dizilis)',
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            Button(
+              child: const Text('Iptal'),
+              onPressed: () => Navigator.of(dialogContext).pop(),
+            ),
+            FilledButton(
+              child: const Text('Baslat'),
+              onPressed: () {
+                final initialFen =
+                    _normalizeManualFenOrDefault(fenController.text);
+                Navigator.of(dialogContext).pop(
+                  _ManualGameStartRequest(
+                    whitePlayer: whiteController.text.trim().isEmpty
+                        ? 'Beyaz'
+                        : whiteController.text.trim(),
+                    blackPlayer: blackController.text.trim().isEmpty
+                        ? 'Siyah'
+                        : blackController.text.trim(),
+                    initialFen: initialFen,
+                  ),
+                );
+              },
+            ),
+          ],
+        );
+      },
+    );
+    whiteController.dispose();
+    blackController.dispose();
+    fenController.dispose();
+    return result;
+  }
+
+  String _normalizeManualFenOrDefault(String value) {
+    final trimmed = value.trim();
+    if (trimmed.isEmpty) {
+      return kStartFen;
+    }
+    try {
+      Setup.parseFen(trimmed);
+      return trimmed;
+    } catch (_) {
+      return kStartFen;
+    }
   }
 
   Future<void> _analyzeStoredGames(
@@ -2011,6 +2108,7 @@ class _PuzzleWorkspaceState extends ConsumerState<_PuzzleWorkspace> {
   int _sourceTabIndex = _lastSourceTabIndex;
   int _detailTabIndex = 0;
   bool _revealed = false;
+  bool _boardFlipped = false;
   String? _feedback;
   String? _selectedSquare;
   Set<String> _legalTargets = <String>{};
@@ -2482,6 +2580,7 @@ class _PuzzleWorkspaceState extends ConsumerState<_PuzzleWorkspace> {
                       size: boardSize,
                       fen: boardFen,
                       sourceFen: exercise.fen,
+                      flipped: _boardFlipped,
                       selectedSquare: _selectedSquare,
                       targetSquares: _legalTargets,
                       moveFromSquare: moveSquares?.$1,
@@ -2498,6 +2597,21 @@ class _PuzzleWorkspaceState extends ConsumerState<_PuzzleWorkspace> {
                   ),
                 );
               },
+            ),
+          ),
+          const SizedBox(height: 8),
+          Align(
+            alignment: Alignment.centerRight,
+            child: Button(
+              onPressed: () => setState(() => _boardFlipped = !_boardFlipped),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(FluentIcons.switch_widget, size: 14),
+                  const SizedBox(width: 8),
+                  Text(_boardFlipped ? 'Normal gorunum' : 'Tahtayi dondur'),
+                ],
+              ),
             ),
           ),
           const SizedBox(height: 8),
@@ -3059,6 +3173,7 @@ class _AnalysisWorkspaceState extends ConsumerState<_AnalysisWorkspace> {
       TextEditingController();
   int _tabIndex = 0;
   bool _autoLoadAttempted = false;
+  bool _boardFlipped = false;
   _ArchiveFilter _archiveFilter = _ArchiveFilter.all;
 
   @override
@@ -3203,6 +3318,7 @@ class _AnalysisWorkspaceState extends ConsumerState<_AnalysisWorkspace> {
                               context,
                               game: game,
                               boardFen: boardFen,
+                              flipped: _boardFlipped,
                               quickStats: quickStats,
                               topNotes: topNotes,
                               latestGame: latestGame,
@@ -3242,6 +3358,7 @@ class _AnalysisWorkspaceState extends ConsumerState<_AnalysisWorkspace> {
                                   context,
                                   game: game,
                                   boardFen: boardFen,
+                                  flipped: _boardFlipped,
                                   quickStats: quickStats,
                                   topNotes: topNotes,
                                   latestGame: latestGame,
@@ -3281,6 +3398,7 @@ class _AnalysisWorkspaceState extends ConsumerState<_AnalysisWorkspace> {
                                     context,
                                     game: game,
                                     boardFen: boardFen,
+                                    flipped: _boardFlipped,
                                     quickStats: quickStats,
                                     topNotes: topNotes,
                                     latestGame: latestGame,
@@ -3324,6 +3442,7 @@ class _AnalysisWorkspaceState extends ConsumerState<_AnalysisWorkspace> {
     BuildContext context, {
     required StoredGame? game,
     required String boardFen,
+    required bool flipped,
     required List<({String label, String value})> quickStats,
     required List<String> topNotes,
     required StoredGame? latestGame,
@@ -3357,14 +3476,38 @@ class _AnalysisWorkspaceState extends ConsumerState<_AnalysisWorkspace> {
                         constraints.maxWidth,
                         previewMaxSize,
                       );
-                      return Center(
-                        child: Padding(
-                          padding: const EdgeInsets.only(bottom: 10),
-                          child: _WorkspaceBoardPreview(
-                            size: boardSize,
-                            fen: boardFen,
+                      return Column(
+                        children: [
+                          Align(
+                            alignment: Alignment.centerRight,
+                            child: Button(
+                              onPressed: () => setState(
+                                  () => _boardFlipped = !_boardFlipped),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const Icon(FluentIcons.switch_widget,
+                                      size: 14),
+                                  const SizedBox(width: 8),
+                                  Text(flipped
+                                      ? 'Normal gorunum'
+                                      : 'Tahtayi dondur'),
+                                ],
+                              ),
+                            ),
                           ),
-                        ),
+                          const SizedBox(height: 8),
+                          Center(
+                            child: Padding(
+                              padding: const EdgeInsets.only(bottom: 10),
+                              child: _WorkspaceBoardPreview(
+                                size: boardSize,
+                                fen: boardFen,
+                                flipped: flipped,
+                              ),
+                            ),
+                          ),
+                        ],
                       );
                     },
                   ),
@@ -4380,10 +4523,12 @@ class _WorkspaceBoardPreview extends StatelessWidget {
   const _WorkspaceBoardPreview({
     required this.size,
     required this.fen,
+    this.flipped = false,
   });
 
   final double size;
   final String fen;
+  final bool flipped;
 
   @override
   Widget build(BuildContext context) {
@@ -4413,8 +4558,10 @@ class _WorkspaceBoardPreview extends StatelessWidget {
             for (var rank = 0; rank < 8; rank++)
               for (var file = 0; file < 8; file++)
                 Positioned(
-                  left: boardPadding + (file * squareSize),
-                  top: boardPadding + (rank * squareSize),
+                  left:
+                      boardPadding + ((flipped ? 7 - file : file) * squareSize),
+                  top:
+                      boardPadding + ((flipped ? 7 - rank : rank) * squareSize),
                   width: squareSize,
                   height: squareSize,
                   child: ColoredBox(
@@ -4425,8 +4572,10 @@ class _WorkspaceBoardPreview extends StatelessWidget {
                 ),
             for (final piece in pieces)
               Positioned(
-                left: boardPadding + (piece.file * squareSize),
-                top: boardPadding + (piece.rank * squareSize),
+                left: boardPadding +
+                    ((flipped ? 7 - piece.file : piece.file) * squareSize),
+                top: boardPadding +
+                    ((flipped ? 7 - piece.rank : piece.rank) * squareSize),
                 width: squareSize,
                 height: squareSize,
                 child: Center(
@@ -4452,7 +4601,7 @@ class _WorkspaceBoardPreview extends StatelessWidget {
                 left: boardPadding + (file * squareSize) + 6,
                 bottom: 4,
                 child: Text(
-                  String.fromCharCode(97 + file),
+                  String.fromCharCode(97 + (flipped ? 7 - file : file)),
                   style: FluentTheme.of(context).typography.caption?.copyWith(
                         color: const Color(0xFFF7EEE0),
                         fontWeight: FontWeight.w700,
@@ -4464,7 +4613,7 @@ class _WorkspaceBoardPreview extends StatelessWidget {
                 right: 6,
                 top: boardPadding + (rank * squareSize) + 4,
                 child: Text(
-                  '${8 - rank}',
+                  '${flipped ? rank + 1 : 8 - rank}',
                   style: FluentTheme.of(context).typography.caption?.copyWith(
                         color: const Color(0xFFF7EEE0),
                         fontWeight: FontWeight.w700,
@@ -4580,6 +4729,7 @@ class _PuzzleBoardPreview extends StatelessWidget {
     required this.size,
     required this.fen,
     required this.sourceFen,
+    this.flipped = false,
     required this.onSquareTap,
     this.onPieceDragStart,
     this.onPieceDrop,
@@ -4594,6 +4744,7 @@ class _PuzzleBoardPreview extends StatelessWidget {
   final double size;
   final String fen;
   final String sourceFen;
+  final bool flipped;
   final void Function(String square) onSquareTap;
   final void Function(String square)? onPieceDragStart;
   final void Function(String fromSquare, String toSquare)? onPieceDrop;
@@ -4636,8 +4787,10 @@ class _PuzzleBoardPreview extends StatelessWidget {
             for (var rank = 0; rank < 8; rank++)
               for (var file = 0; file < 8; file++)
                 Positioned(
-                  left: boardPadding + (file * squareSize),
-                  top: boardPadding + (rank * squareSize),
+                  left:
+                      boardPadding + ((flipped ? 7 - file : file) * squareSize),
+                  top:
+                      boardPadding + ((flipped ? 7 - rank : rank) * squareSize),
                   width: squareSize,
                   height: squareSize,
                   child: _buildPuzzleSquare(
@@ -4650,8 +4803,10 @@ class _PuzzleBoardPreview extends StatelessWidget {
                 ),
             for (final piece in pieces)
               Positioned(
-                left: boardPadding + (piece.file * squareSize),
-                top: boardPadding + (piece.rank * squareSize),
+                left: boardPadding +
+                    ((flipped ? 7 - piece.file : piece.file) * squareSize),
+                top: boardPadding +
+                    ((flipped ? 7 - piece.rank : piece.rank) * squareSize),
                 width: squareSize,
                 height: squareSize,
                 child: _buildPuzzlePiece(
@@ -4664,8 +4819,10 @@ class _PuzzleBoardPreview extends StatelessWidget {
             for (final piece in pieces)
               if (_boardSquareLabel(piece.file, piece.rank) == selectedSquare)
                 Positioned(
-                  left: boardPadding + (piece.file * squareSize),
-                  top: boardPadding + (piece.rank * squareSize),
+                  left: boardPadding +
+                      ((flipped ? 7 - piece.file : piece.file) * squareSize),
+                  top: boardPadding +
+                      ((flipped ? 7 - piece.rank : piece.rank) * squareSize),
                   width: squareSize,
                   height: squareSize,
                   child: IgnorePointer(
@@ -4697,7 +4854,7 @@ class _PuzzleBoardPreview extends StatelessWidget {
                 left: boardPadding + (file * squareSize) + 6,
                 bottom: 4,
                 child: Text(
-                  String.fromCharCode(97 + file),
+                  String.fromCharCode(97 + (flipped ? 7 - file : file)),
                   style: FluentTheme.of(context).typography.caption?.copyWith(
                         color: const Color(0xFFF7EEE0),
                         fontWeight: FontWeight.w700,
@@ -4709,7 +4866,7 @@ class _PuzzleBoardPreview extends StatelessWidget {
                 right: 6,
                 top: boardPadding + (rank * squareSize) + 4,
                 child: Text(
-                  '${8 - rank}',
+                  '${flipped ? rank + 1 : 8 - rank}',
                   style: FluentTheme.of(context).typography.caption?.copyWith(
                         color: const Color(0xFFF7EEE0),
                         fontWeight: FontWeight.w700,

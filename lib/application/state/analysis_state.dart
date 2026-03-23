@@ -153,6 +153,9 @@ class AnalysisState {
     }
     final currentGame = game;
     if (currentGame == null || currentGame.moves.isEmpty) {
+      if (currentGame != null) {
+        return currentGame.initialFen;
+      }
       return kStartFen;
     }
     if (currentPly == 0) {

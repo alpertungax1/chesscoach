@@ -234,7 +234,23 @@ class AnalysisController extends StateNotifier<AnalysisState> {
   Future<void> startManualGame({
     String whitePlayer = 'Beyaz',
     String blackPlayer = 'Siyah',
+    String initialFen = kStartFen,
   }) async {
+    final trimmedFen =
+        initialFen.trim().isEmpty ? kStartFen : initialFen.trim();
+    final headers = <String, String>{
+      'Event': 'ChessCoach Manuel Oyun',
+      'Site': 'Yerel',
+      'Date': _pgnDate(DateTime.now()),
+      'Round': '-',
+      'White': whitePlayer,
+      'Black': blackPlayer,
+      'Result': '*',
+    };
+    if (trimmedFen != kStartFen) {
+      headers['FEN'] = trimmedFen;
+      headers['SetUp'] = '1';
+    }
     state = state.copyWith(
       isLoading: false,
       isAnalyzing: false,
@@ -243,15 +259,7 @@ class AnalysisController extends StateNotifier<AnalysisState> {
         title: '$whitePlayer - $blackPlayer',
         pgn: '',
         moves: const <ParsedMove>[],
-        headers: <String, String>{
-          'Event': 'ChessCoach Manuel Oyun',
-          'Site': 'Yerel',
-          'Date': _pgnDate(DateTime.now()),
-          'Round': '-',
-          'White': whitePlayer,
-          'Black': blackPlayer,
-          'Result': '*',
-        },
+        headers: headers,
         result: '*',
       ),
       currentPly: 0,
@@ -1186,11 +1194,9 @@ class AnalysisController extends StateNotifier<AnalysisState> {
   String _buildManualPgn(
     Map<String, String> headers,
     List<ParsedMove> moves,
-    String result,
-    {
+    String result, {
     String gameNote = '',
-  }
-  ) {
+  }) {
     final buffer = StringBuffer();
     for (final entry in headers.entries) {
       buffer.writeln('[${entry.key} "${entry.value}"]');

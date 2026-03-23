@@ -365,7 +365,17 @@ class StoredGame {
   final GameAnalysisSummary? summary;
   final DateTime? createdAt;
 
-  String get initialFen => moves.isEmpty ? kStartFen : moves.first.fenBefore;
+  String get initialFen {
+    if (moves.isNotEmpty) {
+      return moves.first.fenBefore;
+    }
+    final headerFen = headers['FEN'];
+    if (headerFen != null && headerFen.trim().isNotEmpty) {
+      return headerFen.trim();
+    }
+    return kStartFen;
+  }
+
   String get localizedTitle => _localizeGameTitle(title);
   String get whitePlayer => headers['White'] ?? 'Beyaz';
   String get blackPlayer => headers['Black'] ?? 'Siyah';
