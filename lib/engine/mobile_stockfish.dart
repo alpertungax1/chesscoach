@@ -32,7 +32,7 @@ class MobileStockfish implements ChessEngine {
     _analysisCompleter = Completer<PositionAnalysis>();
     _send('setoption name MultiPV value $multiPv');
     _send('go depth $depth');
-    return _analysisCompleter!.future.timeout(const Duration(seconds: 30));
+    return _analysisCompleter!.future.timeout(const Duration(seconds: 120));
   }
 
   @override
@@ -78,12 +78,12 @@ class MobileStockfish implements ChessEngine {
     _readyCompleter = Completer<void>();
     _send('uci');
     _send('isready');
-    await _readyCompleter!.future.timeout(const Duration(seconds: 10));
+    await _readyCompleter!.future.timeout(const Duration(seconds: 20));
     _send('setoption name Threads value 1');
     _send('setoption name Hash value 32');
     _readyCompleter = Completer<void>();
     _send('isready');
-    await _readyCompleter!.future.timeout(const Duration(seconds: 10));
+    await _readyCompleter!.future.timeout(const Duration(seconds: 20));
   }
 
   @override
@@ -99,7 +99,9 @@ class MobileStockfish implements ChessEngine {
 
   void _handleLine(String line) {
     if (line == 'readyok') {
-      _readyCompleter?.complete();
+      if (_readyCompleter != null && !_readyCompleter!.isCompleted) {
+        _readyCompleter!.complete();
+      }
       return;
     }
 
@@ -137,7 +139,9 @@ class MobileStockfish implements ChessEngine {
     );
 
     _analysisController.add(analysis);
-    _analysisCompleter?.complete(analysis);
+    if (_analysisCompleter != null && !_analysisCompleter!.isCompleted) {
+      _analysisCompleter!.complete(analysis);
+    }
     _analysisCompleter = null;
   }
 

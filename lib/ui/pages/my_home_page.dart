@@ -11,6 +11,7 @@ import 'package:chesscoach/application/controllers/device_sync_controller.dart';
 import 'package:chesscoach/application/providers.dart';
 import 'package:chesscoach/application/state/analysis_state.dart';
 import 'package:chesscoach/domain/models/analysis_models.dart';
+import 'package:chesscoach/engine/engine_factory.dart';
 import 'package:chesscoach/engine/stockfish_locator.dart';
 import 'package:chesscoach/ui/pages/mobile_analysis_page.dart';
 import 'package:chesscoach/ui/platform/platform_utils.dart';
@@ -244,21 +245,17 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                             _ActionCard(
                               title: 'Motor testi',
                               subtitle:
-                                  'Baslangic pozisyonunda depth 18 hizli analiz calistir.',
+                                  'Baslangic pozisyonunda hizli bir analiz calistir.',
                               actionLabel: 'Test et',
                               icon: Icons.memory_rounded,
                               accent: Theme.of(context).colorScheme.secondary,
                               enabled: isEngineReady,
                               onPressed: () async {
-                                await controller.analyzeStartPosition();
-                                if (context.mounted) {
-                                  await Navigator.of(context).push(
-                                    MaterialPageRoute<void>(
-                                      builder: (_) =>
-                                          const MobileAnalysisPage(),
-                                    ),
-                                  );
-                                }
+                                await _runMobileMotorTest(
+                                  context,
+                                  controller,
+                                  openAnalysisOnSuccess: true,
+                                );
                               },
                             ),
                             _ActionCard(
@@ -1650,6 +1647,182 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
     );
   }
 
+  Future<void> _showEngineSelectionDialog(BuildContext context) async {
+    final currentCustomPath = EngineFactory.mobileCustomEnginePath;
+    var useEmbedded = EngineFactory.useEmbeddedMobileEngine;
+    final customPathController = TextEditingController(text: currentCustomPath);
+    final scheme = Theme.of(context).colorScheme;
+
+    final saved = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) {
+        return StatefulBuilder(
+          builder: (dialogContext, setDialogState) {
+            return AlertDialog(
+              backgroundColor: scheme.surface,
+              title: Text(
+                'Motor secimi',
+                style: TextStyle(color: scheme.onSurface),
+              ),
+              content: RadioGroup<bool>(
+                groupValue: useEmbedded,
+                onChanged: (value) {
+                  if (value != null) {
+                    setDialogState(() => useEmbedded = value);
+                  }
+                },
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    const RadioListTile<bool>(
+                      value: true,
+                      contentPadding: EdgeInsets.zero,
+                      title: Text('Yerlesik Stockfish'),
+                      subtitle: Text(
+                        'Mobilde en stabil secenek. Motor testi ve analiz icin onerilir.',
+                      ),
+                    ),
+                    RadioListTile<bool>(
+                      value: false,
+                      contentPadding: EdgeInsets.zero,
+                      title: const Text('Ozel motor yolu'),
+                      subtitle: Text(
+                        isMobilePlatform
+                            ? 'Android tarafinda deneme amaclidir. Calisabilir bir binary yolu secmeniz gerekir.'
+                            : 'Masaustunde ozel Stockfish yolu kullanir.',
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    TextField(
+                      controller: customPathController,
+                      enabled: !useEmbedded,
+                      decoration: const InputDecoration(
+                        labelText: 'Motor yolu',
+                        hintText: 'Stockfish binary yolu',
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    if (!useEmbedded)
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: OutlinedButton.icon(
+                          onPressed: () async {
+                            final result = await FilePicker.platform.pickFiles(
+                              dialogTitle:
+                                  'Stockfish motorunu secin (.exe veya binary)',
+                            );
+                            final path = result?.files.single.path;
+                            if (path == null || path.trim().isEmpty) {
+                              return;
+                            }
+                            customPathController.text = path;
+                          },
+                          icon: const Icon(Icons.folder_open_rounded),
+                          label: const Text('Dosya sec'),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              actions: <Widget>[
+                TextButton(
+                  onPressed: () => Navigator.of(dialogContext).pop(false),
+                  child: const Text('Iptal'),
+                ),
+                FilledButton(
+                  onPressed: () => Navigator.of(dialogContext).pop(true),
+                  child: const Text('Kaydet'),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+
+    if (saved != true || !context.mounted) {
+      return;
+    }
+
+    final customPath = customPathController.text.trim();
+    if (!useEmbedded && customPath.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Ozel motor yolu bos birakilamaz.')),
+      );
+      return;
+    }
+
+    if (!useEmbedded) {
+      final file = File(customPath);
+      if (!file.existsSync()) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Secilen motor dosyasi bulunamadi.')),
+        );
+        return;
+      }
+      if (!isMobilePlatform) {
+        final envFile = File(
+          [
+            Directory.current.absolute.path,
+            'engine_path.txt',
+          ].join(Platform.pathSeparator),
+        );
+        envFile.writeAsStringSync(customPath);
+      }
+    }
+
+    EngineFactory.configureMobileEngine(
+      useEmbedded: useEmbedded,
+      customPath: useEmbedded ? null : customPath,
+    );
+    ref.invalidate(chessEngineProvider);
+    ref.invalidate(analysisProvider);
+    setState(() {});
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          useEmbedded
+              ? 'Yerlesik motor secildi.'
+              : 'Ozel motor kaydedildi: $customPath',
+        ),
+      ),
+    );
+  }
+
+  Future<void> _runMobileMotorTest(
+    BuildContext context,
+    AnalysisController controller, {
+    bool openAnalysisOnSuccess = false,
+  }) async {
+    final messenger = ScaffoldMessenger.of(context);
+    await controller.analyzeStartPosition();
+    if (!context.mounted) {
+      return;
+    }
+    final analysisState = ref.read(analysisProvider);
+    if (analysisState.error case final error?) {
+      messenger.showSnackBar(SnackBar(content: Text(error)));
+      return;
+    }
+    if (analysisState.analyses.isEmpty) {
+      messenger.showSnackBar(
+        const SnackBar(content: Text('Motor testi sonuc vermedi.')),
+      );
+      return;
+    }
+    messenger.showSnackBar(
+      const SnackBar(content: Text('Motor testi tamamlandi.')),
+    );
+    if (openAnalysisOnSuccess) {
+      await Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => const MobileAnalysisPage(),
+        ),
+      );
+    }
+  }
+
   Widget _buildMobileDashboardPanel(
     BuildContext context, {
     required AsyncValue<ProgressSnapshot?> progressSnapshot,
@@ -1920,25 +2093,25 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
             loading: () => const LinearProgressIndicator(),
             error: (error, _) => Text(
               error.toString(),
-              style: const TextStyle(color: Color(0xFFF4B4B4)),
+              style: TextStyle(color: scheme.error),
             ),
           ),
         if (activeTab == _MobileDashboardTab.plan)
           weeklyPlan.when(
             data: (plan) {
               if (plan == null) {
-                return const Text(
+                return Text(
                   'Haftalik plan icin daha fazla veri gerekiyor.',
-                  style: TextStyle(color: Color(0xFFD0D5DD)),
+                  style: TextStyle(color: scheme.onSurfaceVariant),
                 );
               }
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
-                  const Text(
+                  Text(
                     'Plan penceresi',
                     style: TextStyle(
-                      color: Color(0xFFE8E8E8),
+                      color: scheme.onSurface,
                       fontSize: 14,
                       fontWeight: FontWeight.w700,
                     ),
@@ -1946,8 +2119,8 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                   const SizedBox(height: 14),
                   Text(
                     plan.headline,
-                    style: const TextStyle(
-                      color: Color(0xFFE8E8E8),
+                    style: TextStyle(
+                      color: scheme.onSurface,
                       fontSize: 16,
                       fontWeight: FontWeight.w700,
                       height: 1.45,
@@ -1997,25 +2170,25 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
             loading: () => const LinearProgressIndicator(),
             error: (error, _) => Text(
               error.toString(),
-              style: const TextStyle(color: Color(0xFFF4B4B4)),
+              style: TextStyle(color: scheme.error),
             ),
           ),
         if (activeTab == _MobileDashboardTab.report)
           weeklyReport.when(
             data: (report) {
               if (report == null) {
-                return const Text(
+                return Text(
                   'Haftalik rapor icin yeterli veri yok.',
-                  style: TextStyle(color: Color(0xFFD0D5DD)),
+                  style: TextStyle(color: scheme.onSurfaceVariant),
                 );
               }
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
-                  const Text(
+                  Text(
                     'Rapor penceresi',
                     style: TextStyle(
-                      color: Color(0xFFE8E8E8),
+                      color: scheme.onSurface,
                       fontSize: 14,
                       fontWeight: FontWeight.w700,
                     ),
@@ -2023,8 +2196,8 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                   const SizedBox(height: 14),
                   Text(
                     report.headline,
-                    style: const TextStyle(
-                      color: Color(0xFFE8E8E8),
+                    style: TextStyle(
+                      color: scheme.onSurface,
                       fontSize: 16,
                       fontWeight: FontWeight.w700,
                       height: 1.45,
@@ -2078,16 +2251,16 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
             loading: () => const LinearProgressIndicator(),
             error: (error, _) => Text(
               error.toString(),
-              style: const TextStyle(color: Color(0xFFF4B4B4)),
+              style: TextStyle(color: scheme.error),
             ),
           ),
         if (activeTab == _MobileDashboardTab.games)
           recentGames.when(
             data: (games) {
               if (games.isEmpty) {
-                return const Text(
+                return Text(
                   'Gosterilecek oyun yok.',
-                  style: TextStyle(color: Color(0xFFD0D5DD)),
+                  style: TextStyle(color: scheme.onSurfaceVariant),
                 );
               }
               return Column(
@@ -2135,7 +2308,7 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
             loading: () => const LinearProgressIndicator(),
             error: (error, _) => Text(
               error.toString(),
-              style: const TextStyle(color: Color(0xFFF4B4B4)),
+              style: TextStyle(color: scheme.error),
             ),
           ),
       ],
@@ -2352,7 +2525,7 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                   loading: () => const LinearProgressIndicator(),
                   error: (error, _) => Text(
                     error.toString(),
-                    style: const TextStyle(color: Color(0xFFF4B4B4)),
+                    style: TextStyle(color: scheme.error),
                   ),
                 ),
                 const SizedBox(height: 12),
@@ -2379,10 +2552,10 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
-                const Text(
+                Text(
                   'Oyun kutuphanesi',
                   style: TextStyle(
-                    color: Color(0xFFE8E8E8),
+                    color: scheme.onSurface,
                     fontSize: 15,
                     fontWeight: FontWeight.w700,
                   ),
@@ -2478,7 +2651,7 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                   loading: () => const LinearProgressIndicator(),
                   error: (error, _) => Text(
                     error.toString(),
-                    style: const TextStyle(color: Color(0xFFF4B4B4)),
+                    style: TextStyle(color: scheme.error),
                   ),
                 ),
                 const SizedBox(height: 12),
@@ -2831,14 +3004,11 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                       icon: Icons.open_in_new_rounded,
                       filled: true,
                       onTap: () async {
-                        await controller.analyzeStartPosition();
-                        if (context.mounted) {
-                          await Navigator.of(context).push(
-                            MaterialPageRoute<void>(
-                              builder: (_) => const MobileAnalysisPage(),
-                            ),
-                          );
-                        }
+                        await _runMobileMotorTest(
+                          context,
+                          controller,
+                          openAnalysisOnSuccess: true,
+                        );
                       },
                     ),
                   ],
@@ -2853,10 +3023,10 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
-                const Text(
+                Text(
                   'Profil ve sistem',
                   style: TextStyle(
-                    color: Color(0xFFE8E8E8),
+                    color: scheme.onSurface,
                     fontSize: 15,
                     fontWeight: FontWeight.w700,
                   ),
@@ -2911,7 +3081,9 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                   title: 'Motor secimi',
                   body: isEngineReady
                       ? (isMobilePlatform
-                          ? 'Mobilde yerlesik Stockfish motoru aktif. Analiz, batch ve puzzle ekranlari ayni motor omurgasini kullanir.'
+                          ? (EngineFactory.useEmbeddedMobileEngine
+                              ? 'Mobilde yerlesik Stockfish motoru aktif. Analiz, batch ve puzzle ekranlari ayni motor omurgasini kullanir.'
+                              : 'Mobilde ozel motor secildi.\nYol: ${EngineFactory.mobileCustomEnginePath ?? '-'}')
                           : 'Motor hazir. Bulunan yol: ${stockfishLocation.resolvedPath ?? '-'}')
                       : 'Motor hazir degil. Masaustu build icin Stockfish konumu kontrol edilmeli.',
                 ),
@@ -2923,7 +3095,8 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                     _MobileActionPill(
                       label: 'Motor testi',
                       icon: Icons.memory_rounded,
-                      onTap: () async => controller.analyzeStartPosition(),
+                      onTap: () async =>
+                          _runMobileMotorTest(context, controller),
                     ),
                     _MobileActionPill(
                       label: 'Ana sayfa',
@@ -2941,50 +3114,20 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                             .syncNow();
                       },
                     ),
-                    if (!isMobilePlatform)
-                      _MobileActionPill(
-                        label: 'Motor sec',
-                        icon: Icons.memory_rounded,
-                        onTap: () async {
-                          final result = await FilePicker.platform.pickFiles(
-                            dialogTitle:
-                                'Stockfish motorunu secin (.exe veya binary)',
-                          );
-                          final path = result?.files.single.path;
-                          if (path == null || path.trim().isEmpty) {
-                            return;
-                          }
-                          final file = File(path);
-                          if (!file.existsSync()) {
-                            return;
-                          }
-                          final envFile = File(
-                            [
-                              Directory.current.absolute.path,
-                              'engine_path.txt',
-                            ].join(Platform.pathSeparator),
-                          );
-                          envFile.writeAsStringSync(path);
-                          ref.invalidate(chessEngineProvider);
-                          ref.invalidate(analysisProvider);
-                          if (!context.mounted) {
-                            return;
-                          }
-                          setState(() {});
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              content: Text('Motor kaydedildi: $path'),
-                            ),
-                          );
-                        },
-                      ),
+                    _MobileActionPill(
+                      label: 'Motor sec',
+                      icon: Icons.memory_rounded,
+                      onTap: () async {
+                        await _showEngineSelectionDialog(context);
+                      },
+                    ),
                   ],
                 ),
                 const SizedBox(height: 12),
-                const Text(
+                Text(
                   'Gorunum',
                   style: TextStyle(
-                    color: Color(0xFFE8E8E8),
+                    color: scheme.onSurface,
                     fontSize: 14,
                     fontWeight: FontWeight.w700,
                   ),
@@ -3343,8 +3486,8 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
           const SizedBox(height: 12),
           Text(
             headerTitle,
-            style: const TextStyle(
-              color: Color(0xFFE8E8E8),
+            style: TextStyle(
+              color: scheme.onSurface,
               fontSize: 18,
               fontWeight: FontWeight.w700,
             ),
@@ -3353,8 +3496,8 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
           Text(
             progressSnapshot.valueOrNull?.headline ??
                 'Tum zamanlar icinde oyun kalitesi toparlaniyor.',
-            style: const TextStyle(
-              color: Color(0xFFD0D5DD),
+            style: TextStyle(
+              color: scheme.onSurfaceVariant,
               height: 1.35,
             ),
             maxLines: 2,
@@ -3428,7 +3571,7 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                 child: FilledButton(
                   style: FilledButton.styleFrom(
                     backgroundColor: accent,
-                    foregroundColor: const Color(0xFF0E1F1D),
+                    foregroundColor: scheme.onPrimary,
                     minimumSize: const Size(0, 40),
                     tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                     visualDensity:
@@ -3725,9 +3868,9 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                     ),
                     const SizedBox(height: 10),
                     if (queue.isEmpty)
-                      const Text(
+                      Text(
                         'Toplu analiz icin oyun bulunamadi.',
-                        style: TextStyle(color: Color(0xFFD0D5DD)),
+                        style: TextStyle(color: scheme.onSurfaceVariant),
                       )
                     else
                       ...queue.take(4).toList().asMap().entries.map(
@@ -3743,21 +3886,21 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                                     vertical: 9,
                                   ),
                                   decoration: BoxDecoration(
-                                    color: const Color(0xFF353535),
+                                    color: scheme.surfaceContainerHigh,
                                     borderRadius: BorderRadius.circular(9),
                                     border: Border.all(
                                       color: analysisState.batchSelectedIndex ==
                                               entry.key
-                                          ? const Color(0xFF3FC9BC)
-                                          : const Color(0xFF434343),
+                                          ? scheme.primary
+                                          : scheme.outlineVariant,
                                     ),
                                   ),
                                   child: Row(
                                     children: <Widget>[
                                       Text(
                                         '${entry.key + 1}.',
-                                        style: const TextStyle(
-                                          color: Color(0xFF98A2B3),
+                                        style: TextStyle(
+                                          color: scheme.onSurfaceVariant,
                                           fontWeight: FontWeight.w700,
                                         ),
                                       ),
@@ -3771,8 +3914,8 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                                               entry.value.localizedTitle,
                                               maxLines: 1,
                                               overflow: TextOverflow.ellipsis,
-                                              style: const TextStyle(
-                                                color: Color(0xFFE8E8E8),
+                                              style: TextStyle(
+                                                color: scheme.onSurface,
                                                 fontWeight: FontWeight.w700,
                                               ),
                                             ),
@@ -3791,8 +3934,8 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                                                     ? 'Analiz hazir'
                                                     : 'Sirada',
                                               ].join(' • '),
-                                              style: const TextStyle(
-                                                color: Color(0xFF98A2B3),
+                                              style: TextStyle(
+                                                color: scheme.onSurfaceVariant,
                                               ),
                                             ),
                                           ],
@@ -3807,8 +3950,8 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                                         color:
                                             analysisState.batchSelectedIndex ==
                                                     entry.key
-                                                ? const Color(0xFF3FC9BC)
-                                                : const Color(0xFF667085),
+                                                ? scheme.primary
+                                                : scheme.onSurfaceVariant,
                                         size: 18,
                                       ),
                                     ],
@@ -3823,7 +3966,7 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
               loading: () => const LinearProgressIndicator(),
               error: (error, _) => Text(
                 error.toString(),
-                style: const TextStyle(color: Color(0xFFF4B4B4)),
+                style: TextStyle(color: scheme.error),
               ),
             ),
         ],
@@ -4173,10 +4316,10 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          const Text(
+          Text(
             'Bulut ice aktarma',
             style: TextStyle(
-              color: Color(0xFFE8E8E8),
+              color: Theme.of(context).colorScheme.onSurface,
               fontSize: 15,
               fontWeight: FontWeight.w700,
             ),
@@ -4996,15 +5139,15 @@ extension on _MobileBatchPreset {
       };
 
   int get depth => switch (this) {
-        _MobileBatchPreset.quick => 10,
-        _MobileBatchPreset.balanced => 14,
-        _MobileBatchPreset.deep => 18,
+        _MobileBatchPreset.quick => 6,
+        _MobileBatchPreset.balanced => 8,
+        _MobileBatchPreset.deep => 10,
       };
 
   int get multiPv => switch (this) {
         _MobileBatchPreset.quick => 1,
-        _MobileBatchPreset.balanced => 2,
-        _MobileBatchPreset.deep => 3,
+        _MobileBatchPreset.balanced => 1,
+        _MobileBatchPreset.deep => 2,
       };
 }
 

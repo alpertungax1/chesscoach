@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io' as io;
 import 'dart:math' as math;
@@ -353,10 +354,13 @@ class AnalysisController extends StateNotifier<AnalysisState> {
       return;
     }
 
+    final effectiveDepth = isMobilePlatform && depth == 18 ? 8 : depth;
+    final effectiveMultiPv = isMobilePlatform && multiPv == 3 ? 1 : multiPv;
+
     await _analyzeGame(
       game,
-      depth: depth,
-      multiPv: multiPv,
+      depth: effectiveDepth,
+      multiPv: effectiveMultiPv,
       batchCurrentGame: 1,
       batchTotalGames: 1,
     );
@@ -746,7 +750,9 @@ class AnalysisController extends StateNotifier<AnalysisState> {
       if (!_isActiveRun(runId)) {
         return;
       }
-      final analysis = await engine.analyze(depth: 18, multiPv: 3);
+      final depth = isMobilePlatform ? 6 : 18;
+      final multiPv = isMobilePlatform ? 1 : 3;
+      final analysis = await engine.analyze(depth: depth, multiPv: multiPv);
       if (!_isActiveRun(runId)) {
         return;
       }
@@ -995,6 +1001,11 @@ class AnalysisController extends StateNotifier<AnalysisState> {
     }
     if (error is LichessImportException) {
       return error.message;
+    }
+    if (error is TimeoutException) {
+      return isMobilePlatform
+          ? 'Mobil motor zaman asimina ugradi. Yerlesik motoru secip tekrar deneyin veya daha hafif bir test kullanin.'
+          : 'Motor yanit vermedi. Stockfish baglantisini kontrol edin.';
     }
     return error.toString();
   }
