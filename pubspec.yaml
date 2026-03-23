@@ -25,6 +25,9 @@ dependencies:
   url_launcher: ^6.3.2
   archive: ^4.0.7
   google_sign_in: ^7.2.0
+  flex_color_scheme: ^8.4.0
+  google_fonts: ^8.0.2
+  dynamic_color: ^1.8.1
 
 dependency_overrides:
   chessground:
