@@ -1945,21 +1945,33 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                   data: (games) {
                     final analyzed =
                         games.where((game) => game.summary != null).length;
-                    return Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: <Widget>[
-                        _ShellStatusChip(
-                          label: 'Toplam',
-                          value: '${games.length}',
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: <Widget>[
+                            _ShellStatusChip(
+                              label: 'Toplam',
+                              value: '${games.length}',
+                            ),
+                            _ShellStatusChip(
+                              label: 'Analizli',
+                              value: '$analyzed',
+                            ),
+                            _ShellStatusChip(
+                              label: 'Bekleyen',
+                              value: '${games.length - analyzed}',
+                            ),
+                          ],
                         ),
-                        _ShellStatusChip(
-                          label: 'Analizli',
-                          value: '$analyzed',
-                        ),
-                        _ShellStatusChip(
-                          label: 'Bekleyen',
-                          value: '${games.length - analyzed}',
+                        const SizedBox(height: 10),
+                        _MobileInsightCard(
+                          title: 'Kutuphane hizi',
+                          body: games.isEmpty
+                              ? 'Kutuphane bos. Ilk oyunu ekledigimizde arsiv hizi burada gorunecek.'
+                              : 'Son oyun: ${games.first.localizedTitle}\nTempo: $analyzed/${games.length} analizli',
                         ),
                       ],
                     );
@@ -1973,60 +1985,6 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
               ],
             ),
           ),
-          const SizedBox(height: 12),
-          _MobilePanelCard(
-            child: recentGames.when(
-              data: (games) {
-                final lastGame = games.isEmpty ? null : games.first;
-                final analyzed =
-                    games.where((game) => game.summary != null).length;
-                return Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    const Text(
-                      'Kutuphane hizi',
-                      style: TextStyle(
-                        color: Color(0xFFE8E8E8),
-                        fontSize: 15,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: <Widget>[
-                        _ShellStatusChip(
-                          label: 'Son yukleme',
-                          value: lastGame?.createdAt == null
-                              ? '-'
-                              : _formatTimestamp(lastGame!.createdAt!)
-                                  .split(' • ')
-                                  .first,
-                        ),
-                        _ShellStatusChip(
-                          label: 'Acilis',
-                          value: lastGame?.opening?.eco ?? '-',
-                        ),
-                        _ShellStatusChip(
-                          label: 'Tempo',
-                          value: games.isEmpty
-                              ? '-'
-                              : '$analyzed/${games.length} analizli',
-                        ),
-                      ],
-                    ),
-                  ],
-                );
-              },
-              loading: () => const LinearProgressIndicator(),
-              error: (error, _) => Text(
-                error.toString(),
-                style: const TextStyle(color: Color(0xFFF4B4B4)),
-              ),
-            ),
-          ),
-          const SizedBox(height: 12),
           _buildMobileRecentGamesCard(
             context,
             recentGames: recentGames,
@@ -2148,7 +2106,7 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                             ),
                           ),
                           const SizedBox(height: 14),
-                          ...snapshot.items.take(3).map(
+                          ...snapshot.items.take(2).map(
                                 (item) => Padding(
                                   padding: const EdgeInsets.only(bottom: 8),
                                   child: _MobileInsightCard(
@@ -2202,7 +2160,7 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                             ),
                           ),
                           const SizedBox(height: 12),
-                          ...snapshot.exercises.take(3).map(
+                          ...snapshot.exercises.take(2).map(
                                 (exercise) => Padding(
                                   padding: const EdgeInsets.only(bottom: 8),
                                   child: _MobileInsightCard(
@@ -2317,24 +2275,7 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                   data: (snapshot) => _MobileInsightCard(
                     title: 'Training data',
                     body:
-                        '${snapshot.totalFiles} dosya • ortak ${snapshot.sharedFiles} • kisisel ${snapshot.profileFiles}. En aktif etiket: ${snapshot.topTags.isEmpty ? '-' : snapshot.topTags.first.tag}',
-                  ),
-                  loading: () => const LinearProgressIndicator(),
-                  error: (error, _) => Text(
-                    error.toString(),
-                    style: const TextStyle(color: Color(0xFFF4B4B4)),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                trainingDataIndexSnapshot.when(
-                  data: (snapshot) => _MobileInsightCard(
-                    title: 'Etiket yogunlugu',
-                    body: snapshot.topTags.isEmpty
-                        ? 'Etiket ozetleri henuz olusmadi.'
-                        : snapshot.topTags
-                            .take(3)
-                            .map((tag) => '${tag.tag} (${tag.hits})')
-                            .join(' • '),
+                        '${snapshot.totalFiles} dosya • ortak ${snapshot.sharedFiles} • kisisel ${snapshot.profileFiles}\nEn aktif etiket: ${snapshot.topTags.isEmpty ? '-' : snapshot.topTags.first.tag}\nTema: ${snapshot.topTags.take(3).map((tag) => '${tag.tag} (${tag.hits})').join(' • ')}',
                   ),
                   loading: () => const LinearProgressIndicator(),
                   error: (error, _) => Text(
@@ -2864,7 +2805,7 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                       SizedBox(
                         width: 160,
                         child: _MobileActionPill(
-                          label: 'Aktif oyunu ac',
+                          label: 'Ac',
                           icon: Icons.open_in_new_rounded,
                           onTap: () async {
                             if (activeGame == null) {
@@ -2884,13 +2825,32 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                     ],
                   ),
                   const SizedBox(height: 14),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: <Widget>[
+                      _ShellStatusChip(
+                        label: 'Preset',
+                        value: _mobileBatchPreset.label,
+                      ),
+                      _ShellStatusChip(
+                        label: 'Derinlik',
+                        value: '${_mobileBatchPreset.depth}',
+                      ),
+                      _ShellStatusChip(
+                        label: 'MultiPV',
+                        value: '${_mobileBatchPreset.multiPv}',
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
                   if (queue.isEmpty)
                     const Text(
                       'Toplu analiz icin oyun bulunamadi.',
                       style: TextStyle(color: Color(0xFFD0D5DD)),
                     )
                   else
-                    ...queue.asMap().entries.map(
+                    ...queue.take(4).toList().asMap().entries.map(
                           (entry) => Padding(
                             padding: const EdgeInsets.only(bottom: 8),
                             child: GestureDetector(
@@ -3311,30 +3271,29 @@ class _ShellStatusChip extends StatelessWidget {
         borderRadius: BorderRadius.circular(8),
         border: Border.all(color: const Color(0xFF444444)),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: <Widget>[
-          Text(
-            label,
-            style: const TextStyle(
-              color: Color(0xFF98A2B3),
-              fontSize: 10,
-              fontWeight: FontWeight.w700,
-              height: 1.0,
+      child: RichText(
+        text: TextSpan(
+          children: <InlineSpan>[
+            TextSpan(
+              text: '$label ',
+              style: const TextStyle(
+                color: Color(0xFF98A2B3),
+                fontSize: 10,
+                fontWeight: FontWeight.w700,
+                height: 1.0,
+              ),
             ),
-          ),
-          const SizedBox(height: 1),
-          Text(
-            value,
-            style: const TextStyle(
-              color: Color(0xFFD0D5DD),
-              fontWeight: FontWeight.w700,
-              fontSize: 12,
-              height: 1.0,
+            TextSpan(
+              text: value,
+              style: const TextStyle(
+                color: Color(0xFFD0D5DD),
+                fontWeight: FontWeight.w700,
+                fontSize: 12,
+                height: 1.0,
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

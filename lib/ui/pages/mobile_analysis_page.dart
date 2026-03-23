@@ -664,10 +664,6 @@ class _NotationTab extends StatelessWidget {
     for (var index = 0; index < game!.moves.length; index += 2) {
       rows.add(game!.moves.skip(index).take(2).toList());
     }
-    final selectedMove = currentPly > 0 && currentPly <= game!.moves.length
-        ? game!.moves[currentPly - 1]
-        : null;
-
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
@@ -676,10 +672,10 @@ class _NotationTab extends StatelessWidget {
           runSpacing: 6,
           children: <Widget>[
             _StatusChip(
-              label: 'Hamle',
+              label: 'Secili',
               value: _formatHamleValue(currentPly),
             ),
-            _StatusChip(label: 'Hamle', value: '${game!.moves.length}'),
+            _StatusChip(label: 'Toplam', value: '${game!.moves.length}'),
             _StatusChip(label: 'Not', value: '${annotations.length}'),
             _StatusChip(
               label: 'Varyant',
@@ -696,12 +692,6 @@ class _NotationTab extends StatelessWidget {
             _StatusChip(label: 'Sonuc', value: game!.result ?? '-'),
             _StatusChip(label: 'Tarih', value: _formatDate(game!.createdAt)),
           ],
-        ),
-        const SizedBox(height: 10),
-        _InsightCard(
-          title: 'Pozisyon baglami',
-          body:
-              '${game!.whitePlayer} - ${game!.blackPlayer}\n${game!.opening?.localizedDisplayName ?? 'Acilis tespit edilmedi'}\nSecili hamle: ${selectedMove?.san ?? 'Baslangic'}',
         ),
         const SizedBox(height: 8),
         _InsightCard(
@@ -724,24 +714,6 @@ class _NotationTab extends StatelessWidget {
               : (currentPly > 0 && currentPly <= game!.moves.length
                   ? game!.moves[currentPly - 1].fenAfter
                   : game!.moves.first.fenBefore),
-        ),
-        const SizedBox(height: 10),
-        const Text(
-          'Notasyon',
-          style: TextStyle(
-            color: Color(0xFFF3F3F3),
-            fontSize: 14,
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-        const SizedBox(height: 4),
-        const Text(
-          'Masaustundeki skor kagidi gibi hamlelere dokunarak tahtayi secilen hamle konumuna getirin.',
-          style: TextStyle(
-            color: Color(0xFF9BA3AF),
-            fontSize: 11,
-            height: 1.25,
-          ),
         ),
         const SizedBox(height: 10),
         Container(
@@ -905,7 +877,7 @@ class _NotesTab extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 8),
-          ...lines.take(3).map(
+          ...lines.take(2).map(
                 (line) => Padding(
                   padding: const EdgeInsets.only(bottom: 8),
                   child: _InsightCard(
@@ -930,7 +902,7 @@ class _NotesTab extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 8),
-          ...topMistakes.take(8).map(
+          ...topMistakes.take(5).map(
                 (annotation) => Padding(
                   padding: const EdgeInsets.only(bottom: 6),
                   child: InkWell(
@@ -1088,12 +1060,12 @@ class _ReportTab extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 8),
-          ...summary!.trainingFocus.map(
-            (item) => Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: _InsightCard(title: 'Odak', body: item),
-            ),
-          ),
+          ...summary!.trainingFocus.take(3).map(
+                (item) => Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: _InsightCard(title: 'Odak', body: item),
+                ),
+              ),
         ],
         if (summary!.nextGameRules.isNotEmpty) ...<Widget>[
           const SizedBox(height: 10),
@@ -1127,7 +1099,7 @@ class _ReportTab extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 8),
-          ...summary!.insights.take(6).map(
+          ...summary!.insights.take(3).map(
                 (insight) => Padding(
                   padding: const EdgeInsets.only(bottom: 8),
                   child: _InsightCard(
@@ -1269,7 +1241,7 @@ class _CoachTab extends StatelessWidget {
             const SizedBox(height: 8),
             _InsightCard(
               title: 'Antrenman plani',
-              body: profileCoach!.trainingBlueprint.take(3).join(' • '),
+              body: profileCoach!.trainingBlueprint.take(2).join(' • '),
             ),
           ],
           const SizedBox(height: 8),
