@@ -693,8 +693,8 @@ class _NotationTab extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
         Wrap(
-          spacing: 8,
-          runSpacing: 8,
+          spacing: 6,
+          runSpacing: 6,
           children: <Widget>[
             _StatusChip(label: 'Ply', value: '$currentPly'),
             _StatusChip(label: 'Hamle', value: '${game!.moves.length}'),
@@ -707,34 +707,34 @@ class _NotationTab extends StatelessWidget {
         ),
         const SizedBox(height: 12),
         Wrap(
-          spacing: 8,
-          runSpacing: 8,
+          spacing: 6,
+          runSpacing: 6,
           children: <Widget>[
             _StatusChip(label: 'ECO', value: game!.opening?.eco ?? 'Yerel'),
             _StatusChip(label: 'Sonuc', value: game!.result ?? '-'),
             _StatusChip(label: 'Tarih', value: _formatDate(game!.createdAt)),
           ],
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 10),
         _InsightCard(
           title: 'Pozisyon baglami',
           body:
               '${game!.whitePlayer} - ${game!.blackPlayer}\n${game!.opening?.localizedDisplayName ?? 'Acilis tespit edilmedi'}\nSecili hamle: ${selectedMove?.san ?? 'Baslangic'}',
         ),
-        const SizedBox(height: 10),
+        const SizedBox(height: 8),
         _InsightCard(
           title: 'Hamle omurgasi',
           body:
               'Secili ply: $currentPly • Toplam hamle: ${game!.moves.length}\nMotor notu: ${selectedAnnotation == null ? 'Bekleniyor' : _severityLabel(selectedAnnotation!.severity)}\nVaryant akisi: ${selectedAnalysis?.lines.length ?? 0}',
         ),
-        const SizedBox(height: 10),
+        const SizedBox(height: 8),
         _SelectedMoveMiniBar(
           annotation: selectedAnnotation,
           fallbackLabel: currentPly <= 0
               ? 'Baslangic pozisyonu secili.'
               : 'Bu ply icin motor notu henuz olusmadi.',
         ),
-        const SizedBox(height: 10),
+        const SizedBox(height: 8),
         _VariationStrip(
           analysis: selectedAnalysis,
           fallbackFen: game!.moves.isEmpty
@@ -743,27 +743,31 @@ class _NotationTab extends StatelessWidget {
                   ? game!.moves[currentPly - 1].fenAfter
                   : game!.moves.first.fenBefore),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 10),
         const Text(
           'Notasyon',
           style: TextStyle(
             color: Color(0xFFF3F3F3),
-            fontSize: 15,
+            fontSize: 14,
             fontWeight: FontWeight.w700,
           ),
         ),
-        const SizedBox(height: 6),
+        const SizedBox(height: 4),
         const Text(
           'Masaustundeki skor kagidi gibi hamlelere dokunarak tahtayi secilen ply konumuna getirin.',
-          style: TextStyle(color: Color(0xFF9BA3AF)),
+          style: TextStyle(
+            color: Color(0xFF9BA3AF),
+            fontSize: 11,
+            height: 1.25,
+          ),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 10),
         Container(
           width: double.infinity,
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
           decoration: BoxDecoration(
             color: const Color(0xFF202020),
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(10),
             border: Border.all(color: const Color(0xFF353535)),
           ),
           child: const Row(
@@ -800,13 +804,13 @@ class _NotationTab extends StatelessWidget {
             ],
           ),
         ),
-        const SizedBox(height: 10),
+        const SizedBox(height: 8),
         Container(
           width: double.infinity,
-          padding: const EdgeInsets.all(14),
+          padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
             color: const Color(0xFF2A2A2A),
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(12),
             border: Border.all(color: const Color(0xFF3A3A3A)),
           ),
           child: Column(
@@ -817,7 +821,7 @@ class _NotationTab extends StatelessWidget {
               final black = pair.length > 1 ? pair[1] : null;
               return Padding(
                 padding: EdgeInsets.only(
-                  bottom: entry.key == rows.length - 1 ? 0 : 8,
+                  bottom: entry.key == rows.length - 1 ? 0 : 6,
                 ),
                 child: Row(
                   children: <Widget>[
@@ -887,8 +891,8 @@ class _NotesTab extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
         Wrap(
-          spacing: 8,
-          runSpacing: 8,
+          spacing: 6,
+          runSpacing: 6,
           children: <Widget>[
             _StatusChip(label: 'Varyant', value: '${lines.length}'),
             _StatusChip(label: 'Kritik', value: '${topMistakes.length}'),
@@ -901,7 +905,7 @@ class _NotesTab extends StatelessWidget {
           ],
         ),
         if (topMistakes.isNotEmpty) ...<Widget>[
-          const SizedBox(height: 12),
+          const SizedBox(height: 10),
           _InsightCard(
             title: 'En buyuk kayip',
             body:
@@ -909,16 +913,16 @@ class _NotesTab extends StatelessWidget {
           ),
         ],
         if (lines.isNotEmpty) ...<Widget>[
-          const SizedBox(height: 12),
+          const SizedBox(height: 10),
           const Text(
             'Motor varyantlari',
             style: TextStyle(
               color: Color(0xFFF3F3F3),
-              fontSize: 15,
+              fontSize: 14,
               fontWeight: FontWeight.w700,
             ),
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 8),
           ...lines.take(3).map(
                 (line) => Padding(
                   padding: const EdgeInsets.only(bottom: 8),
@@ -932,29 +936,29 @@ class _NotesTab extends StatelessWidget {
                   ),
                 ),
               ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 8),
         ],
         if (topMistakes.isNotEmpty) ...<Widget>[
           const Text(
             'Kritik hamleler',
             style: TextStyle(
               color: Color(0xFFF3F3F3),
-              fontSize: 15,
+              fontSize: 14,
               fontWeight: FontWeight.w700,
             ),
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 8),
           ...topMistakes.take(8).map(
                 (annotation) => Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
+                  padding: const EdgeInsets.only(bottom: 6),
                   child: InkWell(
                     onTap: () => onJumpToPly(annotation.ply),
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(10),
                     child: Container(
-                      padding: const EdgeInsets.all(12),
+                      padding: const EdgeInsets.all(10),
                       decoration: BoxDecoration(
                         color: const Color(0xFF2A2A2A),
-                        borderRadius: BorderRadius.circular(12),
+                        borderRadius: BorderRadius.circular(10),
                         border: Border.all(color: const Color(0xFF3A3A3A)),
                       ),
                       child: Row(
@@ -966,7 +970,7 @@ class _NotesTab extends StatelessWidget {
                             alignment: Alignment.center,
                             decoration: BoxDecoration(
                               color: const Color(0xFF213836),
-                              borderRadius: BorderRadius.circular(10),
+                              borderRadius: BorderRadius.circular(8),
                             ),
                             child: Text(
                               '${annotation.ply}',
@@ -986,14 +990,17 @@ class _NotesTab extends StatelessWidget {
                                   style: const TextStyle(
                                     color: Color(0xFFF3F3F3),
                                     fontWeight: FontWeight.w700,
+                                    fontSize: 12,
+                                    height: 1.15,
                                   ),
                                 ),
-                                const SizedBox(height: 4),
+                                const SizedBox(height: 3),
                                 Text(
                                   annotation.note,
                                   style: const TextStyle(
                                     color: Color(0xFFD5D7DB),
-                                    height: 1.35,
+                                    fontSize: 11,
+                                    height: 1.3,
                                   ),
                                 ),
                               ],
@@ -1094,11 +1101,11 @@ class _ReportTab extends StatelessWidget {
             'Calisma odagi',
             style: TextStyle(
               color: Color(0xFFF3F3F3),
-              fontSize: 15,
+              fontSize: 14,
               fontWeight: FontWeight.w700,
             ),
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 8),
           ...summary!.trainingFocus.map(
             (item) => Padding(
               padding: const EdgeInsets.only(bottom: 8),
@@ -1112,11 +1119,11 @@ class _ReportTab extends StatelessWidget {
             'Sonraki oyun kurallari',
             style: TextStyle(
               color: Color(0xFFF3F3F3),
-              fontSize: 15,
+              fontSize: 14,
               fontWeight: FontWeight.w700,
             ),
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 8),
           ...summary!.nextGameRules.take(4).map(
                 (rule) => Padding(
                   padding: const EdgeInsets.only(bottom: 8),
@@ -1133,11 +1140,11 @@ class _ReportTab extends StatelessWidget {
             'Antrenor notlari',
             style: TextStyle(
               color: Color(0xFFF3F3F3),
-              fontSize: 15,
+              fontSize: 14,
               fontWeight: FontWeight.w700,
             ),
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 8),
           ...summary!.insights.take(6).map(
                 (insight) => Padding(
                   padding: const EdgeInsets.only(bottom: 8),
@@ -1595,10 +1602,10 @@ class _PanelCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: const Color(0xFF2A2A2A),
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(12),
         border: Border.all(color: const Color(0xFF3A3A3A)),
       ),
       child: Column(
@@ -1609,11 +1616,11 @@ class _PanelCard extends StatelessWidget {
               title!,
               style: const TextStyle(
                 color: Color(0xFFF3F3F3),
-                fontSize: 15,
+                fontSize: 14,
                 fontWeight: FontWeight.w700,
               ),
             ),
-            const SizedBox(height: 14),
+            const SizedBox(height: 10),
           ],
           child,
         ],
@@ -1869,10 +1876,10 @@ class _InsightCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
         color: const Color(0xFF353535),
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(8),
         border: Border.all(color: const Color(0xFF454545)),
       ),
       child: Column(
@@ -1883,14 +1890,17 @@ class _InsightCard extends StatelessWidget {
             style: const TextStyle(
               color: Color(0xFFF3F3F3),
               fontWeight: FontWeight.w700,
+              fontSize: 12,
+              height: 1.1,
             ),
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: 4),
           Text(
             body,
             style: const TextStyle(
               color: Color(0xFFD5D7DB),
-              height: 1.35,
+              fontSize: 11,
+              height: 1.28,
             ),
           ),
         ],
@@ -1915,10 +1925,10 @@ class _SelectedMoveMiniBar extends StatelessWidget {
         : _severityColor(annotation!.severity).withValues(alpha: 0.55);
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
         color: const Color(0xFF2A2A2A),
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(10),
         border: Border.all(color: borderColor),
       ),
       child: annotation == null
@@ -1926,15 +1936,16 @@ class _SelectedMoveMiniBar extends StatelessWidget {
               fallbackLabel,
               style: const TextStyle(
                 color: Color(0xFFD5D7DB),
-                height: 1.35,
+                fontSize: 11,
+                height: 1.28,
               ),
             )
           : Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
                 Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
+                  spacing: 6,
+                  runSpacing: 6,
                   children: <Widget>[
                     _StatusChip(
                       label: 'Hamle',
@@ -1955,12 +1966,13 @@ class _SelectedMoveMiniBar extends StatelessWidget {
                     ),
                   ],
                 ),
-                const SizedBox(height: 10),
+                const SizedBox(height: 8),
                 Text(
                   annotation!.note,
                   style: const TextStyle(
                     color: Color(0xFFD5D7DB),
-                    height: 1.35,
+                    fontSize: 11,
+                    height: 1.28,
                   ),
                 ),
               ],
@@ -1989,11 +2001,11 @@ class _VariationStrip extends StatelessWidget {
     }
 
     return SizedBox(
-      height: 104,
+      height: 96,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         itemCount: lines.length,
-        separatorBuilder: (_, __) => const SizedBox(width: 8),
+        separatorBuilder: (_, __) => const SizedBox(width: 6),
         itemBuilder: (context, index) {
           final line = lines[index];
           final featured = index == 0;
@@ -2002,12 +2014,12 @@ class _VariationStrip extends StatelessWidget {
             line.principalVariation,
           );
           return Container(
-            width: 256,
-            padding: const EdgeInsets.all(12),
+            width: 236,
+            padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
               color:
                   featured ? const Color(0xFF213836) : const Color(0xFF2A2A2A),
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(10),
               border: Border.all(
                 color: featured
                     ? const Color(0xFF3FC9BC)
@@ -2024,20 +2036,22 @@ class _VariationStrip extends StatelessWidget {
                         ? const Color(0xFFB7F0EA)
                         : const Color(0xFFF3F3F3),
                     fontWeight: FontWeight.w800,
+                    fontSize: 12,
+                    height: 1.0,
                   ),
                 ),
-                const SizedBox(height: 4),
+                const SizedBox(height: 3),
                 Text(
                   'd${line.depth} • ${line.principalVariation.length} hamle',
                   style: TextStyle(
                     color: featured
                         ? const Color(0xFFD5FFFA)
                         : const Color(0xFF9BA3AF),
-                    fontSize: 11,
+                    fontSize: 10,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
-                const SizedBox(height: 6),
+                const SizedBox(height: 4),
                 Text(
                   preview,
                   maxLines: 3,
@@ -2046,7 +2060,8 @@ class _VariationStrip extends StatelessWidget {
                     color: featured
                         ? const Color(0xFFEAFDFC)
                         : const Color(0xFFD5D7DB),
-                    height: 1.3,
+                    fontSize: 11,
+                    height: 1.22,
                   ),
                 ),
               ],

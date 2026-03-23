@@ -3646,10 +3646,10 @@ class _MobileMetricCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
         color: const Color(0xFF353535),
-        borderRadius: BorderRadius.circular(9),
+        borderRadius: BorderRadius.circular(8),
         border: Border.all(color: const Color(0xFF434343)),
       ),
       child: Column(
@@ -3660,9 +3660,11 @@ class _MobileMetricCard extends StatelessWidget {
             style: const TextStyle(
               color: Color(0xFFE8E8E8),
               fontWeight: FontWeight.w700,
+              fontSize: 12,
+              height: 1.1,
             ),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 10),
           ...rows.map(
             (row) => _MobileSummaryRow(
               label: row.key,
@@ -3688,10 +3690,10 @@ class _MobileInsightCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(11),
+      padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
         color: const Color(0xFF353535),
-        borderRadius: BorderRadius.circular(9),
+        borderRadius: BorderRadius.circular(8),
         border: Border.all(color: const Color(0xFF434343)),
       ),
       child: Column(
@@ -3702,14 +3704,17 @@ class _MobileInsightCard extends StatelessWidget {
             style: const TextStyle(
               color: Color(0xFFE8E8E8),
               fontWeight: FontWeight.w700,
+              fontSize: 12,
+              height: 1.1,
             ),
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: 4),
           Text(
             body,
             style: const TextStyle(
               color: Color(0xFFD0D5DD),
-              height: 1.45,
+              fontSize: 11,
+              height: 1.28,
             ),
           ),
         ],
