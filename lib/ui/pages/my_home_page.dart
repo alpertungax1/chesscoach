@@ -1027,6 +1027,9 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
     final activeGame = analysisState.game;
     final headerTitle = activeGame?.localizedTitle ?? 'Oyun secilmedi';
     final trainingDataSnapshot = trainingDataIndexSnapshot.valueOrNull;
+    final shellSubline = currentProfile == null
+        ? 'Desktop Training Workspace'
+        : 'Desktop Workspace • ${currentProfile.displayName}';
     final activeSectionLabel = switch (_mobileSection) {
       _MobileShellSection.desk => 'Masa',
       _MobileShellSection.batch => 'Coklu Analiz',
@@ -1042,24 +1045,117 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
         child: Column(
           children: <Widget>[
             Container(
-              padding: const EdgeInsets.fromLTRB(18, 14, 18, 14),
+              padding: const EdgeInsets.fromLTRB(18, 12, 18, 14),
               decoration: const BoxDecoration(
                 color: headerBackground,
                 border: Border(
                   bottom: BorderSide(color: shellBorder),
                 ),
               ),
-              child: Row(
+              child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
-                  Expanded(
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: <Widget>[
+                            _MobileShellBrand(
+                              displayName: currentProfile?.displayName,
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              shellSubline,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                color: Color(0xFF7F8A9A),
+                                fontSize: 11,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Row(
+                        children: <Widget>[
+                          _ShellStatusChip(
+                            label: 'Profil',
+                            value: currentProfile?.authProvider ?? 'Yerel',
+                          ),
+                          const SizedBox(width: 8),
+                          IconButton(
+                            tooltip: 'Cikis yap',
+                            style: IconButton.styleFrom(
+                              backgroundColor: shellSurface,
+                              foregroundColor: const Color(0xFFE8E8E8),
+                              side: const BorderSide(color: shellBorder),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                            ),
+                            onPressed: () async {
+                              await ref.read(authProvider.notifier).logout();
+                            },
+                            icon: const Icon(
+                              Icons.logout_rounded,
+                              color: Color(0xFFE8E8E8),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF202020),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: shellBorder),
+                    ),
+                    child: Row(
+                      children: <Widget>[
+                        const Icon(
+                          Icons.space_dashboard_outlined,
+                          color: Color(0xFF3FC9BC),
+                          size: 16,
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            '$activeSectionLabel • ${activeGame == null ? 'Hazir masa' : 'Aktif oyun'}',
+                            style: const TextStyle(
+                              color: Color(0xFFE8E8E8),
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                        _ShellStatusChip(
+                          label: 'Mod',
+                          value: _mobileSection == _MobileShellSection.batch
+                              ? _mobileBatchPreset.label
+                              : 'Tekil',
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: shellSurface,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: shellBorder),
+                    ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: <Widget>[
-                        _MobileShellBrand(
-                          displayName: currentProfile?.displayName,
-                        ),
-                        const SizedBox(height: 10),
                         Wrap(
                           spacing: 8,
                           runSpacing: 8,
@@ -1075,6 +1171,12 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                             _ShellStatusChip(
                               label: 'Motor',
                               value: isEngineReady ? 'Hazir' : 'Bekliyor',
+                            ),
+                            _ShellStatusChip(
+                              label: 'Kutuphane',
+                              value: recentGames.valueOrNull == null
+                                  ? '-'
+                                  : '${recentGames.valueOrNull!.length}',
                             ),
                           ],
                         ),
@@ -1158,25 +1260,6 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                       ],
                     ),
                   ),
-                  const SizedBox(width: 12),
-                  IconButton(
-                    tooltip: 'Cikis yap',
-                    style: IconButton.styleFrom(
-                      backgroundColor: shellSurface,
-                      foregroundColor: const Color(0xFFE8E8E8),
-                      side: const BorderSide(color: shellBorder),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                    ),
-                    onPressed: () async {
-                      await ref.read(authProvider.notifier).logout();
-                    },
-                    icon: const Icon(
-                      Icons.logout_rounded,
-                      color: Color(0xFFE8E8E8),
-                    ),
-                  ),
                 ],
               ),
             ),
@@ -1200,7 +1283,10 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                     padding: const EdgeInsets.fromLTRB(12, 12, 12, 14),
                     children: <Widget>[
                       Container(
-                        padding: const EdgeInsets.all(8),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 6,
+                        ),
                         decoration: BoxDecoration(
                           color: const Color(0xFF202020),
                           borderRadius: BorderRadius.circular(12),
@@ -1276,7 +1362,10 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                       ),
                       const SizedBox(height: 12),
                       Container(
-                        padding: const EdgeInsets.all(8),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 6,
+                        ),
                         decoration: BoxDecoration(
                           color: const Color(0xFF202020),
                           borderRadius: BorderRadius.circular(12),
@@ -3309,10 +3398,10 @@ class _MobileNavButton extends StatelessWidget {
       child: GestureDetector(
         onTap: onTap,
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
           decoration: BoxDecoration(
             color: selected ? const Color(0xFF213836) : const Color(0xFF252525),
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: BorderRadius.circular(9),
             border: Border.all(
               color:
                   selected ? const Color(0xFF3FC9BC) : const Color(0xFF353535),
@@ -3336,7 +3425,7 @@ class _MobileNavButton extends StatelessWidget {
                       ? const Color(0xFF3FC9BC)
                       : const Color(0xFFD0D5DD),
                   fontWeight: FontWeight.w700,
-                  fontSize: 13,
+                  fontSize: 12,
                 ),
               ),
             ],
@@ -3373,9 +3462,9 @@ class _MobileActionPill extends StatelessWidget {
           side: BorderSide(
             color: filled ? const Color(0xFF3FC9BC) : const Color(0xFF3A3A3A),
           ),
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 9),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: BorderRadius.circular(9),
           ),
         ),
         onPressed: onTap,
@@ -3387,7 +3476,7 @@ class _MobileActionPill extends StatelessWidget {
             Text(
               label,
               style: TextStyle(
-                fontSize: 13,
+                fontSize: 12,
                 fontWeight: filled ? FontWeight.w700 : FontWeight.w600,
               ),
             ),
