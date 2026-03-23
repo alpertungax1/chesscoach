@@ -301,7 +301,7 @@ class _AuthBrand extends StatelessWidget {
               ),
             ),
             Text(
-              'Desktop Training Workspace',
+              'Mobil Training Workspace',
               style: TextStyle(
                 color: Color(0xFF98A2B3),
                 fontSize: 12,

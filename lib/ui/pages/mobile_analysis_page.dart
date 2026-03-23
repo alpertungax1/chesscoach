@@ -122,7 +122,7 @@ class _MobileAnalysisPageState extends ConsumerState<MobileAnalysisPage> {
                   ),
                   Text(
                     game == null
-                        ? 'Desktop Workspace • Detayli Analiz'
+                        ? 'Mobil Workspace • Detayli Analiz'
                         : '$openingLabel • $ecoLabel',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -557,59 +557,71 @@ class _ShellHeaderCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          Wrap(
-            spacing: 6,
-            runSpacing: 6,
+          Row(
             children: <Widget>[
-              const _StatusChip(label: 'Motor', value: 'Hazir'),
-              _StatusChip(
-                label: 'Analiz',
-                value: state.isAnalyzing ? 'Calisiyor' : 'Beklemede',
-                accent: state.isAnalyzing,
+              Expanded(
+                child: Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: <Widget>[
+                    const _StatusChip(label: 'Motor', value: 'Hazir'),
+                    _StatusChip(
+                      label: 'Analiz',
+                      value: state.isAnalyzing ? 'Calisiyor' : 'Beklemede',
+                      accent: state.isAnalyzing,
+                    ),
+                    _StatusChip(label: 'Acilis', value: ecoLabel),
+                    if (game?.result != null && game!.result!.isNotEmpty)
+                      _StatusChip(label: 'Sonuc', value: game!.result!),
+                  ],
+                ),
               ),
-              _StatusChip(label: 'Acilis', value: ecoLabel),
-              if (game?.result != null && game!.result!.isNotEmpty)
-                _StatusChip(label: 'Sonuc', value: game!.result!),
+              const SizedBox(width: 8),
+              _ActionButton(
+                icon: Icons.folder_open_rounded,
+                label: 'PGN',
+                onPressed: onImportPgn,
+              ),
             ],
           ),
           const SizedBox(height: 8),
-          Text(
-            game?.localizedTitle ?? 'Oyun secilmedi',
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              color: Color(0xFFF3F3F3),
-              fontSize: 14,
-              fontWeight: FontWeight.w800,
-              height: 1.05,
-            ),
-          ),
-          const SizedBox(height: 3),
-          Text(
-            selectedMoveLabel,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              color: Color(0xFFD5D7DB),
-              fontSize: 11,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 6,
-            runSpacing: 6,
+          Row(
             children: <Widget>[
-              _ActionButton(
-                icon: Icons.folder_open_rounded,
-                label: 'PGN Ac',
-                onPressed: onImportPgn,
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text(
+                      game?.localizedTitle ?? 'Oyun secilmedi',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: Color(0xFFF3F3F3),
+                        fontSize: 13,
+                        fontWeight: FontWeight.w800,
+                        height: 1.05,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      selectedMoveLabel,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: Color(0xFFD5D7DB),
+                        fontSize: 10,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
               ),
+              const SizedBox(width: 8),
               _ActionButton(
                 icon: state.isAnalyzing
                     ? Icons.stop_circle_outlined
                     : Icons.play_circle_outline_rounded,
-                label: state.isAnalyzing ? 'Durdur' : 'Analizi ac',
+                label: state.isAnalyzing ? 'Durdur' : 'Analiz',
                 primary: true,
                 onPressed: onAnalyze,
               ),

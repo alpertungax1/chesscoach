@@ -1120,80 +1120,67 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
       ),
       body: Padding(
         padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            color: shellSurface,
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: shellBorder),
-            boxShadow: const <BoxShadow>[
-              BoxShadow(
-                color: Color(0x14000000),
-                blurRadius: 18,
-                offset: Offset(0, 8),
-              ),
-            ],
-          ),
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
-            children: <Widget>[
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  color: const Color(0xFF202020),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: shellBorder),
-                ),
-                child: Row(
-                  children: <Widget>[
-                    const Icon(
-                      Icons.space_dashboard_outlined,
-                      color: Color(0xFF3FC9BC),
-                      size: 16,
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        '$activeSectionLabel • ${activeGame == null ? 'Hazir masa' : 'Aktif oyun'}',
-                        style: const TextStyle(
-                          color: Color(0xFFE8E8E8),
-                          fontWeight: FontWeight.w700,
+        child: ListView(
+          padding: EdgeInsets.zero,
+          children: <Widget>[
+            _MobilePanelCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Row(
+                    children: <Widget>[
+                      Icon(
+                        _mobileSection == _MobileShellSection.desk
+                            ? Icons.grid_view_rounded
+                            : _mobileSection == _MobileShellSection.batch
+                                ? Icons.auto_graph_rounded
+                                : _mobileSection == _MobileShellSection.coach
+                                    ? Icons.forum_outlined
+                                    : _mobileSection ==
+                                            _MobileShellSection.games
+                                        ? Icons.menu_book_rounded
+                                        : _mobileSection ==
+                                                _MobileShellSection.puzzle
+                                            ? Icons.extension_rounded
+                                            : Icons.settings_outlined,
+                        color: accent,
+                        size: 18,
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          '$activeSectionLabel • ${activeGame == null ? 'Hazir masa' : 'Aktif oyun'}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: Color(0xFFE8E8E8),
+                            fontWeight: FontWeight.w700,
+                            fontSize: 14,
+                          ),
                         ),
                       ),
-                    ),
-                    _ShellStatusChip(
-                      label: 'Mod',
-                      value: _mobileSection == _MobileShellSection.batch
-                          ? _mobileBatchPreset.label
-                          : 'Tekil',
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 12),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 8,
-                  vertical: 6,
-                ),
-                decoration: BoxDecoration(
-                  color: const Color(0xFF202020),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: shellBorder),
-                ),
-                child: SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: Row(
+                      _ShellStatusChip(
+                        label: 'Mod',
+                        value: _mobileSection == _MobileShellSection.batch
+                            ? _mobileBatchPreset.label
+                            : 'Tekil',
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
                     children: <Widget>[
                       _MobileActionPill(
-                        label: 'Dosya Ac',
+                        label: 'PGN',
                         icon: Icons.folder_open_rounded,
                         onTap: () async {
                           await controller.pickAndImportPgn();
                         },
                       ),
                       _MobileActionPill(
-                        label: 'Detayli Analiz',
+                        label: 'Analiz',
                         icon: Icons.open_in_new_rounded,
                         filled: true,
                         onTap: () async {
@@ -1220,31 +1207,31 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                         ),
                     ],
                   ),
-                ),
+                ],
               ),
-              const SizedBox(height: 12),
-              ..._buildMobileSectionContent(
-                context,
-                controller: controller,
-                analysisState: analysisState,
-                recentGames: recentGames,
-                selectedPeriod: selectedPeriod,
-                progressSnapshot: progressSnapshot,
-                openingSnapshot: openingSnapshot,
-                weeklyPlan: weeklyPlan,
-                weeklyReport: weeklyReport,
-                puzzleFocusSnapshot: puzzleFocusSnapshot,
-                profileCoachSnapshot: profileCoachSnapshot,
-                gmPuzzleWorkspaceSnapshot: gmPuzzleWorkspaceSnapshot,
-                trainingDataIndexSnapshot: trainingDataIndexSnapshot,
-                syncState: syncState,
-                isEngineReady: isEngineReady,
-                headerTitle: headerTitle,
-                accent: accent,
-                activeGame: activeGame,
-              ),
-            ],
-          ),
+            ),
+            const SizedBox(height: 12),
+            ..._buildMobileSectionContent(
+              context,
+              controller: controller,
+              analysisState: analysisState,
+              recentGames: recentGames,
+              selectedPeriod: selectedPeriod,
+              progressSnapshot: progressSnapshot,
+              openingSnapshot: openingSnapshot,
+              weeklyPlan: weeklyPlan,
+              weeklyReport: weeklyReport,
+              puzzleFocusSnapshot: puzzleFocusSnapshot,
+              profileCoachSnapshot: profileCoachSnapshot,
+              gmPuzzleWorkspaceSnapshot: gmPuzzleWorkspaceSnapshot,
+              trainingDataIndexSnapshot: trainingDataIndexSnapshot,
+              syncState: syncState,
+              isEngineReady: isEngineReady,
+              headerTitle: headerTitle,
+              accent: accent,
+              activeGame: activeGame,
+            ),
+          ],
         ),
       ),
     );
@@ -1761,61 +1748,6 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
     required Color accent,
     required StoredGame? activeGame,
   }) {
-    final introBanner = Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: 12,
-        vertical: 10,
-      ),
-      decoration: BoxDecoration(
-        color: const Color(0xFF242424),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFF353535)),
-      ),
-      child: Row(
-        children: <Widget>[
-          Icon(
-            _mobileSection == _MobileShellSection.desk
-                ? Icons.dashboard_outlined
-                : _mobileSection == _MobileShellSection.batch
-                    ? Icons.analytics_outlined
-                    : _mobileSection == _MobileShellSection.coach
-                        ? Icons.forum_outlined
-                        : _mobileSection == _MobileShellSection.games
-                            ? Icons.collections_bookmark_outlined
-                            : _mobileSection == _MobileShellSection.puzzle
-                                ? Icons.extension_outlined
-                                : Icons.settings_outlined,
-            color: const Color(0xFF3FC9BC),
-            size: 18,
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(
-              switch (_mobileSection) {
-                _MobileShellSection.desk => 'Masa workspace mobil yerlesimi',
-                _MobileShellSection.batch => 'Coklu analiz kontrol paneli',
-                _MobileShellSection.coach => 'Antrenor ve plan paneli',
-                _MobileShellSection.games => 'Oyun kutuphanesi ve gecisler',
-                _MobileShellSection.puzzle => 'Puzzle ve odak alani',
-                _MobileShellSection.settings => 'Profil ve sistem ayarlari',
-              },
-              style: const TextStyle(
-                color: Color(0xFFE8E8E8),
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ),
-          const SizedBox(width: 8),
-          _ShellStatusChip(
-            label: 'Mod',
-            value: _mobileSection == _MobileShellSection.batch
-                ? _mobileBatchPreset.label
-                : 'Hazir',
-          ),
-        ],
-      ),
-    );
-
     final deskPanels = <Widget>[
       _buildMobileOverviewCard(
         context,
@@ -1854,11 +1786,9 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
 
     switch (_mobileSection) {
       case _MobileShellSection.desk:
-        return <Widget>[introBanner, const SizedBox(height: 12), ...deskPanels];
+        return deskPanels;
       case _MobileShellSection.batch:
         return <Widget>[
-          introBanner,
-          const SizedBox(height: 12),
           _buildMobileBatchWorkspace(
             context,
             controller: controller,
@@ -1877,8 +1807,6 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
         ];
       case _MobileShellSection.coach:
         return <Widget>[
-          introBanner,
-          const SizedBox(height: 12),
           _MobilePanelCard(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -2000,8 +1928,6 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
         ];
       case _MobileShellSection.games:
         return <Widget>[
-          introBanner,
-          const SizedBox(height: 12),
           _MobilePanelCard(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -2126,8 +2052,6 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
         ];
       case _MobileShellSection.puzzle:
         return <Widget>[
-          introBanner,
-          const SizedBox(height: 12),
           _MobilePanelCard(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -2303,8 +2227,6 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
         ];
       case _MobileShellSection.settings:
         return <Widget>[
-          introBanner,
-          const SizedBox(height: 12),
           _MobilePanelCard(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -2646,100 +2568,65 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
               children: activeGameMeta,
             ),
           ],
-          const SizedBox(height: 18),
+          const SizedBox(height: 12),
           Text(
             headerTitle,
             style: const TextStyle(
               color: Color(0xFFE8E8E8),
-              fontSize: 20,
+              fontSize: 18,
               fontWeight: FontWeight.w700,
             ),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 6),
           Text(
             progressSnapshot.valueOrNull?.headline ??
                 'Tum zamanlar icinde oyun kalitesi toparlaniyor.',
             style: const TextStyle(
               color: Color(0xFFD0D5DD),
-              height: 1.5,
+              height: 1.35,
             ),
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
           ),
-          const SizedBox(height: 6),
-          Text(
-            openingSnapshot.valueOrNull?.headline ??
-                'Acilis ve plan katmani secilen pencereye gore burada ozetlenir.',
-            style: const TextStyle(
-              color: Color(0xFF98A2B3),
-              height: 1.5,
-            ),
-          ),
-          const SizedBox(height: 16),
-          _MobileMetricCard(
-            title: 'Calisma ozet karti',
-            rows: <MapEntry<String, String>>[
-              MapEntry('Pencere', progress?.periodLabel ?? 'Tum zamanlar'),
-              MapEntry(
-                'Acilis odagi',
-                opening?.weakestOpening == null
-                    ? 'Acilis sabit'
-                    : '${opening!.weakestOpening!.eco} ${opening.weakestOpening!.openingName}',
-              ),
-              MapEntry(
-                'Zayif faz',
-                progress == null ? '-' : _phaseLabel(progress.weakestPhase),
-              ),
-              MapEntry(
-                'Toplam notasyon',
-                progress == null ? '-' : '${progress.totalAnnotatedMoves}',
-              ),
-            ],
-          ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 12),
           Wrap(
             spacing: 10,
             runSpacing: 10,
             children: <Widget>[
-              SizedBox(
-                width: 150,
-                child: _MobileInsightCard(
-                  title: 'Gelisim sinyali',
-                  body: progress == null
-                      ? 'Yeterli analizli oyun yok. Ilk odak temiz veri birikimi olmali.'
-                      : '${progress.isImproving ? 'Toparlaniyor' : 'Dagiliyor'} • ${_formatCplDelta(progress.trendDelta)} • Agir hata ${_formatTrendPercent(progress.blunderTrendDelta)}',
-                ),
+              _ShellStatusChip(
+                label: 'Pencere',
+                value: progress?.periodLabel ?? 'Tum zamanlar',
               ),
-              SizedBox(
-                width: 150,
-                child: _MobileInsightCard(
-                  title: 'Sonraki tekrar',
-                  body: progress?.recommendations.firstOrNull ??
-                      opening?.recommendations.firstOrNull ??
-                      'Bir model oyun ve kisa varyant notu ile masa ritmini koru.',
-                ),
+              _ShellStatusChip(
+                label: 'Acilis',
+                value: opening?.weakestOpening == null
+                    ? 'Sabit'
+                    : opening!.weakestOpening!.eco,
+              ),
+              _ShellStatusChip(
+                label: 'Zayif faz',
+                value:
+                    progress == null ? '-' : _phaseLabel(progress.weakestPhase),
+              ),
+              _ShellStatusChip(
+                label: 'Notasyon',
+                value:
+                    progress == null ? '-' : '${progress.totalAnnotatedMoves}',
               ),
             ],
           ),
-          const SizedBox(height: 18),
+          const SizedBox(height: 10),
+          _MobileInsightCard(
+            title: 'Sonraki tekrar',
+            body: progress?.recommendations.firstOrNull ??
+                opening?.recommendations.firstOrNull ??
+                'Bir model oyun ve kisa varyant notu ile masa ritmini koru.',
+          ),
+          const SizedBox(height: 12),
           Wrap(
             spacing: 10,
             runSpacing: 10,
             children: <Widget>[
-              SizedBox(
-                width: 150,
-                child: _MobileActionPill(
-                  label: 'PGN yukle',
-                  icon: Icons.file_open_rounded,
-                  onTap: () async => controller.pickAndImportPgn(),
-                ),
-              ),
-              SizedBox(
-                width: 150,
-                child: _MobileActionPill(
-                  label: 'Ornek oyun',
-                  icon: Icons.sports_esports_rounded,
-                  onTap: () async => controller.loadDemoGame(),
-                ),
-              ),
               SizedBox(
                 width: double.infinity,
                 child: FilledButton(
@@ -2769,7 +2656,7 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                     }
                   },
                   child: const Text(
-                    'Detayli Analizi Ac',
+                    'Detayli analizi ac',
                     style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
                   ),
                 ),
@@ -3300,8 +3187,8 @@ class _MobileShellBrand extends StatelessWidget {
               ),
               Text(
                 displayName == null
-                    ? 'Desktop Training Workspace'
-                    : 'Desktop Workspace • $displayName',
+                    ? 'Mobil Training Workspace'
+                    : 'Mobil Workspace • $displayName',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
