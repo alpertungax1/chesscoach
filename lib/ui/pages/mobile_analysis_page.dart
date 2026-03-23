@@ -112,7 +112,7 @@ class _MobileAnalysisPageState extends ConsumerState<MobileAnalysisPage> {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      fontSize: 16,
+                      fontSize: 15,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
@@ -123,7 +123,7 @@ class _MobileAnalysisPageState extends ConsumerState<MobileAnalysisPage> {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
-                      fontSize: 12,
+                      fontSize: 11,
                       color: Color(0xFF9BA3AF),
                     ),
                   ),
@@ -547,7 +547,7 @@ class _ShellHeaderCard extends StatelessWidget {
                       'ChessCoach',
                       style: TextStyle(
                         color: Color(0xFFF3F3F3),
-                        fontSize: 16,
+                        fontSize: 15,
                         fontWeight: FontWeight.w800,
                       ),
                     ),
@@ -559,7 +559,7 @@ class _ShellHeaderCard extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
                         color: Color(0xFF9BA3AF),
-                        fontSize: 12,
+                        fontSize: 11,
                       ),
                     ),
                   ],
@@ -601,9 +601,9 @@ class _ShellHeaderCard extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
                     color: Color(0xFFF3F3F3),
-                    fontSize: 20,
+                    fontSize: 18,
                     fontWeight: FontWeight.w800,
-                    height: 1.15,
+                    height: 1.08,
                   ),
                 ),
                 const SizedBox(height: 8),
@@ -613,7 +613,7 @@ class _ShellHeaderCard extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
                     color: Color(0xFFD5D7DB),
-                    fontSize: 13,
+                    fontSize: 12,
                     fontWeight: FontWeight.w600,
                   ),
                 ),

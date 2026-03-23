@@ -158,7 +158,7 @@ class _MobileAuthGatePageState extends ConsumerState<MobileAuthGatePage> {
                                     ?.copyWith(
                                       color: const Color(0xFFE8E8E8),
                                       fontWeight: FontWeight.w800,
-                                      height: 1.05,
+                                      height: 0.98,
                                     ),
                               ),
                               const SizedBox(height: 8),
@@ -169,7 +169,7 @@ class _MobileAuthGatePageState extends ConsumerState<MobileAuthGatePage> {
                                     .bodyMedium
                                     ?.copyWith(
                                       color: const Color(0xFF98A2B3),
-                                      height: 1.45,
+                                      height: 1.35,
                                     ),
                               ),
                               const SizedBox(height: 12),

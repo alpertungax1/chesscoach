@@ -1198,7 +1198,7 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                                 overflow: TextOverflow.ellipsis,
                                 style: const TextStyle(
                                   color: Color(0xFFE8E8E8),
-                                  fontSize: 16,
+                                  fontSize: 15,
                                   fontWeight: FontWeight.w700,
                                 ),
                               ),
@@ -1213,7 +1213,7 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                                 overflow: TextOverflow.ellipsis,
                                 style: const TextStyle(
                                   color: Color(0xFF98A2B3),
-                                  fontSize: 12,
+                                  fontSize: 11,
                                 ),
                               ),
                               if (activeGame != null) ...<Widget>[
@@ -1227,7 +1227,7 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                                   overflow: TextOverflow.ellipsis,
                                   style: const TextStyle(
                                     color: Color(0xFF7F8A9A),
-                                    fontSize: 11,
+                                    fontSize: 10,
                                     fontWeight: FontWeight.w600,
                                   ),
                                 ),
