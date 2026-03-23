@@ -11,16 +11,27 @@ class AppDatabase {
 
   final QueryExecutor _executor;
   bool _initialized = false;
+  Future<void>? _initFuture;
 
-  Future<void> init() async {
+  Future<void> init() {
     if (_initialized) {
-      return;
+      return Future<void>.value();
     }
+    final inFlight = _initFuture;
+    if (inFlight != null) {
+      return inFlight;
+    }
+    final future = _performInit();
+    _initFuture = future;
+    return future;
+  }
 
-    await _executor.ensureOpen(_DbUser());
-    await _executor.runCustom('PRAGMA foreign_keys = ON');
+  Future<void> _performInit() async {
+    try {
+      await _executor.ensureOpen(_DbUser());
+      await _executor.runCustom('PRAGMA foreign_keys = ON');
 
-    await _executor.runCustom('''
+      await _executor.runCustom('''
       CREATE TABLE IF NOT EXISTS profiles (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         username TEXT NOT NULL UNIQUE,
@@ -34,27 +45,27 @@ class AppDatabase {
       )
     ''');
 
-    final profileColumns = await _executor.runSelect(
-      'PRAGMA table_info(profiles)',
-      const <Object?>[],
-    );
-    final hasEmail = profileColumns.any((row) => row['name'] == 'email');
-    if (!hasEmail) {
-      await _executor.runCustom('ALTER TABLE profiles ADD COLUMN email TEXT');
-    }
-    final hasPuzzleScore = profileColumns.any(
-      (row) => row['name'] == 'puzzle_score',
-    );
-    if (!hasPuzzleScore) {
-      await _executor.runCustom(
-        'ALTER TABLE profiles ADD COLUMN puzzle_score INTEGER NOT NULL DEFAULT 1200',
+      final profileColumns = await _executor.runSelect(
+        'PRAGMA table_info(profiles)',
+        const <Object?>[],
       );
-    }
-    await _executor.runCustom(
-      'UPDATE profiles SET puzzle_score = 1200 WHERE puzzle_score IS NULL',
-    );
+      final hasEmail = profileColumns.any((row) => row['name'] == 'email');
+      if (!hasEmail) {
+        await _executor.runCustom('ALTER TABLE profiles ADD COLUMN email TEXT');
+      }
+      final hasPuzzleScore = profileColumns.any(
+        (row) => row['name'] == 'puzzle_score',
+      );
+      if (!hasPuzzleScore) {
+        await _executor.runCustom(
+          'ALTER TABLE profiles ADD COLUMN puzzle_score INTEGER NOT NULL DEFAULT 1200',
+        );
+      }
+      await _executor.runCustom(
+        'UPDATE profiles SET puzzle_score = 1200 WHERE puzzle_score IS NULL',
+      );
 
-    await _executor.runCustom('''
+      await _executor.runCustom('''
       CREATE TABLE IF NOT EXISTS app_session (
         id INTEGER PRIMARY KEY CHECK(id = 1),
         current_profile_id INTEGER,
@@ -62,36 +73,36 @@ class AppDatabase {
       )
     ''');
 
-    final sessionColumns = await _executor.runSelect(
-      'PRAGMA table_info(app_session)',
-      const <Object?>[],
-    );
-    final hasRememberMe = sessionColumns.any(
-      (row) => row['name'] == 'remember_me',
-    );
-    if (!hasRememberMe) {
-      await _executor.runCustom(
-        'ALTER TABLE app_session ADD COLUMN remember_me INTEGER NOT NULL DEFAULT 1',
+      final sessionColumns = await _executor.runSelect(
+        'PRAGMA table_info(app_session)',
+        const <Object?>[],
       );
-    }
-    final hasSyncEndpoint = sessionColumns.any(
-      (row) => row['name'] == 'sync_endpoint',
-    );
-    if (!hasSyncEndpoint) {
-      await _executor.runCustom(
-        'ALTER TABLE app_session ADD COLUMN sync_endpoint TEXT',
+      final hasRememberMe = sessionColumns.any(
+        (row) => row['name'] == 'remember_me',
       );
-    }
-    final hasLastSyncAt = sessionColumns.any(
-      (row) => row['name'] == 'last_sync_at',
-    );
-    if (!hasLastSyncAt) {
-      await _executor.runCustom(
-        'ALTER TABLE app_session ADD COLUMN last_sync_at TEXT',
+      if (!hasRememberMe) {
+        await _executor.runCustom(
+          'ALTER TABLE app_session ADD COLUMN remember_me INTEGER NOT NULL DEFAULT 1',
+        );
+      }
+      final hasSyncEndpoint = sessionColumns.any(
+        (row) => row['name'] == 'sync_endpoint',
       );
-    }
+      if (!hasSyncEndpoint) {
+        await _executor.runCustom(
+          'ALTER TABLE app_session ADD COLUMN sync_endpoint TEXT',
+        );
+      }
+      final hasLastSyncAt = sessionColumns.any(
+        (row) => row['name'] == 'last_sync_at',
+      );
+      if (!hasLastSyncAt) {
+        await _executor.runCustom(
+          'ALTER TABLE app_session ADD COLUMN last_sync_at TEXT',
+        );
+      }
 
-    await _executor.runCustom('''
+      await _executor.runCustom('''
       CREATE TABLE IF NOT EXISTS games (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         profile_id INTEGER,
@@ -105,17 +116,17 @@ class AppDatabase {
       )
     ''');
 
-    final columns = await _executor.runSelect(
-      'PRAGMA table_info(games)',
-      const <Object?>[],
-    );
-    final hasProfileId = columns.any((row) => row['name'] == 'profile_id');
-    if (!hasProfileId) {
-      await _executor
-          .runCustom('ALTER TABLE games ADD COLUMN profile_id INTEGER');
-    }
+      final columns = await _executor.runSelect(
+        'PRAGMA table_info(games)',
+        const <Object?>[],
+      );
+      final hasProfileId = columns.any((row) => row['name'] == 'profile_id');
+      if (!hasProfileId) {
+        await _executor
+            .runCustom('ALTER TABLE games ADD COLUMN profile_id INTEGER');
+      }
 
-    await _executor.runCustom('''
+      await _executor.runCustom('''
       CREATE TABLE IF NOT EXISTS moves (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         game_id INTEGER NOT NULL,
@@ -130,7 +141,7 @@ class AppDatabase {
       )
     ''');
 
-    await _executor.runCustom('''
+      await _executor.runCustom('''
       CREATE TABLE IF NOT EXISTS position_analyses (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         game_id INTEGER NOT NULL,
@@ -143,7 +154,7 @@ class AppDatabase {
       )
     ''');
 
-    await _executor.runCustom('''
+      await _executor.runCustom('''
       CREATE TABLE IF NOT EXISTS coaching_reports (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         game_id INTEGER NOT NULL UNIQUE,
@@ -153,8 +164,11 @@ class AppDatabase {
       )
     ''');
 
-    _initialized = true;
-    await _bootstrapProfiles();
+      _initialized = true;
+      await _bootstrapProfiles();
+    } finally {
+      _initFuture = null;
+    }
   }
 
   Future<AppProfile> createLocalProfile({
