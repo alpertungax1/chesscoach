@@ -886,6 +886,8 @@ class AnalysisController extends StateNotifier<AnalysisState> {
     String? site,
     String? round,
     String? date,
+    String? openingTag,
+    String? gameNote,
     String result = '*',
   }) async {
     final built = _buildStoredGameFromManualLine(
@@ -895,6 +897,8 @@ class AnalysisController extends StateNotifier<AnalysisState> {
       site: site,
       round: round,
       date: date,
+      openingTag: openingTag,
+      gameNote: gameNote,
       result: result,
     );
     if (built == null) {
@@ -1109,6 +1113,8 @@ class AnalysisController extends StateNotifier<AnalysisState> {
     String? site,
     String? round,
     String? date,
+    String? openingTag,
+    String? gameNote,
     String result = '*',
   }) {
     if (state.manualLine.isEmpty) {
@@ -1140,6 +1146,10 @@ class AnalysisController extends StateNotifier<AnalysisState> {
         (date ?? baseHeaders['Date'] ?? _pgnDate(DateTime.now())).trim().isEmpty
             ? _pgnDate(DateTime.now())
             : (date ?? baseHeaders['Date'] ?? _pgnDate(DateTime.now())).trim();
+    final resolvedOpeningTag =
+        (openingTag ?? baseHeaders['OpeningTag'] ?? '').trim();
+    final resolvedGameNote =
+        (gameNote ?? baseHeaders['ChessCoachNote'] ?? '').trim();
     final headers = <String, String>{
       'Event': resolvedEvent,
       'Site': resolvedSite,
@@ -1149,8 +1159,19 @@ class AnalysisController extends StateNotifier<AnalysisState> {
       'Black': resolvedBlack,
       'Result': result,
     };
+    if (resolvedOpeningTag.isNotEmpty) {
+      headers['OpeningTag'] = resolvedOpeningTag;
+    }
+    if (resolvedGameNote.isNotEmpty) {
+      headers['ChessCoachNote'] = resolvedGameNote;
+    }
     final title = '$resolvedWhite - $resolvedBlack';
-    final pgn = _buildManualPgn(headers, state.manualLine, result);
+    final pgn = _buildManualPgn(
+      headers,
+      state.manualLine,
+      result,
+      gameNote: resolvedGameNote,
+    );
     return StoredGame(
       id: state.game?.id,
       title: title,
@@ -1166,12 +1187,20 @@ class AnalysisController extends StateNotifier<AnalysisState> {
     Map<String, String> headers,
     List<ParsedMove> moves,
     String result,
+    {
+    String gameNote = '',
+  }
   ) {
     final buffer = StringBuffer();
     for (final entry in headers.entries) {
       buffer.writeln('[${entry.key} "${entry.value}"]');
     }
     buffer.writeln();
+    if (gameNote.trim().isNotEmpty) {
+      final sanitizedNote =
+          gameNote.replaceAll('{', '(').replaceAll('}', ')').trim();
+      buffer.writeln('{$sanitizedNote}');
+    }
     for (var index = 0; index < moves.length; index++) {
       final move = moves[index];
       if (move.whiteMove) {

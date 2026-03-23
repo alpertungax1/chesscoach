@@ -66,6 +66,12 @@ class _AnalysisPageState extends ConsumerState<AnalysisPage> {
     final dateController = TextEditingController(
       text: headers['Date'] ?? _todayPgnDate(),
     );
+    final openingTagController = TextEditingController(
+      text: headers['OpeningTag'] ?? '',
+    );
+    final gameNoteController = TextEditingController(
+      text: headers['ChessCoachNote'] ?? '',
+    );
     var selectedResult = headers['Result'] ?? game?.result ?? '*';
 
     final result = await showDialog<_ManualGameMetadata>(
@@ -104,6 +110,16 @@ class _AnalysisPageState extends ConsumerState<AnalysisPage> {
                       header: 'Tarih',
                       controller: dateController,
                       placeholder: 'YYYY.MM.DD',
+                    ),
+                    _buildDialogTextBox(
+                      header: 'Acilis etiketi',
+                      controller: openingTagController,
+                      placeholder: 'Orn. Sicilya Najdorf',
+                    ),
+                    _buildDialogTextBox(
+                      header: 'Oyun notu',
+                      controller: gameNoteController,
+                      placeholder: 'Kisa not',
                     ),
                     const SizedBox(height: 8),
                     Row(
@@ -156,6 +172,8 @@ class _AnalysisPageState extends ConsumerState<AnalysisPage> {
                     site: siteController.text,
                     round: roundController.text,
                     date: dateController.text,
+                    openingTag: openingTagController.text,
+                    gameNote: gameNoteController.text,
                     result: selectedResult,
                   ),
                 );
@@ -172,6 +190,8 @@ class _AnalysisPageState extends ConsumerState<AnalysisPage> {
     siteController.dispose();
     roundController.dispose();
     dateController.dispose();
+    openingTagController.dispose();
+    gameNoteController.dispose();
     return result;
   }
 
@@ -306,6 +326,8 @@ class _AnalysisPageState extends ConsumerState<AnalysisPage> {
                         site: metadata.site,
                         round: metadata.round,
                         date: metadata.date,
+                        openingTag: metadata.openingTag,
+                        gameNote: metadata.gameNote,
                         result: metadata.result,
                       );
                     },
@@ -1317,6 +1339,8 @@ class _ManualGameMetadata {
     required this.site,
     required this.round,
     required this.date,
+    required this.openingTag,
+    required this.gameNote,
     required this.result,
   });
 
@@ -1326,6 +1350,8 @@ class _ManualGameMetadata {
   final String site;
   final String round;
   final String date;
+  final String openingTag;
+  final String gameNote;
   final String result;
 }
 
