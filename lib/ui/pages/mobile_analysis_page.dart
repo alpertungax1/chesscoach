@@ -677,6 +677,9 @@ class _NotationTab extends StatelessWidget {
     for (var index = 0; index < game!.moves.length; index += 2) {
       rows.add(game!.moves.skip(index).take(2).toList());
     }
+    final selectedMove = currentPly > 0 && currentPly <= game!.moves.length
+        ? game!.moves[currentPly - 1]
+        : null;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -688,9 +691,35 @@ class _NotationTab extends StatelessWidget {
             _StatusChip(label: 'Ply', value: '$currentPly'),
             _StatusChip(label: 'Hamle', value: '${game!.moves.length}'),
             _StatusChip(label: 'Not', value: '${annotations.length}'),
+            _StatusChip(
+              label: 'Varyant',
+              value: '${selectedAnalysis?.lines.length ?? 0}',
+            ),
           ],
         ),
         const SizedBox(height: 12),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: <Widget>[
+            _StatusChip(label: 'ECO', value: game!.opening?.eco ?? 'Yerel'),
+            _StatusChip(label: 'Sonuc', value: game!.result ?? '-'),
+            _StatusChip(label: 'Tarih', value: _formatDate(game!.createdAt)),
+          ],
+        ),
+        const SizedBox(height: 12),
+        _InsightCard(
+          title: 'Pozisyon baglami',
+          body:
+              '${game!.whitePlayer} - ${game!.blackPlayer}\n${game!.opening?.localizedDisplayName ?? 'Acilis tespit edilmedi'}\nSecili hamle: ${selectedMove?.san ?? 'Baslangic'}',
+        ),
+        const SizedBox(height: 10),
+        _InsightCard(
+          title: 'Hamle omurgasi',
+          body:
+              'Secili ply: $currentPly • Toplam hamle: ${game!.moves.length}\nMotor notu: ${selectedAnnotation == null ? 'Bekleniyor' : _severityLabel(selectedAnnotation!.severity)}\nVaryant akisi: ${selectedAnalysis?.lines.length ?? 0}',
+        ),
+        const SizedBox(height: 10),
         _SelectedMoveMiniBar(
           annotation: selectedAnnotation,
           fallbackLabel: currentPly <= 0
@@ -721,6 +750,49 @@ class _NotationTab extends StatelessWidget {
           style: TextStyle(color: Color(0xFF9BA3AF)),
         ),
         const SizedBox(height: 12),
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          decoration: BoxDecoration(
+            color: const Color(0xFF202020),
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: const Color(0xFF353535)),
+          ),
+          child: const Row(
+            children: <Widget>[
+              SizedBox(
+                width: 28,
+                child: Text(
+                  '#',
+                  style: TextStyle(
+                    color: Color(0xFF9BA3AF),
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+              Expanded(
+                child: Text(
+                  'Beyaz',
+                  style: TextStyle(
+                    color: Color(0xFFD5D7DB),
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+              SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'Siyah',
+                  style: TextStyle(
+                    color: Color(0xFFD5D7DB),
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 10),
         Container(
           width: double.infinity,
           padding: const EdgeInsets.all(14),
@@ -1707,12 +1779,33 @@ class _MoveCell extends StatelessWidget {
             color: selected ? const Color(0xFF3FC9BC) : const Color(0xFF3A3A3A),
           ),
         ),
-        child: Text(
-          move.san,
-          style: TextStyle(
-            color: selected ? const Color(0xFFB7F0EA) : const Color(0xFFF3F3F3),
-            fontWeight: FontWeight.w700,
-          ),
+        child: Row(
+          children: <Widget>[
+            Text(
+              '${move.ply}.',
+              style: TextStyle(
+                color: selected
+                    ? const Color(0xFFB7F0EA)
+                    : const Color(0xFF98A2B3),
+                fontSize: 11,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            const SizedBox(width: 6),
+            Expanded(
+              child: Text(
+                move.san,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: selected
+                      ? const Color(0xFFB7F0EA)
+                      : const Color(0xFFF3F3F3),
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -1852,42 +1945,63 @@ class _VariationStrip extends StatelessWidget {
     }
 
     return SizedBox(
-      height: 86,
+      height: 104,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         itemCount: lines.length,
         separatorBuilder: (_, __) => const SizedBox(width: 8),
         itemBuilder: (context, index) {
           final line = lines[index];
+          final featured = index == 0;
           final preview = _variationPreview(
             analysis?.fen ?? fallbackFen,
             line.principalVariation,
           );
           return Container(
-            width: 240,
+            width: 256,
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: const Color(0xFF2A2A2A),
+              color:
+                  featured ? const Color(0xFF213836) : const Color(0xFF2A2A2A),
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: const Color(0xFF3A3A3A)),
+              border: Border.all(
+                color: featured
+                    ? const Color(0xFF3FC9BC)
+                    : const Color(0xFF3A3A3A),
+              ),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
                 Text(
                   '#${line.multiPv}  ${line.score.label}',
-                  style: const TextStyle(
-                    color: Color(0xFFF3F3F3),
+                  style: TextStyle(
+                    color: featured
+                        ? const Color(0xFFB7F0EA)
+                        : const Color(0xFFF3F3F3),
                     fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'd${line.depth} • ${line.principalVariation.length} hamle',
+                  style: TextStyle(
+                    color: featured
+                        ? const Color(0xFFD5FFFA)
+                        : const Color(0xFF9BA3AF),
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
                 const SizedBox(height: 6),
                 Text(
                   preview,
-                  maxLines: 2,
+                  maxLines: 3,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: Color(0xFFD5D7DB),
+                  style: TextStyle(
+                    color: featured
+                        ? const Color(0xFFEAFDFC)
+                        : const Color(0xFFD5D7DB),
                     height: 1.3,
                   ),
                 ),
