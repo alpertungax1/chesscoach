@@ -9,6 +9,7 @@ import 'package:chesscoach/application/providers.dart';
 import 'package:chesscoach/application/state/analysis_state.dart';
 import 'package:chesscoach/domain/models/analysis_models.dart';
 import 'package:chesscoach/ui/board_piece_assets.dart';
+import 'package:chesscoach/ui/pages/my_home_page.dart';
 
 enum _MobileAnalysisTab { notation, notes, report, coach, archive }
 
@@ -59,7 +60,7 @@ class _MobileAnalysisPageState extends ConsumerState<MobileAnalysisPage> {
             (annotations.isEmpty ? null : annotations.first);
     final selectedMoveLabel = state.selectedMove == null
         ? 'Baslangic pozisyonu'
-        : 'Ply ${state.currentPly}  ${state.selectedMove!.san}';
+        : 'Hamle ${_formatHamleValue(state.currentPly)}  ${state.selectedMove!.san}';
     final selectedMoveCopyValue =
         state.selectedMove == null ? state.currentFen : state.selectedMove!.san;
 
@@ -138,6 +139,29 @@ class _MobileAnalysisPageState extends ConsumerState<MobileAnalysisPage> {
         ),
         actions: <Widget>[
           IconButton(
+            tooltip: 'Ana sayfa',
+            onPressed: () async {
+              await Navigator.of(context).pushAndRemoveUntil(
+                MaterialPageRoute<void>(
+                  builder: (_) => const MyHomePage(),
+                ),
+                (route) => false,
+              );
+            },
+            style: IconButton.styleFrom(
+              backgroundColor: const Color(0xFF2A2A2A),
+              foregroundColor: const Color(0xFFE8E8E8),
+              side: const BorderSide(color: Color(0xFF3A3A3A)),
+              padding: const EdgeInsets.all(8),
+              visualDensity: const VisualDensity(horizontal: -2, vertical: -2),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(8),
+              ),
+            ),
+            icon: const Icon(Icons.home_rounded, size: 18),
+          ),
+          const SizedBox(width: 4),
+          IconButton(
             tooltip: 'FEN kopyala',
             onPressed: () async {
               await Clipboard.setData(ClipboardData(text: state.currentFen));
@@ -203,7 +227,7 @@ class _MobileAnalysisPageState extends ConsumerState<MobileAnalysisPage> {
         child: state.error != null
             ? _ErrorBody(message: state.error!)
             : SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
+                padding: const EdgeInsets.fromLTRB(14, 10, 14, 14),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: <Widget>[
@@ -220,7 +244,7 @@ class _MobileAnalysisPageState extends ConsumerState<MobileAnalysisPage> {
                               ? null
                               : controller.analyzeCurrentGame,
                     ),
-                    const SizedBox(height: 10),
+                    const SizedBox(height: 8),
                     _PanelCard(
                       title: game == null
                           ? 'Gecerli pozisyon'
@@ -243,7 +267,7 @@ class _MobileAnalysisPageState extends ConsumerState<MobileAnalysisPage> {
                               );
                             },
                           ),
-                          const SizedBox(height: 12),
+                          const SizedBox(height: 10),
                           _BoardNavigationRow(
                             currentPly: state.currentPly,
                             maxPly: game?.moves.length ?? 0,
@@ -254,7 +278,7 @@ class _MobileAnalysisPageState extends ConsumerState<MobileAnalysisPage> {
                             onEnd: () =>
                                 controller.jumpToPly(game?.moves.length ?? 0),
                           ),
-                          const SizedBox(height: 12),
+                          const SizedBox(height: 10),
                           Text(
                             [
                               'Motor: ${state.analyses.isEmpty ? 'Beklemede' : 'Hazir'}',
@@ -307,7 +331,7 @@ class _MobileAnalysisPageState extends ConsumerState<MobileAnalysisPage> {
                               ),
                             ],
                           ),
-                          const SizedBox(height: 10),
+                          const SizedBox(height: 8),
                           Container(
                             width: double.infinity,
                             padding: const EdgeInsets.all(12),
@@ -355,7 +379,7 @@ class _MobileAnalysisPageState extends ConsumerState<MobileAnalysisPage> {
                               ),
                             ),
                           ],
-                          const SizedBox(height: 12),
+                          const SizedBox(height: 10),
                           Wrap(
                             spacing: 8,
                             runSpacing: 8,
@@ -685,7 +709,7 @@ class _NotationTab extends StatelessWidget {
       return const _EmptyWorkspace(
         title: 'Notasyon bekleniyor',
         body:
-            'Bir oyun yuklediginizde hamleler ve secili ply vurgusu burada gorunur.',
+            'Bir oyun yuklediginizde hamleler ve secili hamle vurgusu burada gorunur.',
       );
     }
 
@@ -704,7 +728,10 @@ class _NotationTab extends StatelessWidget {
           spacing: 6,
           runSpacing: 6,
           children: <Widget>[
-            _StatusChip(label: 'Ply', value: '$currentPly'),
+            _StatusChip(
+              label: 'Hamle',
+              value: _formatHamleValue(currentPly),
+            ),
             _StatusChip(label: 'Hamle', value: '${game!.moves.length}'),
             _StatusChip(label: 'Not', value: '${annotations.length}'),
             _StatusChip(
@@ -733,14 +760,14 @@ class _NotationTab extends StatelessWidget {
         _InsightCard(
           title: 'Hamle omurgasi',
           body:
-              'Secili ply: $currentPly • Toplam hamle: ${game!.moves.length}\nMotor notu: ${selectedAnnotation == null ? 'Bekleniyor' : _severityLabel(selectedAnnotation!.severity)}\nVaryant akisi: ${selectedAnalysis?.lines.length ?? 0}',
+              'Secili hamle: ${_formatHamleValue(currentPly)} • Toplam hamle: ${game!.moves.length}\nMotor notu: ${selectedAnnotation == null ? 'Bekleniyor' : _severityLabel(selectedAnnotation!.severity)}\nVaryant akisi: ${selectedAnalysis?.lines.length ?? 0}',
         ),
         const SizedBox(height: 8),
         _SelectedMoveMiniBar(
           annotation: selectedAnnotation,
           fallbackLabel: currentPly <= 0
               ? 'Baslangic pozisyonu secili.'
-              : 'Bu ply icin motor notu henuz olusmadi.',
+              : 'Bu hamle icin motor notu henuz olusmadi.',
         ),
         const SizedBox(height: 8),
         _VariationStrip(
@@ -762,7 +789,7 @@ class _NotationTab extends StatelessWidget {
         ),
         const SizedBox(height: 4),
         const Text(
-          'Masaustundeki skor kagidi gibi hamlelere dokunarak tahtayi secilen ply konumuna getirin.',
+          'Masaustundeki skor kagidi gibi hamlelere dokunarak tahtayi secilen hamle konumuna getirin.',
           style: TextStyle(
             color: Color(0xFF9BA3AF),
             fontSize: 11,
@@ -2273,7 +2300,7 @@ class _BoardNavigationRow extends StatelessWidget {
         Text(
           selectedMove == null
               ? 'Baslangic pozisyonu'
-              : 'Ply $currentPly • ${selectedMove!.san}',
+              : 'Hamle ${_formatHamleValue(currentPly)} • ${selectedMove!.san}',
           style: const TextStyle(
             color: Color(0xFFD5D7DB),
             fontWeight: FontWeight.w600,
@@ -2546,6 +2573,13 @@ MoveAnnotation? _annotationForPly(List<MoveAnnotation> annotations, int ply) {
     }
   }
   return null;
+}
+
+String _formatHamleValue(int ply) {
+  if (ply <= 0) {
+    return '-';
+  }
+  return '${((ply + 1) ~/ 2)}';
 }
 
 String _variationPreview(String fen, List<String> principalVariation) {

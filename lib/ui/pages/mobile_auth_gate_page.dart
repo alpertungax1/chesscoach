@@ -116,79 +116,12 @@ class _MobileAuthGatePageState extends ConsumerState<MobileAuthGatePage> {
                 child: SingleChildScrollView(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 18,
-                    vertical: 20,
+                    vertical: 16,
                   ),
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 460),
                     child: Column(
                       children: <Widget>[
-                        Container(
-                          width: double.infinity,
-                          padding: const EdgeInsets.all(14),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFF252525),
-                            borderRadius: BorderRadius.circular(12),
-                            border: Border.all(color: const Color(0xFF363636)),
-                          ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: <Widget>[
-                              Wrap(
-                                spacing: 6,
-                                runSpacing: 6,
-                                children: <Widget>[
-                                  _HeaderChip(
-                                    label: 'Workspace',
-                                    value: 'Hazir',
-                                  ),
-                                  const _HeaderChip(
-                                    label: 'Akis',
-                                    value: 'Yerel + Google',
-                                  ),
-                                  _HeaderChip(
-                                    label: 'Mod',
-                                    value: modeLabel,
-                                    accent: true,
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(height: 8),
-                              Text(
-                                _registerMode
-                                    ? 'Profilunu olustur ve masaya gec.'
-                                    : 'Giris yap ve ayni masaustu duzeninde devam et.',
-                                style: Theme.of(context)
-                                    .textTheme
-                                    .headlineSmall
-                                    ?.copyWith(
-                                      color: const Color(0xFFE8E8E8),
-                                      fontWeight: FontWeight.w800,
-                                      fontSize: 24,
-                                      height: 0.96,
-                                    ),
-                              ),
-                              const SizedBox(height: 5),
-                              Text(
-                                'Dashboard, oyunlar, analiz arsivi ve antrenor katmani profil bazli calisir. Mobilde de ayni workspace mantigi korunur.',
-                                style: Theme.of(context)
-                                    .textTheme
-                                    .bodyMedium
-                                    ?.copyWith(
-                                      color: const Color(0xFF98A2B3),
-                                      fontSize: 12,
-                                      height: 1.28,
-                                    ),
-                              ),
-                              const SizedBox(height: 8),
-                              const _AuthNoteCard(
-                                title: 'Workspace omurgasi',
-                                body:
-                                    'Giris sonrasi masa, analiz ve arsiv ayni profil baglami uzerinden acilir.',
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(height: 12),
                         Container(
                           padding: const EdgeInsets.all(14),
                           decoration: BoxDecoration(
@@ -234,6 +167,10 @@ class _MobileAuthGatePageState extends ConsumerState<MobileAuthGatePage> {
                                 spacing: 6,
                                 runSpacing: 6,
                                 children: <Widget>[
+                                  const _HeaderChip(
+                                    label: 'Ana sayfa',
+                                    value: 'Masa',
+                                  ),
                                   _HeaderChip(
                                     label: 'Yontem',
                                     value: modeLabel,
@@ -365,12 +302,6 @@ class _MobileAuthGatePageState extends ConsumerState<MobileAuthGatePage> {
                                 ),
                               ),
                               const SizedBox(height: 10),
-                              const _AuthNoteCard(
-                                title: 'Google akisi',
-                                body:
-                                    'Native Google girisi cihaz uzerinde hesap seciciyi acarak ayni workspace profilini doldurur.',
-                              ),
-                              const SizedBox(height: 8),
                               TextButton(
                                 onPressed: () => setState(
                                   () => _registerMode = !_registerMode,
@@ -395,50 +326,6 @@ class _MobileAuthGatePageState extends ConsumerState<MobileAuthGatePage> {
                                       color: const Color(0xFF98A2B3),
                                       height: 1.4,
                                     ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(height: 12),
-                        Container(
-                          width: double.infinity,
-                          padding: const EdgeInsets.all(12),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFF252525),
-                            borderRadius: BorderRadius.circular(12),
-                            border: Border.all(color: const Color(0xFF363636)),
-                          ),
-                          child: const Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: <Widget>[
-                              Text(
-                                'Workspace notlari',
-                                style: TextStyle(
-                                  color: Color(0xFFE8E8E8),
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                              SizedBox(height: 8),
-                              Text(
-                                'Mobil uygulama giristen sonra masaustu dashboard ile ayni bilgi mimarisiyle ilerler.',
-                                style: TextStyle(
-                                  color: Color(0xFF98A2B3),
-                                  height: 1.45,
-                                ),
-                              ),
-                              SizedBox(height: 6),
-                              Text(
-                                'PGN importu, analiz workspace ve gelisim panelleri ayni profil uzerinden acilir.',
-                                style: TextStyle(
-                                  color: Color(0xFF98A2B3),
-                                  height: 1.45,
-                                ),
-                              ),
-                              SizedBox(height: 10),
-                              _AuthNoteCard(
-                                title: 'Senkron mantigi',
-                                body:
-                                    'Yerel veya Google ile acilan profil ayni mobil shell ve ayni dashboard bilgi mimarisine baglanir.',
                               ),
                             ],
                           ),
@@ -582,52 +469,6 @@ class _ShellTextField extends StatelessWidget {
           borderRadius: BorderRadius.circular(10),
           borderSide: const BorderSide(color: Color(0xFF3FC9BC)),
         ),
-      ),
-    );
-  }
-}
-
-class _AuthNoteCard extends StatelessWidget {
-  const _AuthNoteCard({
-    required this.title,
-    required this.body,
-  });
-
-  final String title;
-  final String body;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(10),
-      decoration: BoxDecoration(
-        color: const Color(0xFF353535),
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: const Color(0xFF434343)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          Text(
-            title,
-            style: const TextStyle(
-              color: Color(0xFFE8E8E8),
-              fontWeight: FontWeight.w700,
-              fontSize: 12,
-              height: 1.1,
-            ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            body,
-            style: const TextStyle(
-              color: Color(0xFFD0D5DD),
-              fontSize: 11,
-              height: 1.28,
-            ),
-          ),
-        ],
       ),
     );
   }
