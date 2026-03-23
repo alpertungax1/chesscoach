@@ -52,291 +52,214 @@ class _MobileAuthGatePageState extends ConsumerState<MobileAuthGatePage> {
 
     return Scaffold(
       backgroundColor: const Color(0xFF202020),
-      body: SafeArea(
-        child: Column(
-          children: <Widget>[
-            Container(
-              padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
-              decoration: const BoxDecoration(
-                color: Color(0xFF1A1A1A),
-                border: Border(
-                  bottom: BorderSide(color: Color(0xFF353535)),
-                ),
+      appBar: AppBar(
+        backgroundColor: const Color(0xFF1A1A1A),
+        elevation: 0,
+        titleSpacing: 12,
+        title: const _AuthBrand(),
+        actions: <Widget>[
+          Padding(
+            padding: const EdgeInsets.only(right: 12),
+            child: Center(
+              child: _HeaderChip(
+                label: 'Hatirla',
+                value: _rememberMe ? 'Acik' : 'Kapali',
+                accent: _rememberMe,
+              ),
+            ),
+          ),
+        ],
+      ),
+      body: Center(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 460),
+            child: Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: const Color(0xFF292929),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: const Color(0xFF363636)),
+                boxShadow: const <BoxShadow>[
+                  BoxShadow(
+                    color: Color(0x10000000),
+                    blurRadius: 10,
+                    offset: Offset(0, 4),
+                  ),
+                ],
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
-                  const Row(
+                  Text(
+                    _registerMode ? 'Yeni profil olustur' : 'Profil girisi',
+                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                          color: const Color(0xFFE8E8E8),
+                          fontWeight: FontWeight.w700,
+                        ),
+                  ),
+                  const SizedBox(height: 5),
+                  Text(
+                    'Kimlik bilgileri kaydedildikten sonra masa, analiz ve arsiv ekranlari bu profile baglanir.',
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: const Color(0xFF98A2B3),
+                          height: 1.4,
+                        ),
+                  ),
+                  const SizedBox(height: 12),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
                     children: <Widget>[
-                      Expanded(child: _AuthBrand()),
-                      _HeaderChip(label: 'Profil', value: 'Yerel'),
+                      _HeaderChip(
+                        label: 'Auth',
+                        value: modeLabel,
+                        accent: true,
+                      ),
+                      const _HeaderChip(
+                        label: 'Ana sayfa',
+                        value: 'Masa',
+                      ),
+                      const _HeaderChip(
+                        label: 'Google',
+                        value: 'Hazir',
+                      ),
                     ],
                   ),
+                  const SizedBox(height: 12),
+                  if (_registerMode) ...<Widget>[
+                    _ShellTextField(
+                      controller: _displayNameController,
+                      label: 'Gorunen isim',
+                    ),
+                    const SizedBox(height: 8),
+                  ],
+                  _ShellTextField(
+                    controller: _usernameController,
+                    label: 'Kullanici adi',
+                  ),
+                  const SizedBox(height: 8),
+                  _ShellTextField(
+                    controller: _passwordController,
+                    label: 'Sifre',
+                    obscureText: true,
+                  ),
                   const SizedBox(height: 10),
-                  Container(
+                  SwitchListTile.adaptive(
+                    value: _rememberMe,
+                    contentPadding: EdgeInsets.zero,
+                    activeThumbColor: const Color(0xFF3FC9BC),
+                    activeTrackColor:
+                        const Color(0xFF3FC9BC).withValues(alpha: 0.4),
+                    title: const Text(
+                      'Beni hatirla',
+                      style: TextStyle(color: Color(0xFFD0D5DD)),
+                    ),
+                    onChanged: (value) => setState(() => _rememberMe = value),
+                  ),
+                  if (errorText != null) ...<Widget>[
+                    const SizedBox(height: 10),
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF3A2323),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: const Color(0xFF7A2E2E)),
+                      ),
+                      child: Text(
+                        errorText,
+                        style: const TextStyle(
+                          color: Color(0xFFF4B4B4),
+                        ),
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 12),
+                  SizedBox(
                     width: double.infinity,
-                    padding: const EdgeInsets.all(9),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF1F1F1F),
-                      borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: const Color(0xFF343434)),
+                    child: FilledButton(
+                      style: FilledButton.styleFrom(
+                        backgroundColor: const Color(0xFF3FC9BC),
+                        foregroundColor: const Color(0xFF0E1F1D),
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                      ),
+                      onPressed: () async {
+                        if (_registerMode) {
+                          await controller.registerLocal(
+                            username: _usernameController.text,
+                            password: _passwordController.text,
+                            displayName: _displayNameController.text,
+                            rememberMe: _rememberMe,
+                          );
+                          return;
+                        }
+                        await controller.loginLocal(
+                          username: _usernameController.text,
+                          password: _passwordController.text,
+                          rememberMe: _rememberMe,
+                        );
+                      },
+                      child: Text(
+                        _registerMode ? 'Profil olustur' : 'Giris yap',
+                      ),
                     ),
-                    child: Row(
-                      children: <Widget>[
-                        const Icon(
-                          Icons.login_rounded,
-                          color: Color(0xFF3FC9BC),
-                          size: 16,
+                  ),
+                  const SizedBox(height: 8),
+                  SizedBox(
+                    width: double.infinity,
+                    child: OutlinedButton(
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: const Color(0xFFE8E8E8),
+                        backgroundColor: const Color(0xFF242424),
+                        side: const BorderSide(color: Color(0xFF3A3A3A)),
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10),
                         ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            'Auth workspace • $modeLabel',
-                            style: const TextStyle(
-                              color: Color(0xFFE8E8E8),
-                              fontWeight: FontWeight.w700,
-                              fontSize: 12,
-                              height: 1.0,
-                            ),
-                          ),
-                        ),
-                        _HeaderChip(
-                          label: 'Hatirla',
-                          value: _rememberMe ? 'Acik' : 'Kapali',
-                          accent: _rememberMe,
-                        ),
-                      ],
+                      ),
+                      onPressed: () async {
+                        await controller.loginWithGoogle(
+                          rememberMe: _rememberMe,
+                        );
+                        await ref
+                            .read(deviceSyncControllerProvider.notifier)
+                            .syncAfterGoogleLogin();
+                      },
+                      child: const Text('Google hesabi ile giris'),
                     ),
+                  ),
+                  const SizedBox(height: 10),
+                  TextButton(
+                    onPressed: () => setState(
+                      () => _registerMode = !_registerMode,
+                    ),
+                    style: TextButton.styleFrom(
+                      foregroundColor: const Color(0xFF98A2B3),
+                      padding: EdgeInsets.zero,
+                    ),
+                    child: Text(
+                      _registerMode
+                          ? 'Mevcut profile don'
+                          : 'Yeni profil olustur',
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    'Google girisi icin proje kokundeki google_oauth_client.json dosyasi kullanilir.',
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: const Color(0xFF98A2B3),
+                          height: 1.4,
+                        ),
                   ),
                 ],
               ),
             ),
-            Expanded(
-              child: Center(
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 18,
-                    vertical: 16,
-                  ),
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 460),
-                    child: Column(
-                      children: <Widget>[
-                        Container(
-                          padding: const EdgeInsets.all(14),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFF292929),
-                            borderRadius: BorderRadius.circular(12),
-                            border: Border.all(color: const Color(0xFF363636)),
-                            boxShadow: const <BoxShadow>[
-                              BoxShadow(
-                                color: Color(0x10000000),
-                                blurRadius: 10,
-                                offset: Offset(0, 4),
-                              ),
-                            ],
-                          ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: <Widget>[
-                              Text(
-                                _registerMode
-                                    ? 'Yeni profil olustur'
-                                    : 'Profil girisi',
-                                style: Theme.of(context)
-                                    .textTheme
-                                    .titleLarge
-                                    ?.copyWith(
-                                      color: const Color(0xFFE8E8E8),
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                              ),
-                              const SizedBox(height: 5),
-                              Text(
-                                'Kimlik bilgileri kaydedildikten sonra masa, analiz ve arsiv ekranlari bu profile baglanir.',
-                                style: Theme.of(context)
-                                    .textTheme
-                                    .bodySmall
-                                    ?.copyWith(
-                                      color: const Color(0xFF98A2B3),
-                                      height: 1.4,
-                                    ),
-                              ),
-                              const SizedBox(height: 12),
-                              Wrap(
-                                spacing: 6,
-                                runSpacing: 6,
-                                children: <Widget>[
-                                  const _HeaderChip(
-                                    label: 'Ana sayfa',
-                                    value: 'Masa',
-                                  ),
-                                  _HeaderChip(
-                                    label: 'Yontem',
-                                    value: modeLabel,
-                                  ),
-                                  const _HeaderChip(
-                                    label: 'Google',
-                                    value: 'Hazir',
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(height: 14),
-                              if (_registerMode) ...<Widget>[
-                                _ShellTextField(
-                                  controller: _displayNameController,
-                                  label: 'Gorunen isim',
-                                ),
-                                const SizedBox(height: 8),
-                              ],
-                              _ShellTextField(
-                                controller: _usernameController,
-                                label: 'Kullanici adi',
-                              ),
-                              const SizedBox(height: 8),
-                              _ShellTextField(
-                                controller: _passwordController,
-                                label: 'Sifre',
-                                obscureText: true,
-                              ),
-                              const SizedBox(height: 10),
-                              SwitchListTile.adaptive(
-                                value: _rememberMe,
-                                contentPadding: EdgeInsets.zero,
-                                activeThumbColor: const Color(0xFF3FC9BC),
-                                activeTrackColor: const Color(0xFF3FC9BC)
-                                    .withValues(alpha: 0.4),
-                                title: const Text(
-                                  'Beni hatirla',
-                                  style: TextStyle(color: Color(0xFFD0D5DD)),
-                                ),
-                                onChanged: (value) =>
-                                    setState(() => _rememberMe = value),
-                              ),
-                              if (errorText != null) ...<Widget>[
-                                const SizedBox(height: 10),
-                                Container(
-                                  width: double.infinity,
-                                  padding: const EdgeInsets.all(10),
-                                  decoration: BoxDecoration(
-                                    color: const Color(0xFF3A2323),
-                                    borderRadius: BorderRadius.circular(10),
-                                    border: Border.all(
-                                      color: const Color(0xFF7A2E2E),
-                                    ),
-                                  ),
-                                  child: Text(
-                                    errorText,
-                                    style: const TextStyle(
-                                      color: Color(0xFFF4B4B4),
-                                    ),
-                                  ),
-                                ),
-                              ],
-                              const SizedBox(height: 14),
-                              SizedBox(
-                                width: double.infinity,
-                                child: FilledButton(
-                                  style: FilledButton.styleFrom(
-                                    backgroundColor: const Color(0xFF3FC9BC),
-                                    foregroundColor: const Color(0xFF0E1F1D),
-                                    padding: const EdgeInsets.symmetric(
-                                      vertical: 12,
-                                    ),
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(10),
-                                    ),
-                                  ),
-                                  onPressed: () async {
-                                    if (_registerMode) {
-                                      await controller.registerLocal(
-                                        username: _usernameController.text,
-                                        password: _passwordController.text,
-                                        displayName:
-                                            _displayNameController.text,
-                                        rememberMe: _rememberMe,
-                                      );
-                                      return;
-                                    }
-                                    await controller.loginLocal(
-                                      username: _usernameController.text,
-                                      password: _passwordController.text,
-                                      rememberMe: _rememberMe,
-                                    );
-                                  },
-                                  child: Text(
-                                    _registerMode
-                                        ? 'Profil olustur'
-                                        : 'Giris yap',
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(height: 8),
-                              SizedBox(
-                                width: double.infinity,
-                                child: OutlinedButton(
-                                  style: OutlinedButton.styleFrom(
-                                    foregroundColor: const Color(0xFFE8E8E8),
-                                    backgroundColor: const Color(0xFF242424),
-                                    side: const BorderSide(
-                                      color: Color(0xFF3A3A3A),
-                                    ),
-                                    padding: const EdgeInsets.symmetric(
-                                      vertical: 12,
-                                    ),
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(10),
-                                    ),
-                                  ),
-                                  onPressed: () async {
-                                    await controller.loginWithGoogle(
-                                      rememberMe: _rememberMe,
-                                    );
-                                    await ref
-                                        .read(
-                                          deviceSyncControllerProvider.notifier,
-                                        )
-                                        .syncAfterGoogleLogin();
-                                  },
-                                  child: const Text('Google hesabi ile giris'),
-                                ),
-                              ),
-                              const SizedBox(height: 10),
-                              TextButton(
-                                onPressed: () => setState(
-                                  () => _registerMode = !_registerMode,
-                                ),
-                                style: TextButton.styleFrom(
-                                  foregroundColor: const Color(0xFF98A2B3),
-                                  padding: EdgeInsets.zero,
-                                ),
-                                child: Text(
-                                  _registerMode
-                                      ? 'Mevcut profile don'
-                                      : 'Yeni profil olustur',
-                                ),
-                              ),
-                              const SizedBox(height: 8),
-                              Text(
-                                'Google girisi icin proje kokundeki google_oauth_client.json dosyasi kullanilir.',
-                                style: Theme.of(context)
-                                    .textTheme
-                                    .bodySmall
-                                    ?.copyWith(
-                                      color: const Color(0xFF98A2B3),
-                                      height: 1.4,
-                                    ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ],
+          ),
         ),
       ),
     );

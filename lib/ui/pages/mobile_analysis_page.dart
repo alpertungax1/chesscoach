@@ -233,7 +233,6 @@ class _MobileAnalysisPageState extends ConsumerState<MobileAnalysisPage> {
                   children: <Widget>[
                     _ShellHeaderCard(
                       game: game,
-                      openingLabel: openingLabel,
                       ecoLabel: ecoLabel,
                       selectedMoveLabel: selectedMoveLabel,
                       state: state,
@@ -532,7 +531,6 @@ class _MobileAnalysisPageState extends ConsumerState<MobileAnalysisPage> {
 class _ShellHeaderCard extends StatelessWidget {
   const _ShellHeaderCard({
     required this.game,
-    required this.openingLabel,
     required this.ecoLabel,
     required this.selectedMoveLabel,
     required this.state,
@@ -541,7 +539,6 @@ class _ShellHeaderCard extends StatelessWidget {
   });
 
   final StoredGame? game;
-  final String openingLabel;
   final String ecoLabel;
   final String selectedMoveLabel;
   final AnalysisState state;
@@ -551,63 +548,15 @@ class _ShellHeaderCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
         color: const Color(0xFF191919),
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(12),
         border: Border.all(color: const Color(0xFF2C2C2C)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          Row(
-            children: <Widget>[
-              Container(
-                width: 36,
-                height: 36,
-                decoration: BoxDecoration(
-                  color: const Color(0xFF203533),
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: const Color(0xFF2E4D49)),
-                ),
-                child: const Icon(
-                  Icons.dashboard_customize_rounded,
-                  color: Color(0xFF3FC9BC),
-                  size: 17,
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    const Text(
-                      'ChessCoach',
-                      style: TextStyle(
-                        color: Color(0xFFF3F3F3),
-                        fontSize: 14,
-                        fontWeight: FontWeight.w800,
-                        height: 1.0,
-                      ),
-                    ),
-                    Text(
-                      game == null
-                          ? 'Detayli analiz workspace'
-                          : '$openingLabel • ${_formatDate(game?.createdAt)}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: Color(0xFF9BA3AF),
-                        fontSize: 10,
-                        height: 1.0,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
           Wrap(
             spacing: 6,
             runSpacing: 6,
@@ -623,44 +572,30 @@ class _ShellHeaderCard extends StatelessWidget {
                 _StatusChip(label: 'Sonuc', value: game!.result!),
             ],
           ),
-          const SizedBox(height: 10),
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(
-              color: const Color(0xFF262626),
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: const Color(0xFF383838)),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Text(
-                  game?.localizedTitle ?? 'Oyun secilmedi',
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: Color(0xFFF3F3F3),
-                    fontSize: 15,
-                    fontWeight: FontWeight.w800,
-                    height: 1.08,
-                  ),
-                ),
-                const SizedBox(height: 5),
-                Text(
-                  selectedMoveLabel,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: Color(0xFFD5D7DB),
-                    fontSize: 11,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ],
+          const SizedBox(height: 8),
+          Text(
+            game?.localizedTitle ?? 'Oyun secilmedi',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              color: Color(0xFFF3F3F3),
+              fontSize: 14,
+              fontWeight: FontWeight.w800,
+              height: 1.05,
             ),
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 3),
+          Text(
+            selectedMoveLabel,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              color: Color(0xFFD5D7DB),
+              fontSize: 11,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          const SizedBox(height: 8),
           Wrap(
             spacing: 6,
             runSpacing: 6,
