@@ -1026,6 +1026,7 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
     const accent = Color(0xFF3FC9BC);
     final activeGame = analysisState.game;
     final headerTitle = activeGame?.localizedTitle ?? 'Oyun secilmedi';
+    final trainingDataSnapshot = trainingDataIndexSnapshot.valueOrNull;
     final activeSectionLabel = switch (_mobileSection) {
       _MobileShellSection.desk => 'Masa',
       _MobileShellSection.batch => 'Coklu Analiz',
@@ -1129,6 +1130,28 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                                   ),
                                 ),
                               ],
+                              const SizedBox(height: 8),
+                              Wrap(
+                                spacing: 8,
+                                runSpacing: 8,
+                                children: <Widget>[
+                                  _ShellStatusChip(
+                                    label: 'Ply',
+                                    value: '${analysisState.currentPly}',
+                                  ),
+                                  _ShellStatusChip(
+                                    label: 'Not',
+                                    value:
+                                        '${analysisState.annotations.length}',
+                                  ),
+                                  _ShellStatusChip(
+                                    label: 'Veri',
+                                    value: trainingDataSnapshot == null
+                                        ? '-'
+                                        : '${trainingDataSnapshot.totalFiles}',
+                                  ),
+                                ],
+                              ),
                             ],
                           ),
                         ),
@@ -1341,46 +1364,54 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: <Widget>[
-            _MobileDashboardTabButton(
-              label: 'Gelisim',
-              selected: activeTab == _MobileDashboardTab.progress,
-              onTap: () => setState(
-                () => _mobileTab = _MobileDashboardTab.progress,
+        Container(
+          padding: const EdgeInsets.all(8),
+          decoration: BoxDecoration(
+            color: const Color(0xFF202020),
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: const Color(0xFF353535)),
+          ),
+          child: Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: <Widget>[
+              _MobileDashboardTabButton(
+                label: 'Gelisim',
+                selected: activeTab == _MobileDashboardTab.progress,
+                onTap: () => setState(
+                  () => _mobileTab = _MobileDashboardTab.progress,
+                ),
               ),
-            ),
-            _MobileDashboardTabButton(
-              label: 'Acilis',
-              selected: activeTab == _MobileDashboardTab.opening,
-              onTap: () => setState(
-                () => _mobileTab = _MobileDashboardTab.opening,
+              _MobileDashboardTabButton(
+                label: 'Acilis',
+                selected: activeTab == _MobileDashboardTab.opening,
+                onTap: () => setState(
+                  () => _mobileTab = _MobileDashboardTab.opening,
+                ),
               ),
-            ),
-            _MobileDashboardTabButton(
-              label: 'Plan',
-              selected: activeTab == _MobileDashboardTab.plan,
-              onTap: () => setState(
-                () => _mobileTab = _MobileDashboardTab.plan,
+              _MobileDashboardTabButton(
+                label: 'Plan',
+                selected: activeTab == _MobileDashboardTab.plan,
+                onTap: () => setState(
+                  () => _mobileTab = _MobileDashboardTab.plan,
+                ),
               ),
-            ),
-            _MobileDashboardTabButton(
-              label: 'Rapor',
-              selected: activeTab == _MobileDashboardTab.report,
-              onTap: () => setState(
-                () => _mobileTab = _MobileDashboardTab.report,
+              _MobileDashboardTabButton(
+                label: 'Rapor',
+                selected: activeTab == _MobileDashboardTab.report,
+                onTap: () => setState(
+                  () => _mobileTab = _MobileDashboardTab.report,
+                ),
               ),
-            ),
-            _MobileDashboardTabButton(
-              label: 'Oyunlar',
-              selected: activeTab == _MobileDashboardTab.games,
-              onTap: () => setState(
-                () => _mobileTab = _MobileDashboardTab.games,
+              _MobileDashboardTabButton(
+                label: 'Oyunlar',
+                selected: activeTab == _MobileDashboardTab.games,
+                onTap: () => setState(
+                  () => _mobileTab = _MobileDashboardTab.games,
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
         const SizedBox(height: 14),
         if (activeTab == _MobileDashboardTab.progress)
@@ -1800,6 +1831,13 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
               ),
             ),
           ),
+          const SizedBox(width: 8),
+          _ShellStatusChip(
+            label: 'Mod',
+            value: _mobileSection == _MobileShellSection.batch
+                ? _mobileBatchPreset.label
+                : 'Hazir',
+          ),
         ],
       ),
     );
@@ -2036,6 +2074,59 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
             ),
           ),
           const SizedBox(height: 12),
+          _MobilePanelCard(
+            child: recentGames.when(
+              data: (games) {
+                final lastGame = games.isEmpty ? null : games.first;
+                final analyzed =
+                    games.where((game) => game.summary != null).length;
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    const Text(
+                      'Kutuphane hizi',
+                      style: TextStyle(
+                        color: Color(0xFFE8E8E8),
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: <Widget>[
+                        _ShellStatusChip(
+                          label: 'Son yukleme',
+                          value: lastGame?.createdAt == null
+                              ? '-'
+                              : _formatTimestamp(lastGame!.createdAt!)
+                                  .split(' • ')
+                                  .first,
+                        ),
+                        _ShellStatusChip(
+                          label: 'Acilis',
+                          value: lastGame?.opening?.eco ?? '-',
+                        ),
+                        _ShellStatusChip(
+                          label: 'Tempo',
+                          value: games.isEmpty
+                              ? '-'
+                              : '$analyzed/${games.length} analizli',
+                        ),
+                      ],
+                    ),
+                  ],
+                );
+              },
+              loading: () => const LinearProgressIndicator(),
+              error: (error, _) => Text(
+                error.toString(),
+                style: const TextStyle(color: Color(0xFFF4B4B4)),
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
           _buildMobileRecentGamesCard(
             context,
             recentGames: recentGames,
@@ -2067,27 +2158,35 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: <Widget>[
-                    _MobileDashboardTabButton(
-                      label: 'Kisisel',
-                      selected:
-                          _mobilePuzzleSource == _MobilePuzzleSource.personal,
-                      onTap: () => setState(
-                        () =>
-                            _mobilePuzzleSource = _MobilePuzzleSource.personal,
+                Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF202020),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: const Color(0xFF353535)),
+                  ),
+                  child: Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: <Widget>[
+                      _MobileDashboardTabButton(
+                        label: 'Kisisel',
+                        selected:
+                            _mobilePuzzleSource == _MobilePuzzleSource.personal,
+                        onTap: () => setState(
+                          () => _mobilePuzzleSource =
+                              _MobilePuzzleSource.personal,
+                        ),
                       ),
-                    ),
-                    _MobileDashboardTabButton(
-                      label: 'GM',
-                      selected: _mobilePuzzleSource == _MobilePuzzleSource.gm,
-                      onTap: () => setState(
-                        () => _mobilePuzzleSource = _MobilePuzzleSource.gm,
+                      _MobileDashboardTabButton(
+                        label: 'GM',
+                        selected: _mobilePuzzleSource == _MobilePuzzleSource.gm,
+                        onTap: () => setState(
+                          () => _mobilePuzzleSource = _MobilePuzzleSource.gm,
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
                 const SizedBox(height: 12),
                 if (_mobilePuzzleSource == _MobilePuzzleSource.personal)
@@ -2121,6 +2220,19 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                       return Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: <Widget>[
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
+                            children: <Widget>[
+                              _ShellStatusChip(
+                                  label: 'Kaynak', value: 'Kisisel'),
+                              _ShellStatusChip(
+                                label: 'Adet',
+                                value: '${snapshot.items.length}',
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 12),
                           const Text(
                             'Kisisel puzzle odagi',
                             style: TextStyle(
@@ -2170,6 +2282,18 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                       return Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: <Widget>[
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
+                            children: <Widget>[
+                              _ShellStatusChip(label: 'Kaynak', value: 'GM'),
+                              _ShellStatusChip(
+                                label: 'Adet',
+                                value: '${snapshot.exercises.length}',
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 12),
                           Text(
                             snapshot.headline,
                             style: const TextStyle(
@@ -2239,6 +2363,12 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                           ref.watch(authProvider).valueOrNull?.authProvider ??
                               '-',
                     ),
+                    if (trainingDataIndexSnapshot.valueOrNull != null)
+                      _ShellStatusChip(
+                        label: 'Dosya',
+                        value:
+                            '${trainingDataIndexSnapshot.valueOrNull!.totalFiles}',
+                      ),
                   ],
                 ),
                 const SizedBox(height: 14),
@@ -2257,6 +2387,34 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                   title: 'Durum',
                   body: profileCoachSnapshot.valueOrNull?.headline ??
                       'Profil ozetleri geldikce bu alanda oyuncu kalibi ve tekrar eden temalar gorunecek.',
+                ),
+                const SizedBox(height: 12),
+                trainingDataIndexSnapshot.when(
+                  data: (snapshot) => Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: <Widget>[
+                      _ShellStatusChip(
+                        label: 'Ortak',
+                        value: '${snapshot.sharedFiles}',
+                      ),
+                      _ShellStatusChip(
+                        label: 'Kisisel',
+                        value: '${snapshot.profileFiles}',
+                      ),
+                      _ShellStatusChip(
+                        label: 'Tema',
+                        value: snapshot.topTags.isEmpty
+                            ? '-'
+                            : snapshot.topTags.first.tag,
+                      ),
+                    ],
+                  ),
+                  loading: () => const LinearProgressIndicator(),
+                  error: (error, _) => Text(
+                    error.toString(),
+                    style: const TextStyle(color: Color(0xFFF4B4B4)),
+                  ),
                 ),
                 const SizedBox(height: 12),
                 trainingDataIndexSnapshot.when(

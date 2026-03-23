@@ -70,6 +70,22 @@ class _MobileAnalysisPageState extends ConsumerState<MobileAnalysisPage> {
         foregroundColor: const Color(0xFFF3F3F3),
         elevation: 0,
         titleSpacing: 12,
+        leading: Padding(
+          padding: const EdgeInsets.only(left: 10),
+          child: IconButton(
+            tooltip: 'Geri',
+            onPressed: () => Navigator.of(context).maybePop(),
+            style: IconButton.styleFrom(
+              backgroundColor: const Color(0xFF2A2A2A),
+              foregroundColor: const Color(0xFFE8E8E8),
+              side: const BorderSide(color: Color(0xFF3A3A3A)),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(10),
+              ),
+            ),
+            icon: const Icon(Icons.arrow_back_rounded),
+          ),
+        ),
         title: Row(
           children: <Widget>[
             Container(
@@ -255,6 +271,29 @@ class _MobileAnalysisPageState extends ConsumerState<MobileAnalysisPage> {
                               color: Color(0xFF9BA3AF),
                               height: 1.25,
                             ),
+                          ),
+                          const SizedBox(height: 12),
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
+                            children: <Widget>[
+                              _StatusChip(
+                                label: 'ECO',
+                                value: game?.opening?.eco ?? 'Yerel',
+                              ),
+                              _StatusChip(
+                                label: 'Sonuc',
+                                value: game?.result ?? '-',
+                              ),
+                              _StatusChip(
+                                label: 'Not',
+                                value: '${state.annotations.length}',
+                              ),
+                              _StatusChip(
+                                label: 'Varyant',
+                                value: '${selectedAnalysis?.lines.length ?? 0}',
+                              ),
+                            ],
                           ),
                           const SizedBox(height: 12),
                           Container(
