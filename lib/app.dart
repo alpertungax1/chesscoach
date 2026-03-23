@@ -57,6 +57,7 @@ class ChessCoachApp extends ConsumerWidget {
           canvasColor: const material.Color(0xFFF4F5F7),
           dividerColor: const material.Color(0xFFD6DAE1),
           cardColor: const material.Color(0xFFFFFFFF),
+          splashFactory: material.InkRipple.splashFactory,
           splashColor: const material.Color(0x143FC9BC),
           highlightColor: const material.Color(0x0F3FC9BC),
           appBarTheme: const material.AppBarTheme(
@@ -115,6 +116,7 @@ class ChessCoachApp extends ConsumerWidget {
           canvasColor: const material.Color(0xFF202020),
           dividerColor: const material.Color(0xFF353535),
           cardColor: const material.Color(0xFF242424),
+          splashFactory: material.InkRipple.splashFactory,
           splashColor: const material.Color(0x143FC9BC),
           highlightColor: const material.Color(0x0F3FC9BC),
           appBarTheme: const material.AppBarTheme(

@@ -2613,15 +2613,23 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                       foregroundColor: const Color(0xFFE8E8E8),
                       backgroundColor: const Color(0xFF2A2A2A),
                       side: const BorderSide(color: Color(0xFF3A3A3A)),
-                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      minimumSize: const Size(0, 38),
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      visualDensity:
+                          const VisualDensity(horizontal: -2, vertical: -2),
+                      padding: const EdgeInsets.symmetric(vertical: 10),
                       shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(10),
+                        borderRadius: BorderRadius.circular(8),
                       ),
                     ),
                     onPressed: () async {
                       await ref.read(authProvider.notifier).logout();
                     },
-                    child: const Text('Cikis yap'),
+                    child: const Text(
+                      'Cikis yap',
+                      style:
+                          TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+                    ),
                   ),
                 ),
               ],
@@ -2787,9 +2795,13 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                   style: FilledButton.styleFrom(
                     backgroundColor: accent,
                     foregroundColor: const Color(0xFF0E1F1D),
-                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    minimumSize: const Size(0, 40),
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    visualDensity:
+                        const VisualDensity(horizontal: -2, vertical: -2),
+                    padding: const EdgeInsets.symmetric(vertical: 11),
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10),
+                      borderRadius: BorderRadius.circular(8),
                     ),
                   ),
                   onPressed: () async {
@@ -2805,7 +2817,10 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                       );
                     }
                   },
-                  child: const Text('Detayli Analizi Ac'),
+                  child: const Text(
+                    'Detayli Analizi Ac',
+                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+                  ),
                 ),
               ),
             ],
@@ -3394,41 +3409,48 @@ class _MobileNavButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(right: 8),
-      child: GestureDetector(
-        onTap: onTap,
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-          decoration: BoxDecoration(
-            color: selected ? const Color(0xFF213836) : const Color(0xFF252525),
-            borderRadius: BorderRadius.circular(9),
-            border: Border.all(
+      padding: const EdgeInsets.only(right: 6),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(8),
+          onTap: onTap,
+          child: Ink(
+            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
+            decoration: BoxDecoration(
               color:
-                  selected ? const Color(0xFF3FC9BC) : const Color(0xFF353535),
-            ),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: <Widget>[
-              Icon(
-                icon,
-                size: 16,
+                  selected ? const Color(0xFF213836) : const Color(0xFF252525),
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(
                 color: selected
                     ? const Color(0xFF3FC9BC)
-                    : const Color(0xFFE8E8E8),
+                    : const Color(0xFF353535),
               ),
-              const SizedBox(width: 8),
-              Text(
-                label,
-                style: TextStyle(
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                Icon(
+                  icon,
+                  size: 15,
                   color: selected
                       ? const Color(0xFF3FC9BC)
-                      : const Color(0xFFD0D5DD),
-                  fontWeight: FontWeight.w700,
-                  fontSize: 12,
+                      : const Color(0xFFE8E8E8),
                 ),
-              ),
-            ],
+                const SizedBox(width: 6),
+                Text(
+                  label,
+                  style: TextStyle(
+                    color: selected
+                        ? const Color(0xFF3FC9BC)
+                        : const Color(0xFFD0D5DD),
+                    fontWeight: FontWeight.w700,
+                    fontSize: 11,
+                    height: 1.0,
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -3452,7 +3474,7 @@ class _MobileActionPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(right: 10),
+      padding: const EdgeInsets.only(right: 8),
       child: OutlinedButton(
         style: OutlinedButton.styleFrom(
           foregroundColor:
@@ -3462,21 +3484,25 @@ class _MobileActionPill extends StatelessWidget {
           side: BorderSide(
             color: filled ? const Color(0xFF3FC9BC) : const Color(0xFF3A3A3A),
           ),
-          padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 9),
+          minimumSize: const Size(0, 34),
+          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          visualDensity: const VisualDensity(horizontal: -2, vertical: -2),
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(9),
+            borderRadius: BorderRadius.circular(8),
           ),
         ),
         onPressed: onTap,
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
-            Icon(icon, size: 16),
-            const SizedBox(width: 8),
+            Icon(icon, size: 15),
+            const SizedBox(width: 6),
             Text(
               label,
               style: TextStyle(
-                fontSize: 12,
+                fontSize: 11,
+                height: 1.0,
                 fontWeight: filled ? FontWeight.w700 : FontWeight.w600,
               ),
             ),
@@ -3499,10 +3525,10 @@ class _ShellStatusChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
         color: const Color(0xFF353535),
-        borderRadius: BorderRadius.circular(9),
+        borderRadius: BorderRadius.circular(8),
         border: Border.all(color: const Color(0xFF444444)),
       ),
       child: Column(
@@ -3513,16 +3539,19 @@ class _ShellStatusChip extends StatelessWidget {
             label,
             style: const TextStyle(
               color: Color(0xFF98A2B3),
-              fontSize: 11,
+              fontSize: 10,
               fontWeight: FontWeight.w700,
+              height: 1.0,
             ),
           ),
-          const SizedBox(height: 2),
+          const SizedBox(height: 1),
           Text(
             value,
             style: const TextStyle(
               color: Color(0xFFD0D5DD),
               fontWeight: FontWeight.w700,
+              fontSize: 12,
+              height: 1.0,
             ),
           ),
         ],
@@ -3703,10 +3732,10 @@ class _MobileListTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 9),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
       decoration: BoxDecoration(
         color: const Color(0xFF353535),
-        borderRadius: BorderRadius.circular(9),
+        borderRadius: BorderRadius.circular(8),
         border: Border.all(color: const Color(0xFF434343)),
       ),
       child: Row(
@@ -3722,24 +3751,32 @@ class _MobileListTile extends StatelessWidget {
                   style: const TextStyle(
                     color: Color(0xFFE8E8E8),
                     fontWeight: FontWeight.w700,
+                    fontSize: 12,
+                    height: 1.15,
                   ),
                 ),
-                const SizedBox(height: 3),
+                const SizedBox(height: 2),
                 Text(
                   subtitle,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(color: Color(0xFF98A2B3)),
+                  style: const TextStyle(
+                    color: Color(0xFF98A2B3),
+                    fontSize: 10,
+                    height: 1.15,
+                  ),
                 ),
               ],
             ),
           ),
-          const SizedBox(width: 10),
+          const SizedBox(width: 8),
           Text(
             trailing,
             style: const TextStyle(
               color: Color(0xFFE8E8E8),
               fontWeight: FontWeight.w700,
+              fontSize: 11,
+              height: 1.0,
             ),
           ),
         ],
@@ -3761,22 +3798,30 @@ class _ShellFilterChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
-        decoration: BoxDecoration(
-          color: selected ? const Color(0xFF213836) : const Color(0xFF2B2B2B),
-          borderRadius: BorderRadius.circular(9),
-          border: Border.all(
-            color: selected ? const Color(0xFF3FC9BC) : const Color(0xFF3A3A3A),
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(8),
+        onTap: onTap,
+        child: Ink(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+          decoration: BoxDecoration(
+            color: selected ? const Color(0xFF213836) : const Color(0xFF2B2B2B),
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(
+              color:
+                  selected ? const Color(0xFF3FC9BC) : const Color(0xFF3A3A3A),
+            ),
           ),
-        ),
-        child: Text(
-          label,
-          style: TextStyle(
-            color: selected ? const Color(0xFF3FC9BC) : const Color(0xFFD0D5DD),
-            fontWeight: FontWeight.w700,
+          child: Text(
+            label,
+            style: TextStyle(
+              color:
+                  selected ? const Color(0xFF3FC9BC) : const Color(0xFFD0D5DD),
+              fontWeight: FontWeight.w700,
+              fontSize: 11,
+              height: 1.0,
+            ),
           ),
         ),
       ),
