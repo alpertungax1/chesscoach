@@ -56,7 +56,7 @@ class _MobileAuthGatePageState extends ConsumerState<MobileAuthGatePage> {
         child: Column(
           children: <Widget>[
             Container(
-              padding: const EdgeInsets.fromLTRB(18, 12, 18, 14),
+              padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
               decoration: const BoxDecoration(
                 color: Color(0xFF1A1A1A),
                 border: Border(
@@ -75,10 +75,10 @@ class _MobileAuthGatePageState extends ConsumerState<MobileAuthGatePage> {
                   const SizedBox(height: 10),
                   Container(
                     width: double.infinity,
-                    padding: const EdgeInsets.all(10),
+                    padding: const EdgeInsets.all(9),
                     decoration: BoxDecoration(
                       color: const Color(0xFF202020),
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(10),
                       border: Border.all(color: const Color(0xFF353535)),
                     ),
                     child: Row(
@@ -95,6 +95,8 @@ class _MobileAuthGatePageState extends ConsumerState<MobileAuthGatePage> {
                             style: const TextStyle(
                               color: Color(0xFFE8E8E8),
                               fontWeight: FontWeight.w700,
+                              fontSize: 12,
+                              height: 1.0,
                             ),
                           ),
                         ),
@@ -112,25 +114,28 @@ class _MobileAuthGatePageState extends ConsumerState<MobileAuthGatePage> {
             Expanded(
               child: Center(
                 child: SingleChildScrollView(
-                  padding: const EdgeInsets.all(20),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 18,
+                    vertical: 20,
+                  ),
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 460),
                     child: Column(
                       children: <Widget>[
                         Container(
                           width: double.infinity,
-                          padding: const EdgeInsets.all(16),
+                          padding: const EdgeInsets.all(14),
                           decoration: BoxDecoration(
                             color: const Color(0xFF242424),
-                            borderRadius: BorderRadius.circular(14),
+                            borderRadius: BorderRadius.circular(12),
                             border: Border.all(color: const Color(0xFF383838)),
                           ),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: <Widget>[
                               Wrap(
-                                spacing: 8,
-                                runSpacing: 8,
+                                spacing: 6,
+                                runSpacing: 6,
                                 children: <Widget>[
                                   _HeaderChip(
                                     label: 'Workspace',
@@ -147,7 +152,7 @@ class _MobileAuthGatePageState extends ConsumerState<MobileAuthGatePage> {
                                   ),
                                 ],
                               ),
-                              const SizedBox(height: 12),
+                              const SizedBox(height: 10),
                               Text(
                                 _registerMode
                                     ? 'Profilunu olustur ve masaya gec.'
@@ -158,10 +163,11 @@ class _MobileAuthGatePageState extends ConsumerState<MobileAuthGatePage> {
                                     ?.copyWith(
                                       color: const Color(0xFFE8E8E8),
                                       fontWeight: FontWeight.w800,
-                                      height: 0.98,
+                                      fontSize: 24,
+                                      height: 0.96,
                                     ),
                               ),
-                              const SizedBox(height: 8),
+                              const SizedBox(height: 6),
                               Text(
                                 'Dashboard, oyunlar, analiz arsivi ve antrenor katmani profil bazli calisir. Mobilde de ayni workspace mantigi korunur.',
                                 style: Theme.of(context)
@@ -169,10 +175,11 @@ class _MobileAuthGatePageState extends ConsumerState<MobileAuthGatePage> {
                                     .bodyMedium
                                     ?.copyWith(
                                       color: const Color(0xFF98A2B3),
-                                      height: 1.35,
+                                      fontSize: 12,
+                                      height: 1.28,
                                     ),
                               ),
-                              const SizedBox(height: 12),
+                              const SizedBox(height: 10),
                               const _AuthNoteCard(
                                 title: 'Workspace omurgasi',
                                 body:
@@ -183,16 +190,16 @@ class _MobileAuthGatePageState extends ConsumerState<MobileAuthGatePage> {
                         ),
                         const SizedBox(height: 14),
                         Container(
-                          padding: const EdgeInsets.all(18),
+                          padding: const EdgeInsets.all(16),
                           decoration: BoxDecoration(
                             color: const Color(0xFF2A2A2A),
-                            borderRadius: BorderRadius.circular(14),
+                            borderRadius: BorderRadius.circular(12),
                             border: Border.all(color: const Color(0xFF383838)),
                             boxShadow: const <BoxShadow>[
                               BoxShadow(
                                 color: Color(0x10000000),
-                                blurRadius: 12,
-                                offset: Offset(0, 5),
+                                blurRadius: 10,
+                                offset: Offset(0, 4),
                               ),
                             ],
                           ),

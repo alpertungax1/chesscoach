@@ -522,10 +522,10 @@ class _ShellHeaderCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: const Color(0xFF1A1A1A),
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(14),
         border: Border.all(color: const Color(0xFF2E2E2E)),
       ),
       child: Column(
@@ -534,19 +534,20 @@ class _ShellHeaderCard extends StatelessWidget {
           Row(
             children: <Widget>[
               Container(
-                width: 42,
-                height: 42,
+                width: 38,
+                height: 38,
                 decoration: BoxDecoration(
                   color: const Color(0xFF213836),
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(10),
                   border: Border.all(color: const Color(0xFF2F5D58)),
                 ),
                 child: const Icon(
                   Icons.dashboard_customize_rounded,
                   color: Color(0xFF3FC9BC),
+                  size: 18,
                 ),
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: 10),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -555,7 +556,7 @@ class _ShellHeaderCard extends StatelessWidget {
                       'ChessCoach',
                       style: TextStyle(
                         color: Color(0xFFF3F3F3),
-                        fontSize: 15,
+                        fontSize: 14,
                         fontWeight: FontWeight.w800,
                       ),
                     ),
@@ -594,10 +595,10 @@ class _ShellHeaderCard extends StatelessWidget {
           const SizedBox(height: 12),
           Container(
             width: double.infinity,
-            padding: const EdgeInsets.all(12),
+            padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
               color: const Color(0xFF242424),
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.circular(10),
               border: Border.all(color: const Color(0xFF353535)),
             ),
             child: Column(
@@ -609,19 +610,19 @@ class _ShellHeaderCard extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
                     color: Color(0xFFF3F3F3),
-                    fontSize: 18,
+                    fontSize: 16,
                     fontWeight: FontWeight.w800,
                     height: 1.08,
                   ),
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: 6),
                 Text(
                   selectedMoveLabel,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
                     color: Color(0xFFD5D7DB),
-                    fontSize: 12,
+                    fontSize: 11,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -630,8 +631,8 @@ class _ShellHeaderCard extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           Wrap(
-            spacing: 10,
-            runSpacing: 10,
+            spacing: 8,
+            runSpacing: 8,
             children: <Widget>[
               _ActionButton(
                 icon: Icons.folder_open_rounded,
@@ -2132,10 +2133,10 @@ class _EmptyWorkspace extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: const Color(0xFF2A2A2A),
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(12),
         border: Border.all(color: const Color(0xFF3A3A3A)),
       ),
       child: Column(
@@ -2145,16 +2146,17 @@ class _EmptyWorkspace extends StatelessWidget {
             title,
             style: const TextStyle(
               color: Color(0xFFF3F3F3),
-              fontSize: 15,
+              fontSize: 14,
               fontWeight: FontWeight.w700,
             ),
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: 4),
           Text(
             body,
             style: const TextStyle(
               color: Color(0xFFD5D7DB),
-              height: 1.35,
+              fontSize: 11,
+              height: 1.28,
             ),
           ),
         ],
@@ -2239,8 +2241,8 @@ class _BoardNavigationRow extends StatelessWidget {
       children: <Widget>[
         Wrap(
           alignment: WrapAlignment.center,
-          spacing: 8,
-          runSpacing: 8,
+          spacing: 6,
+          runSpacing: 6,
           children: <Widget>[
             _NavButton(
               onPressed: currentPly > 0 ? onStart : null,
@@ -2260,7 +2262,7 @@ class _BoardNavigationRow extends StatelessWidget {
             ),
           ],
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 6),
         Text(
           selectedMove == null
               ? 'Baslangic pozisyonu'
@@ -2268,6 +2270,8 @@ class _BoardNavigationRow extends StatelessWidget {
           style: const TextStyle(
             color: Color(0xFFD5D7DB),
             fontWeight: FontWeight.w600,
+            fontSize: 11,
+            height: 1.1,
           ),
         ),
       ],
@@ -2294,8 +2298,11 @@ class _NavButton extends StatelessWidget {
         foregroundColor: const Color(0xFFF3F3F3),
         disabledForegroundColor: const Color(0xFF6B7280),
         side: const BorderSide(color: Color(0xFF4A4A4A)),
+        padding: const EdgeInsets.all(8),
+        visualDensity: const VisualDensity(horizontal: -2, vertical: -2),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
       ),
-      icon: Icon(icon),
+      icon: Icon(icon, size: 18),
     );
   }
 }

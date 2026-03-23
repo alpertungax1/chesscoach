@@ -3370,16 +3370,16 @@ class _MobilePanelCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: const Color(0xFF2A2A2A),
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(8),
         border: Border.all(color: const Color(0xFF383838)),
         boxShadow: const <BoxShadow>[
           BoxShadow(
             color: Color(0x0E000000),
-            blurRadius: 8,
-            offset: Offset(0, 3),
+            blurRadius: 6,
+            offset: Offset(0, 2),
           ),
         ],
       ),
@@ -3573,22 +3573,30 @@ class _MobileDashboardTabButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
-        decoration: BoxDecoration(
-          color: selected ? const Color(0xFF3FC9BC) : const Color(0xFF353535),
-          borderRadius: BorderRadius.circular(7),
-          border: Border.all(
-            color: selected ? const Color(0xFF3FC9BC) : const Color(0xFF555555),
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(6),
+        onTap: onTap,
+        child: Ink(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+          decoration: BoxDecoration(
+            color: selected ? const Color(0xFF3FC9BC) : const Color(0xFF353535),
+            borderRadius: BorderRadius.circular(6),
+            border: Border.all(
+              color:
+                  selected ? const Color(0xFF3FC9BC) : const Color(0xFF555555),
+            ),
           ),
-        ),
-        child: Text(
-          label,
-          style: TextStyle(
-            color: selected ? const Color(0xFF0E1F1D) : const Color(0xFFE8E8E8),
-            fontWeight: FontWeight.w600,
+          child: Text(
+            label,
+            style: TextStyle(
+              color:
+                  selected ? const Color(0xFF0E1F1D) : const Color(0xFFE8E8E8),
+              fontWeight: FontWeight.w700,
+              fontSize: 11,
+              height: 1.0,
+            ),
           ),
         ),
       ),
@@ -3608,14 +3616,18 @@ class _MobileSummaryRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.only(bottom: 8),
       child: Row(
         children: <Widget>[
           SizedBox(
-            width: 120,
+            width: 112,
             child: Text(
               label,
-              style: const TextStyle(color: Color(0xFF98A2B3)),
+              style: const TextStyle(
+                color: Color(0xFF98A2B3),
+                fontSize: 11,
+                height: 1.1,
+              ),
             ),
           ),
           Expanded(
@@ -3624,6 +3636,8 @@ class _MobileSummaryRow extends StatelessWidget {
               style: const TextStyle(
                 color: Color(0xFFE8E8E8),
                 fontWeight: FontWeight.w700,
+                fontSize: 11,
+                height: 1.1,
               ),
             ),
           ),
@@ -3877,10 +3891,31 @@ class _RecentFilterChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ChoiceChip(
-      label: Text(label),
-      selected: selected,
-      onSelected: (_) => onTap(),
+    return Padding(
+      padding: const EdgeInsets.only(right: 6),
+      child: ChoiceChip(
+        label: Text(
+          label,
+          style: const TextStyle(
+            fontSize: 11,
+            fontWeight: FontWeight.w700,
+            height: 1.0,
+          ),
+        ),
+        materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        visualDensity: const VisualDensity(horizontal: -2, vertical: -2),
+        side: BorderSide(
+          color: selected ? const Color(0xFF3FC9BC) : const Color(0xFF4A4A4A),
+        ),
+        selectedColor: const Color(0xFF3FC9BC),
+        backgroundColor: const Color(0xFF353535),
+        labelStyle: TextStyle(
+          color: selected ? const Color(0xFF0E1F1D) : const Color(0xFFE8E8E8),
+        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(7)),
+        selected: selected,
+        onSelected: (_) => onTap(),
+      ),
     );
   }
 }
