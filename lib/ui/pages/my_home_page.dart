@@ -2325,6 +2325,19 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
     required AnalysisController controller,
     required StoredGame? activeGame,
   }) {
+    final progress = progressSnapshot.valueOrNull;
+    final opening = openingSnapshot.valueOrNull;
+    final activeGameMeta = <Widget>[
+      if (activeGame?.opening?.eco case final eco?)
+        _ShellStatusChip(label: 'ECO', value: eco),
+      if (activeGame?.result case final result?)
+        _ShellStatusChip(label: 'Sonuc', value: result),
+      if (activeGame?.createdAt case final createdAt?)
+        _ShellStatusChip(
+          label: 'Tarih',
+          value: _formatTimestamp(createdAt).split(' • ').first,
+        ),
+    ];
     return _MobilePanelCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -2349,6 +2362,14 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
               ),
             ],
           ),
+          if (activeGameMeta.isNotEmpty) ...<Widget>[
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 10,
+              runSpacing: 10,
+              children: activeGameMeta,
+            ),
+          ],
           const SizedBox(height: 18),
           Text(
             headerTitle,
@@ -2376,33 +2397,101 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
               height: 1.5,
             ),
           ),
-          const SizedBox(height: 18),
-          SizedBox(
-            width: double.infinity,
-            child: FilledButton(
-              style: FilledButton.styleFrom(
-                backgroundColor: accent,
-                foregroundColor: const Color(0xFF0E1F1D),
-                padding: const EdgeInsets.symmetric(vertical: 14),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(10),
+          const SizedBox(height: 16),
+          _MobileMetricCard(
+            title: 'Calisma ozet karti',
+            rows: <MapEntry<String, String>>[
+              MapEntry('Pencere', progress?.periodLabel ?? 'Tum zamanlar'),
+              MapEntry(
+                'Acilis odagi',
+                opening?.weakestOpening == null
+                    ? 'Acilis sabit'
+                    : '${opening!.weakestOpening!.eco} ${opening.weakestOpening!.openingName}',
+              ),
+              MapEntry(
+                'Zayif faz',
+                progress == null ? '-' : _phaseLabel(progress.weakestPhase),
+              ),
+              MapEntry(
+                'Toplam notasyon',
+                progress == null ? '-' : '${progress.totalAnnotatedMoves}',
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          Wrap(
+            spacing: 10,
+            runSpacing: 10,
+            children: <Widget>[
+              SizedBox(
+                width: 150,
+                child: _MobileInsightCard(
+                  title: 'Gelisim sinyali',
+                  body: progress == null
+                      ? 'Yeterli analizli oyun yok. Ilk odak temiz veri birikimi olmali.'
+                      : '${progress.isImproving ? 'Toparlaniyor' : 'Dagiliyor'} • ${_formatCplDelta(progress.trendDelta)} • Agir hata ${_formatTrendPercent(progress.blunderTrendDelta)}',
                 ),
               ),
-              onPressed: () async {
-                if (activeGame == null) {
-                  await controller.loadDemoGame();
-                }
-                if (context.mounted &&
-                    ref.read(analysisProvider).game != null) {
-                  await Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => const MobileAnalysisPage(),
+              SizedBox(
+                width: 150,
+                child: _MobileInsightCard(
+                  title: 'Sonraki tekrar',
+                  body: progress?.recommendations.firstOrNull ??
+                      opening?.recommendations.firstOrNull ??
+                      'Bir model oyun ve kisa varyant notu ile masa ritmini koru.',
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 18),
+          Wrap(
+            spacing: 10,
+            runSpacing: 10,
+            children: <Widget>[
+              SizedBox(
+                width: 150,
+                child: _MobileActionPill(
+                  label: 'PGN yukle',
+                  icon: Icons.file_open_rounded,
+                  onTap: () async => controller.pickAndImportPgn(),
+                ),
+              ),
+              SizedBox(
+                width: 150,
+                child: _MobileActionPill(
+                  label: 'Ornek oyun',
+                  icon: Icons.sports_esports_rounded,
+                  onTap: () async => controller.loadDemoGame(),
+                ),
+              ),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: accent,
+                    foregroundColor: const Color(0xFF0E1F1D),
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
                     ),
-                  );
-                }
-              },
-              child: const Text('Detayli Analizi Ac'),
-            ),
+                  ),
+                  onPressed: () async {
+                    if (activeGame == null) {
+                      await controller.loadDemoGame();
+                    }
+                    if (context.mounted &&
+                        ref.read(analysisProvider).game != null) {
+                      await Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => const MobileAnalysisPage(),
+                        ),
+                      );
+                    }
+                  },
+                  child: const Text('Detayli Analizi Ac'),
+                ),
+              ),
+            ],
           ),
         ],
       ),
@@ -2417,6 +2506,9 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
     required bool isEngineReady,
     required StoredGame? activeGame,
   }) {
+    final selectedBatchGame = analysisState.selectedBatchGame;
+    final queueScopeLabel =
+        _mobileOnlyUnanalyzed ? 'Analizsizler' : 'Tum oyunlar';
     return _MobilePanelCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -2459,6 +2551,29 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
               _ShellStatusChip(
                 label: 'Hata',
                 value: '${analysisState.failedBatchGamesCount}',
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: <Widget>[
+              _ShellStatusChip(
+                label: 'Preset',
+                value: _mobileBatchPreset.label,
+              ),
+              _ShellStatusChip(
+                label: 'Derinlik',
+                value: '${_mobileBatchPreset.depth}',
+              ),
+              _ShellStatusChip(
+                label: 'MultiPV',
+                value: '${_mobileBatchPreset.multiPv}',
+              ),
+              _ShellStatusChip(
+                label: 'Kapsam',
+                value: queueScopeLabel,
               ),
             ],
           ),
@@ -2510,6 +2625,38 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
             ),
             onChanged: (value) => setState(() => _mobileProtectSystem = value),
           ),
+          const SizedBox(height: 12),
+          _MobileMetricCard(
+            title: 'Batch oturumu',
+            rows: <MapEntry<String, String>>[
+              MapEntry(
+                'Secili oyun',
+                selectedBatchGame?.localizedTitle ??
+                    activeGame?.localizedTitle ??
+                    '-',
+              ),
+              MapEntry(
+                'Durum',
+                analysisState.analysisStepLabel ??
+                    (analysisState.isBatchAnalyzing ? 'Suruyor' : 'Hazir'),
+              ),
+              MapEntry(
+                'Koruma',
+                _mobileProtectSystem ? 'Oncelikli' : 'Kapali',
+              ),
+              MapEntry(
+                'Kuyruk modu',
+                queueScopeLabel,
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          _MobileInsightCard(
+            title: 'Kuyruk notu',
+            body: selectedBatchGame == null
+                ? 'Hazirlanan kuyruktan bir oyunu secip once onu acabilir, sonra tum oturumu calistirabilirsiniz.'
+                : '${selectedBatchGame.localizedTitle} secili. ${selectedBatchGame.summary != null ? 'Bu oyun icin analiz ozeti zaten var; yeniden hesaplama sadece karsilastirma icin anlamli.' : 'Bu oyun henuz temiz bir analiz ozetine sahip degil.'}',
+          ),
           const SizedBox(height: 10),
           recentGames.when(
             data: (games) {
@@ -2524,20 +2671,24 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                       SizedBox(
                         width: 180,
                         child: _MobileActionPill(
-                          label: 'Son 6 oyunu analiz et',
+                          label: analysisState.isBatchAnalyzing
+                              ? 'Analizi durdur'
+                              : 'Son 6 oyunu analiz et',
                           icon: Icons.play_circle_outline_rounded,
                           filled: true,
-                          onTap: queue.isEmpty
-                              ? () {}
-                              : () async {
-                                  await controller.analyzeGames(
-                                    queue,
-                                    depth: _mobileBatchPreset.depth,
-                                    multiPv: _mobileBatchPreset.multiPv,
-                                    onlyUnanalyzed: _mobileOnlyUnanalyzed,
-                                    protectSystem: _mobileProtectSystem,
-                                  );
-                                },
+                          onTap: analysisState.isBatchAnalyzing
+                              ? () async => controller.stopActiveAnalysis()
+                              : queue.isEmpty
+                                  ? () {}
+                                  : () async {
+                                      await controller.analyzeGames(
+                                        queue,
+                                        depth: _mobileBatchPreset.depth,
+                                        multiPv: _mobileBatchPreset.multiPv,
+                                        onlyUnanalyzed: _mobileOnlyUnanalyzed,
+                                        protectSystem: _mobileProtectSystem,
+                                      );
+                                    },
                         ),
                       ),
                       SizedBox(
@@ -2572,58 +2723,85 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                     ...queue.asMap().entries.map(
                           (entry) => Padding(
                             padding: const EdgeInsets.only(bottom: 8),
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 12,
-                                vertical: 10,
-                              ),
-                              decoration: BoxDecoration(
-                                color: const Color(0xFF353535),
-                                borderRadius: BorderRadius.circular(10),
-                                border: Border.all(
-                                  color: analysisState.batchSelectedIndex ==
-                                          entry.key
-                                      ? const Color(0xFF3FC9BC)
-                                      : const Color(0xFF454545),
+                            child: GestureDetector(
+                              onTap: () async {
+                                await controller.selectBatchGame(entry.key);
+                              },
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                  vertical: 10,
                                 ),
-                              ),
-                              child: Row(
-                                children: <Widget>[
-                                  Text(
-                                    '${entry.key + 1}.',
-                                    style: const TextStyle(
-                                      color: Color(0xFF98A2B3),
-                                      fontWeight: FontWeight.w700,
-                                    ),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFF353535),
+                                  borderRadius: BorderRadius.circular(10),
+                                  border: Border.all(
+                                    color: analysisState.batchSelectedIndex ==
+                                            entry.key
+                                        ? const Color(0xFF3FC9BC)
+                                        : const Color(0xFF454545),
                                   ),
-                                  const SizedBox(width: 10),
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: <Widget>[
-                                        Text(
-                                          entry.value.localizedTitle,
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: const TextStyle(
-                                            color: Color(0xFFE8E8E8),
-                                            fontWeight: FontWeight.w700,
-                                          ),
-                                        ),
-                                        const SizedBox(height: 3),
-                                        Text(
-                                          entry.value.summary != null
-                                              ? 'Analiz hazir'
-                                              : 'Sirada',
-                                          style: const TextStyle(
-                                            color: Color(0xFF98A2B3),
-                                          ),
-                                        ),
-                                      ],
+                                ),
+                                child: Row(
+                                  children: <Widget>[
+                                    Text(
+                                      '${entry.key + 1}.',
+                                      style: const TextStyle(
+                                        color: Color(0xFF98A2B3),
+                                        fontWeight: FontWeight.w700,
+                                      ),
                                     ),
-                                  ),
-                                ],
+                                    const SizedBox(width: 10),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: <Widget>[
+                                          Text(
+                                            entry.value.localizedTitle,
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: const TextStyle(
+                                              color: Color(0xFFE8E8E8),
+                                              fontWeight: FontWeight.w700,
+                                            ),
+                                          ),
+                                          const SizedBox(height: 3),
+                                          Text(
+                                            [
+                                              if (entry.value.opening?.eco
+                                                  case final eco?)
+                                                eco,
+                                              if (entry.value.createdAt
+                                                  case final createdAt?)
+                                                _formatTimestamp(createdAt)
+                                                    .split(' • ')
+                                                    .first,
+                                              entry.value.summary != null
+                                                  ? 'Analiz hazir'
+                                                  : 'Sirada',
+                                            ].join(' • '),
+                                            style: const TextStyle(
+                                              color: Color(0xFF98A2B3),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                    const SizedBox(width: 10),
+                                    Icon(
+                                      analysisState.batchSelectedIndex ==
+                                              entry.key
+                                          ? Icons.radio_button_checked_rounded
+                                          : Icons.radio_button_off_rounded,
+                                      color: analysisState.batchSelectedIndex ==
+                                              entry.key
+                                          ? const Color(0xFF3FC9BC)
+                                          : const Color(0xFF667085),
+                                      size: 18,
+                                    ),
+                                  ],
+                                ),
                               ),
                             ),
                           ),
