@@ -151,12 +151,11 @@ class _MobileAuthGatePageState extends ConsumerState<MobileAuthGatePage> {
                   SwitchListTile.adaptive(
                     value: _rememberMe,
                     contentPadding: EdgeInsets.zero,
-                    activeThumbColor: const Color(0xFF3FC9BC),
-                    activeTrackColor:
-                        const Color(0xFF3FC9BC).withValues(alpha: 0.4),
-                    title: const Text(
+                    activeThumbColor: scheme.primary,
+                    activeTrackColor: scheme.primary.withValues(alpha: 0.4),
+                    title: Text(
                       'Beni hatirla',
-                      style: TextStyle(color: Color(0xFFD0D5DD)),
+                      style: TextStyle(color: scheme.onSurface),
                     ),
                     onChanged: (value) => setState(() => _rememberMe = value),
                   ),

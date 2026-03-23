@@ -55,6 +55,8 @@ class MyHomePage extends ConsumerStatefulWidget {
 }
 
 class _MyHomePageState extends ConsumerState<MyHomePage> {
+  ColorScheme get scheme => Theme.of(context).colorScheme;
+
   _RecentFilter _recentFilter = _RecentFilter.all;
   _MobileShellSection _mobileSection = _MobileShellSection.desk;
   _MobilePuzzleSource _mobilePuzzleSource = _MobilePuzzleSource.personal;
@@ -1100,8 +1102,8 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                   ),
                   child: Text(
                     currentProfile?.authProvider ?? 'Yerel',
-                    style: const TextStyle(
-                      color: Color(0xFFD0D5DD),
+                    style: TextStyle(
+                      color: scheme.onSurface,
                       fontSize: 11,
                       fontWeight: FontWeight.w600,
                     ),
@@ -1121,9 +1123,9 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                   onPressed: () async {
                     await ref.read(authProvider.notifier).logout();
                   },
-                  icon: const Icon(
+                  icon: Icon(
                     Icons.logout_rounded,
-                    color: Color(0xFFE8E8E8),
+                    color: scheme.onSurface,
                   ),
                 ),
               ],
@@ -1132,8 +1134,8 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
         ],
       ),
       bottomNavigationBar: NavigationBar(
-        backgroundColor: const Color(0xFF1A1A1A),
-        indicatorColor: const Color(0x263FC9BC),
+        backgroundColor: scheme.surface,
+        indicatorColor: scheme.primaryContainer,
         elevation: 0,
         height: 66,
         labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
@@ -1202,8 +1204,8 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                         activeSectionLabel,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: Color(0xFFE8E8E8),
+                        style: TextStyle(
+                          color: scheme.onSurface,
                           fontWeight: FontWeight.w700,
                           fontSize: 15,
                         ),
@@ -1303,6 +1305,7 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
     required ProgressPeriod selectedPeriod,
     _MobileDashboardTab? forcedTab,
   }) {
+    final scheme = Theme.of(context).colorScheme;
     final activeTab = forcedTab ?? _mobileTab;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1310,9 +1313,9 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
         Container(
           padding: const EdgeInsets.all(8),
           decoration: BoxDecoration(
-            color: const Color(0xFF202020),
+            color: scheme.surfaceContainerHigh,
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: const Color(0xFF353535)),
+            border: Border.all(color: scheme.outlineVariant),
           ),
           child: Wrap(
             spacing: 8,
@@ -1363,17 +1366,17 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
               if (snapshot == null) {
                 return Text(
                   '${selectedPeriod.label} icin yeterli analizli oyun yok.',
-                  style: const TextStyle(color: Color(0xFFD0D5DD)),
+                  style: TextStyle(color: scheme.onSurfaceVariant),
                 );
               }
 
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
-                  const Text(
+                  Text(
                     'Gelisim penceresi',
                     style: TextStyle(
-                      color: Color(0xFFE8E8E8),
+                      color: scheme.onSurface,
                       fontSize: 14,
                       fontWeight: FontWeight.w700,
                     ),
@@ -1381,8 +1384,8 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                   const SizedBox(height: 14),
                   Text(
                     snapshot.headline,
-                    style: const TextStyle(
-                      color: Color(0xFFE8E8E8),
+                    style: TextStyle(
+                      color: scheme.onSurface,
                       fontSize: 16,
                       fontWeight: FontWeight.w700,
                       height: 1.45,
@@ -1467,25 +1470,25 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
             loading: () => const LinearProgressIndicator(),
             error: (error, _) => Text(
               error.toString(),
-              style: const TextStyle(color: Color(0xFFF4B4B4)),
+              style: TextStyle(color: scheme.error),
             ),
           ),
         if (activeTab == _MobileDashboardTab.opening)
           openingSnapshot.when(
             data: (snapshot) {
               if (snapshot == null) {
-                return const Text(
+                return Text(
                   'Acilis profili icin yeterli analiz yok.',
-                  style: TextStyle(color: Color(0xFFD0D5DD)),
+                  style: TextStyle(color: scheme.onSurfaceVariant),
                 );
               }
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
-                  const Text(
+                  Text(
                     'Acilis penceresi',
                     style: TextStyle(
-                      color: Color(0xFFE8E8E8),
+                      color: scheme.onSurface,
                       fontSize: 14,
                       fontWeight: FontWeight.w700,
                     ),
@@ -1493,8 +1496,8 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                   const SizedBox(height: 14),
                   Text(
                     snapshot.headline,
-                    style: const TextStyle(
-                      color: Color(0xFFE8E8E8),
+                    style: TextStyle(
+                      color: scheme.onSurface,
                       fontSize: 16,
                       fontWeight: FontWeight.w700,
                       height: 1.45,
@@ -2102,9 +2105,9 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                 Container(
                   padding: const EdgeInsets.all(8),
                   decoration: BoxDecoration(
-                    color: const Color(0xFF202020),
+                    color: scheme.surfaceContainerHigh,
                     borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: const Color(0xFF353535)),
+                    border: Border.all(color: scheme.outlineVariant),
                   ),
                   child: Wrap(
                     spacing: 8,
@@ -2175,9 +2178,9 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                 Container(
                   padding: const EdgeInsets.all(8),
                   decoration: BoxDecoration(
-                    color: const Color(0xFF202020),
+                    color: scheme.surfaceContainerHigh,
                     borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: const Color(0xFF353535)),
+                    border: Border.all(color: scheme.outlineVariant),
                   ),
                   child: Wrap(
                     spacing: 8,
@@ -2210,10 +2213,10 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                         return Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: <Widget>[
-                            const Text(
+                            Text(
                               'Puzzle odagi',
                               style: TextStyle(
-                                color: Color(0xFFE8E8E8),
+                                color: scheme.onSurface,
                                 fontSize: 15,
                                 fontWeight: FontWeight.w700,
                               ),
@@ -2222,8 +2225,8 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                             Text(
                               weeklyPlan.valueOrNull?.headline ??
                                   'Haftalik plan olustukca puzzle ve drill odaklari burada yuzeye cikar.',
-                              style: const TextStyle(
-                                color: Color(0xFFD0D5DD),
+                              style: TextStyle(
+                                color: scheme.onSurfaceVariant,
                                 height: 1.45,
                               ),
                             ),
@@ -2247,10 +2250,10 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                             ],
                           ),
                           const SizedBox(height: 12),
-                          const Text(
+                          Text(
                             'Kisisel puzzle odagi',
                             style: TextStyle(
-                              color: Color(0xFFE8E8E8),
+                              color: scheme.onSurface,
                               fontSize: 15,
                               fontWeight: FontWeight.w700,
                             ),
@@ -2258,8 +2261,8 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                           const SizedBox(height: 12),
                           Text(
                             snapshot.headline,
-                            style: const TextStyle(
-                              color: Color(0xFFD0D5DD),
+                            style: TextStyle(
+                              color: scheme.onSurfaceVariant,
                               height: 1.45,
                             ),
                           ),
@@ -2285,7 +2288,7 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                     loading: () => const LinearProgressIndicator(),
                     error: (error, _) => Text(
                       error.toString(),
-                      style: const TextStyle(color: Color(0xFFF4B4B4)),
+                      style: TextStyle(color: scheme.error),
                     ),
                   ),
                 if (_mobilePuzzleSource == _MobilePuzzleSource.gm)
@@ -2316,8 +2319,8 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                           const SizedBox(height: 12),
                           Text(
                             snapshot.headline,
-                            style: const TextStyle(
-                              color: Color(0xFFE8E8E8),
+                            style: TextStyle(
+                              color: scheme.onSurface,
                               fontSize: 15,
                               fontWeight: FontWeight.w700,
                               height: 1.4,
@@ -2346,7 +2349,7 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                     loading: () => const LinearProgressIndicator(),
                     error: (error, _) => Text(
                       error.toString(),
-                      style: const TextStyle(color: Color(0xFFF4B4B4)),
+                      style: TextStyle(color: scheme.error),
                     ),
                   ),
                 const SizedBox(height: 12),
@@ -2621,9 +2624,9 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                   children: <Widget>[
                     OutlinedButton.icon(
                       style: OutlinedButton.styleFrom(
-                        foregroundColor: const Color(0xFFE8E8E8),
-                        backgroundColor: const Color(0xFF2A2A2A),
-                        side: const BorderSide(color: Color(0xFF3A3A3A)),
+                        foregroundColor: scheme.onSurface,
+                        backgroundColor: scheme.surfaceContainerHighest,
+                        side: BorderSide(color: scheme.outlineVariant),
                         minimumSize: const Size(0, 36),
                         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                         visualDensity:
@@ -2643,16 +2646,16 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                           context: context,
                           builder: (dialogContext) {
                             return AlertDialog(
-                              backgroundColor: const Color(0xFF242424),
-                              title: const Text(
+                              backgroundColor: scheme.surface,
+                              title: Text(
                                 'Senkron adresi',
-                                style: TextStyle(color: Color(0xFFE8E8E8)),
+                                style: TextStyle(color: scheme.onSurface),
                               ),
                               content: TextField(
                                 controller: controller,
                                 autofocus: true,
-                                style: const TextStyle(
-                                  color: Color(0xFFE8E8E8),
+                                style: TextStyle(
+                                  color: scheme.onSurface,
                                 ),
                                 decoration: const InputDecoration(
                                   hintText:
@@ -2742,9 +2745,9 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                   width: double.infinity,
                   child: OutlinedButton(
                     style: OutlinedButton.styleFrom(
-                      foregroundColor: const Color(0xFFE8E8E8),
-                      backgroundColor: const Color(0xFF2A2A2A),
-                      side: const BorderSide(color: Color(0xFF3A3A3A)),
+                      foregroundColor: scheme.onSurface,
+                      backgroundColor: scheme.surfaceContainerHighest,
+                      side: BorderSide(color: scheme.outlineVariant),
                       minimumSize: const Size(0, 38),
                       tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                       visualDensity:
@@ -2935,6 +2938,7 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
     required bool isEngineReady,
     required StoredGame? activeGame,
   }) {
+    final scheme = Theme.of(context).colorScheme;
     final selectedBatchGame = analysisState.selectedBatchGame;
     final queueScopeLabel =
         _mobileOnlyUnanalyzed ? 'Analizsizler' : 'Tum oyunlar';
@@ -2942,10 +2946,10 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          const Text(
+          Text(
             'Coklu analiz',
             style: TextStyle(
-              color: Color(0xFFE8E8E8),
+              color: scheme.onSurface,
               fontSize: 15,
               fontWeight: FontWeight.w700,
             ),
@@ -2955,8 +2959,8 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
             analysisState.isBatchAnalyzing
                 ? (analysisState.analysisStepLabel ?? 'Toplu analiz suruyor')
                 : 'Son oyunlar uzerinden hizli bir kuyruk olusturup tek seferde analiz baslatin.',
-            style: const TextStyle(
-              color: Color(0xFFD0D5DD),
+            style: TextStyle(
+              color: scheme.onSurfaceVariant,
               height: 1.45,
             ),
           ),
@@ -3013,10 +3017,8 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
               child: LinearProgressIndicator(
                 value: analysisState.overallAnalysisProgress,
                 minHeight: 8,
-                backgroundColor: const Color(0xFF2A2A2A),
-                valueColor: const AlwaysStoppedAnimation<Color>(
-                  Color(0xFF3FC9BC),
-                ),
+                backgroundColor: scheme.surfaceContainerHighest,
+                valueColor: AlwaysStoppedAnimation<Color>(scheme.primary),
               ),
             ),
           ],
@@ -3037,20 +3039,20 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
           SwitchListTile.adaptive(
             value: _mobileOnlyUnanalyzed,
             contentPadding: EdgeInsets.zero,
-            activeThumbColor: const Color(0xFF3FC9BC),
-            title: const Text(
+            activeThumbColor: scheme.primary,
+            title: Text(
               'Sadece analizsiz oyunlar',
-              style: TextStyle(color: Color(0xFFD0D5DD)),
+              style: TextStyle(color: scheme.onSurfaceVariant),
             ),
             onChanged: (value) => setState(() => _mobileOnlyUnanalyzed = value),
           ),
           SwitchListTile.adaptive(
             value: _mobileProtectSystem,
             contentPadding: EdgeInsets.zero,
-            activeThumbColor: const Color(0xFF3FC9BC),
-            title: const Text(
+            activeThumbColor: scheme.primary,
+            title: Text(
               'Sistemi koru',
-              style: TextStyle(color: Color(0xFFD0D5DD)),
+              style: TextStyle(color: scheme.onSurfaceVariant),
             ),
             onChanged: (value) => setState(() => _mobileProtectSystem = value),
           ),
@@ -3274,14 +3276,15 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
     required AnalysisController controller,
     required Color accent,
   }) {
+    final scheme = Theme.of(context).colorScheme;
     return _MobilePanelCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          const Text(
+          Text(
             'Son oyunlar',
             style: TextStyle(
-              color: Color(0xFFE8E8E8),
+              color: scheme.onSurface,
               fontSize: 15,
               fontWeight: FontWeight.w700,
             ),
@@ -3322,9 +3325,9 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
               }).toList();
 
               if (visibleGames.isEmpty) {
-                return const Text(
+                return Text(
                   'Bu filtre icin gosterilecek oyun yok.',
-                  style: TextStyle(color: Color(0xFFD0D5DD)),
+                  style: TextStyle(color: scheme.onSurfaceVariant),
                 );
               }
 
@@ -3339,11 +3342,9 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                         vertical: 9,
                       ),
                       decoration: BoxDecoration(
-                        color: const Color(0xFF353535),
+                        color: scheme.surfaceContainerHighest,
                         borderRadius: BorderRadius.circular(9),
-                        border: Border.all(
-                          color: const Color(0xFF434343),
-                        ),
+                        border: Border.all(color: scheme.outlineVariant),
                       ),
                       child: Row(
                         children: <Widget>[
@@ -3363,8 +3364,8 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                                   game.localizedTitle,
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                    color: Color(0xFFE8E8E8),
+                                  style: TextStyle(
+                                    color: scheme.onSurface,
                                     fontWeight: FontWeight.w700,
                                   ),
                                 ),
@@ -3374,8 +3375,8 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                                       'Acilis tespit edilmedi',
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                    color: Color(0xFF98A2B3),
+                                  style: TextStyle(
+                                    color: scheme.onSurfaceVariant,
                                   ),
                                 ),
                               ],
@@ -3384,12 +3385,12 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                           const SizedBox(width: 10),
                           OutlinedButton(
                             style: OutlinedButton.styleFrom(
-                              foregroundColor: const Color(0xFFE8E8E8),
-                              side: const BorderSide(
-                                color: Color(0xFF555555),
+                              foregroundColor: scheme.onSurface,
+                              side: BorderSide(
+                                color: scheme.outlineVariant,
                               ),
                               minimumSize: const Size(58, 40),
-                              backgroundColor: const Color(0xFF3B3B3B),
+                              backgroundColor: scheme.surfaceContainerHigh,
                             ),
                             onPressed: () async {
                               await controller.loadGame(game);
@@ -3413,9 +3414,7 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
             loading: () => const LinearProgressIndicator(),
             error: (error, _) => Text(
               error.toString(),
-              style: const TextStyle(
-                color: Color(0xFFF4B4B4),
-              ),
+              style: TextStyle(color: scheme.error),
             ),
           ),
         ],
@@ -3431,6 +3430,7 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
     required AsyncValue<List<StoredGame>> lichessGames,
     required AsyncValue<List<StoredGame>> chessComGames,
   }) {
+    final scheme = Theme.of(context).colorScheme;
     final selectedGamesValue = switch (_mobileGamesSource) {
       _MobileGamesSource.local => localGames,
       _MobileGamesSource.lichess => lichessGames,
@@ -3448,8 +3448,8 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
         children: <Widget>[
           Text(
             title,
-            style: const TextStyle(
-              color: Color(0xFFE8E8E8),
+            style: TextStyle(
+              color: scheme.onSurface,
               fontSize: 15,
               fontWeight: FontWeight.w700,
             ),
@@ -3481,6 +3481,7 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
     required Color accent,
     required String emptyLabel,
   }) {
+    final scheme = Theme.of(context).colorScheme;
     return gamesValue.when(
       data: (games) {
         final visibleGames = _mobileGamesSource == _MobileGamesSource.local
@@ -3496,7 +3497,7 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
         if (visibleGames.isEmpty) {
           return Text(
             emptyLabel,
-            style: const TextStyle(color: Color(0xFFD0D5DD)),
+            style: TextStyle(color: scheme.onSurfaceVariant),
           );
         }
 
@@ -3511,11 +3512,9 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                   vertical: 9,
                 ),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF353535),
+                  color: scheme.surfaceContainerHighest,
                   borderRadius: BorderRadius.circular(9),
-                  border: Border.all(
-                    color: const Color(0xFF434343),
-                  ),
+                  border: Border.all(color: scheme.outlineVariant),
                 ),
                 child: Row(
                   children: <Widget>[
@@ -3533,8 +3532,8 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                             game.localizedTitle,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              color: Color(0xFFE8E8E8),
+                            style: TextStyle(
+                              color: scheme.onSurface,
                               fontWeight: FontWeight.w700,
                             ),
                           ),
@@ -3550,8 +3549,8 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                             ].join(' • '),
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              color: Color(0xFF98A2B3),
+                            style: TextStyle(
+                              color: scheme.onSurfaceVariant,
                             ),
                           ),
                         ],
@@ -3560,12 +3559,12 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                     const SizedBox(width: 10),
                     OutlinedButton(
                       style: OutlinedButton.styleFrom(
-                        foregroundColor: const Color(0xFFE8E8E8),
-                        side: const BorderSide(
-                          color: Color(0xFF555555),
+                        foregroundColor: scheme.onSurface,
+                        side: BorderSide(
+                          color: scheme.outlineVariant,
                         ),
                         minimumSize: const Size(58, 40),
-                        backgroundColor: const Color(0xFF3B3B3B),
+                        backgroundColor: scheme.surfaceContainerHigh,
                       ),
                       onPressed: () async {
                         await controller.loadGame(game);
@@ -3589,9 +3588,7 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
       loading: () => const LinearProgressIndicator(),
       error: (error, _) => Text(
         error.toString(),
-        style: const TextStyle(
-          color: Color(0xFFF4B4B4),
-        ),
+        style: TextStyle(color: scheme.error),
       ),
     );
   }

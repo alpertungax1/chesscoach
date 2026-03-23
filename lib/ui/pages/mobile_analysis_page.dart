@@ -287,8 +287,8 @@ class _MobileAnalysisPageState extends ConsumerState<MobileAnalysisPage> {
                             ].join('  •  '),
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              color: Color(0xFFE2E2E2),
+                            style: TextStyle(
+                              color: scheme.onSurface,
                               fontWeight: FontWeight.w600,
                               fontSize: 11,
                               height: 1.22,
@@ -302,8 +302,8 @@ class _MobileAnalysisPageState extends ConsumerState<MobileAnalysisPage> {
                             ].join('  •  '),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              color: Color(0xFF9BA3AF),
+                            style: TextStyle(
+                              color: scheme.onSurfaceVariant,
                               fontSize: 10,
                               height: 1.18,
                             ),
@@ -336,18 +336,17 @@ class _MobileAnalysisPageState extends ConsumerState<MobileAnalysisPage> {
                             width: double.infinity,
                             padding: const EdgeInsets.all(12),
                             decoration: BoxDecoration(
-                              color: const Color(0xFF313131),
+                              color: scheme.surfaceContainerHigh,
                               borderRadius: BorderRadius.circular(12),
-                              border:
-                                  Border.all(color: const Color(0xFF404040)),
+                              border: Border.all(color: scheme.outlineVariant),
                             ),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: <Widget>[
-                                const Text(
+                                Text(
                                   'Calisma notu',
                                   style: TextStyle(
-                                    color: Color(0xFFF3F3F3),
+                                    color: scheme.onSurface,
                                     fontSize: 12,
                                     fontWeight: FontWeight.w700,
                                   ),
@@ -356,8 +355,8 @@ class _MobileAnalysisPageState extends ConsumerState<MobileAnalysisPage> {
                                 Text(
                                   summary?.summary ??
                                       'Bir oyun secildiginde analiz ozeti ve antrenor notlari bu panelde calisma diliyle gorunur.',
-                                  style: const TextStyle(
-                                    color: Color(0xFFD5D7DB),
+                                  style: TextStyle(
+                                    color: scheme.onSurfaceVariant,
                                     fontSize: 11,
                                     height: 1.28,
                                   ),
@@ -372,9 +371,9 @@ class _MobileAnalysisPageState extends ConsumerState<MobileAnalysisPage> {
                               child: LinearProgressIndicator(
                                 value: state.analysisProgress,
                                 minHeight: 8,
-                                backgroundColor: const Color(0xFF2A2A2A),
-                                valueColor: const AlwaysStoppedAnimation<Color>(
-                                  Color(0xFF3FC9BC),
+                                backgroundColor: scheme.surfaceContainerHighest,
+                                valueColor: AlwaysStoppedAnimation<Color>(
+                                  scheme.primary,
                                 ),
                               ),
                             ),
@@ -422,10 +421,9 @@ class _MobileAnalysisPageState extends ConsumerState<MobileAnalysisPage> {
                           Container(
                             padding: const EdgeInsets.all(8),
                             decoration: BoxDecoration(
-                              color: const Color(0xFF202020),
+                              color: scheme.surfaceContainerLow,
                               borderRadius: BorderRadius.circular(12),
-                              border:
-                                  Border.all(color: const Color(0xFF353535)),
+                              border: Border.all(color: scheme.outlineVariant),
                             ),
                             child: SingleChildScrollView(
                               scrollDirection: Axis.horizontal,
@@ -548,12 +546,13 @@ class _ShellHeaderCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     return Container(
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
-        color: const Color(0xFF191919),
+        color: scheme.surfaceContainerHigh,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFF2C2C2C)),
+        border: Border.all(color: scheme.outlineVariant),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -596,8 +595,8 @@ class _ShellHeaderCard extends StatelessWidget {
                       game?.localizedTitle ?? 'Oyun secilmedi',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: Color(0xFFF3F3F3),
+                      style: TextStyle(
+                        color: scheme.onSurface,
                         fontSize: 13,
                         fontWeight: FontWeight.w800,
                         height: 1.05,
@@ -608,8 +607,8 @@ class _ShellHeaderCard extends StatelessWidget {
                       selectedMoveLabel,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: Color(0xFFD5D7DB),
+                      style: TextStyle(
+                        color: scheme.onSurfaceVariant,
                         fontSize: 10,
                         fontWeight: FontWeight.w600,
                       ),
@@ -653,6 +652,7 @@ class _NotationTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     if (game == null || game!.moves.isEmpty) {
       return const _EmptyWorkspace(
         title: 'Notasyon bekleniyor',
@@ -721,18 +721,18 @@ class _NotationTab extends StatelessWidget {
           width: double.infinity,
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
           decoration: BoxDecoration(
-            color: const Color(0xFF202020),
+            color: scheme.surfaceContainerHigh,
             borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: const Color(0xFF353535)),
+            border: Border.all(color: scheme.outlineVariant),
           ),
-          child: const Row(
+          child: Row(
             children: <Widget>[
               SizedBox(
                 width: 28,
                 child: Text(
                   '#',
                   style: TextStyle(
-                    color: Color(0xFF9BA3AF),
+                    color: scheme.onSurfaceVariant,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
@@ -741,7 +741,7 @@ class _NotationTab extends StatelessWidget {
                 child: Text(
                   'Beyaz',
                   style: TextStyle(
-                    color: Color(0xFFD5D7DB),
+                    color: scheme.onSurface,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
@@ -751,7 +751,7 @@ class _NotationTab extends StatelessWidget {
                 child: Text(
                   'Siyah',
                   style: TextStyle(
-                    color: Color(0xFFD5D7DB),
+                    color: scheme.onSurface,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
@@ -764,9 +764,9 @@ class _NotationTab extends StatelessWidget {
           width: double.infinity,
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
-            color: const Color(0xFF2A2A2A),
+            color: scheme.surfaceContainerHighest,
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: const Color(0xFF3A3A3A)),
+            border: Border.all(color: scheme.outlineVariant),
           ),
           child: Column(
             children: rows.asMap().entries.map((entry) {
@@ -784,8 +784,8 @@ class _NotationTab extends StatelessWidget {
                       width: 28,
                       child: Text(
                         '$moveNumber.',
-                        style: const TextStyle(
-                          color: Color(0xFF9BA3AF),
+                        style: TextStyle(
+                          color: scheme.onSurfaceVariant,
                           fontWeight: FontWeight.w700,
                         ),
                       ),
@@ -833,6 +833,7 @@ class _NotesTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     final lines = selectedAnalysis?.lines ?? const <EngineLine>[];
     if (annotations.isEmpty && lines.isEmpty) {
       return const _EmptyWorkspace(
@@ -869,10 +870,10 @@ class _NotesTab extends StatelessWidget {
         ],
         if (lines.isNotEmpty) ...<Widget>[
           const SizedBox(height: 10),
-          const Text(
+          Text(
             'Motor varyantlari',
             style: TextStyle(
-              color: Color(0xFFF3F3F3),
+              color: scheme.onSurface,
               fontSize: 14,
               fontWeight: FontWeight.w700,
             ),
@@ -894,10 +895,10 @@ class _NotesTab extends StatelessWidget {
           const SizedBox(height: 8),
         ],
         if (topMistakes.isNotEmpty) ...<Widget>[
-          const Text(
+          Text(
             'Kritik hamleler',
             style: TextStyle(
-              color: Color(0xFFF3F3F3),
+              color: scheme.onSurface,
               fontSize: 14,
               fontWeight: FontWeight.w700,
             ),
@@ -912,9 +913,9 @@ class _NotesTab extends StatelessWidget {
                     child: Container(
                       padding: const EdgeInsets.all(10),
                       decoration: BoxDecoration(
-                        color: const Color(0xFF2A2A2A),
+                        color: scheme.surfaceContainerHighest,
                         borderRadius: BorderRadius.circular(10),
-                        border: Border.all(color: const Color(0xFF3A3A3A)),
+                        border: Border.all(color: scheme.outlineVariant),
                       ),
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -924,13 +925,13 @@ class _NotesTab extends StatelessWidget {
                             height: 34,
                             alignment: Alignment.center,
                             decoration: BoxDecoration(
-                              color: const Color(0xFF213836),
+                              color: scheme.primaryContainer,
                               borderRadius: BorderRadius.circular(8),
                             ),
                             child: Text(
                               _formatHamleValue(annotation.ply),
-                              style: const TextStyle(
-                                color: Color(0xFF3FC9BC),
+                              style: TextStyle(
+                                color: scheme.primary,
                                 fontWeight: FontWeight.w800,
                               ),
                             ),
@@ -942,8 +943,8 @@ class _NotesTab extends StatelessWidget {
                               children: <Widget>[
                                 Text(
                                   '${annotation.san} • ${_severityLabel(annotation.severity)}',
-                                  style: const TextStyle(
-                                    color: Color(0xFFF3F3F3),
+                                  style: TextStyle(
+                                    color: scheme.onSurface,
                                     fontWeight: FontWeight.w700,
                                     fontSize: 12,
                                     height: 1.15,
@@ -952,8 +953,8 @@ class _NotesTab extends StatelessWidget {
                                 const SizedBox(height: 3),
                                 Text(
                                   annotation.note,
-                                  style: const TextStyle(
-                                    color: Color(0xFFD5D7DB),
+                                  style: TextStyle(
+                                    color: scheme.onSurfaceVariant,
                                     fontSize: 11,
                                     height: 1.3,
                                   ),
@@ -964,8 +965,8 @@ class _NotesTab extends StatelessWidget {
                           const SizedBox(width: 10),
                           Text(
                             '${annotation.centipawnLoss} cp',
-                            style: const TextStyle(
-                              color: Color(0xFFF3F3F3),
+                            style: TextStyle(
+                              color: scheme.onSurface,
                               fontWeight: FontWeight.w800,
                             ),
                           ),
@@ -996,6 +997,7 @@ class _ReportTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     if (summary == null) {
       return _EmptyWorkspace(
         title: 'Rapor bekleniyor',
@@ -1052,10 +1054,10 @@ class _ReportTab extends StatelessWidget {
         ],
         if (summary!.trainingFocus.isNotEmpty) ...<Widget>[
           const SizedBox(height: 10),
-          const Text(
+          Text(
             'Calisma odagi',
             style: TextStyle(
-              color: Color(0xFFF3F3F3),
+              color: scheme.onSurface,
               fontSize: 14,
               fontWeight: FontWeight.w700,
             ),
@@ -1070,10 +1072,10 @@ class _ReportTab extends StatelessWidget {
         ],
         if (summary!.nextGameRules.isNotEmpty) ...<Widget>[
           const SizedBox(height: 10),
-          const Text(
+          Text(
             'Sonraki oyun kurallari',
             style: TextStyle(
-              color: Color(0xFFF3F3F3),
+              color: scheme.onSurface,
               fontSize: 14,
               fontWeight: FontWeight.w700,
             ),
@@ -1091,10 +1093,10 @@ class _ReportTab extends StatelessWidget {
         ],
         if (summary!.insights.isNotEmpty) ...<Widget>[
           const SizedBox(height: 10),
-          const Text(
+          Text(
             'Antrenor notlari',
             style: TextStyle(
-              color: Color(0xFFF3F3F3),
+              color: scheme.onSurface,
               fontSize: 14,
               fontWeight: FontWeight.w700,
             ),
@@ -1279,6 +1281,7 @@ class _ArchiveTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     final analyzedGames =
         recentGames.where((game) => game.summary != null).toList();
     final sourceGames = analyzedGames.isNotEmpty ? analyzedGames : recentGames;
@@ -1341,10 +1344,10 @@ class _ArchiveTab extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 12),
-        const Text(
+        Text(
           'Son oyunlar',
           style: TextStyle(
-            color: Color(0xFFF3F3F3),
+            color: scheme.onSurface,
             fontSize: 15,
             fontWeight: FontWeight.w700,
           ),
@@ -1352,29 +1355,29 @@ class _ArchiveTab extends StatelessWidget {
         const SizedBox(height: 6),
         Text(
           '${visibleGames.length}/${sourceGames.length} oyun gorunuyor. Bir satira dokunarak analizi bu oyuna tasiyin.',
-          style: const TextStyle(color: Color(0xFF9BA3AF)),
+          style: TextStyle(color: scheme.onSurfaceVariant),
         ),
         const SizedBox(height: 12),
         TextField(
           controller: searchController,
           onChanged: onQueryChanged,
-          style: const TextStyle(color: Color(0xFFF3F3F3)),
+          style: TextStyle(color: scheme.onSurface),
           decoration: InputDecoration(
             hintText: 'Oyuncu, acilis veya tarihe gore ara',
             prefixIcon: const Icon(Icons.search_rounded),
             filled: true,
-            fillColor: const Color(0xFF2A2A2A),
+            fillColor: scheme.surfaceContainerHighest,
             contentPadding: const EdgeInsets.symmetric(
               horizontal: 14,
               vertical: 12,
             ),
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
-              borderSide: const BorderSide(color: Color(0xFF3A3A3A)),
+              borderSide: BorderSide(color: scheme.outlineVariant),
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
-              borderSide: const BorderSide(color: Color(0xFF3FC9BC)),
+              borderSide: BorderSide(color: scheme.primary),
             ),
           ),
         ),
@@ -1412,19 +1415,19 @@ class _ArchiveTab extends StatelessWidget {
                 child: Container(
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: const Color(0xFF2A2A2A),
+                    color: scheme.surfaceContainerHighest,
                     borderRadius: BorderRadius.circular(12),
                     border: Border.all(
                       color: _sameGame(currentGame, storedGame)
-                          ? const Color(0xFF3FC9BC)
-                          : const Color(0xFF3A3A3A),
+                          ? scheme.primary
+                          : scheme.outlineVariant,
                     ),
                   ),
                   child: Row(
                     children: <Widget>[
-                      const Icon(
+                      Icon(
                         Icons.check_rounded,
-                        color: Color(0xFF3FC9BC),
+                        color: scheme.primary,
                         size: 18,
                       ),
                       const SizedBox(width: 10),
@@ -1436,8 +1439,8 @@ class _ArchiveTab extends StatelessWidget {
                               storedGame.localizedTitle,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                color: Color(0xFFF3F3F3),
+                              style: TextStyle(
+                                color: scheme.onSurface,
                                 fontWeight: FontWeight.w700,
                               ),
                             ),
@@ -1447,7 +1450,7 @@ class _ArchiveTab extends StatelessWidget {
                                   'Acilis tespit edilmedi',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(color: Color(0xFF9BA3AF)),
+                              style: TextStyle(color: scheme.onSurfaceVariant),
                             ),
                             const SizedBox(height: 4),
                             Text(
@@ -1457,8 +1460,8 @@ class _ArchiveTab extends StatelessWidget {
                               ].join(' • '),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                color: Color(0xFFD5D7DB),
+                              style: TextStyle(
+                                color: scheme.onSurfaceVariant,
                                 fontSize: 11,
                                 fontWeight: FontWeight.w600,
                               ),
@@ -1468,8 +1471,8 @@ class _ArchiveTab extends StatelessWidget {
                               _formatDate(storedGame.createdAt),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                color: Color(0xFF7F8A9A),
+                              style: TextStyle(
+                                color: scheme.onSurfaceVariant,
                                 fontSize: 11,
                                 fontWeight: FontWeight.w600,
                               ),
@@ -1488,16 +1491,16 @@ class _ArchiveTab extends StatelessWidget {
                                 vertical: 4,
                               ),
                               decoration: BoxDecoration(
-                                color: const Color(0xFF213836),
+                                color: scheme.primaryContainer,
                                 borderRadius: BorderRadius.circular(999),
                                 border: Border.all(
-                                  color: const Color(0xFF3FC9BC),
+                                  color: scheme.primary,
                                 ),
                               ),
-                              child: const Text(
+                              child: Text(
                                 'Acik',
                                 style: TextStyle(
-                                  color: Color(0xFFB7F0EA),
+                                  color: scheme.onPrimaryContainer,
                                   fontSize: 11,
                                   fontWeight: FontWeight.w700,
                                 ),
@@ -1508,9 +1511,9 @@ class _ArchiveTab extends StatelessWidget {
                               await onOpenGame(storedGame);
                             },
                             style: OutlinedButton.styleFrom(
-                              foregroundColor: const Color(0xFFF3F3F3),
-                              side: const BorderSide(color: Color(0xFF505050)),
-                              backgroundColor: const Color(0xFF353535),
+                              foregroundColor: scheme.onSurface,
+                              side: BorderSide(color: scheme.outlineVariant),
+                              backgroundColor: scheme.surfaceContainerHigh,
                               minimumSize: const Size(0, 34),
                               tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                               visualDensity: const VisualDensity(
