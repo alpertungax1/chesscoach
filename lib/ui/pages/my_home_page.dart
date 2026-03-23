@@ -1071,6 +1071,10 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                               label: 'Masa',
                               value: activeGame == null ? 'Hazir' : 'Acik oyun',
                             ),
+                            _ShellStatusChip(
+                              label: 'Motor',
+                              value: isEngineReady ? 'Hazir' : 'Bekliyor',
+                            ),
                           ],
                         ),
                         const SizedBox(height: 10),
@@ -1109,6 +1113,22 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                                   fontSize: 12,
                                 ),
                               ),
+                              if (activeGame != null) ...<Widget>[
+                                const SizedBox(height: 6),
+                                Text(
+                                  [
+                                    activeGame.opening?.eco ?? 'Yerel',
+                                    activeGame.result ?? '-',
+                                  ].join('  •  '),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    color: Color(0xFF7F8A9A),
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ],
                             ],
                           ),
                         ),
@@ -1118,6 +1138,14 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                   const SizedBox(width: 12),
                   IconButton(
                     tooltip: 'Cikis yap',
+                    style: IconButton.styleFrom(
+                      backgroundColor: shellSurface,
+                      foregroundColor: const Color(0xFFE8E8E8),
+                      side: const BorderSide(color: shellBorder),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
                     onPressed: () async {
                       await ref.read(authProvider.notifier).logout();
                     },
@@ -1148,104 +1176,121 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                   child: ListView(
                     padding: const EdgeInsets.fromLTRB(12, 12, 12, 14),
                     children: <Widget>[
-                      SingleChildScrollView(
-                        scrollDirection: Axis.horizontal,
-                        child: Row(
-                          children: <Widget>[
-                            _MobileNavButton(
-                              label: 'Masa',
-                              icon: Icons.grid_view_rounded,
-                              selected:
-                                  _mobileSection == _MobileShellSection.desk,
-                              onTap: () => setState(
-                                () => _mobileSection = _MobileShellSection.desk,
+                      Container(
+                        padding: const EdgeInsets.all(8),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF202020),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: shellBorder),
+                        ),
+                        child: SingleChildScrollView(
+                          scrollDirection: Axis.horizontal,
+                          child: Row(
+                            children: <Widget>[
+                              _MobileNavButton(
+                                label: 'Masa',
+                                icon: Icons.grid_view_rounded,
+                                selected:
+                                    _mobileSection == _MobileShellSection.desk,
+                                onTap: () => setState(
+                                  () =>
+                                      _mobileSection = _MobileShellSection.desk,
+                                ),
                               ),
-                            ),
-                            _MobileNavButton(
-                              label: 'Coklu Analiz',
-                              icon: Icons.auto_graph_rounded,
-                              selected:
-                                  _mobileSection == _MobileShellSection.batch,
-                              onTap: () => setState(
-                                () =>
-                                    _mobileSection = _MobileShellSection.batch,
+                              _MobileNavButton(
+                                label: 'Coklu Analiz',
+                                icon: Icons.auto_graph_rounded,
+                                selected:
+                                    _mobileSection == _MobileShellSection.batch,
+                                onTap: () => setState(
+                                  () => _mobileSection =
+                                      _MobileShellSection.batch,
+                                ),
                               ),
-                            ),
-                            _MobileNavButton(
-                              label: 'Antrenor',
-                              icon: Icons.forum_outlined,
-                              selected:
-                                  _mobileSection == _MobileShellSection.coach,
-                              onTap: () => setState(
-                                () =>
-                                    _mobileSection = _MobileShellSection.coach,
+                              _MobileNavButton(
+                                label: 'Antrenor',
+                                icon: Icons.forum_outlined,
+                                selected:
+                                    _mobileSection == _MobileShellSection.coach,
+                                onTap: () => setState(
+                                  () => _mobileSection =
+                                      _MobileShellSection.coach,
+                                ),
                               ),
-                            ),
-                            _MobileNavButton(
-                              label: 'Oyunlar',
-                              icon: Icons.menu_book_rounded,
-                              selected:
-                                  _mobileSection == _MobileShellSection.games,
-                              onTap: () => setState(
-                                () =>
-                                    _mobileSection = _MobileShellSection.games,
+                              _MobileNavButton(
+                                label: 'Oyunlar',
+                                icon: Icons.menu_book_rounded,
+                                selected:
+                                    _mobileSection == _MobileShellSection.games,
+                                onTap: () => setState(
+                                  () => _mobileSection =
+                                      _MobileShellSection.games,
+                                ),
                               ),
-                            ),
-                            _MobileNavButton(
-                              label: 'Puzzle',
-                              icon: Icons.extension_rounded,
-                              selected:
-                                  _mobileSection == _MobileShellSection.puzzle,
-                              onTap: () => setState(
-                                () =>
-                                    _mobileSection = _MobileShellSection.puzzle,
+                              _MobileNavButton(
+                                label: 'Puzzle',
+                                icon: Icons.extension_rounded,
+                                selected: _mobileSection ==
+                                    _MobileShellSection.puzzle,
+                                onTap: () => setState(
+                                  () => _mobileSection =
+                                      _MobileShellSection.puzzle,
+                                ),
                               ),
-                            ),
-                            _MobileNavButton(
-                              label: 'Ayar',
-                              icon: Icons.settings_outlined,
-                              selected: _mobileSection ==
-                                  _MobileShellSection.settings,
-                              onTap: () => setState(
-                                () => _mobileSection =
+                              _MobileNavButton(
+                                label: 'Ayar',
+                                icon: Icons.settings_outlined,
+                                selected: _mobileSection ==
                                     _MobileShellSection.settings,
+                                onTap: () => setState(
+                                  () => _mobileSection =
+                                      _MobileShellSection.settings,
+                                ),
                               ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
                       ),
                       const SizedBox(height: 12),
-                      SingleChildScrollView(
-                        scrollDirection: Axis.horizontal,
-                        child: Row(
-                          children: <Widget>[
-                            _MobileActionPill(
-                              label: 'PGN/CBH Ac',
-                              icon: Icons.folder_open_rounded,
-                              onTap: () async {
-                                await controller.pickAndImportPgn();
-                              },
-                            ),
-                            _MobileActionPill(
-                              label: 'Detayli Analiz',
-                              icon: Icons.open_in_new_rounded,
-                              filled: true,
-                              onTap: () async {
-                                if (activeGame == null) {
-                                  await controller.loadDemoGame();
-                                }
-                                if (context.mounted &&
-                                    ref.read(analysisProvider).game != null) {
-                                  await Navigator.of(context).push(
-                                    MaterialPageRoute<void>(
-                                      builder: (_) =>
-                                          const MobileAnalysisPage(),
-                                    ),
-                                  );
-                                }
-                              },
-                            ),
-                          ],
+                      Container(
+                        padding: const EdgeInsets.all(8),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF202020),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: shellBorder),
+                        ),
+                        child: SingleChildScrollView(
+                          scrollDirection: Axis.horizontal,
+                          child: Row(
+                            children: <Widget>[
+                              _MobileActionPill(
+                                label: 'PGN/CBH Ac',
+                                icon: Icons.folder_open_rounded,
+                                onTap: () async {
+                                  await controller.pickAndImportPgn();
+                                },
+                              ),
+                              _MobileActionPill(
+                                label: 'Detayli Analiz',
+                                icon: Icons.open_in_new_rounded,
+                                filled: true,
+                                onTap: () async {
+                                  if (activeGame == null) {
+                                    await controller.loadDemoGame();
+                                  }
+                                  if (context.mounted &&
+                                      ref.read(analysisProvider).game != null) {
+                                    await Navigator.of(context).push(
+                                      MaterialPageRoute<void>(
+                                        builder: (_) =>
+                                            const MobileAnalysisPage(),
+                                      ),
+                                    );
+                                  }
+                                },
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                       const SizedBox(height: 12),

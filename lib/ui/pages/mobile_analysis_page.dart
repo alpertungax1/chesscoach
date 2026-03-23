@@ -60,6 +60,8 @@ class _MobileAnalysisPageState extends ConsumerState<MobileAnalysisPage> {
     final selectedMoveLabel = state.selectedMove == null
         ? 'Baslangic pozisyonu'
         : 'Ply ${state.currentPly}  ${state.selectedMove!.san}';
+    final selectedMoveCopyValue =
+        state.selectedMove == null ? state.currentFen : state.selectedMove!.san;
 
     return Scaffold(
       backgroundColor: const Color(0xFF202020),
@@ -129,6 +131,24 @@ class _MobileAnalysisPageState extends ConsumerState<MobileAnalysisPage> {
               ),
             ),
             icon: const Icon(Icons.grid_view_rounded),
+          ),
+          const SizedBox(width: 6),
+          IconButton(
+            tooltip: 'Hamleyi kopyala',
+            onPressed: () async {
+              await Clipboard.setData(
+                ClipboardData(text: selectedMoveCopyValue),
+              );
+            },
+            style: IconButton.styleFrom(
+              backgroundColor: const Color(0xFF2A2A2A),
+              foregroundColor: const Color(0xFFE8E8E8),
+              side: const BorderSide(color: Color(0xFF3A3A3A)),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(10),
+              ),
+            ),
+            icon: const Icon(Icons.text_snippet_outlined),
           ),
           const SizedBox(width: 6),
           IconButton(
@@ -246,13 +266,27 @@ class _MobileAnalysisPageState extends ConsumerState<MobileAnalysisPage> {
                               border:
                                   Border.all(color: const Color(0xFF404040)),
                             ),
-                            child: Text(
-                              summary?.summary ??
-                                  'Bir oyun secildiginde analiz ozeti ve antrenor notlari bu panelde calisma diliyle gorunur.',
-                              style: const TextStyle(
-                                color: Color(0xFFD5D7DB),
-                                height: 1.4,
-                              ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: <Widget>[
+                                const Text(
+                                  'Calisma notu',
+                                  style: TextStyle(
+                                    color: Color(0xFFF3F3F3),
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                                const SizedBox(height: 8),
+                                Text(
+                                  summary?.summary ??
+                                      'Bir oyun secildiginde analiz ozeti ve antrenor notlari bu panelde calisma diliyle gorunur.',
+                                  style: const TextStyle(
+                                    color: Color(0xFFD5D7DB),
+                                    height: 1.4,
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
                           if (state.isAnalyzing) ...<Widget>[
@@ -309,51 +343,62 @@ class _MobileAnalysisPageState extends ConsumerState<MobileAnalysisPage> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: <Widget>[
-                          SingleChildScrollView(
-                            scrollDirection: Axis.horizontal,
-                            child: Row(
-                              children: <Widget>[
-                                _TabButton(
-                                  label: 'Notasyon',
-                                  icon: Icons.format_list_numbered_rounded,
-                                  selected: _tab == _MobileAnalysisTab.notation,
-                                  onTap: () => setState(
-                                    () => _tab = _MobileAnalysisTab.notation,
+                          Container(
+                            padding: const EdgeInsets.all(8),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFF202020),
+                              borderRadius: BorderRadius.circular(12),
+                              border:
+                                  Border.all(color: const Color(0xFF353535)),
+                            ),
+                            child: SingleChildScrollView(
+                              scrollDirection: Axis.horizontal,
+                              child: Row(
+                                children: <Widget>[
+                                  _TabButton(
+                                    label: 'Notasyon',
+                                    icon: Icons.format_list_numbered_rounded,
+                                    selected:
+                                        _tab == _MobileAnalysisTab.notation,
+                                    onTap: () => setState(
+                                      () => _tab = _MobileAnalysisTab.notation,
+                                    ),
                                   ),
-                                ),
-                                _TabButton(
-                                  label: 'Notlar',
-                                  icon: Icons.sticky_note_2_outlined,
-                                  selected: _tab == _MobileAnalysisTab.notes,
-                                  onTap: () => setState(
-                                    () => _tab = _MobileAnalysisTab.notes,
+                                  _TabButton(
+                                    label: 'Notlar',
+                                    icon: Icons.sticky_note_2_outlined,
+                                    selected: _tab == _MobileAnalysisTab.notes,
+                                    onTap: () => setState(
+                                      () => _tab = _MobileAnalysisTab.notes,
+                                    ),
                                   ),
-                                ),
-                                _TabButton(
-                                  label: 'Rapor',
-                                  icon: Icons.assessment_outlined,
-                                  selected: _tab == _MobileAnalysisTab.report,
-                                  onTap: () => setState(
-                                    () => _tab = _MobileAnalysisTab.report,
+                                  _TabButton(
+                                    label: 'Rapor',
+                                    icon: Icons.assessment_outlined,
+                                    selected: _tab == _MobileAnalysisTab.report,
+                                    onTap: () => setState(
+                                      () => _tab = _MobileAnalysisTab.report,
+                                    ),
                                   ),
-                                ),
-                                _TabButton(
-                                  label: 'Koc',
-                                  icon: Icons.forum_outlined,
-                                  selected: _tab == _MobileAnalysisTab.coach,
-                                  onTap: () => setState(
-                                    () => _tab = _MobileAnalysisTab.coach,
+                                  _TabButton(
+                                    label: 'Koc',
+                                    icon: Icons.forum_outlined,
+                                    selected: _tab == _MobileAnalysisTab.coach,
+                                    onTap: () => setState(
+                                      () => _tab = _MobileAnalysisTab.coach,
+                                    ),
                                   ),
-                                ),
-                                _TabButton(
-                                  label: 'Oyunlar',
-                                  icon: Icons.folder_open_rounded,
-                                  selected: _tab == _MobileAnalysisTab.archive,
-                                  onTap: () => setState(
-                                    () => _tab = _MobileAnalysisTab.archive,
+                                  _TabButton(
+                                    label: 'Oyunlar',
+                                    icon: Icons.folder_open_rounded,
+                                    selected:
+                                        _tab == _MobileAnalysisTab.archive,
+                                    onTap: () => setState(
+                                      () => _tab = _MobileAnalysisTab.archive,
+                                    ),
                                   ),
-                                ),
-                              ],
+                                ],
+                              ),
                             ),
                           ),
                           const SizedBox(height: 14),
@@ -495,6 +540,8 @@ class _ShellHeaderCard extends StatelessWidget {
                 accent: state.isAnalyzing,
               ),
               _StatusChip(label: 'Acilis', value: ecoLabel),
+              if (game?.result != null && game!.result!.isNotEmpty)
+                _StatusChip(label: 'Sonuc', value: game!.result!),
             ],
           ),
           const SizedBox(height: 12),
@@ -1232,6 +1279,17 @@ class _ArchiveTab extends StatelessWidget {
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: const TextStyle(color: Color(0xFF9BA3AF)),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              _formatDate(storedGame.createdAt),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                color: Color(0xFF7F8A9A),
+                                fontSize: 11,
+                                fontWeight: FontWeight.w600,
+                              ),
                             ),
                           ],
                         ),
