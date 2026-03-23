@@ -39,9 +39,9 @@ class _MobileAuthGatePageState extends ConsumerState<MobileAuthGatePage> {
       },
       error: (error, _) =>
           _buildLoginView(context, errorText: error.toString()),
-      loading: () => const Scaffold(
-        backgroundColor: Color(0xFF202020),
-        body: Center(child: CircularProgressIndicator()),
+      loading: () => Scaffold(
+        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+        body: const Center(child: CircularProgressIndicator()),
       ),
     );
   }
@@ -49,11 +49,13 @@ class _MobileAuthGatePageState extends ConsumerState<MobileAuthGatePage> {
   Widget _buildLoginView(BuildContext context, {String? errorText}) {
     final controller = ref.read(authProvider.notifier);
     final modeLabel = _registerMode ? 'Kayit' : 'Giris';
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
 
     return Scaffold(
-      backgroundColor: const Color(0xFF202020),
+      backgroundColor: theme.scaffoldBackgroundColor,
       appBar: AppBar(
-        backgroundColor: const Color(0xFF1A1A1A),
+        backgroundColor: scheme.surface,
         elevation: 0,
         titleSpacing: 12,
         title: const _AuthBrand(),
@@ -78,12 +80,12 @@ class _MobileAuthGatePageState extends ConsumerState<MobileAuthGatePage> {
             child: Container(
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
-                color: const Color(0xFF292929),
+                color: scheme.surfaceContainerHigh,
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: const Color(0xFF363636)),
-                boxShadow: const <BoxShadow>[
+                border: Border.all(color: scheme.outlineVariant),
+                boxShadow: <BoxShadow>[
                   BoxShadow(
-                    color: Color(0x10000000),
+                    color: scheme.shadow.withValues(alpha: 0.10),
                     blurRadius: 10,
                     offset: Offset(0, 4),
                   ),
@@ -94,18 +96,18 @@ class _MobileAuthGatePageState extends ConsumerState<MobileAuthGatePage> {
                 children: <Widget>[
                   Text(
                     _registerMode ? 'Yeni profil olustur' : 'Profil girisi',
-                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                          color: const Color(0xFFE8E8E8),
-                          fontWeight: FontWeight.w700,
-                        ),
+                    style: theme.textTheme.titleLarge?.copyWith(
+                      color: scheme.onSurface,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                   const SizedBox(height: 5),
                   Text(
                     'Kimlik bilgileri kaydedildikten sonra masa, analiz ve arsiv ekranlari bu profile baglanir.',
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: const Color(0xFF98A2B3),
-                          height: 1.4,
-                        ),
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                      height: 1.4,
+                    ),
                   ),
                   const SizedBox(height: 12),
                   Wrap(
@@ -164,15 +166,13 @@ class _MobileAuthGatePageState extends ConsumerState<MobileAuthGatePage> {
                       width: double.infinity,
                       padding: const EdgeInsets.all(10),
                       decoration: BoxDecoration(
-                        color: const Color(0xFF3A2323),
+                        color: scheme.errorContainer,
                         borderRadius: BorderRadius.circular(10),
-                        border: Border.all(color: const Color(0xFF7A2E2E)),
+                        border: Border.all(color: scheme.error),
                       ),
                       child: Text(
                         errorText,
-                        style: const TextStyle(
-                          color: Color(0xFFF4B4B4),
-                        ),
+                        style: TextStyle(color: scheme.onErrorContainer),
                       ),
                     ),
                   ],
@@ -181,8 +181,8 @@ class _MobileAuthGatePageState extends ConsumerState<MobileAuthGatePage> {
                     width: double.infinity,
                     child: FilledButton(
                       style: FilledButton.styleFrom(
-                        backgroundColor: const Color(0xFF3FC9BC),
-                        foregroundColor: const Color(0xFF0E1F1D),
+                        backgroundColor: scheme.primary,
+                        foregroundColor: scheme.onPrimary,
                         padding: const EdgeInsets.symmetric(vertical: 12),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(10),
@@ -214,9 +214,9 @@ class _MobileAuthGatePageState extends ConsumerState<MobileAuthGatePage> {
                     width: double.infinity,
                     child: OutlinedButton(
                       style: OutlinedButton.styleFrom(
-                        foregroundColor: const Color(0xFFE8E8E8),
-                        backgroundColor: const Color(0xFF242424),
-                        side: const BorderSide(color: Color(0xFF3A3A3A)),
+                        foregroundColor: scheme.onSurface,
+                        backgroundColor: scheme.surface,
+                        side: BorderSide(color: scheme.outlineVariant),
                         padding: const EdgeInsets.symmetric(vertical: 12),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(10),
@@ -239,7 +239,7 @@ class _MobileAuthGatePageState extends ConsumerState<MobileAuthGatePage> {
                       () => _registerMode = !_registerMode,
                     ),
                     style: TextButton.styleFrom(
-                      foregroundColor: const Color(0xFF98A2B3),
+                      foregroundColor: scheme.onSurfaceVariant,
                       padding: EdgeInsets.zero,
                     ),
                     child: Text(
@@ -251,10 +251,10 @@ class _MobileAuthGatePageState extends ConsumerState<MobileAuthGatePage> {
                   const SizedBox(height: 8),
                   Text(
                     'Google girisi icin proje kokundeki google_oauth_client.json dosyasi kullanilir.',
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: const Color(0xFF98A2B3),
-                          height: 1.4,
-                        ),
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                      height: 1.4,
+                    ),
                   ),
                 ],
               ),
@@ -271,6 +271,7 @@ class _AuthBrand extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
@@ -278,24 +279,24 @@ class _AuthBrand extends StatelessWidget {
           width: 38,
           height: 38,
           decoration: BoxDecoration(
-            color: const Color(0xFF223836),
+            color: scheme.primaryContainer,
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: const Color(0xFF31514D)),
+            border: Border.all(color: scheme.outlineVariant),
           ),
-          child: const Icon(
+          child: Icon(
             Icons.sports_esports_rounded,
-            color: Color(0xFF55D6CA),
+            color: scheme.primary,
             size: 18,
           ),
         ),
         const SizedBox(width: 12),
         Column(
           crossAxisAlignment: CrossAxisAlignment.start,
-          children: const <Widget>[
+          children: <Widget>[
             Text(
               'ChessCoach',
               style: TextStyle(
-                color: Color(0xFFE8E8E8),
+                color: scheme.onSurface,
                 fontWeight: FontWeight.w700,
                 fontSize: 16,
               ),
@@ -303,7 +304,7 @@ class _AuthBrand extends StatelessWidget {
             Text(
               'Mobil Training Workspace',
               style: TextStyle(
-                color: Color(0xFF98A2B3),
+                color: scheme.onSurfaceVariant,
                 fontSize: 12,
               ),
             ),
@@ -327,13 +328,15 @@ class _HeaderChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
       decoration: BoxDecoration(
-        color: accent ? const Color(0xFF213836) : const Color(0xFF353535),
+        color:
+            accent ? scheme.primaryContainer : scheme.surfaceContainerHighest,
         borderRadius: BorderRadius.circular(10),
         border: Border.all(
-          color: accent ? const Color(0xFF3FC9BC) : const Color(0xFF474747),
+          color: accent ? scheme.primary : scheme.outlineVariant,
         ),
       ),
       child: Column(
@@ -342,8 +345,8 @@ class _HeaderChip extends StatelessWidget {
         children: <Widget>[
           Text(
             label,
-            style: const TextStyle(
-              color: Color(0xFF98A2B3),
+            style: TextStyle(
+              color: scheme.onSurfaceVariant,
               fontSize: 11,
               fontWeight: FontWeight.w700,
             ),
@@ -352,7 +355,7 @@ class _HeaderChip extends StatelessWidget {
           Text(
             value,
             style: TextStyle(
-              color: accent ? const Color(0xFFB7F0EA) : const Color(0xFFE8E8E8),
+              color: accent ? scheme.primary : scheme.onSurface,
               fontWeight: FontWeight.w700,
             ),
           ),
@@ -375,22 +378,23 @@ class _ShellTextField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     return TextField(
       controller: controller,
       obscureText: obscureText,
-      style: const TextStyle(color: Color(0xFFE8E8E8)),
+      style: TextStyle(color: scheme.onSurface),
       decoration: InputDecoration(
         labelText: label,
-        labelStyle: const TextStyle(color: Color(0xFF98A2B3)),
+        labelStyle: TextStyle(color: scheme.onSurfaceVariant),
         filled: true,
-        fillColor: const Color(0xFF242424),
+        fillColor: scheme.surface,
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(10),
-          borderSide: const BorderSide(color: Color(0xFF3A3A3A)),
+          borderSide: BorderSide(color: scheme.outlineVariant),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(10),
-          borderSide: const BorderSide(color: Color(0xFF3FC9BC)),
+          borderSide: BorderSide(color: scheme.primary),
         ),
       ),
     );

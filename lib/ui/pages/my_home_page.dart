@@ -1,3 +1,6 @@
+import 'dart:io';
+
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:fl_chart/fl_chart.dart';
@@ -105,6 +108,7 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
         trainingDataIndexSnapshot: trainingDataIndexSnapshot,
         syncState: syncState,
         themeMode: themeMode,
+        stockfishLocation: stockfishLocation,
         isEngineReady: isEngineReady,
       );
     }
@@ -1054,13 +1058,15 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
     required AsyncValue<TrainingDataIndexSnapshot> trainingDataIndexSnapshot,
     required DeviceSyncState syncState,
     required fluent.ThemeMode themeMode,
+    required StockfishLocation stockfishLocation,
     required bool isEngineReady,
   }) {
-    const shellBackground = Color(0xFF202020);
-    const shellSurface = Color(0xFF242424);
-    const shellBorder = Color(0xFF353535);
-    const headerBackground = Color(0xFF1A1A1A);
-    const accent = Color(0xFF3FC9BC);
+    final scheme = Theme.of(context).colorScheme;
+    final shellBackground = Theme.of(context).scaffoldBackgroundColor;
+    final shellSurface = scheme.surface;
+    final shellBorder = scheme.outlineVariant;
+    final headerBackground = scheme.surfaceContainerHigh;
+    final accent = scheme.primary;
     final activeGame = analysisState.game;
     final headerTitle = activeGame?.localizedTitle ?? 'Oyun secilmedi';
     final activeSectionLabel = switch (_mobileSection) {
@@ -1106,8 +1112,8 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                   tooltip: 'Cikis yap',
                   style: IconButton.styleFrom(
                     backgroundColor: shellSurface,
-                    foregroundColor: const Color(0xFFE8E8E8),
-                    side: const BorderSide(color: shellBorder),
+                    foregroundColor: scheme.onSurface,
+                    side: BorderSide(color: shellBorder),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(10),
                     ),
@@ -1272,6 +1278,7 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
               trainingDataIndexSnapshot: trainingDataIndexSnapshot,
               syncState: syncState,
               themeMode: themeMode,
+              stockfishLocation: stockfishLocation,
               isEngineReady: isEngineReady,
               headerTitle: headerTitle,
               accent: accent,
@@ -1792,6 +1799,7 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
     required AsyncValue<TrainingDataIndexSnapshot> trainingDataIndexSnapshot,
     required DeviceSyncState syncState,
     required fluent.ThemeMode themeMode,
+    required StockfishLocation stockfishLocation,
     required bool isEngineReady,
     required String headerTitle,
     required Color accent,
@@ -2444,7 +2452,9 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                 _MobileInsightCard(
                   title: 'Motor secimi',
                   body: isEngineReady
-                      ? 'Mobilde yerlesik Stockfish motoru aktif. Analiz, batch ve puzzle ekranlari ayni motor omurgasini kullanir.'
+                      ? (isMobilePlatform
+                          ? 'Mobilde yerlesik Stockfish motoru aktif. Analiz, batch ve puzzle ekranlari ayni motor omurgasini kullanir.'
+                          : 'Motor hazir. Bulunan yol: ${stockfishLocation.resolvedPath ?? '-'}')
                       : 'Motor hazir degil. Masaustu build icin Stockfish konumu kontrol edilmeli.',
                 ),
                 const SizedBox(height: 12),
@@ -2473,6 +2483,43 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                             .syncNow();
                       },
                     ),
+                    if (!isMobilePlatform)
+                      _MobileActionPill(
+                        label: 'Motor sec',
+                        icon: Icons.memory_rounded,
+                        onTap: () async {
+                          final result = await FilePicker.platform.pickFiles(
+                            dialogTitle:
+                                'Stockfish motorunu secin (.exe veya binary)',
+                          );
+                          final path = result?.files.single.path;
+                          if (path == null || path.trim().isEmpty) {
+                            return;
+                          }
+                          final file = File(path);
+                          if (!file.existsSync()) {
+                            return;
+                          }
+                          final envFile = File(
+                            [
+                              Directory.current.absolute.path,
+                              'engine_path.txt',
+                            ].join(Platform.pathSeparator),
+                          );
+                          envFile.writeAsStringSync(path);
+                          ref.invalidate(chessEngineProvider);
+                          ref.invalidate(analysisProvider);
+                          if (!context.mounted) {
+                            return;
+                          }
+                          setState(() {});
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text('Motor kaydedildi: $path'),
+                            ),
+                          );
+                        },
+                      ),
                   ],
                 ),
                 const SizedBox(height: 12),
@@ -3898,19 +3945,20 @@ class _MobileShellBrand extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     return Row(
       children: <Widget>[
         Container(
           width: 34,
           height: 34,
           decoration: BoxDecoration(
-            color: const Color(0xFF203533),
+            color: scheme.primaryContainer,
             borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: const Color(0xFF2E4D49)),
+            border: Border.all(color: scheme.outlineVariant),
           ),
-          child: const Icon(
+          child: Icon(
             Icons.sports_esports_rounded,
-            color: Color(0xFF55D6CA),
+            color: scheme.primary,
             size: 16,
           ),
         ),
@@ -3918,13 +3966,13 @@ class _MobileShellBrand extends StatelessWidget {
         Expanded(
           child: Row(
             children: <Widget>[
-              const Flexible(
+              Flexible(
                 child: Text(
                   'ChessCoach',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    color: Color(0xFFE8E8E8),
+                    color: scheme.onSurface,
                     fontWeight: FontWeight.w700,
                     fontSize: 15,
                     height: 1.0,
@@ -3938,8 +3986,8 @@ class _MobileShellBrand extends StatelessWidget {
                     displayName!,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: Color(0xFF98A2B3),
+                    style: TextStyle(
+                      color: scheme.onSurfaceVariant,
                       fontSize: 11,
                       height: 1.0,
                     ),
@@ -3963,15 +4011,16 @@ class _MobilePanelCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: const Color(0xFF292929),
+        color: scheme.surfaceContainerHigh,
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: const Color(0xFF363636)),
-        boxShadow: const <BoxShadow>[
+        border: Border.all(color: scheme.outlineVariant),
+        boxShadow: <BoxShadow>[
           BoxShadow(
-            color: Color(0x0E000000),
+            color: scheme.shadow.withValues(alpha: 0.08),
             blurRadius: 6,
             offset: Offset(0, 2),
           ),
@@ -4002,16 +4051,16 @@ class _MobileActionPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     return Padding(
       padding: const EdgeInsets.only(right: 8),
       child: OutlinedButton(
         style: OutlinedButton.styleFrom(
-          foregroundColor:
-              filled ? const Color(0xFF0E1F1D) : const Color(0xFFE8E8E8),
+          foregroundColor: filled ? scheme.onPrimary : scheme.onSurface,
           backgroundColor:
-              filled ? const Color(0xFF3FC9BC) : const Color(0xFF2B2B2B),
+              filled ? scheme.primary : scheme.surfaceContainerHigh,
           side: BorderSide(
-            color: filled ? const Color(0xFF3FC9BC) : const Color(0xFF3A3A3A),
+            color: filled ? scheme.primary : scheme.outlineVariant,
           ),
           minimumSize: const Size(0, 34),
           tapTargetSize: MaterialTapTargetSize.shrinkWrap,
@@ -4053,20 +4102,21 @@ class _ShellStatusChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
-        color: const Color(0xFF353535),
+        color: scheme.surfaceContainerHighest,
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: const Color(0xFF444444)),
+        border: Border.all(color: scheme.outlineVariant),
       ),
       child: RichText(
         text: TextSpan(
           children: <InlineSpan>[
             TextSpan(
               text: '$label ',
-              style: const TextStyle(
-                color: Color(0xFF98A2B3),
+              style: TextStyle(
+                color: scheme.onSurfaceVariant,
                 fontSize: 10,
                 fontWeight: FontWeight.w700,
                 height: 1.0,
@@ -4074,8 +4124,8 @@ class _ShellStatusChip extends StatelessWidget {
             ),
             TextSpan(
               text: value,
-              style: const TextStyle(
-                color: Color(0xFFD0D5DD),
+              style: TextStyle(
+                color: scheme.onSurface,
                 fontWeight: FontWeight.w700,
                 fontSize: 12,
                 height: 1.0,
@@ -4101,6 +4151,7 @@ class _MobileDashboardTabButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     return Material(
       color: Colors.transparent,
       child: InkWell(
@@ -4109,18 +4160,16 @@ class _MobileDashboardTabButton extends StatelessWidget {
         child: Ink(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
           decoration: BoxDecoration(
-            color: selected ? const Color(0xFF3FC9BC) : const Color(0xFF353535),
+            color: selected ? scheme.primary : scheme.surfaceContainerHighest,
             borderRadius: BorderRadius.circular(6),
             border: Border.all(
-              color:
-                  selected ? const Color(0xFF3FC9BC) : const Color(0xFF555555),
+              color: selected ? scheme.primary : scheme.outlineVariant,
             ),
           ),
           child: Text(
             label,
             style: TextStyle(
-              color:
-                  selected ? const Color(0xFF0E1F1D) : const Color(0xFFE8E8E8),
+              color: selected ? scheme.onPrimary : scheme.onSurface,
               fontWeight: FontWeight.w700,
               fontSize: 11,
               height: 1.0,
@@ -4143,6 +4192,7 @@ class _MobileSummaryRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: Row(
@@ -4151,8 +4201,8 @@ class _MobileSummaryRow extends StatelessWidget {
             width: 112,
             child: Text(
               label,
-              style: const TextStyle(
-                color: Color(0xFF98A2B3),
+              style: TextStyle(
+                color: scheme.onSurfaceVariant,
                 fontSize: 11,
                 height: 1.1,
               ),
@@ -4161,8 +4211,8 @@ class _MobileSummaryRow extends StatelessWidget {
           Expanded(
             child: Text(
               value,
-              style: const TextStyle(
-                color: Color(0xFFE8E8E8),
+              style: TextStyle(
+                color: scheme.onSurface,
                 fontWeight: FontWeight.w700,
                 fontSize: 11,
                 height: 1.1,
@@ -4186,21 +4236,22 @@ class _MobileMetricCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
-        color: const Color(0xFF353535),
+        color: scheme.surfaceContainerHighest,
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: const Color(0xFF434343)),
+        border: Border.all(color: scheme.outlineVariant),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
           Text(
             title,
-            style: const TextStyle(
-              color: Color(0xFFE8E8E8),
+            style: TextStyle(
+              color: scheme.onSurface,
               fontWeight: FontWeight.w700,
               fontSize: 12,
               height: 1.1,
@@ -4230,21 +4281,22 @@ class _MobileInsightCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
-        color: const Color(0xFF353535),
+        color: scheme.surfaceContainerHighest,
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: const Color(0xFF434343)),
+        border: Border.all(color: scheme.outlineVariant),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
           Text(
             title,
-            style: const TextStyle(
-              color: Color(0xFFE8E8E8),
+            style: TextStyle(
+              color: scheme.onSurface,
               fontWeight: FontWeight.w700,
               fontSize: 12,
               height: 1.1,
@@ -4253,8 +4305,8 @@ class _MobileInsightCard extends StatelessWidget {
           const SizedBox(height: 3),
           Text(
             body,
-            style: const TextStyle(
-              color: Color(0xFFD0D5DD),
+            style: TextStyle(
+              color: scheme.onSurfaceVariant,
               fontSize: 11,
               height: 1.28,
             ),
@@ -4278,12 +4330,13 @@ class _MobileListTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
       decoration: BoxDecoration(
-        color: const Color(0xFF353535),
+        color: scheme.surfaceContainerHighest,
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: const Color(0xFF434343)),
+        border: Border.all(color: scheme.outlineVariant),
       ),
       child: Row(
         children: <Widget>[
@@ -4295,8 +4348,8 @@ class _MobileListTile extends StatelessWidget {
                   title,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: Color(0xFFE8E8E8),
+                  style: TextStyle(
+                    color: scheme.onSurface,
                     fontWeight: FontWeight.w700,
                     fontSize: 12,
                     height: 1.15,
@@ -4307,8 +4360,8 @@ class _MobileListTile extends StatelessWidget {
                   subtitle,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: Color(0xFF98A2B3),
+                  style: TextStyle(
+                    color: scheme.onSurfaceVariant,
                     fontSize: 10,
                     height: 1.15,
                   ),
@@ -4319,8 +4372,8 @@ class _MobileListTile extends StatelessWidget {
           const SizedBox(width: 8),
           Text(
             trailing,
-            style: const TextStyle(
-              color: Color(0xFFE8E8E8),
+            style: TextStyle(
+              color: scheme.onSurface,
               fontWeight: FontWeight.w700,
               fontSize: 11,
               height: 1.0,
@@ -4345,6 +4398,7 @@ class _ShellFilterChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     return Material(
       color: Colors.transparent,
       child: InkWell(
@@ -4353,18 +4407,18 @@ class _ShellFilterChip extends StatelessWidget {
         child: Ink(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
           decoration: BoxDecoration(
-            color: selected ? const Color(0xFF213836) : const Color(0xFF2B2B2B),
+            color: selected
+                ? scheme.primaryContainer
+                : scheme.surfaceContainerHigh,
             borderRadius: BorderRadius.circular(8),
             border: Border.all(
-              color:
-                  selected ? const Color(0xFF3FC9BC) : const Color(0xFF3A3A3A),
+              color: selected ? scheme.primary : scheme.outlineVariant,
             ),
           ),
           child: Text(
             label,
             style: TextStyle(
-              color:
-                  selected ? const Color(0xFF3FC9BC) : const Color(0xFFD0D5DD),
+              color: selected ? scheme.primary : scheme.onSurfaceVariant,
               fontWeight: FontWeight.w700,
               fontSize: 11,
               height: 1.0,
@@ -4419,6 +4473,7 @@ class _RecentFilterChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     return Padding(
       padding: const EdgeInsets.only(right: 6),
       child: ChoiceChip(
@@ -4433,12 +4488,12 @@ class _RecentFilterChip extends StatelessWidget {
         materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
         visualDensity: const VisualDensity(horizontal: -2, vertical: -2),
         side: BorderSide(
-          color: selected ? const Color(0xFF3FC9BC) : const Color(0xFF4A4A4A),
+          color: selected ? scheme.primary : scheme.outlineVariant,
         ),
-        selectedColor: const Color(0xFF3FC9BC),
-        backgroundColor: const Color(0xFF353535),
+        selectedColor: scheme.primary,
+        backgroundColor: scheme.surfaceContainerHighest,
         labelStyle: TextStyle(
-          color: selected ? const Color(0xFF0E1F1D) : const Color(0xFFE8E8E8),
+          color: selected ? scheme.onPrimary : scheme.onSurface,
         ),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(7)),
         selected: selected,

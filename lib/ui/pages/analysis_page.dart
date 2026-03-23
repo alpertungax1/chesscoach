@@ -1540,7 +1540,7 @@ class _AnalysisDesktopLayout extends StatelessWidget {
                 color: const Color(0xFF2E7D32),
               ),
               _SummaryPill(
-                label: 'Hamle adimi',
+                label: 'Hamle',
                 value: _formatMoveStepValue(state.currentPly),
                 color: const Color(0xFF9C6644),
               ),

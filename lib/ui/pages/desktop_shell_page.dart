@@ -557,17 +557,39 @@ class _DesktopShellPageState extends ConsumerState<DesktopShellPage> {
     setState(() => _section = _ShellSection.analysis);
   }
 
-  Future<int> _importLichessGames(String username, int maxGames) {
+  Future<int> _importLichessGames(
+    String username,
+    int maxGames, {
+    DateTime? fromDate,
+    DateTime? toDate,
+    bool ratedOnly = false,
+    Set<String> timeClasses = const <String>{},
+  }) {
     return _controller.importLichessGames(
       username: username,
       maxGames: maxGames,
+      fromDate: fromDate,
+      toDate: toDate,
+      ratedOnly: ratedOnly,
+      timeClasses: timeClasses,
     );
   }
 
-  Future<int> _importChessComGames(String username, int maxGames) {
+  Future<int> _importChessComGames(
+    String username,
+    int maxGames, {
+    DateTime? fromDate,
+    DateTime? toDate,
+    bool ratedOnly = false,
+    Set<String> timeClasses = const <String>{},
+  }) {
     return _controller.importChessComGames(
       username: username,
       maxGames: maxGames,
+      fromDate: fromDate,
+      toDate: toDate,
+      ratedOnly: ratedOnly,
+      timeClasses: timeClasses,
     );
   }
 }
@@ -3128,7 +3150,7 @@ class _AnalysisWorkspaceState extends ConsumerState<_AnalysisWorkspace> {
         value: analysisState.selectedMove?.san ?? 'Baslangic pozisyonu',
       ),
       (
-        label: 'Hamle adimi',
+        label: 'Hamle',
         value: _formatMoveStepValue(analysisState.currentPly),
       ),
       (
@@ -3356,7 +3378,7 @@ class _AnalysisWorkspaceState extends ConsumerState<_AnalysisWorkspace> {
                         Text(
                           [
                             'Secili hamle: ${selectedMove?.san ?? 'Baslangic pozisyonu'}',
-                            'Hamle adimi: ${_formatMoveStepValue(currentPly)}',
+                            'Hamle: ${_formatMoveStepValue(currentPly)}',
                             'Durum: ${widget.analysisState.isAnalyzing ? 'Analiz calisiyor' : 'Hazir'}',
                           ].join('  •  '),
                           maxLines: 1,
@@ -4965,8 +4987,22 @@ class _LibraryWorkspace extends ConsumerStatefulWidget {
   final String? importDebugInfo;
   final String? errorMessage;
   final VoidCallback onDismissImportMessage;
-  final Future<int> Function(String username, int maxGames) onImportLichess;
-  final Future<int> Function(String username, int maxGames) onImportChessCom;
+  final Future<int> Function(
+    String username,
+    int maxGames, {
+    DateTime? fromDate,
+    DateTime? toDate,
+    bool ratedOnly,
+    Set<String> timeClasses,
+  }) onImportLichess;
+  final Future<int> Function(
+    String username,
+    int maxGames, {
+    DateTime? fromDate,
+    DateTime? toDate,
+    bool ratedOnly,
+    Set<String> timeClasses,
+  }) onImportChessCom;
   final Future<void> Function(StoredGame game) onOpenGame;
   final Future<void> Function(
     List<StoredGame> games, {
@@ -4990,12 +5026,24 @@ class _LibraryWorkspaceState extends ConsumerState<_LibraryWorkspace> {
       TextEditingController();
   final TextEditingController _chessComCountController =
       TextEditingController(text: '20');
+  final TextEditingController _lichessFromDateController =
+      TextEditingController();
+  final TextEditingController _lichessToDateController =
+      TextEditingController();
+  final TextEditingController _chessComFromDateController =
+      TextEditingController();
+  final TextEditingController _chessComToDateController =
+      TextEditingController();
   int _tabIndex = 0;
   int _localPageIndex = 0;
   int _lichessPageIndex = 0;
   int _chessComPageIndex = 0;
   bool _isImporting = false;
   bool _isChessComImporting = false;
+  bool _lichessRatedOnly = false;
+  bool _chessComRatedOnly = false;
+  final Set<String> _lichessTimeClasses = <String>{};
+  final Set<String> _chessComTimeClasses = <String>{};
   String? _importMessage;
   String? _chessComImportMessage;
   final Set<int> _selectedGameIds = <int>{};
@@ -5009,16 +5057,19 @@ class _LibraryWorkspaceState extends ConsumerState<_LibraryWorkspace> {
     _countController.dispose();
     _chessComUsernameController.dispose();
     _chessComCountController.dispose();
+    _lichessFromDateController.dispose();
+    _lichessToDateController.dispose();
+    _chessComFromDateController.dispose();
+    _chessComToDateController.dispose();
     super.dispose();
   }
 
   Future<void> _runLichessImport() async {
     final username = _usernameController.text.trim();
     final maxGames = int.tryParse(_countController.text.trim()) ?? 20;
+    final fromDate = _parseImportDate(_lichessFromDateController.text);
+    final toDate = _parseImportDate(_lichessToDateController.text);
     if (username.isEmpty) {
-      setState(() {
-        _importMessage = 'Lichess kullanici adi girin.';
-      });
       return;
     }
 
@@ -5028,8 +5079,14 @@ class _LibraryWorkspaceState extends ConsumerState<_LibraryWorkspace> {
     });
 
     try {
-      final importedCount =
-          await widget.onImportLichess(username, maxGames.clamp(1, 100));
+      final importedCount = await widget.onImportLichess(
+        username,
+        maxGames.clamp(1, 100),
+        fromDate: fromDate,
+        toDate: toDate,
+        ratedOnly: _lichessRatedOnly,
+        timeClasses: _lichessTimeClasses,
+      );
       if (!mounted) {
         return;
       }
@@ -5053,10 +5110,9 @@ class _LibraryWorkspaceState extends ConsumerState<_LibraryWorkspace> {
   Future<void> _runChessComImport() async {
     final username = _chessComUsernameController.text.trim();
     final maxGames = int.tryParse(_chessComCountController.text.trim()) ?? 20;
+    final fromDate = _parseImportDate(_chessComFromDateController.text);
+    final toDate = _parseImportDate(_chessComToDateController.text);
     if (username.isEmpty) {
-      setState(() {
-        _chessComImportMessage = 'Chess.com kullanici adi girin.';
-      });
       return;
     }
 
@@ -5066,8 +5122,14 @@ class _LibraryWorkspaceState extends ConsumerState<_LibraryWorkspace> {
     });
 
     try {
-      final importedCount =
-          await widget.onImportChessCom(username, maxGames.clamp(1, 100));
+      final importedCount = await widget.onImportChessCom(
+        username,
+        maxGames.clamp(1, 100),
+        fromDate: fromDate,
+        toDate: toDate,
+        ratedOnly: _chessComRatedOnly,
+        timeClasses: _chessComTimeClasses,
+      );
       if (!mounted) {
         return;
       }
@@ -5096,6 +5158,23 @@ class _LibraryWorkspaceState extends ConsumerState<_LibraryWorkspace> {
       onlyUnanalyzed: _onlyUnanalyzed,
       protectSystem: _protectSystem,
     );
+  }
+
+  void _toggleTimeClass(Set<String> values, String value) {
+    if (values.contains(value)) {
+      values.remove(value);
+    } else {
+      values.add(value);
+    }
+  }
+
+  DateTime? _parseImportDate(String value) {
+    final trimmed = value.trim();
+    if (trimmed.isEmpty) {
+      return null;
+    }
+    final normalized = trimmed.replaceAll('.', '-').replaceAll('/', '-');
+    return DateTime.tryParse(normalized);
   }
 
   @override
@@ -5257,6 +5336,59 @@ class _LibraryWorkspaceState extends ConsumerState<_LibraryWorkspace> {
                           ),
                         ],
                       ),
+                      const SizedBox(height: 10),
+                      Wrap(
+                        spacing: 10,
+                        runSpacing: 10,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          SizedBox(
+                            width: 120,
+                            child: TextBox(
+                              controller: _lichessFromDateController,
+                              placeholder: 'Baslangic 2026-03-01',
+                            ),
+                          ),
+                          SizedBox(
+                            width: 120,
+                            child: TextBox(
+                              controller: _lichessToDateController,
+                              placeholder: 'Bitis 2026-03-31',
+                            ),
+                          ),
+                          Checkbox(
+                            checked: _lichessRatedOnly,
+                            onChanged: (value) => setState(
+                              () => _lichessRatedOnly = value ?? false,
+                            ),
+                            content: const Text('Sadece rated'),
+                          ),
+                          _SpeedFilterButton(
+                            label: 'Blitz',
+                            selected: _lichessTimeClasses.contains('blitz'),
+                            onPressed: () => setState(() {
+                              _toggleTimeClass(_lichessTimeClasses, 'blitz');
+                            }),
+                          ),
+                          _SpeedFilterButton(
+                            label: 'Rapid',
+                            selected: _lichessTimeClasses.contains('rapid'),
+                            onPressed: () => setState(() {
+                              _toggleTimeClass(_lichessTimeClasses, 'rapid');
+                            }),
+                          ),
+                          _SpeedFilterButton(
+                            label: 'Classical',
+                            selected: _lichessTimeClasses.contains('classical'),
+                            onPressed: () => setState(() {
+                              _toggleTimeClass(
+                                _lichessTimeClasses,
+                                'classical',
+                              );
+                            }),
+                          ),
+                        ],
+                      ),
                       if (_importMessage != null) ...[
                         const SizedBox(height: 10),
                         InfoBar(
@@ -5325,6 +5457,60 @@ class _LibraryWorkspaceState extends ConsumerState<_LibraryWorkspace> {
                                 const Text('Chess.com ice aktar'),
                               ],
                             ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 10),
+                      Wrap(
+                        spacing: 10,
+                        runSpacing: 10,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          SizedBox(
+                            width: 120,
+                            child: TextBox(
+                              controller: _chessComFromDateController,
+                              placeholder: 'Baslangic 2026-03-01',
+                            ),
+                          ),
+                          SizedBox(
+                            width: 120,
+                            child: TextBox(
+                              controller: _chessComToDateController,
+                              placeholder: 'Bitis 2026-03-31',
+                            ),
+                          ),
+                          Checkbox(
+                            checked: _chessComRatedOnly,
+                            onChanged: (value) => setState(
+                              () => _chessComRatedOnly = value ?? false,
+                            ),
+                            content: const Text('Sadece rated'),
+                          ),
+                          _SpeedFilterButton(
+                            label: 'Blitz',
+                            selected: _chessComTimeClasses.contains('blitz'),
+                            onPressed: () => setState(() {
+                              _toggleTimeClass(_chessComTimeClasses, 'blitz');
+                            }),
+                          ),
+                          _SpeedFilterButton(
+                            label: 'Rapid',
+                            selected: _chessComTimeClasses.contains('rapid'),
+                            onPressed: () => setState(() {
+                              _toggleTimeClass(_chessComTimeClasses, 'rapid');
+                            }),
+                          ),
+                          _SpeedFilterButton(
+                            label: 'Classical',
+                            selected:
+                                _chessComTimeClasses.contains('classical'),
+                            onPressed: () => setState(() {
+                              _toggleTimeClass(
+                                _chessComTimeClasses,
+                                'classical',
+                              );
+                            }),
                           ),
                         ],
                       ),
@@ -5692,6 +5878,37 @@ class _ArchiveTableHeader extends StatelessWidget {
           return widget;
         }).toList(),
       ),
+    );
+  }
+}
+
+class _SpeedFilterButton extends StatelessWidget {
+  const _SpeedFilterButton({
+    required this.label,
+    required this.selected,
+    required this.onPressed,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return Button(
+      style: ButtonStyle(
+        backgroundColor: WidgetStatePropertyAll(
+          selected ? const Color(0xFF213836) : const Color(0xFF2A2A2A),
+        ),
+        foregroundColor: WidgetStatePropertyAll(
+          selected ? const Color(0xFFB7F0EA) : const Color(0xFFE8E8E8),
+        ),
+        padding: const WidgetStatePropertyAll(
+          EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+        ),
+      ),
+      onPressed: onPressed,
+      child: Text(label),
     );
   }
 }
@@ -6169,8 +6386,9 @@ class _ProfileWorkspaceState extends ConsumerState<_ProfileWorkspace> {
             ),
             const SizedBox(height: 10),
             ...buckets.map((bucket) {
-              final formatText =
-                  bucket.formats.isEmpty ? 'henuz bos' : bucket.formats.join(' ');
+              final formatText = bucket.formats.isEmpty
+                  ? 'henuz bos'
+                  : bucket.formats.join(' ');
               return Padding(
                 padding: const EdgeInsets.only(bottom: 6),
                 child: Row(
@@ -6214,130 +6432,131 @@ class _ProfileWorkspaceState extends ConsumerState<_ProfileWorkspace> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          Text(
+            'Egitim veri kutuphanesi',
+            style: FluentTheme.of(context).typography.bodyStrong,
+          ),
+          const SizedBox(height: 6),
+          Text(
+            '${snapshot.totalFiles} kaynak bulundu. Ortak antrenor bilgisi baska cihazlara tasinabilir, kisisel veri kullaniciya ozeldir.',
+            style: FluentTheme.of(context).typography.caption,
+          ),
+          const SizedBox(height: 8),
+          Text(
+            snapshot.rootPath,
+            style: FluentTheme.of(context).typography.caption,
+          ),
+          const SizedBox(height: 6),
+          Text(
+            'Manifest: ${snapshot.manifestPath}',
+            style: FluentTheme.of(context).typography.caption,
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'Son indexleme: ${snapshot.generatedAt.day.toString().padLeft(2, '0')}.${snapshot.generatedAt.month.toString().padLeft(2, '0')}.${snapshot.generatedAt.year} ${snapshot.generatedAt.hour.toString().padLeft(2, '0')}:${snapshot.generatedAt.minute.toString().padLeft(2, '0')}',
+            style: FluentTheme.of(context).typography.caption,
+          ),
+          const SizedBox(height: 12),
+          bucketSection(
+            title: 'Ortak antrenor bilgisi',
+            subtitle:
+                'Repo ile tasinabilen, herkesin kullanacagi PDF/PGN/not havuzu.',
+            totalFiles: snapshot.sharedFiles,
+            path: snapshot.sharedRootPath,
+            buckets: snapshot.sharedBuckets,
+          ),
+          const SizedBox(height: 10),
+          bucketSection(
+            title: 'Kisisel oyuncu verisi',
+            subtitle:
+                'Bu kullaniciya ozel profil, aciklamali oyun ve rapor verisi.',
+            totalFiles: snapshot.profileFiles,
+            path: snapshot.profileRootPath,
+            buckets: snapshot.profileBuckets,
+          ),
+          if (snapshot.topTags.isNotEmpty) ...[
+            const SizedBox(height: 10),
             Text(
-              'Egitim veri kutuphanesi',
+              'En cok gecen etiketler',
               style: FluentTheme.of(context).typography.bodyStrong,
             ),
-            const SizedBox(height: 6),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: snapshot.topTags
+                  .map(
+                    (tag) => Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 10, vertical: 6),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(999),
+                        color: const Color(0xFFF8FAFC),
+                        border: Border.all(color: const Color(0xFFE3E8EF)),
+                      ),
+                      child: Text(
+                        '${tag.tag} (${tag.hits})',
+                        style: FluentTheme.of(context).typography.caption,
+                      ),
+                    ),
+                  )
+                  .toList(),
+            ),
+          ],
+          if (snapshot.documents.isNotEmpty) ...[
+            const SizedBox(height: 12),
             Text(
-              '${snapshot.totalFiles} kaynak bulundu. Ortak antrenor bilgisi baska cihazlara tasinabilir, kisisel veri kullaniciya ozeldir.',
-              style: FluentTheme.of(context).typography.caption,
+              'Son eklenen veya guncellenen kaynaklar',
+              style: FluentTheme.of(context).typography.bodyStrong,
             ),
             const SizedBox(height: 8),
-            Text(
-              snapshot.rootPath,
-              style: FluentTheme.of(context).typography.caption,
-            ),
-            const SizedBox(height: 6),
-            Text(
-              'Manifest: ${snapshot.manifestPath}',
-              style: FluentTheme.of(context).typography.caption,
-            ),
-            const SizedBox(height: 4),
-            Text(
-              'Son indexleme: ${snapshot.generatedAt.day.toString().padLeft(2, '0')}.${snapshot.generatedAt.month.toString().padLeft(2, '0')}.${snapshot.generatedAt.year} ${snapshot.generatedAt.hour.toString().padLeft(2, '0')}:${snapshot.generatedAt.minute.toString().padLeft(2, '0')}',
-              style: FluentTheme.of(context).typography.caption,
-            ),
-            const SizedBox(height: 12),
-            bucketSection(
-              title: 'Ortak antrenor bilgisi',
-              subtitle:
-                  'Repo ile tasinabilen, herkesin kullanacagi PDF/PGN/not havuzu.',
-              totalFiles: snapshot.sharedFiles,
-              path: snapshot.sharedRootPath,
-              buckets: snapshot.sharedBuckets,
-            ),
-            const SizedBox(height: 10),
-            bucketSection(
-              title: 'Kisisel oyuncu verisi',
-              subtitle:
-                  'Bu kullaniciya ozel profil, aciklamali oyun ve rapor verisi.',
-              totalFiles: snapshot.profileFiles,
-              path: snapshot.profileRootPath,
-              buckets: snapshot.profileBuckets,
-            ),
-            if (snapshot.topTags.isNotEmpty) ...[
-              const SizedBox(height: 10),
-              Text(
-                'En cok gecen etiketler',
-                style: FluentTheme.of(context).typography.bodyStrong,
-              ),
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: snapshot.topTags
-                    .map(
-                      (tag) => Container(
-                        padding:
-                            const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(999),
-                          color: const Color(0xFFF8FAFC),
-                          border: Border.all(color: const Color(0xFFE3E8EF)),
-                        ),
-                        child: Text(
-                          '${tag.tag} (${tag.hits})',
-                          style: FluentTheme.of(context).typography.caption,
-                        ),
+            ...snapshot.documents.take(5).map(
+                  (document) => Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: Container(
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(10),
+                        color: const Color(0xFFF8FAFC),
+                        border: Border.all(color: const Color(0xFFE3E8EF)),
                       ),
-                    )
-                    .toList(),
-              ),
-            ],
-            if (snapshot.documents.isNotEmpty) ...[
-              const SizedBox(height: 12),
-              Text(
-                'Son eklenen veya guncellenen kaynaklar',
-                style: FluentTheme.of(context).typography.bodyStrong,
-              ),
-              const SizedBox(height: 8),
-              ...snapshot.documents.take(5).map(
-                (document) => Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
-                  child: Container(
-                    padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(10),
-                      color: const Color(0xFFF8FAFC),
-                      border: Border.all(color: const Color(0xFFE3E8EF)),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          document.title,
-                          style: FluentTheme.of(context).typography.bodyStrong,
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          '${document.scope == 'shared' ? 'Ortak' : 'Kisisel'} • ${document.bucketLabel} • ${document.extension}',
-                          style: FluentTheme.of(context).typography.caption,
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          document.relativePath,
-                          style: FluentTheme.of(context).typography.caption,
-                        ),
-                        if (document.preview.isNotEmpty) ...[
-                          const SizedBox(height: 6),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
                           Text(
-                            document.preview,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
+                            document.title,
+                            style:
+                                FluentTheme.of(context).typography.bodyStrong,
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            '${document.scope == 'shared' ? 'Ortak' : 'Kisisel'} • ${document.bucketLabel} • ${document.extension}',
                             style: FluentTheme.of(context).typography.caption,
                           ),
+                          const SizedBox(height: 4),
+                          Text(
+                            document.relativePath,
+                            style: FluentTheme.of(context).typography.caption,
+                          ),
+                          if (document.preview.isNotEmpty) ...[
+                            const SizedBox(height: 6),
+                            Text(
+                              document.preview,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: FluentTheme.of(context).typography.caption,
+                            ),
+                          ],
                         ],
-                      ],
+                      ),
                     ),
                   ),
                 ),
-              ),
-            ],
           ],
-        ),
-      );
-    }
+        ],
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {

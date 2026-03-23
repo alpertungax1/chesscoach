@@ -63,12 +63,13 @@ class _MobileAnalysisPageState extends ConsumerState<MobileAnalysisPage> {
         : 'Hamle ${_formatHamleValue(state.currentPly)}  ${state.selectedMove!.san}';
     final selectedMoveCopyValue =
         state.selectedMove == null ? state.currentFen : state.selectedMove!.san;
+    final scheme = Theme.of(context).colorScheme;
 
     return Scaffold(
-      backgroundColor: const Color(0xFF202020),
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
-        backgroundColor: const Color(0xFF1A1A1A),
-        foregroundColor: const Color(0xFFF3F3F3),
+        backgroundColor: scheme.surface,
+        foregroundColor: scheme.onSurface,
         elevation: 0,
         titleSpacing: 12,
         leading: Padding(
@@ -77,9 +78,9 @@ class _MobileAnalysisPageState extends ConsumerState<MobileAnalysisPage> {
             tooltip: 'Geri',
             onPressed: () => Navigator.of(context).maybePop(),
             style: IconButton.styleFrom(
-              backgroundColor: const Color(0xFF2A2A2A),
-              foregroundColor: const Color(0xFFE8E8E8),
-              side: const BorderSide(color: Color(0xFF3A3A3A)),
+              backgroundColor: scheme.surfaceContainerHigh,
+              foregroundColor: scheme.onSurface,
+              side: BorderSide(color: scheme.outlineVariant),
               padding: const EdgeInsets.all(8),
               visualDensity: const VisualDensity(horizontal: -2, vertical: -2),
               shape: RoundedRectangleBorder(
@@ -95,13 +96,13 @@ class _MobileAnalysisPageState extends ConsumerState<MobileAnalysisPage> {
               width: 34,
               height: 34,
               decoration: BoxDecoration(
-                color: const Color(0xFF203533),
+                color: scheme.primaryContainer,
                 borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: const Color(0xFF2E4D49)),
+                border: Border.all(color: scheme.outlineVariant),
               ),
-              child: const Icon(
+              child: Icon(
                 Icons.sports_esports_rounded,
-                color: Color(0xFF55D6CA),
+                color: scheme.primary,
                 size: 17,
               ),
             ),
@@ -126,9 +127,9 @@ class _MobileAnalysisPageState extends ConsumerState<MobileAnalysisPage> {
                         : '$openingLabel • $ecoLabel',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 10,
-                      color: Color(0xFF9BA3AF),
+                      color: scheme.onSurfaceVariant,
                       height: 1.0,
                     ),
                   ),
@@ -149,9 +150,9 @@ class _MobileAnalysisPageState extends ConsumerState<MobileAnalysisPage> {
               );
             },
             style: IconButton.styleFrom(
-              backgroundColor: const Color(0xFF2A2A2A),
-              foregroundColor: const Color(0xFFE8E8E8),
-              side: const BorderSide(color: Color(0xFF3A3A3A)),
+              backgroundColor: scheme.surfaceContainerHigh,
+              foregroundColor: scheme.onSurface,
+              side: BorderSide(color: scheme.outlineVariant),
               padding: const EdgeInsets.all(8),
               visualDensity: const VisualDensity(horizontal: -2, vertical: -2),
               shape: RoundedRectangleBorder(
@@ -167,9 +168,9 @@ class _MobileAnalysisPageState extends ConsumerState<MobileAnalysisPage> {
               await Clipboard.setData(ClipboardData(text: state.currentFen));
             },
             style: IconButton.styleFrom(
-              backgroundColor: const Color(0xFF2A2A2A),
-              foregroundColor: const Color(0xFFE8E8E8),
-              side: const BorderSide(color: Color(0xFF3A3A3A)),
+              backgroundColor: scheme.surfaceContainerHigh,
+              foregroundColor: scheme.onSurface,
+              side: BorderSide(color: scheme.outlineVariant),
               padding: const EdgeInsets.all(8),
               visualDensity: const VisualDensity(horizontal: -2, vertical: -2),
               shape: RoundedRectangleBorder(
@@ -187,9 +188,9 @@ class _MobileAnalysisPageState extends ConsumerState<MobileAnalysisPage> {
               );
             },
             style: IconButton.styleFrom(
-              backgroundColor: const Color(0xFF2A2A2A),
-              foregroundColor: const Color(0xFFE8E8E8),
-              side: const BorderSide(color: Color(0xFF3A3A3A)),
+              backgroundColor: scheme.surfaceContainerHigh,
+              foregroundColor: scheme.onSurface,
+              side: BorderSide(color: scheme.outlineVariant),
               padding: const EdgeInsets.all(8),
               visualDensity: const VisualDensity(horizontal: -2, vertical: -2),
               shape: RoundedRectangleBorder(
@@ -207,11 +208,11 @@ class _MobileAnalysisPageState extends ConsumerState<MobileAnalysisPage> {
                     await Clipboard.setData(ClipboardData(text: game.pgn));
                   },
             style: IconButton.styleFrom(
-              backgroundColor: const Color(0xFF2A2A2A),
-              foregroundColor: const Color(0xFFE8E8E8),
-              disabledBackgroundColor: const Color(0xFF222222),
-              disabledForegroundColor: const Color(0xFF6B7280),
-              side: const BorderSide(color: Color(0xFF3A3A3A)),
+              backgroundColor: scheme.surfaceContainerHigh,
+              foregroundColor: scheme.onSurface,
+              disabledBackgroundColor: scheme.surfaceContainerHighest,
+              disabledForegroundColor: scheme.onSurfaceVariant,
+              side: BorderSide(color: scheme.outlineVariant),
               padding: const EdgeInsets.all(8),
               visualDensity: const VisualDensity(horizontal: -2, vertical: -2),
               shape: RoundedRectangleBorder(
@@ -927,7 +928,7 @@ class _NotesTab extends StatelessWidget {
                               borderRadius: BorderRadius.circular(8),
                             ),
                             child: Text(
-                              '${annotation.ply}',
+                              _formatHamleValue(annotation.ply),
                               style: const TextStyle(
                                 color: Color(0xFF3FC9BC),
                                 fontWeight: FontWeight.w800,
@@ -1555,12 +1556,13 @@ class _PanelCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: const Color(0xFF2A2A2A),
+        color: scheme.surfaceContainerHigh,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFF3A3A3A)),
+        border: Border.all(color: scheme.outlineVariant),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1568,8 +1570,8 @@ class _PanelCard extends StatelessWidget {
           if (title != null) ...<Widget>[
             Text(
               title!,
-              style: const TextStyle(
-                color: Color(0xFFF3F3F3),
+              style: TextStyle(
+                color: scheme.onSurface,
                 fontSize: 14,
                 fontWeight: FontWeight.w700,
               ),
@@ -1598,11 +1600,11 @@ class _ActionButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     final background =
-        primary ? const Color(0xFF3FC9BC) : const Color(0xFF353535);
-    final foreground =
-        primary ? const Color(0xFF0F1115) : const Color(0xFFF3F3F3);
-    final border = primary ? const Color(0xFF3FC9BC) : const Color(0xFF454545);
+        primary ? scheme.primary : scheme.surfaceContainerHighest;
+    final foreground = primary ? scheme.onPrimary : scheme.onSurface;
+    final border = primary ? scheme.primary : scheme.outlineVariant;
     return FilledButton.tonal(
       onPressed: onPressed == null
           ? null
@@ -1653,13 +1655,15 @@ class _StatusChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
       decoration: BoxDecoration(
-        color: accent ? const Color(0xFF213836) : const Color(0xFF2B2B2B),
+        color:
+            accent ? scheme.primaryContainer : scheme.surfaceContainerHighest,
         borderRadius: BorderRadius.circular(8),
         border: Border.all(
-          color: accent ? const Color(0xFF3FC9BC) : const Color(0xFF3A3A3A),
+          color: accent ? scheme.primary : scheme.outlineVariant,
         ),
       ),
       child: Column(
@@ -1668,8 +1672,8 @@ class _StatusChip extends StatelessWidget {
         children: <Widget>[
           Text(
             label,
-            style: const TextStyle(
-              color: Color(0xFF9BA3AF),
+            style: TextStyle(
+              color: scheme.onSurfaceVariant,
               fontSize: 10,
               fontWeight: FontWeight.w700,
               height: 1.0,
@@ -1679,7 +1683,7 @@ class _StatusChip extends StatelessWidget {
           Text(
             value,
             style: TextStyle(
-              color: accent ? const Color(0xFFB7F0EA) : const Color(0xFFF3F3F3),
+              color: accent ? scheme.primary : scheme.onSurface,
               fontWeight: FontWeight.w700,
               fontSize: 12,
               height: 1.0,
@@ -1706,6 +1710,7 @@ class _TabButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     return Padding(
       padding: const EdgeInsets.only(right: 6),
       child: Material(
@@ -1716,13 +1721,10 @@ class _TabButton extends StatelessWidget {
           child: Ink(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
             decoration: BoxDecoration(
-              color:
-                  selected ? const Color(0xFF3FC9BC) : const Color(0xFF252525),
+              color: selected ? scheme.primary : scheme.surfaceContainerHighest,
               borderRadius: BorderRadius.circular(8),
               border: Border.all(
-                color: selected
-                    ? const Color(0xFF3FC9BC)
-                    : const Color(0xFF353535),
+                color: selected ? scheme.primary : scheme.outlineVariant,
               ),
             ),
             child: Row(
@@ -1731,17 +1733,14 @@ class _TabButton extends StatelessWidget {
                 Icon(
                   icon,
                   size: 15,
-                  color: selected
-                      ? const Color(0xFF0F1115)
-                      : const Color(0xFFD0D5DD),
+                  color: selected ? scheme.onPrimary : scheme.onSurfaceVariant,
                 ),
                 const SizedBox(width: 6),
                 Text(
                   label,
                   style: TextStyle(
-                    color: selected
-                        ? const Color(0xFF0F1115)
-                        : const Color(0xFFD0D5DD),
+                    color:
+                        selected ? scheme.onPrimary : scheme.onSurfaceVariant,
                     fontWeight: FontWeight.w700,
                     fontSize: 11,
                     height: 1.0,
@@ -1769,26 +1768,26 @@ class _MoveCell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(8),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
         decoration: BoxDecoration(
-          color: selected ? const Color(0xFF213836) : const Color(0xFF2A2A2A),
+          color:
+              selected ? scheme.primaryContainer : scheme.surfaceContainerHigh,
           borderRadius: BorderRadius.circular(8),
           border: Border.all(
-            color: selected ? const Color(0xFF3FC9BC) : const Color(0xFF3A3A3A),
+            color: selected ? scheme.primary : scheme.outlineVariant,
           ),
         ),
         child: Row(
           children: <Widget>[
             Text(
-              '${move.ply}.',
+              '${_formatHamleValue(move.ply)}.',
               style: TextStyle(
-                color: selected
-                    ? const Color(0xFFB7F0EA)
-                    : const Color(0xFF98A2B3),
+                color: selected ? scheme.primary : scheme.onSurfaceVariant,
                 fontSize: 10,
                 height: 1.0,
                 fontWeight: FontWeight.w700,
@@ -1801,9 +1800,7 @@ class _MoveCell extends StatelessWidget {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                  color: selected
-                      ? const Color(0xFFB7F0EA)
-                      : const Color(0xFFF3F3F3),
+                  color: selected ? scheme.primary : scheme.onSurface,
                   fontWeight: FontWeight.w700,
                   fontSize: 12,
                   height: 1.0,
@@ -1828,21 +1825,22 @@ class _InsightCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
-        color: const Color(0xFF343434),
+        color: scheme.surfaceContainerHighest,
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: const Color(0xFF424242)),
+        border: Border.all(color: scheme.outlineVariant),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
           Text(
             title,
-            style: const TextStyle(
-              color: Color(0xFFF3F3F3),
+            style: TextStyle(
+              color: scheme.onSurface,
               fontWeight: FontWeight.w700,
               fontSize: 12,
               height: 1.1,
@@ -1851,8 +1849,8 @@ class _InsightCard extends StatelessWidget {
           const SizedBox(height: 4),
           Text(
             body,
-            style: const TextStyle(
-              color: Color(0xFFD5D7DB),
+            style: TextStyle(
+              color: scheme.onSurfaceVariant,
               fontSize: 11,
               height: 1.28,
             ),
@@ -1874,22 +1872,23 @@ class _SelectedMoveMiniBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     final borderColor = annotation == null
-        ? const Color(0xFF3A3A3A)
+        ? scheme.outlineVariant
         : _severityColor(annotation!.severity).withValues(alpha: 0.55);
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
-        color: const Color(0xFF2A2A2A),
+        color: scheme.surfaceContainerHigh,
         borderRadius: BorderRadius.circular(10),
         border: Border.all(color: borderColor),
       ),
       child: annotation == null
           ? Text(
               fallbackLabel,
-              style: const TextStyle(
-                color: Color(0xFFD5D7DB),
+              style: TextStyle(
+                color: scheme.onSurfaceVariant,
                 fontSize: 11,
                 height: 1.28,
               ),
@@ -1923,8 +1922,8 @@ class _SelectedMoveMiniBar extends StatelessWidget {
                 const SizedBox(height: 8),
                 Text(
                   annotation!.note,
-                  style: const TextStyle(
-                    color: Color(0xFFD5D7DB),
+                  style: TextStyle(
+                    color: scheme.onSurfaceVariant,
                     fontSize: 11,
                     height: 1.28,
                   ),
@@ -1946,6 +1945,7 @@ class _VariationStrip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     final lines = analysis?.lines ?? const <EngineLine>[];
     if (lines.isEmpty) {
       return const _InsightCard(
@@ -1971,13 +1971,12 @@ class _VariationStrip extends StatelessWidget {
             width: 236,
             padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
-              color:
-                  featured ? const Color(0xFF213836) : const Color(0xFF2A2A2A),
+              color: featured
+                  ? scheme.primaryContainer
+                  : scheme.surfaceContainerHigh,
               borderRadius: BorderRadius.circular(10),
               border: Border.all(
-                color: featured
-                    ? const Color(0xFF3FC9BC)
-                    : const Color(0xFF3A3A3A),
+                color: featured ? scheme.primary : scheme.outlineVariant,
               ),
             ),
             child: Column(
@@ -1986,9 +1985,7 @@ class _VariationStrip extends StatelessWidget {
                 Text(
                   '#${line.multiPv}  ${line.score.label}',
                   style: TextStyle(
-                    color: featured
-                        ? const Color(0xFFB7F0EA)
-                        : const Color(0xFFF3F3F3),
+                    color: featured ? scheme.primary : scheme.onSurface,
                     fontWeight: FontWeight.w800,
                     fontSize: 12,
                     height: 1.0,
@@ -1998,9 +1995,7 @@ class _VariationStrip extends StatelessWidget {
                 Text(
                   'd${line.depth} • ${line.principalVariation.length} hamle',
                   style: TextStyle(
-                    color: featured
-                        ? const Color(0xFFD5FFFA)
-                        : const Color(0xFF9BA3AF),
+                    color: featured ? scheme.primary : scheme.onSurfaceVariant,
                     fontSize: 10,
                     fontWeight: FontWeight.w600,
                   ),
@@ -2012,8 +2007,8 @@ class _VariationStrip extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     color: featured
-                        ? const Color(0xFFEAFDFC)
-                        : const Color(0xFFD5D7DB),
+                        ? scheme.onPrimaryContainer
+                        : scheme.onSurfaceVariant,
                     fontSize: 11,
                     height: 1.22,
                   ),
@@ -2040,17 +2035,17 @@ class _ArchiveFilterButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     return Padding(
       padding: const EdgeInsets.only(right: 6),
       child: OutlinedButton(
         onPressed: onTap,
         style: OutlinedButton.styleFrom(
-          foregroundColor:
-              selected ? const Color(0xFF0F1115) : const Color(0xFFF3F3F3),
+          foregroundColor: selected ? scheme.onPrimary : scheme.onSurface,
           backgroundColor:
-              selected ? const Color(0xFF3FC9BC) : const Color(0xFF2A2A2A),
+              selected ? scheme.primary : scheme.surfaceContainerHigh,
           side: BorderSide(
-            color: selected ? const Color(0xFF3FC9BC) : const Color(0xFF505050),
+            color: selected ? scheme.primary : scheme.outlineVariant,
           ),
           minimumSize: const Size(0, 34),
           tapTargetSize: MaterialTapTargetSize.shrinkWrap,
@@ -2084,21 +2079,22 @@ class _EmptyWorkspace extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: const Color(0xFF2A2A2A),
+        color: scheme.surfaceContainerHigh,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFF3A3A3A)),
+        border: Border.all(color: scheme.outlineVariant),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
           Text(
             title,
-            style: const TextStyle(
-              color: Color(0xFFF3F3F3),
+            style: TextStyle(
+              color: scheme.onSurface,
               fontSize: 14,
               fontWeight: FontWeight.w700,
             ),
@@ -2106,8 +2102,8 @@ class _EmptyWorkspace extends StatelessWidget {
           const SizedBox(height: 4),
           Text(
             body,
-            style: const TextStyle(
-              color: Color(0xFFD5D7DB),
+            style: TextStyle(
+              color: scheme.onSurfaceVariant,
               fontSize: 11,
               height: 1.28,
             ),
@@ -2125,6 +2121,7 @@ class _ErrorBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     return Padding(
       padding: const EdgeInsets.all(24),
       child: Center(
@@ -2132,23 +2129,23 @@ class _ErrorBody extends StatelessWidget {
           width: double.infinity,
           padding: const EdgeInsets.all(24),
           decoration: BoxDecoration(
-            color: const Color(0xFF242424),
+            color: scheme.errorContainer.withValues(alpha: 0.35),
             borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: const Color(0xFF3A3A3A)),
+            border: Border.all(color: scheme.error),
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: <Widget>[
-              const Icon(
+              Icon(
                 Icons.error_outline_rounded,
                 size: 40,
-                color: Color(0xFFF3F3F3),
+                color: scheme.error,
               ),
               const SizedBox(height: 12),
-              const Text(
+              Text(
                 'Analiz hatasi',
                 style: TextStyle(
-                  color: Color(0xFFF3F3F3),
+                  color: scheme.onErrorContainer,
                   fontSize: 18,
                   fontWeight: FontWeight.w800,
                 ),
@@ -2157,9 +2154,7 @@ class _ErrorBody extends StatelessWidget {
               Text(
                 message,
                 textAlign: TextAlign.center,
-                style: const TextStyle(
-                  color: Color(0xFFD5D7DB),
-                ),
+                style: TextStyle(color: scheme.onErrorContainer),
               ),
             ],
           ),
@@ -2190,6 +2185,7 @@ class _BoardNavigationRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     return Column(
       children: <Widget>[
         Wrap(
@@ -2220,8 +2216,8 @@ class _BoardNavigationRow extends StatelessWidget {
           selectedMove == null
               ? 'Baslangic pozisyonu'
               : 'Hamle ${_formatHamleValue(currentPly)} • ${selectedMove!.san}',
-          style: const TextStyle(
-            color: Color(0xFFD5D7DB),
+          style: TextStyle(
+            color: scheme.onSurfaceVariant,
             fontWeight: FontWeight.w600,
             fontSize: 11,
             height: 1.1,
@@ -2243,14 +2239,15 @@ class _NavButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     return IconButton(
       onPressed: onPressed,
       style: IconButton.styleFrom(
-        backgroundColor: const Color(0xFF353535),
-        disabledBackgroundColor: const Color(0xFF2A2A2A),
-        foregroundColor: const Color(0xFFF3F3F3),
-        disabledForegroundColor: const Color(0xFF6B7280),
-        side: const BorderSide(color: Color(0xFF4A4A4A)),
+        backgroundColor: scheme.surfaceContainerHighest,
+        disabledBackgroundColor: scheme.surfaceContainerHigh,
+        foregroundColor: scheme.onSurface,
+        disabledForegroundColor: scheme.onSurfaceVariant,
+        side: BorderSide(color: scheme.outlineVariant),
         padding: const EdgeInsets.all(8),
         visualDensity: const VisualDensity(horizontal: -2, vertical: -2),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
