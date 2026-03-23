@@ -74,6 +74,22 @@ class AppDatabase {
         'ALTER TABLE app_session ADD COLUMN remember_me INTEGER NOT NULL DEFAULT 1',
       );
     }
+    final hasSyncEndpoint = sessionColumns.any(
+      (row) => row['name'] == 'sync_endpoint',
+    );
+    if (!hasSyncEndpoint) {
+      await _executor.runCustom(
+        'ALTER TABLE app_session ADD COLUMN sync_endpoint TEXT',
+      );
+    }
+    final hasLastSyncAt = sessionColumns.any(
+      (row) => row['name'] == 'last_sync_at',
+    );
+    if (!hasLastSyncAt) {
+      await _executor.runCustom(
+        'ALTER TABLE app_session ADD COLUMN last_sync_at TEXT',
+      );
+    }
 
     await _executor.runCustom('''
       CREATE TABLE IF NOT EXISTS games (
@@ -452,6 +468,65 @@ class AppDatabase {
 
   Future<void> logout() async {
     await setActiveProfile(null, rememberMe: false);
+  }
+
+  Future<String?> syncEndpoint() async {
+    await init();
+    final rows = await _executor.runSelect(
+      'SELECT sync_endpoint FROM app_session WHERE id = 1 LIMIT 1',
+      const <Object?>[],
+    );
+    if (rows.isEmpty) {
+      return null;
+    }
+    final endpoint = rows.first['sync_endpoint'] as String?;
+    if (endpoint == null || endpoint.trim().isEmpty) {
+      return null;
+    }
+    return endpoint.trim();
+  }
+
+  Future<DateTime?> lastSyncAt() async {
+    await init();
+    final rows = await _executor.runSelect(
+      'SELECT last_sync_at FROM app_session WHERE id = 1 LIMIT 1',
+      const <Object?>[],
+    );
+    if (rows.isEmpty) {
+      return null;
+    }
+    final raw = rows.first['last_sync_at'] as String?;
+    if (raw == null || raw.trim().isEmpty) {
+      return null;
+    }
+    return DateTime.tryParse(raw);
+  }
+
+  Future<void> setSyncEndpoint(String? endpoint) async {
+    await init();
+    final normalized = endpoint?.trim();
+    await _executor.runCustom(
+      '''
+      INSERT INTO app_session (id, sync_endpoint)
+      VALUES (1, ?)
+      ON CONFLICT(id) DO UPDATE SET sync_endpoint = excluded.sync_endpoint
+      ''',
+      <Object?>[
+        normalized == null || normalized.isEmpty ? null : normalized,
+      ],
+    );
+  }
+
+  Future<void> markSyncCompleted(DateTime completedAt) async {
+    await init();
+    await _executor.runCustom(
+      '''
+      INSERT INTO app_session (id, last_sync_at)
+      VALUES (1, ?)
+      ON CONFLICT(id) DO UPDATE SET last_sync_at = excluded.last_sync_at
+      ''',
+      <Object?>[completedAt.toUtc().toIso8601String()],
+    );
   }
 
   Future<AppProfile> updateProfile({
@@ -838,6 +913,186 @@ class AppDatabase {
       analyses: analyses,
       annotations: annotations,
       summary: summary,
+    );
+  }
+
+  Future<DeviceSyncBundle?> exportActiveProfileBundle() async {
+    await init();
+    final profile = await currentProfile();
+    if (profile == null) {
+      return null;
+    }
+    final games = await recentGames();
+    final bundles = <StoredAnalysisBundle>[];
+    for (final game in games) {
+      final gameId = game.id;
+      if (gameId == null) {
+        continue;
+      }
+      final bundle = await loadGameBundle(gameId);
+      if (bundle != null) {
+        bundles.add(bundle);
+      }
+    }
+    return DeviceSyncBundle(
+      exportedAt: DateTime.now().toUtc(),
+      profile: profile,
+      games: bundles,
+    );
+  }
+
+  Future<DeviceSyncResult> importDeviceSyncBundle(
+    DeviceSyncBundle bundle, {
+    required String endpoint,
+  }) async {
+    await init();
+    final activeProfile = await currentProfile();
+    if (activeProfile == null) {
+      throw StateError('Senkron icin once bir profile giris yapin.');
+    }
+
+    final localEmails = <String>{
+      if (activeProfile.googleEmail case final value?) value.toLowerCase(),
+      if (activeProfile.email case final value?) value.toLowerCase(),
+    };
+    final remoteEmails = <String>{
+      if (bundle.profile.googleEmail case final value?) value.toLowerCase(),
+      if (bundle.profile.email case final value?) value.toLowerCase(),
+    };
+    if (localEmails.isNotEmpty &&
+        remoteEmails.isNotEmpty &&
+        localEmails.intersection(remoteEmails).isEmpty) {
+      throw StateError(
+        'Masaustu profili farkli bir Google/e-posta hesabi ile iliskili.',
+      );
+    }
+
+    await _mergeProfileMetadata(
+      activeProfileId: activeProfile.id,
+      localProfile: activeProfile,
+      remoteProfile: bundle.profile,
+    );
+
+    var importedGames = 0;
+    var updatedGames = 0;
+    for (final bundleGame in bundle.games) {
+      final existingId = await _existingGameIdForImport(
+        profileId: activeProfile.id,
+        pgn: bundleGame.game.pgn,
+      );
+      final gameId = await insertGame(
+        bundleGame.game.copyWith(
+          id: null,
+          summary: bundleGame.summary ?? bundleGame.game.summary,
+        ),
+      );
+      if (bundleGame.summary != null ||
+          bundleGame.analyses.isNotEmpty ||
+          bundleGame.annotations.isNotEmpty) {
+        await saveAnalysisBundle(
+          gameId: gameId,
+          moves: bundleGame.game.moves,
+          analyses: bundleGame.analyses,
+          annotations: bundleGame.annotations,
+          summary: bundleGame.summary ??
+              bundleGame.game.summary ??
+              const GameAnalysisSummary(
+                summary: '',
+                insights: <CoachingInsight>[],
+                nextGameRules: <String>[],
+                trainingFocus: <String>[],
+                confidenceNote: '',
+              ),
+        );
+      }
+      await _preserveImportedCreatedAt(
+        gameId: gameId,
+        createdAt: bundleGame.game.createdAt,
+      );
+      if (existingId == null) {
+        importedGames += 1;
+      } else {
+        updatedGames += 1;
+      }
+    }
+
+    final completedAt = DateTime.now().toUtc();
+    await markSyncCompleted(completedAt);
+    return DeviceSyncResult(
+      endpoint: endpoint,
+      importedGames: importedGames,
+      updatedGames: updatedGames,
+      profileName: bundle.profile.displayName,
+      completedAt: completedAt,
+    );
+  }
+
+  Future<void> _mergeProfileMetadata({
+    required int activeProfileId,
+    required AppProfile localProfile,
+    required AppProfile remoteProfile,
+  }) async {
+    final username = localProfile.username.trim().isNotEmpty
+        ? localProfile.username
+        : remoteProfile.username;
+    final displayName = localProfile.displayName.trim().isNotEmpty
+        ? localProfile.displayName
+        : remoteProfile.displayName;
+    final authProvider =
+        localProfile.isGoogleProfile || remoteProfile.isGoogleProfile
+            ? 'google'
+            : localProfile.authProvider;
+    final googleEmail = localProfile.googleEmail?.trim().isNotEmpty == true
+        ? localProfile.googleEmail!.trim()
+        : remoteProfile.googleEmail?.trim();
+    final email = localProfile.email?.trim().isNotEmpty == true
+        ? localProfile.email!.trim()
+        : remoteProfile.email?.trim();
+    final puzzleScore =
+        math.max(localProfile.puzzleScore, remoteProfile.puzzleScore);
+
+    await _executor.runUpdate(
+      '''
+      UPDATE profiles
+      SET username = ?, display_name = ?, auth_provider = ?, email = ?, google_email = ?, puzzle_score = ?
+      WHERE id = ?
+      ''',
+      <Object?>[
+        username,
+        displayName,
+        authProvider,
+        email,
+        googleEmail,
+        puzzleScore,
+        activeProfileId,
+      ],
+    );
+  }
+
+  Future<int?> _existingGameIdForImport({
+    required int profileId,
+    required String pgn,
+  }) async {
+    final rows = await _executor.runSelect(
+      'SELECT id FROM games WHERE profile_id = ? AND pgn = ? LIMIT 1',
+      <Object?>[profileId, pgn],
+    );
+    if (rows.isEmpty) {
+      return null;
+    }
+    return rows.first['id'] as int?;
+  }
+
+  Future<void> _preserveImportedCreatedAt({
+    required int gameId,
+    required DateTime? createdAt,
+  }) async {
+    if (createdAt == null) {
+      return;
+    }
+    await _executor.runUpdate(
+      'UPDATE games SET created_at = ? WHERE id = ?',
+      <Object?>[createdAt.toUtc().toIso8601String(), gameId],
     );
   }
 

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:fl_chart/fl_chart.dart';
 
 import 'package:chesscoach/application/controllers/analysis_controller.dart';
+import 'package:chesscoach/application/controllers/device_sync_controller.dart';
 import 'package:chesscoach/application/providers.dart';
 import 'package:chesscoach/application/state/analysis_state.dart';
 import 'package:chesscoach/domain/models/analysis_models.dart';
@@ -53,6 +54,7 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
         ref.watch(gmPuzzleWorkspaceSnapshotProvider);
     final trainingDataIndexSnapshot =
         ref.watch(trainingDataIndexSnapshotProvider);
+    final syncState = ref.watch(deviceSyncControllerProvider);
     final stockfishLocation = StockfishLocator.locate();
     final isEngineReady = isMobilePlatform || stockfishLocation.exists;
 
@@ -72,6 +74,7 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
         profileCoachSnapshot: profileCoachSnapshot,
         gmPuzzleWorkspaceSnapshot: gmPuzzleWorkspaceSnapshot,
         trainingDataIndexSnapshot: trainingDataIndexSnapshot,
+        syncState: syncState,
         isEngineReady: isEngineReady,
       );
     }
@@ -1017,6 +1020,7 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
     required AsyncValue<ProfileCoachSnapshot?> profileCoachSnapshot,
     required AsyncValue<PuzzleWorkspaceSnapshot?> gmPuzzleWorkspaceSnapshot,
     required AsyncValue<TrainingDataIndexSnapshot> trainingDataIndexSnapshot,
+    required DeviceSyncState syncState,
     required bool isEngineReady,
   }) {
     const shellBackground = Color(0xFF202020);
@@ -1420,6 +1424,7 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                         profileCoachSnapshot: profileCoachSnapshot,
                         gmPuzzleWorkspaceSnapshot: gmPuzzleWorkspaceSnapshot,
                         trainingDataIndexSnapshot: trainingDataIndexSnapshot,
+                        syncState: syncState,
                         isEngineReady: isEngineReady,
                         headerTitle: headerTitle,
                         accent: accent,
@@ -1941,6 +1946,7 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
     required AsyncValue<ProfileCoachSnapshot?> profileCoachSnapshot,
     required AsyncValue<PuzzleWorkspaceSnapshot?> gmPuzzleWorkspaceSnapshot,
     required AsyncValue<TrainingDataIndexSnapshot> trainingDataIndexSnapshot,
+    required DeviceSyncState syncState,
     required bool isEngineReady,
     required String headerTitle,
     required Color accent,
@@ -2604,6 +2610,142 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                     error.toString(),
                     style: const TextStyle(color: Color(0xFFF4B4B4)),
                   ),
+                ),
+                const SizedBox(height: 12),
+                _MobileInsightCard(
+                  title: 'Cihaz senkronu',
+                  body: [
+                    syncState.hostStatus.running
+                        ? 'Masaustu host hazir: ${syncState.hostStatus.localUrl}'
+                        : 'Mobil cihaz icin masaustunde sync host arka planda acilir.',
+                    'Kayitli adres: ${syncState.savedEndpoint ?? 'http://10.0.2.2:8787/profile-sync'}',
+                    'Son esitleme: ${syncState.lastSyncAt == null ? '-' : _formatTimestamp(syncState.lastSyncAt!)}',
+                    if ((syncState.message ?? '').trim().isNotEmpty)
+                      'Durum: ${syncState.message}',
+                  ].join('\n'),
+                ),
+                const SizedBox(height: 12),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: <Widget>[
+                    OutlinedButton.icon(
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: const Color(0xFFE8E8E8),
+                        backgroundColor: const Color(0xFF2A2A2A),
+                        side: const BorderSide(color: Color(0xFF3A3A3A)),
+                        minimumSize: const Size(0, 36),
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        visualDensity:
+                            const VisualDensity(horizontal: -2, vertical: -2),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 10,
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                      ),
+                      onPressed: () async {
+                        final controller = TextEditingController(
+                            text: syncState.savedEndpoint);
+                        final saved = await showDialog<String>(
+                          context: context,
+                          builder: (dialogContext) {
+                            return AlertDialog(
+                              backgroundColor: const Color(0xFF242424),
+                              title: const Text(
+                                'Senkron adresi',
+                                style: TextStyle(color: Color(0xFFE8E8E8)),
+                              ),
+                              content: TextField(
+                                controller: controller,
+                                autofocus: true,
+                                style: const TextStyle(
+                                  color: Color(0xFFE8E8E8),
+                                ),
+                                decoration: const InputDecoration(
+                                  hintText:
+                                      'Ornek: http://192.168.1.50:8787/profile-sync',
+                                ),
+                              ),
+                              actions: <Widget>[
+                                TextButton(
+                                  onPressed: () =>
+                                      Navigator.of(dialogContext).pop(),
+                                  child: const Text('Iptal'),
+                                ),
+                                FilledButton(
+                                  onPressed: () => Navigator.of(dialogContext)
+                                      .pop(controller.text),
+                                  child: const Text('Kaydet'),
+                                ),
+                              ],
+                            );
+                          },
+                        );
+                        if (!context.mounted || saved == null) {
+                          return;
+                        }
+                        await ref
+                            .read(deviceSyncControllerProvider.notifier)
+                            .saveEndpoint(saved);
+                      },
+                      icon: const Icon(Icons.link_rounded, size: 16),
+                      label: const Text(
+                        'Adres',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                    FilledButton.icon(
+                      style: FilledButton.styleFrom(
+                        minimumSize: const Size(0, 36),
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        visualDensity:
+                            const VisualDensity(horizontal: -2, vertical: -2),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 10,
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                      ),
+                      onPressed: syncState.isSyncing
+                          ? null
+                          : () async {
+                              try {
+                                await ref
+                                    .read(deviceSyncControllerProvider.notifier)
+                                    .syncNow();
+                              } catch (error) {
+                                if (!context.mounted) {
+                                  return;
+                                }
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(content: Text(error.toString())),
+                                );
+                              }
+                            },
+                      icon: syncState.isSyncing
+                          ? const SizedBox(
+                              width: 14,
+                              height: 14,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Icon(Icons.sync_rounded, size: 16),
+                      label: Text(
+                        syncState.isSyncing ? 'Esitleniyor' : 'Simdi esitle',
+                        style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
                 const SizedBox(height: 12),
                 SizedBox(

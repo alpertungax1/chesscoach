@@ -481,6 +481,105 @@ class StoredAnalysisBundle {
   final List<PositionAnalysis> analyses;
   final List<MoveAnnotation> annotations;
   final GameAnalysisSummary? summary;
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        'game': game.toJson(),
+        'analyses': analyses.map((item) => item.toJson()).toList(),
+        'annotations': annotations.map((item) => item.toJson()).toList(),
+        'summary': summary?.toJson(),
+      };
+
+  factory StoredAnalysisBundle.fromJson(Map<String, dynamic> json) =>
+      StoredAnalysisBundle(
+        game: StoredGame.fromJson(
+          Map<String, dynamic>.from(json['game'] as Map),
+        ),
+        analyses: (json['analyses'] as List<dynamic>)
+            .map(
+              (item) => PositionAnalysis.fromJson(
+                Map<String, dynamic>.from(item as Map),
+              ),
+            )
+            .toList(),
+        annotations: (json['annotations'] as List<dynamic>)
+            .map(
+              (item) => MoveAnnotation.fromJson(
+                Map<String, dynamic>.from(item as Map),
+              ),
+            )
+            .toList(),
+        summary: json['summary'] == null
+            ? null
+            : GameAnalysisSummary.fromJson(
+                Map<String, dynamic>.from(json['summary'] as Map),
+              ),
+      );
+}
+
+class DeviceSyncBundle {
+  const DeviceSyncBundle({
+    required this.exportedAt,
+    required this.profile,
+    required this.games,
+  });
+
+  final DateTime exportedAt;
+  final AppProfile profile;
+  final List<StoredAnalysisBundle> games;
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        'exportedAt': exportedAt.toIso8601String(),
+        'profile': <String, dynamic>{
+          'id': profile.id,
+          'username': profile.username,
+          'displayName': profile.displayName,
+          'authProvider': profile.authProvider,
+          'puzzleScore': profile.puzzleScore,
+          'googleEmail': profile.googleEmail,
+          'email': profile.email,
+        },
+        'games': games.map((item) => item.toJson()).toList(),
+      };
+
+  factory DeviceSyncBundle.fromJson(Map<String, dynamic> json) {
+    final profileJson = Map<String, dynamic>.from(json['profile'] as Map);
+    return DeviceSyncBundle(
+      exportedAt: DateTime.tryParse(json['exportedAt'] as String? ?? '') ??
+          DateTime.now().toUtc(),
+      profile: AppProfile(
+        id: (profileJson['id'] as int?) ?? 0,
+        username: profileJson['username'] as String? ?? 'unknown',
+        displayName: profileJson['displayName'] as String? ?? 'Unknown',
+        authProvider: profileJson['authProvider'] as String? ?? 'local',
+        puzzleScore: (profileJson['puzzleScore'] as int?) ?? 1200,
+        googleEmail: profileJson['googleEmail'] as String?,
+        email: profileJson['email'] as String?,
+      ),
+      games: (json['games'] as List<dynamic>? ?? const <dynamic>[])
+          .map(
+            (item) => StoredAnalysisBundle.fromJson(
+              Map<String, dynamic>.from(item as Map),
+            ),
+          )
+          .toList(),
+    );
+  }
+}
+
+class DeviceSyncResult {
+  const DeviceSyncResult({
+    required this.endpoint,
+    required this.importedGames,
+    required this.updatedGames,
+    required this.profileName,
+    required this.completedAt,
+  });
+
+  final String endpoint;
+  final int importedGames;
+  final int updatedGames;
+  final String profileName;
+  final DateTime completedAt;
 }
 
 enum ProgressPeriod { sevenDays, thirtyDays, allTime }

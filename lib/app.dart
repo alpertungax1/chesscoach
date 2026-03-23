@@ -174,6 +174,9 @@ class ChessCoachApp extends ConsumerWidget {
       );
     }
 
+    ref.watch(deviceSyncControllerProvider);
+    ref.read(deviceSyncControllerProvider.notifier).ensureDesktopHost();
+
     return fluent.FluentApp(
       title: 'ChessCoach',
       debugShowCheckedModeBanner: false,

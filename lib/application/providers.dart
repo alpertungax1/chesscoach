@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:chesscoach/application/controllers/analysis_controller.dart';
 import 'package:chesscoach/application/state/analysis_state.dart';
+import 'package:chesscoach/application/controllers/device_sync_controller.dart';
 import 'package:chesscoach/data/database/app_database.dart';
 import 'package:chesscoach/data/opening/opening_book.dart';
 import 'package:chesscoach/data/repositories/analysis_repository.dart';
@@ -12,6 +13,7 @@ import 'package:chesscoach/domain/services/chesscom_service.dart';
 import 'package:chesscoach/domain/services/cbh_import_service.dart';
 import 'package:chesscoach/domain/services/coach_chat_service.dart';
 import 'package:chesscoach/domain/services/coach_service.dart';
+import 'package:chesscoach/domain/services/device_sync_service.dart';
 import 'package:chesscoach/domain/services/lichess_service.dart';
 import 'package:chesscoach/domain/services/google_oauth_service.dart';
 import 'package:chesscoach/domain/services/gm_puzzle_service.dart';
@@ -99,6 +101,37 @@ final lichessServiceProvider = Provider<LichessService>((ref) {
 
 final googleOAuthServiceProvider = Provider<GoogleOAuthService>((ref) {
   return GoogleOAuthService();
+});
+
+final deviceSyncServiceProvider = Provider<DeviceSyncService>((ref) {
+  final service = DeviceSyncService();
+  ref.onDispose(service.stopDesktopHost);
+  return service;
+});
+
+final deviceSyncControllerProvider =
+    StateNotifierProvider<DeviceSyncController, DeviceSyncState>((ref) {
+  return DeviceSyncController(
+    database: ref.watch(appDatabaseProvider),
+    service: ref.watch(deviceSyncServiceProvider),
+    onDataChanged: () async {
+      ref.invalidate(recentGamesProvider);
+      ref.invalidate(recentLichessGamesProvider);
+      ref.invalidate(recentChessComGamesProvider);
+      ref.invalidate(progressSnapshotsProvider);
+      ref.invalidate(progressSnapshotProvider);
+      ref.invalidate(openingProfileSnapshotProvider);
+      ref.invalidate(weeklyTrainingPlanProvider);
+      ref.invalidate(puzzleFocusSnapshotProvider);
+      ref.invalidate(puzzleWorkspaceSnapshotProvider);
+      ref.invalidate(gmPuzzleWorkspaceSnapshotProvider);
+      ref.invalidate(weeklyReportSnapshotProvider);
+      ref.invalidate(profileCoachSnapshotProvider);
+      ref.invalidate(trainingDataIndexSnapshotProvider);
+      ref.invalidate(analysisProvider);
+      await ref.read(authProvider.notifier).refreshCurrentProfile();
+    },
+  );
 });
 
 final progressServiceProvider = Provider<ProgressService>((ref) {

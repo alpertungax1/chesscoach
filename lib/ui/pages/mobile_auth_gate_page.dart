@@ -355,6 +355,11 @@ class _MobileAuthGatePageState extends ConsumerState<MobileAuthGatePage> {
                                     await controller.loginWithGoogle(
                                       rememberMe: _rememberMe,
                                     );
+                                    await ref
+                                        .read(
+                                          deviceSyncControllerProvider.notifier,
+                                        )
+                                        .syncAfterGoogleLogin();
                                   },
                                   child: const Text('Google hesabi ile giris'),
                                 ),
