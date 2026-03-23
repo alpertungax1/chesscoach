@@ -1031,9 +1031,6 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
     final activeGame = analysisState.game;
     final headerTitle = activeGame?.localizedTitle ?? 'Oyun secilmedi';
     final trainingDataSnapshot = trainingDataIndexSnapshot.valueOrNull;
-    final shellSubline = currentProfile == null
-        ? 'Desktop Training Workspace'
-        : 'Desktop Workspace • ${currentProfile.displayName}';
     final activeSectionLabel = switch (_mobileSection) {
       _MobileShellSection.desk => 'Masa',
       _MobileShellSection.batch => 'Coklu Analiz',
@@ -1069,47 +1066,41 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                             _MobileShellBrand(
                               displayName: currentProfile?.displayName,
                             ),
-                            const SizedBox(height: 8),
-                            Text(
-                              shellSubline,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                color: Color(0xFF7F8A9A),
-                                fontSize: 11,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
                           ],
                         ),
                       ),
                       const SizedBox(width: 12),
-                      Row(
-                        children: <Widget>[
-                          _ShellStatusChip(
-                            label: 'Profil',
-                            value: currentProfile?.authProvider ?? 'Yerel',
-                          ),
-                          const SizedBox(width: 8),
-                          IconButton(
-                            tooltip: 'Cikis yap',
-                            style: IconButton.styleFrom(
-                              backgroundColor: shellSurface,
-                              foregroundColor: const Color(0xFFE8E8E8),
-                              side: const BorderSide(color: shellBorder),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(12),
+                      ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 136),
+                        child: Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          alignment: WrapAlignment.end,
+                          children: <Widget>[
+                            _ShellStatusChip(
+                              label: 'Profil',
+                              value: currentProfile?.authProvider ?? 'Yerel',
+                            ),
+                            IconButton(
+                              tooltip: 'Cikis yap',
+                              style: IconButton.styleFrom(
+                                backgroundColor: shellSurface,
+                                foregroundColor: const Color(0xFFE8E8E8),
+                                side: const BorderSide(color: shellBorder),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                              ),
+                              onPressed: () async {
+                                await ref.read(authProvider.notifier).logout();
+                              },
+                              icon: const Icon(
+                                Icons.logout_rounded,
+                                color: Color(0xFFE8E8E8),
                               ),
                             ),
-                            onPressed: () async {
-                              await ref.read(authProvider.notifier).logout();
-                            },
-                            icon: const Icon(
-                              Icons.logout_rounded,
-                              color: Color(0xFFE8E8E8),
-                            ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     ],
                   ),
@@ -3458,7 +3449,6 @@ class _MobileShellBrand extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Row(
-      mainAxisSize: MainAxisSize.min,
       children: <Widget>[
         Container(
           width: 38,
@@ -3475,29 +3465,35 @@ class _MobileShellBrand extends StatelessWidget {
           ),
         ),
         const SizedBox(width: 10),
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
-            const Text(
-              'ChessCoach',
-              style: TextStyle(
-                color: Color(0xFFE8E8E8),
-                fontWeight: FontWeight.w700,
-                fontSize: 15,
-                height: 1.0,
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              const Text(
+                'ChessCoach',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: Color(0xFFE8E8E8),
+                  fontWeight: FontWeight.w700,
+                  fontSize: 15,
+                  height: 1.0,
+                ),
               ),
-            ),
-            Text(
-              displayName == null
-                  ? 'Desktop Training Workspace'
-                  : 'Desktop Workspace • $displayName',
-              style: const TextStyle(
-                color: Color(0xFF98A2B3),
-                fontSize: 11,
-                height: 1.0,
+              Text(
+                displayName == null
+                    ? 'Desktop Training Workspace'
+                    : 'Desktop Workspace • $displayName',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  color: Color(0xFF98A2B3),
+                  fontSize: 11,
+                  height: 1.0,
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ],
     );

@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:chesscoach/domain/models/analysis_models.dart';
+import 'package:chesscoach/ui/platform/platform_utils.dart';
 
 class TrainingDataIndexService {
   const TrainingDataIndexService();
@@ -169,6 +170,10 @@ class TrainingDataIndexService {
     String? rootPath,
     String? profileKey,
   }) async {
+    if (isMobilePlatform && (rootPath == null || rootPath.trim().isEmpty)) {
+      return _emptySnapshot(profileKey: profileKey);
+    }
+
     final rootDirectory = Directory(
       rootPath ??
           '${Directory.current.path}${Platform.pathSeparator}training_data',
@@ -221,8 +226,52 @@ class TrainingDataIndexService {
       topTags: topTags,
     );
 
-    await _writeManifest(manifestFile, snapshot);
+    try {
+      await _writeManifest(manifestFile, snapshot);
+    } on FileSystemException {
+      if (!isMobilePlatform) {
+        rethrow;
+      }
+    }
     return snapshot;
+  }
+
+  TrainingDataIndexSnapshot _emptySnapshot({String? profileKey}) {
+    final generatedAt = DateTime.now();
+    final profileDirectoryName =
+        _sanitizeProfileKey(profileKey ?? 'default_profile');
+    return TrainingDataIndexSnapshot(
+      rootPath: 'training_data',
+      manifestPath: 'training_data/index_manifest.json',
+      generatedAt: generatedAt,
+      sharedRootPath: 'training_data/shared',
+      profileRootPath: 'training_data/users/$profileDirectoryName',
+      totalFiles: 0,
+      sharedFiles: 0,
+      profileFiles: 0,
+      sharedBuckets: _sharedBucketSpecs
+          .map(
+            (spec) => TrainingDataBucketSummary(
+              key: spec.$1,
+              label: spec.$2,
+              fileCount: 0,
+              formats: const <String>[],
+            ),
+          )
+          .toList(),
+      profileBuckets: _profileBucketSpecs
+          .map(
+            (spec) => TrainingDataBucketSummary(
+              key: spec.$1,
+              label: spec.$2,
+              fileCount: 0,
+              formats: const <String>[],
+            ),
+          )
+          .toList(),
+      documents: const <TrainingDataDocumentSummary>[],
+      topTags: const <TrainingDataTagSummary>[],
+    );
   }
 
   Future<_BucketGroupSnapshot> _buildBucketGroup({
