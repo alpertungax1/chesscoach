@@ -65,6 +65,10 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
   _MobileBatchPreset _mobileBatchPreset = _MobileBatchPreset.balanced;
   bool _mobileOnlyUnanalyzed = false;
   bool _mobileProtectSystem = true;
+  bool _showImportDetails = false;
+  bool _showPuzzleDetails = false;
+  bool _showTrainingDataDetails = false;
+  bool _showSyncDetails = false;
 
   @override
   Widget build(BuildContext context) {
@@ -2285,11 +2289,49 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                   ),
                 ),
                 const SizedBox(height: 12),
-                _buildMobileImportSourcesCard(
-                  context,
-                  controller: controller,
-                  recentLichessGames: recentLichessGames,
-                  recentChessComGames: recentChessComGames,
+                Row(
+                  children: <Widget>[
+                    Text(
+                      'Kaynak detaylari',
+                      style: TextStyle(
+                        color: scheme.onSurface,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const Spacer(),
+                    TextButton.icon(
+                      onPressed: () => setState(
+                        () => _showImportDetails = !_showImportDetails,
+                      ),
+                      icon: Icon(
+                        _showImportDetails
+                            ? Icons.expand_less_rounded
+                            : Icons.expand_more_rounded,
+                        size: 16,
+                      ),
+                      label: Text(
+                        _showImportDetails ? 'Gizle' : 'Goster',
+                      ),
+                    ),
+                  ],
+                ),
+                AnimatedCrossFade(
+                  duration: const Duration(milliseconds: 180),
+                  crossFadeState: _showImportDetails
+                      ? CrossFadeState.showFirst
+                      : CrossFadeState.showSecond,
+                  firstChild: Column(
+                    children: <Widget>[
+                      _buildMobileImportSourcesCard(
+                        context,
+                        controller: controller,
+                        recentLichessGames: recentLichessGames,
+                        recentChessComGames: recentChessComGames,
+                      ),
+                      const SizedBox(height: 12),
+                    ],
+                  ),
+                  secondChild: const SizedBox.shrink(),
                 ),
                 const SizedBox(height: 12),
                 Container(
@@ -2396,6 +2438,31 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                   ),
                 ),
                 const SizedBox(height: 12),
+                Row(
+                  children: <Widget>[
+                    Text(
+                      'Puzzle detaylari',
+                      style: TextStyle(
+                        color: scheme.onSurface,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const Spacer(),
+                    TextButton.icon(
+                      onPressed: () => setState(
+                        () => _showPuzzleDetails = !_showPuzzleDetails,
+                      ),
+                      icon: Icon(
+                        _showPuzzleDetails
+                            ? Icons.expand_less_rounded
+                            : Icons.expand_more_rounded,
+                        size: 16,
+                      ),
+                      label: Text(_showPuzzleDetails ? 'Gizle' : 'Goster'),
+                    ),
+                  ],
+                ),
+                if (_showPuzzleDetails) const SizedBox(height: 8),
                 if (_mobilePuzzleSource == _MobilePuzzleSource.personal)
                   puzzleFocusSnapshot.when(
                     data: (snapshot) {
@@ -2462,8 +2529,9 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                             body:
                                 'Kisisel puzzle odagi son analizlerden uretilir. Drill satiri dogrudan tekrar planina baglanir.',
                           ),
-                          const SizedBox(height: 14),
-                          ...snapshot.items.take(2).map(
+                          if (_showPuzzleDetails) ...<Widget>[
+                            const SizedBox(height: 14),
+                            ...snapshot.items.take(2).map(
                                 (item) => Padding(
                                   padding: const EdgeInsets.only(bottom: 8),
                                   child: _MobileInsightCard(
@@ -2472,6 +2540,7 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                                   ),
                                 ),
                               ),
+                          ],
                         ],
                       );
                     },
@@ -2522,8 +2591,9 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                             body:
                                 'Lichess GM havuzundan toplanan konumlar burada puzzle tekrarina doner.',
                           ),
-                          const SizedBox(height: 12),
-                          ...snapshot.exercises.take(2).map(
+                          if (_showPuzzleDetails) ...<Widget>[
+                            const SizedBox(height: 12),
+                            ...snapshot.exercises.take(2).map(
                                 (exercise) => Padding(
                                   padding: const EdgeInsets.only(bottom: 8),
                                   child: _MobileInsightCard(
@@ -2533,6 +2603,7 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                                   ),
                                 ),
                               ),
+                          ],
                         ],
                       );
                     },
@@ -2754,59 +2825,114 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                       'Kisisel puzzle akisi analizlerden, GM puzzle akisi ise Lichess ust oyuncu havuzundan beslenir.',
                 ),
                 const SizedBox(height: 12),
-                trainingDataIndexSnapshot.when(
-                  data: (snapshot) => Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: <Widget>[
-                      _ShellStatusChip(
-                        label: 'Ortak',
-                        value: '${snapshot.sharedFiles}',
+                Row(
+                  children: <Widget>[
+                    Text(
+                      'Training data',
+                      style: TextStyle(
+                        color: scheme.onSurface,
+                        fontWeight: FontWeight.w700,
                       ),
-                      _ShellStatusChip(
-                        label: 'Kisisel',
-                        value: '${snapshot.profileFiles}',
+                    ),
+                    const Spacer(),
+                    TextButton.icon(
+                      onPressed: () => setState(
+                        () => _showTrainingDataDetails =
+                            !_showTrainingDataDetails,
                       ),
-                      _ShellStatusChip(
-                        label: 'Tema',
-                        value: snapshot.topTags.isEmpty
-                            ? '-'
-                            : snapshot.topTags.first.tag,
+                      icon: Icon(
+                        _showTrainingDataDetails
+                            ? Icons.expand_less_rounded
+                            : Icons.expand_more_rounded,
+                        size: 16,
                       ),
-                    ],
-                  ),
-                  loading: () => const LinearProgressIndicator(),
-                  error: (error, _) => Text(
-                    error.toString(),
-                    style: const TextStyle(color: Color(0xFFF4B4B4)),
-                  ),
+                      label: Text(
+                        _showTrainingDataDetails ? 'Gizle' : 'Goster',
+                      ),
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 12),
-                trainingDataIndexSnapshot.when(
-                  data: (snapshot) => _MobileInsightCard(
-                    title: 'Training data',
-                    body:
-                        '${snapshot.totalFiles} dosya • ortak ${snapshot.sharedFiles} • kisisel ${snapshot.profileFiles}\nEn aktif etiket: ${snapshot.topTags.isEmpty ? '-' : snapshot.topTags.first.tag}\nTema: ${snapshot.topTags.take(3).map((tag) => '${tag.tag} (${tag.hits})').join(' • ')}',
+                if (_showTrainingDataDetails) ...<Widget>[
+                  trainingDataIndexSnapshot.when(
+                    data: (snapshot) => Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: <Widget>[
+                        _ShellStatusChip(
+                          label: 'Ortak',
+                          value: '${snapshot.sharedFiles}',
+                        ),
+                        _ShellStatusChip(
+                          label: 'Kisisel',
+                          value: '${snapshot.profileFiles}',
+                        ),
+                        _ShellStatusChip(
+                          label: 'Tema',
+                          value: snapshot.topTags.isEmpty
+                              ? '-'
+                              : snapshot.topTags.first.tag,
+                        ),
+                      ],
+                    ),
+                    loading: () => const LinearProgressIndicator(),
+                    error: (error, _) => Text(
+                      error.toString(),
+                      style: TextStyle(color: scheme.error),
+                    ),
                   ),
-                  loading: () => const LinearProgressIndicator(),
-                  error: (error, _) => Text(
-                    error.toString(),
-                    style: const TextStyle(color: Color(0xFFF4B4B4)),
+                  const SizedBox(height: 12),
+                  trainingDataIndexSnapshot.when(
+                    data: (snapshot) => _MobileInsightCard(
+                      title: 'Training data',
+                      body:
+                          '${snapshot.totalFiles} dosya • ortak ${snapshot.sharedFiles} • kisisel ${snapshot.profileFiles}\nEn aktif etiket: ${snapshot.topTags.isEmpty ? '-' : snapshot.topTags.first.tag}\nTema: ${snapshot.topTags.take(3).map((tag) => '${tag.tag} (${tag.hits})').join(' • ')}',
+                    ),
+                    loading: () => const LinearProgressIndicator(),
+                    error: (error, _) => Text(
+                      error.toString(),
+                      style: TextStyle(color: scheme.error),
+                    ),
                   ),
+                  const SizedBox(height: 12),
+                ],
+                Row(
+                  children: <Widget>[
+                    Text(
+                      'Senkron ayrintisi',
+                      style: TextStyle(
+                        color: scheme.onSurface,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const Spacer(),
+                    TextButton.icon(
+                      onPressed: () =>
+                          setState(() => _showSyncDetails = !_showSyncDetails),
+                      icon: Icon(
+                        _showSyncDetails
+                            ? Icons.expand_less_rounded
+                            : Icons.expand_more_rounded,
+                        size: 16,
+                      ),
+                      label: Text(_showSyncDetails ? 'Gizle' : 'Goster'),
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 12),
-                _MobileInsightCard(
-                  title: 'Cihaz senkronu',
-                  body: [
-                    syncState.hostStatus.running
-                        ? 'Masaustu host hazir: ${syncState.hostStatus.localUrl}'
-                        : 'Mobil cihaz icin masaustunde sync host arka planda acilir.',
-                    'Kayitli adres: ${syncState.savedEndpoint ?? 'http://10.0.2.2:8787/profile-sync'}',
-                    'Son esitleme: ${syncState.lastSyncAt == null ? '-' : _formatTimestamp(syncState.lastSyncAt!)}',
-                    if ((syncState.message ?? '').trim().isNotEmpty)
-                      'Durum: ${syncState.message}',
-                  ].join('\n'),
-                ),
+                if (_showSyncDetails) ...<Widget>[
+                  _MobileInsightCard(
+                    title: 'Cihaz senkronu',
+                    body: [
+                      syncState.hostStatus.running
+                          ? 'Masaustu host hazir: ${syncState.hostStatus.localUrl}'
+                          : 'Mobil cihaz icin masaustunde sync host arka planda acilir.',
+                      'Kayitli adres: ${syncState.savedEndpoint ?? 'http://10.0.2.2:8787/profile-sync'}',
+                      'Son esitleme: ${syncState.lastSyncAt == null ? '-' : _formatTimestamp(syncState.lastSyncAt!)}',
+                      if ((syncState.message ?? '').trim().isNotEmpty)
+                        'Durum: ${syncState.message}',
+                    ].join('\n'),
+                  ),
+                  const SizedBox(height: 12),
+                ],
                 const SizedBox(height: 12),
                 Wrap(
                   spacing: 8,
