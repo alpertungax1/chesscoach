@@ -979,6 +979,12 @@ class _ReportTab extends StatelessWidget {
         ),
         const SizedBox(height: 14),
         _InsightCard(
+          title: 'Rapor omurgasi',
+          body:
+              'Acilis: $ecoLabel\nIcgoru: ${summary!.insights.length}\nOdak: ${summary!.trainingFocus.length}\nKural: ${summary!.nextGameRules.length}',
+        ),
+        const SizedBox(height: 10),
+        _InsightCard(
           title: 'Gelisim penceresi',
           body: summary!.summary,
         ),
@@ -987,6 +993,13 @@ class _ReportTab extends StatelessWidget {
           title: 'Guven notu',
           body: summary!.confidenceNote,
         ),
+        if (summary!.trainingFocus.isNotEmpty) ...<Widget>[
+          const SizedBox(height: 10),
+          _InsightCard(
+            title: 'Aktif rota',
+            body: summary!.trainingFocus.take(2).join(' • '),
+          ),
+        ],
         if (topMistakes.isNotEmpty) ...<Widget>[
           const SizedBox(height: 10),
           _InsightCard(
@@ -1097,6 +1110,12 @@ class _CoachTab extends StatelessWidget {
           ),
           const SizedBox(height: 14),
           _InsightCard(
+            title: 'Calisma cercevesi',
+            body:
+                'Kural ${summary!.nextGameRules.length} • Odak ${summary!.trainingFocus.length} • Icgoru ${summary!.insights.length}',
+          ),
+          const SizedBox(height: 8),
+          _InsightCard(
             title: 'Koc ozeti',
             body:
                 '${summary!.confidenceNote}\n\nAktif odak: ${summary!.trainingFocus.take(2).join(' • ')}',
@@ -1116,6 +1135,29 @@ class _CoachTab extends StatelessWidget {
         ],
         if (profileCoach != null) ...<Widget>[
           if (summary != null) const SizedBox(height: 10),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: <Widget>[
+              _StatusChip(
+                label: 'Analiz',
+                value: '${profileCoach!.analyzedGames}',
+              ),
+              _StatusChip(
+                label: 'Hamle',
+                value: '${profileCoach!.totalAnnotatedMoves}',
+              ),
+              _StatusChip(
+                label: 'Guc',
+                value: '${profileCoach!.strengths.length}',
+              ),
+              _StatusChip(
+                label: 'Fokus',
+                value: '${profileCoach!.specialFocus.length}',
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
           _InsightCard(
             title: 'Profil antrenoru',
             body: profileCoach!.headline,
@@ -1126,11 +1168,32 @@ class _CoachTab extends StatelessWidget {
             body:
                 '${profileCoach!.playerProfile}\n\n${profileCoach!.overallAssessment}',
           ),
+          if (profileCoach!.strengths.isNotEmpty) ...<Widget>[
+            const SizedBox(height: 8),
+            _InsightCard(
+              title: 'Guclu taraflar',
+              body: profileCoach!.strengths.take(3).join(' • '),
+            ),
+          ],
           if (profileCoach!.recurringMistakes.isNotEmpty) ...<Widget>[
             const SizedBox(height: 8),
             _InsightCard(
               title: 'Tekrarlayan hata',
               body: profileCoach!.recurringMistakes.first,
+            ),
+          ],
+          if (profileCoach!.openingAdvice.isNotEmpty) ...<Widget>[
+            const SizedBox(height: 8),
+            _InsightCard(
+              title: 'Acilis ayari',
+              body: profileCoach!.openingAdvice.take(2).join(' • '),
+            ),
+          ],
+          if (profileCoach!.gameAdvice.isNotEmpty) ...<Widget>[
+            const SizedBox(height: 8),
+            _InsightCard(
+              title: 'Oyun ici yon',
+              body: profileCoach!.gameAdvice.take(2).join(' • '),
             ),
           ],
           if (profileCoach!.trainingBlueprint.isNotEmpty) ...<Widget>[
@@ -1140,6 +1203,11 @@ class _CoachTab extends StatelessWidget {
               body: profileCoach!.trainingBlueprint.take(3).join(' • '),
             ),
           ],
+          const SizedBox(height: 8),
+          _InsightCard(
+            title: 'Guven cizgisi',
+            body: profileCoach!.confidenceNote,
+          ),
         ],
       ],
     );
@@ -1211,6 +1279,26 @@ class _ArchiveTab extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: <Widget>[
+            _StatusChip(label: 'Kaynak', value: '${sourceGames.length}'),
+            _StatusChip(
+              label: 'Filtre',
+              value: archiveFilter == _MobileArchiveFilter.all
+                  ? 'Tumu'
+                  : archiveFilter == _MobileArchiveFilter.sameOpening
+                      ? 'Ayni acilis'
+                      : 'Ayni oyuncular',
+            ),
+            _StatusChip(
+              label: 'Secili',
+              value: currentGame?.opening?.eco ?? '-',
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
         const Text(
           'Son oyunlar',
           style: TextStyle(
@@ -1321,6 +1409,20 @@ class _ArchiveTab extends StatelessWidget {
                             ),
                             const SizedBox(height: 4),
                             Text(
+                              [
+                                storedGame.opening?.eco ?? '-',
+                                storedGame.result ?? '-',
+                              ].join(' • '),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                color: Color(0xFFD5D7DB),
+                                fontSize: 11,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
                               _formatDate(storedGame.createdAt),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
@@ -1334,16 +1436,43 @@ class _ArchiveTab extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(width: 10),
-                      OutlinedButton(
-                        onPressed: () async {
-                          await onOpenGame(storedGame);
-                        },
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: const Color(0xFFF3F3F3),
-                          side: const BorderSide(color: Color(0xFF505050)),
-                          backgroundColor: const Color(0xFF353535),
-                        ),
-                        child: const Text('Ac'),
+                      Column(
+                        children: <Widget>[
+                          if (_sameGame(currentGame, storedGame))
+                            Container(
+                              margin: const EdgeInsets.only(bottom: 8),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 4,
+                              ),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFF213836),
+                                borderRadius: BorderRadius.circular(999),
+                                border: Border.all(
+                                  color: const Color(0xFF3FC9BC),
+                                ),
+                              ),
+                              child: const Text(
+                                'Acik',
+                                style: TextStyle(
+                                  color: Color(0xFFB7F0EA),
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                          OutlinedButton(
+                            onPressed: () async {
+                              await onOpenGame(storedGame);
+                            },
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: const Color(0xFFF3F3F3),
+                              side: const BorderSide(color: Color(0xFF505050)),
+                              backgroundColor: const Color(0xFF353535),
+                            ),
+                            child: const Text('Ac'),
+                          ),
+                        ],
                       ),
                     ],
                   ),
