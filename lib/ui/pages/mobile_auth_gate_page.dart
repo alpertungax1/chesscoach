@@ -152,7 +152,7 @@ class _MobileAuthGatePageState extends ConsumerState<MobileAuthGatePage> {
                                   ),
                                 ],
                               ),
-                              const SizedBox(height: 10),
+                              const SizedBox(height: 8),
                               Text(
                                 _registerMode
                                     ? 'Profilunu olustur ve masaya gec.'
@@ -167,7 +167,7 @@ class _MobileAuthGatePageState extends ConsumerState<MobileAuthGatePage> {
                                       height: 0.96,
                                     ),
                               ),
-                              const SizedBox(height: 6),
+                              const SizedBox(height: 5),
                               Text(
                                 'Dashboard, oyunlar, analiz arsivi ve antrenor katmani profil bazli calisir. Mobilde de ayni workspace mantigi korunur.',
                                 style: Theme.of(context)
@@ -179,7 +179,7 @@ class _MobileAuthGatePageState extends ConsumerState<MobileAuthGatePage> {
                                       height: 1.28,
                                     ),
                               ),
-                              const SizedBox(height: 10),
+                              const SizedBox(height: 8),
                               const _AuthNoteCard(
                                 title: 'Workspace omurgasi',
                                 body:
@@ -188,9 +188,9 @@ class _MobileAuthGatePageState extends ConsumerState<MobileAuthGatePage> {
                             ],
                           ),
                         ),
-                        const SizedBox(height: 14),
+                        const SizedBox(height: 12),
                         Container(
-                          padding: const EdgeInsets.all(16),
+                          padding: const EdgeInsets.all(14),
                           decoration: BoxDecoration(
                             color: const Color(0xFF2A2A2A),
                             borderRadius: BorderRadius.circular(12),
@@ -218,7 +218,7 @@ class _MobileAuthGatePageState extends ConsumerState<MobileAuthGatePage> {
                                       fontWeight: FontWeight.w700,
                                     ),
                               ),
-                              const SizedBox(height: 6),
+                              const SizedBox(height: 5),
                               Text(
                                 'Kimlik bilgileri kaydedildikten sonra masa, analiz ve arsiv ekranlari bu profile baglanir.',
                                 style: Theme.of(context)
@@ -229,10 +229,10 @@ class _MobileAuthGatePageState extends ConsumerState<MobileAuthGatePage> {
                                       height: 1.4,
                                     ),
                               ),
-                              const SizedBox(height: 14),
+                              const SizedBox(height: 12),
                               Wrap(
-                                spacing: 8,
-                                runSpacing: 8,
+                                spacing: 6,
+                                runSpacing: 6,
                                 children: <Widget>[
                                   _HeaderChip(
                                     label: 'Yontem',
@@ -244,25 +244,25 @@ class _MobileAuthGatePageState extends ConsumerState<MobileAuthGatePage> {
                                   ),
                                 ],
                               ),
-                              const SizedBox(height: 18),
+                              const SizedBox(height: 14),
                               if (_registerMode) ...<Widget>[
                                 _ShellTextField(
                                   controller: _displayNameController,
                                   label: 'Gorunen isim',
                                 ),
-                                const SizedBox(height: 10),
+                                const SizedBox(height: 8),
                               ],
                               _ShellTextField(
                                 controller: _usernameController,
                                 label: 'Kullanici adi',
                               ),
-                              const SizedBox(height: 10),
+                              const SizedBox(height: 8),
                               _ShellTextField(
                                 controller: _passwordController,
                                 label: 'Sifre',
                                 obscureText: true,
                               ),
-                              const SizedBox(height: 12),
+                              const SizedBox(height: 10),
                               SwitchListTile.adaptive(
                                 value: _rememberMe,
                                 contentPadding: EdgeInsets.zero,
@@ -277,13 +277,13 @@ class _MobileAuthGatePageState extends ConsumerState<MobileAuthGatePage> {
                                     setState(() => _rememberMe = value),
                               ),
                               if (errorText != null) ...<Widget>[
-                                const SizedBox(height: 12),
+                                const SizedBox(height: 10),
                                 Container(
                                   width: double.infinity,
-                                  padding: const EdgeInsets.all(12),
+                                  padding: const EdgeInsets.all(10),
                                   decoration: BoxDecoration(
                                     color: const Color(0xFF3A2323),
-                                    borderRadius: BorderRadius.circular(12),
+                                    borderRadius: BorderRadius.circular(10),
                                     border: Border.all(
                                       color: const Color(0xFF7A2E2E),
                                     ),
@@ -296,7 +296,7 @@ class _MobileAuthGatePageState extends ConsumerState<MobileAuthGatePage> {
                                   ),
                                 ),
                               ],
-                              const SizedBox(height: 16),
+                              const SizedBox(height: 14),
                               SizedBox(
                                 width: double.infinity,
                                 child: FilledButton(
@@ -304,10 +304,10 @@ class _MobileAuthGatePageState extends ConsumerState<MobileAuthGatePage> {
                                     backgroundColor: const Color(0xFF3FC9BC),
                                     foregroundColor: const Color(0xFF0E1F1D),
                                     padding: const EdgeInsets.symmetric(
-                                      vertical: 14,
+                                      vertical: 12,
                                     ),
                                     shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(12),
+                                      borderRadius: BorderRadius.circular(10),
                                     ),
                                   ),
                                   onPressed: () async {
@@ -334,7 +334,7 @@ class _MobileAuthGatePageState extends ConsumerState<MobileAuthGatePage> {
                                   ),
                                 ),
                               ),
-                              const SizedBox(height: 10),
+                              const SizedBox(height: 8),
                               SizedBox(
                                 width: double.infinity,
                                 child: OutlinedButton(
@@ -345,10 +345,10 @@ class _MobileAuthGatePageState extends ConsumerState<MobileAuthGatePage> {
                                       color: Color(0xFF3A3A3A),
                                     ),
                                     padding: const EdgeInsets.symmetric(
-                                      vertical: 14,
+                                      vertical: 12,
                                     ),
                                     shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(12),
+                                      borderRadius: BorderRadius.circular(10),
                                     ),
                                   ),
                                   onPressed: () async {
@@ -359,13 +359,13 @@ class _MobileAuthGatePageState extends ConsumerState<MobileAuthGatePage> {
                                   child: const Text('Google hesabi ile giris'),
                                 ),
                               ),
-                              const SizedBox(height: 12),
+                              const SizedBox(height: 10),
                               const _AuthNoteCard(
                                 title: 'Google akisi',
                                 body:
                                     'Native Google girisi cihaz uzerinde hesap seciciyi acarak ayni workspace profilini doldurur.',
                               ),
-                              const SizedBox(height: 10),
+                              const SizedBox(height: 8),
                               TextButton(
                                 onPressed: () => setState(
                                   () => _registerMode = !_registerMode,
@@ -380,7 +380,7 @@ class _MobileAuthGatePageState extends ConsumerState<MobileAuthGatePage> {
                                       : 'Yeni profil olustur',
                                 ),
                               ),
-                              const SizedBox(height: 10),
+                              const SizedBox(height: 8),
                               Text(
                                 'Google girisi icin proje kokundeki google_oauth_client.json dosyasi kullanilir.',
                                 style: Theme.of(context)
@@ -394,13 +394,13 @@ class _MobileAuthGatePageState extends ConsumerState<MobileAuthGatePage> {
                             ],
                           ),
                         ),
-                        const SizedBox(height: 14),
+                        const SizedBox(height: 12),
                         Container(
                           width: double.infinity,
-                          padding: const EdgeInsets.all(14),
+                          padding: const EdgeInsets.all(12),
                           decoration: BoxDecoration(
                             color: const Color(0xFF242424),
-                            borderRadius: BorderRadius.circular(14),
+                            borderRadius: BorderRadius.circular(12),
                             border: Border.all(color: const Color(0xFF383838)),
                           ),
                           child: const Column(

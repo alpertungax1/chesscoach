@@ -2704,7 +2704,7 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
               fontWeight: FontWeight.w700,
             ),
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 8),
           Text(
             progressSnapshot.valueOrNull?.headline ??
                 'Tum zamanlar icinde oyun kalitesi toparlaniyor.',
@@ -3329,10 +3329,10 @@ class _MobileShellBrand extends StatelessWidget {
           child: const Icon(
             Icons.sports_esports_rounded,
             color: Color(0xFF55D6CA),
-            size: 18,
+            size: 17,
           ),
         ),
-        const SizedBox(width: 12),
+        const SizedBox(width: 10),
         Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
@@ -3341,7 +3341,8 @@ class _MobileShellBrand extends StatelessWidget {
               style: TextStyle(
                 color: Color(0xFFE8E8E8),
                 fontWeight: FontWeight.w700,
-                fontSize: 16,
+                fontSize: 15,
+                height: 1.0,
               ),
             ),
             Text(
@@ -3350,7 +3351,8 @@ class _MobileShellBrand extends StatelessWidget {
                   : 'Desktop Workspace • $displayName',
               style: const TextStyle(
                 color: Color(0xFF98A2B3),
-                fontSize: 12,
+                fontSize: 11,
+                height: 1.0,
               ),
             ),
           ],
@@ -3722,7 +3724,7 @@ class _MobileInsightCard extends StatelessWidget {
               height: 1.1,
             ),
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: 3),
           Text(
             body,
             style: const TextStyle(

@@ -91,20 +91,20 @@ class _MobileAnalysisPageState extends ConsumerState<MobileAnalysisPage> {
         title: Row(
           children: <Widget>[
             Container(
-              width: 36,
-              height: 36,
+              width: 34,
+              height: 34,
               decoration: BoxDecoration(
                 color: const Color(0xFF223836),
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(10),
                 border: Border.all(color: const Color(0xFF31514D)),
               ),
               child: const Icon(
                 Icons.sports_esports_rounded,
                 color: Color(0xFF55D6CA),
-                size: 18,
+                size: 17,
               ),
             ),
-            const SizedBox(width: 10),
+            const SizedBox(width: 8),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -114,8 +114,9 @@ class _MobileAnalysisPageState extends ConsumerState<MobileAnalysisPage> {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      fontSize: 15,
+                      fontSize: 14,
                       fontWeight: FontWeight.w700,
+                      height: 1.0,
                     ),
                   ),
                   Text(
@@ -125,8 +126,9 @@ class _MobileAnalysisPageState extends ConsumerState<MobileAnalysisPage> {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
-                      fontSize: 11,
+                      fontSize: 10,
                       color: Color(0xFF9BA3AF),
+                      height: 1.0,
                     ),
                   ),
                 ],
@@ -218,7 +220,7 @@ class _MobileAnalysisPageState extends ConsumerState<MobileAnalysisPage> {
                               ? null
                               : controller.analyzeCurrentGame,
                     ),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: 10),
                     _PanelCard(
                       title: game == null
                           ? 'Gecerli pozisyon'
@@ -241,7 +243,7 @@ class _MobileAnalysisPageState extends ConsumerState<MobileAnalysisPage> {
                               );
                             },
                           ),
-                          const SizedBox(height: 14),
+                          const SizedBox(height: 12),
                           _BoardNavigationRow(
                             currentPly: state.currentPly,
                             maxPly: game?.moves.length ?? 0,
@@ -252,7 +254,7 @@ class _MobileAnalysisPageState extends ConsumerState<MobileAnalysisPage> {
                             onEnd: () =>
                                 controller.jumpToPly(game?.moves.length ?? 0),
                           ),
-                          const SizedBox(height: 14),
+                          const SizedBox(height: 12),
                           Text(
                             [
                               'Motor: ${state.analyses.isEmpty ? 'Beklemede' : 'Hazir'}',
@@ -264,10 +266,11 @@ class _MobileAnalysisPageState extends ConsumerState<MobileAnalysisPage> {
                             style: const TextStyle(
                               color: Color(0xFFE2E2E2),
                               fontWeight: FontWeight.w600,
-                              height: 1.3,
+                              fontSize: 11,
+                              height: 1.22,
                             ),
                           ),
-                          const SizedBox(height: 6),
+                          const SizedBox(height: 4),
                           Text(
                             [
                               'Not: ${state.annotations.length} motor kaydi',
@@ -277,13 +280,14 @@ class _MobileAnalysisPageState extends ConsumerState<MobileAnalysisPage> {
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
                               color: Color(0xFF9BA3AF),
-                              height: 1.25,
+                              fontSize: 10,
+                              height: 1.18,
                             ),
                           ),
-                          const SizedBox(height: 12),
+                          const SizedBox(height: 10),
                           Wrap(
-                            spacing: 8,
-                            runSpacing: 8,
+                            spacing: 6,
+                            runSpacing: 6,
                             children: <Widget>[
                               _StatusChip(
                                 label: 'ECO',
@@ -303,13 +307,13 @@ class _MobileAnalysisPageState extends ConsumerState<MobileAnalysisPage> {
                               ),
                             ],
                           ),
-                          const SizedBox(height: 12),
+                          const SizedBox(height: 10),
                           Container(
                             width: double.infinity,
-                            padding: const EdgeInsets.all(14),
+                            padding: const EdgeInsets.all(12),
                             decoration: BoxDecoration(
                               color: const Color(0xFF313131),
-                              borderRadius: BorderRadius.circular(14),
+                              borderRadius: BorderRadius.circular(12),
                               border:
                                   Border.all(color: const Color(0xFF404040)),
                             ),
@@ -320,17 +324,18 @@ class _MobileAnalysisPageState extends ConsumerState<MobileAnalysisPage> {
                                   'Calisma notu',
                                   style: TextStyle(
                                     color: Color(0xFFF3F3F3),
-                                    fontSize: 13,
+                                    fontSize: 12,
                                     fontWeight: FontWeight.w700,
                                   ),
                                 ),
-                                const SizedBox(height: 8),
+                                const SizedBox(height: 6),
                                 Text(
                                   summary?.summary ??
                                       'Bir oyun secildiginde analiz ozeti ve antrenor notlari bu panelde calisma diliyle gorunur.',
                                   style: const TextStyle(
                                     color: Color(0xFFD5D7DB),
-                                    height: 1.4,
+                                    fontSize: 11,
+                                    height: 1.28,
                                   ),
                                 ),
                               ],
@@ -350,10 +355,10 @@ class _MobileAnalysisPageState extends ConsumerState<MobileAnalysisPage> {
                               ),
                             ),
                           ],
-                          const SizedBox(height: 14),
+                          const SizedBox(height: 12),
                           Wrap(
-                            spacing: 10,
-                            runSpacing: 10,
+                            spacing: 8,
+                            runSpacing: 8,
                             children: <Widget>[
                               _ActionButton(
                                 icon: Icons.folder_open_rounded,
@@ -534,8 +539,8 @@ class _ShellHeaderCard extends StatelessWidget {
           Row(
             children: <Widget>[
               Container(
-                width: 38,
-                height: 38,
+                width: 36,
+                height: 36,
                 decoration: BoxDecoration(
                   color: const Color(0xFF213836),
                   borderRadius: BorderRadius.circular(10),
@@ -544,10 +549,10 @@ class _ShellHeaderCard extends StatelessWidget {
                 child: const Icon(
                   Icons.dashboard_customize_rounded,
                   color: Color(0xFF3FC9BC),
-                  size: 18,
+                  size: 17,
                 ),
               ),
-              const SizedBox(width: 10),
+              const SizedBox(width: 8),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -558,6 +563,7 @@ class _ShellHeaderCard extends StatelessWidget {
                         color: Color(0xFFF3F3F3),
                         fontSize: 14,
                         fontWeight: FontWeight.w800,
+                        height: 1.0,
                       ),
                     ),
                     Text(
@@ -568,7 +574,8 @@ class _ShellHeaderCard extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
                         color: Color(0xFF9BA3AF),
-                        fontSize: 11,
+                        fontSize: 10,
+                        height: 1.0,
                       ),
                     ),
                   ],
@@ -576,10 +583,10 @@ class _ShellHeaderCard extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 10),
           Wrap(
-            spacing: 8,
-            runSpacing: 8,
+            spacing: 6,
+            runSpacing: 6,
             children: <Widget>[
               const _StatusChip(label: 'Motor', value: 'Hazir'),
               _StatusChip(
@@ -592,7 +599,7 @@ class _ShellHeaderCard extends StatelessWidget {
                 _StatusChip(label: 'Sonuc', value: game!.result!),
             ],
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 10),
           Container(
             width: double.infinity,
             padding: const EdgeInsets.all(10),
@@ -610,12 +617,12 @@ class _ShellHeaderCard extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
                     color: Color(0xFFF3F3F3),
-                    fontSize: 16,
+                    fontSize: 15,
                     fontWeight: FontWeight.w800,
                     height: 1.08,
                   ),
                 ),
-                const SizedBox(height: 6),
+                const SizedBox(height: 5),
                 Text(
                   selectedMoveLabel,
                   maxLines: 1,
@@ -629,10 +636,10 @@ class _ShellHeaderCard extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 10),
           Wrap(
-            spacing: 8,
-            runSpacing: 8,
+            spacing: 6,
+            runSpacing: 6,
             children: <Widget>[
               _ActionButton(
                 icon: Icons.folder_open_rounded,
