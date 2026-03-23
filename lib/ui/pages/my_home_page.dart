@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:fl_chart/fl_chart.dart';
+import 'package:fluent_ui/fluent_ui.dart' as fluent;
 
 import 'package:chesscoach/application/controllers/analysis_controller.dart';
 import 'package:chesscoach/application/controllers/device_sync_controller.dart';
@@ -57,6 +58,7 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
     final trainingDataIndexSnapshot =
         ref.watch(trainingDataIndexSnapshotProvider);
     final syncState = ref.watch(deviceSyncControllerProvider);
+    final themeMode = ref.watch(themeModeProvider);
     final stockfishLocation = StockfishLocator.locate();
     final isEngineReady = isMobilePlatform || stockfishLocation.exists;
 
@@ -79,6 +81,7 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
         recentChessComGames: recentChessComGames,
         trainingDataIndexSnapshot: trainingDataIndexSnapshot,
         syncState: syncState,
+        themeMode: themeMode,
         isEngineReady: isEngineReady,
       );
     }
@@ -1027,6 +1030,7 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
     required AsyncValue<List<StoredGame>> recentChessComGames,
     required AsyncValue<TrainingDataIndexSnapshot> trainingDataIndexSnapshot,
     required DeviceSyncState syncState,
+    required fluent.ThemeMode themeMode,
     required bool isEngineReady,
   }) {
     const shellBackground = Color(0xFF202020);
@@ -1234,6 +1238,7 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
               recentChessComGames: recentChessComGames,
               trainingDataIndexSnapshot: trainingDataIndexSnapshot,
               syncState: syncState,
+              themeMode: themeMode,
               isEngineReady: isEngineReady,
               headerTitle: headerTitle,
               accent: accent,
@@ -1753,6 +1758,7 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
     required AsyncValue<List<StoredGame>> recentChessComGames,
     required AsyncValue<TrainingDataIndexSnapshot> trainingDataIndexSnapshot,
     required DeviceSyncState syncState,
+    required fluent.ThemeMode themeMode,
     required bool isEngineReady,
     required String headerTitle,
     required Color accent,
@@ -2277,6 +2283,45 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                   body: isEngineReady
                       ? 'Mobilde yerlesik Stockfish motoru aktif. Analiz, batch ve puzzle ekranlari ayni motor omurgasini kullanir.'
                       : 'Motor hazir degil. Masaustu build icin Stockfish konumu kontrol edilmeli.',
+                ),
+                const SizedBox(height: 12),
+                _MobilePanelCard(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      const Text(
+                        'Tema',
+                        style: TextStyle(
+                          color: Color(0xFFE8E8E8),
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      SegmentedButton<fluent.ThemeMode>(
+                        segments: const <ButtonSegment<fluent.ThemeMode>>[
+                          ButtonSegment<fluent.ThemeMode>(
+                            value: fluent.ThemeMode.dark,
+                            icon: Icon(Icons.dark_mode_rounded),
+                            label: Text('Koyu'),
+                          ),
+                          ButtonSegment<fluent.ThemeMode>(
+                            value: fluent.ThemeMode.light,
+                            icon: Icon(Icons.light_mode_rounded),
+                            label: Text('Acik'),
+                          ),
+                        ],
+                        selected: <fluent.ThemeMode>{themeMode},
+                        onSelectionChanged: (selection) {
+                          if (selection.isEmpty) {
+                            return;
+                          }
+                          ref.read(themeModeProvider.notifier).state =
+                              selection.first;
+                        },
+                      ),
+                    ],
+                  ),
                 ),
                 const SizedBox(height: 12),
                 _MobileInsightCard(
@@ -3155,6 +3200,12 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
   }) {
     final lichessCount = recentLichessGames.valueOrNull?.length ?? 0;
     final chessComCount = recentChessComGames.valueOrNull?.length ?? 0;
+    final lastLichess = (recentLichessGames.valueOrNull?.isNotEmpty ?? false)
+        ? recentLichessGames.valueOrNull!.first
+        : null;
+    final lastChessCom = (recentChessComGames.valueOrNull?.isNotEmpty ?? false)
+        ? recentChessComGames.valueOrNull!.first
+        : null;
 
     return _MobilePanelCard(
       child: Column(
@@ -3178,10 +3229,15 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
             ],
           ),
           const SizedBox(height: 10),
-          const _MobileInsightCard(
+          _MobileInsightCard(
             title: 'Kaynaklar',
-            body:
-                'Masaustundeki kutuphane mantigi burada da var. Kullanici adi girerek son oyunlari ice aktarabilirsiniz.',
+            body: [
+              'Masaustundeki kutuphane mantigi burada da var. Kullanici adi girerek son oyunlari ice aktarabilirsiniz.',
+              if (lastLichess != null)
+                'Son Lichess: ${lastLichess.localizedTitle}',
+              if (lastChessCom != null)
+                'Son Chess.com: ${lastChessCom.localizedTitle}',
+            ].join('\n'),
           ),
           const SizedBox(height: 10),
           Wrap(
