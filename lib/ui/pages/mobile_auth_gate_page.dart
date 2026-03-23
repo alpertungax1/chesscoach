@@ -48,6 +48,7 @@ class _MobileAuthGatePageState extends ConsumerState<MobileAuthGatePage> {
 
   Widget _buildLoginView(BuildContext context, {String? errorText}) {
     final controller = ref.read(authProvider.notifier);
+    final modeLabel = _registerMode ? 'Kayit' : 'Giris';
 
     return Scaffold(
       backgroundColor: const Color(0xFF202020),
@@ -55,16 +56,56 @@ class _MobileAuthGatePageState extends ConsumerState<MobileAuthGatePage> {
         child: Column(
           children: <Widget>[
             Container(
-              padding: const EdgeInsets.fromLTRB(18, 14, 18, 14),
+              padding: const EdgeInsets.fromLTRB(18, 12, 18, 14),
               decoration: const BoxDecoration(
                 color: Color(0xFF1A1A1A),
                 border: Border(
                   bottom: BorderSide(color: Color(0xFF353535)),
                 ),
               ),
-              child: const Row(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
-                  _AuthBrand(),
+                  const Row(
+                    children: <Widget>[
+                      Expanded(child: _AuthBrand()),
+                      _HeaderChip(label: 'Profil', value: 'Yerel'),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF202020),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: const Color(0xFF353535)),
+                    ),
+                    child: Row(
+                      children: <Widget>[
+                        const Icon(
+                          Icons.login_rounded,
+                          color: Color(0xFF3FC9BC),
+                          size: 16,
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            'Auth workspace • $modeLabel',
+                            style: const TextStyle(
+                              color: Color(0xFFE8E8E8),
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                        _HeaderChip(
+                          label: 'Hatirla',
+                          value: _rememberMe ? 'Acik' : 'Kapali',
+                          accent: _rememberMe,
+                        ),
+                      ],
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -78,11 +119,11 @@ class _MobileAuthGatePageState extends ConsumerState<MobileAuthGatePage> {
                       children: <Widget>[
                         Container(
                           width: double.infinity,
-                          padding: const EdgeInsets.all(20),
+                          padding: const EdgeInsets.all(16),
                           decoration: BoxDecoration(
                             color: const Color(0xFF242424),
-                            borderRadius: BorderRadius.circular(20),
-                            border: Border.all(color: const Color(0xFF353535)),
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(color: const Color(0xFF383838)),
                           ),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
@@ -90,19 +131,23 @@ class _MobileAuthGatePageState extends ConsumerState<MobileAuthGatePage> {
                               Wrap(
                                 spacing: 8,
                                 runSpacing: 8,
-                                children: const <Widget>[
+                                children: <Widget>[
                                   _HeaderChip(
                                     label: 'Workspace',
                                     value: 'Hazir',
                                   ),
+                                  const _HeaderChip(
+                                    label: 'Akis',
+                                    value: 'Yerel + Google',
+                                  ),
                                   _HeaderChip(
                                     label: 'Mod',
-                                    value: 'Profil girisi',
+                                    value: modeLabel,
                                     accent: true,
                                   ),
                                 ],
                               ),
-                              const SizedBox(height: 14),
+                              const SizedBox(height: 12),
                               Text(
                                 _registerMode
                                     ? 'Profilunu olustur ve masaya gec.'
@@ -116,7 +161,7 @@ class _MobileAuthGatePageState extends ConsumerState<MobileAuthGatePage> {
                                       height: 1.05,
                                     ),
                               ),
-                              const SizedBox(height: 10),
+                              const SizedBox(height: 8),
                               Text(
                                 'Dashboard, oyunlar, analiz arsivi ve antrenor katmani profil bazli calisir. Mobilde de ayni workspace mantigi korunur.',
                                 style: Theme.of(context)
@@ -127,21 +172,27 @@ class _MobileAuthGatePageState extends ConsumerState<MobileAuthGatePage> {
                                       height: 1.45,
                                     ),
                               ),
+                              const SizedBox(height: 12),
+                              const _AuthNoteCard(
+                                title: 'Workspace omurgasi',
+                                body:
+                                    'Giris sonrasi masa, analiz ve arsiv ayni profil baglami uzerinden acilir.',
+                              ),
                             ],
                           ),
                         ),
                         const SizedBox(height: 14),
                         Container(
-                          padding: const EdgeInsets.all(24),
+                          padding: const EdgeInsets.all(18),
                           decoration: BoxDecoration(
                             color: const Color(0xFF2A2A2A),
-                            borderRadius: BorderRadius.circular(20),
-                            border: Border.all(color: const Color(0xFF3A3A3A)),
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(color: const Color(0xFF383838)),
                             boxShadow: const <BoxShadow>[
                               BoxShadow(
-                                color: Color(0x14000000),
-                                blurRadius: 18,
-                                offset: Offset(0, 8),
+                                color: Color(0x10000000),
+                                blurRadius: 12,
+                                offset: Offset(0, 5),
                               ),
                             ],
                           ),
@@ -170,6 +221,21 @@ class _MobileAuthGatePageState extends ConsumerState<MobileAuthGatePage> {
                                       color: const Color(0xFF98A2B3),
                                       height: 1.4,
                                     ),
+                              ),
+                              const SizedBox(height: 14),
+                              Wrap(
+                                spacing: 8,
+                                runSpacing: 8,
+                                children: <Widget>[
+                                  _HeaderChip(
+                                    label: 'Yontem',
+                                    value: modeLabel,
+                                  ),
+                                  const _HeaderChip(
+                                    label: 'Google',
+                                    value: 'Hazir',
+                                  ),
+                                ],
                               ),
                               const SizedBox(height: 18),
                               if (_registerMode) ...<Widget>[
@@ -267,6 +333,7 @@ class _MobileAuthGatePageState extends ConsumerState<MobileAuthGatePage> {
                                 child: OutlinedButton(
                                   style: OutlinedButton.styleFrom(
                                     foregroundColor: const Color(0xFFE8E8E8),
+                                    backgroundColor: const Color(0xFF242424),
                                     side: const BorderSide(
                                       color: Color(0xFF3A3A3A),
                                     ),
@@ -284,6 +351,12 @@ class _MobileAuthGatePageState extends ConsumerState<MobileAuthGatePage> {
                                   },
                                   child: const Text('Google hesabi ile giris'),
                                 ),
+                              ),
+                              const SizedBox(height: 12),
+                              const _AuthNoteCard(
+                                title: 'Google akisi',
+                                body:
+                                    'Native Google girisi cihaz uzerinde hesap seciciyi acarak ayni workspace profilini doldurur.',
                               ),
                               const SizedBox(height: 10),
                               TextButton(
@@ -317,11 +390,11 @@ class _MobileAuthGatePageState extends ConsumerState<MobileAuthGatePage> {
                         const SizedBox(height: 14),
                         Container(
                           width: double.infinity,
-                          padding: const EdgeInsets.all(16),
+                          padding: const EdgeInsets.all(14),
                           decoration: BoxDecoration(
                             color: const Color(0xFF242424),
-                            borderRadius: BorderRadius.circular(18),
-                            border: Border.all(color: const Color(0xFF353535)),
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(color: const Color(0xFF383838)),
                           ),
                           child: const Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
@@ -348,6 +421,12 @@ class _MobileAuthGatePageState extends ConsumerState<MobileAuthGatePage> {
                                   color: Color(0xFF98A2B3),
                                   height: 1.45,
                                 ),
+                              ),
+                              SizedBox(height: 10),
+                              _AuthNoteCard(
+                                title: 'Senkron mantigi',
+                                body:
+                                    'Yerel veya Google ile acilan profil ayni mobil shell ve ayni dashboard bilgi mimarisine baglanir.',
                               ),
                             ],
                           ),
@@ -484,13 +563,56 @@ class _ShellTextField extends StatelessWidget {
         filled: true,
         fillColor: const Color(0xFF242424),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(10),
           borderSide: const BorderSide(color: Color(0xFF3A3A3A)),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(10),
           borderSide: const BorderSide(color: Color(0xFF3FC9BC)),
         ),
+      ),
+    );
+  }
+}
+
+class _AuthNoteCard extends StatelessWidget {
+  const _AuthNoteCard({
+    required this.title,
+    required this.body,
+  });
+
+  final String title;
+  final String body;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(11),
+      decoration: BoxDecoration(
+        color: const Color(0xFF353535),
+        borderRadius: BorderRadius.circular(9),
+        border: Border.all(color: const Color(0xFF434343)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Text(
+            title,
+            style: const TextStyle(
+              color: Color(0xFFE8E8E8),
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            body,
+            style: const TextStyle(
+              color: Color(0xFFD0D5DD),
+              height: 1.45,
+            ),
+          ),
+        ],
       ),
     );
   }
