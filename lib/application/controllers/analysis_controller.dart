@@ -233,14 +233,34 @@ class AnalysisController extends StateNotifier<AnalysisState> {
   Future<int> importLichessGames({
     required String username,
     int maxGames = 20,
+    DateTime? fromDate,
+    DateTime? toDate,
+    bool ratedOnly = false,
+    Set<String> timeClasses = const <String>{},
   }) async {
     state = state.copyWith(isLoading: true, clearError: true);
     try {
+      final filtersActive = fromDate != null ||
+          toDate != null ||
+          ratedOnly ||
+          timeClasses.isNotEmpty;
       final pgns = await lichessService.fetchUserPgns(
         username: username,
-        maxGames: maxGames,
+        maxGames: filtersActive ? math.max(maxGames * 5, 60) : maxGames,
       );
-      return await _importFetchedPgns(pgns);
+      final filteredPgns = _applyRemoteImportFilters(
+        pgns,
+        fromDate: fromDate,
+        toDate: toDate,
+        ratedOnly: ratedOnly,
+        timeClasses: timeClasses,
+      ).take(maxGames).toList(growable: false);
+      if (filteredPgns.isEmpty) {
+        throw const LichessImportException(
+          'Secilen filtrelerle eslesen Lichess oyunu bulunamadi.',
+        );
+      }
+      return await _importFetchedPgns(filteredPgns);
     } catch (error) {
       state = state.copyWith(
         isLoading: false,
@@ -254,14 +274,34 @@ class AnalysisController extends StateNotifier<AnalysisState> {
   Future<int> importChessComGames({
     required String username,
     int maxGames = 20,
+    DateTime? fromDate,
+    DateTime? toDate,
+    bool ratedOnly = false,
+    Set<String> timeClasses = const <String>{},
   }) async {
     state = state.copyWith(isLoading: true, clearError: true);
     try {
+      final filtersActive = fromDate != null ||
+          toDate != null ||
+          ratedOnly ||
+          timeClasses.isNotEmpty;
       final pgns = await chessComService.fetchUserPgns(
         username: username,
-        maxGames: maxGames,
+        maxGames: filtersActive ? math.max(maxGames * 5, 60) : maxGames,
       );
-      return await _importFetchedPgns(pgns);
+      final filteredPgns = _applyRemoteImportFilters(
+        pgns,
+        fromDate: fromDate,
+        toDate: toDate,
+        ratedOnly: ratedOnly,
+        timeClasses: timeClasses,
+      ).take(maxGames).toList(growable: false);
+      if (filteredPgns.isEmpty) {
+        throw const ChessComImportException(
+          'Secilen filtrelerle eslesen Chess.com oyunu bulunamadi.',
+        );
+      }
+      return await _importFetchedPgns(filteredPgns);
     } catch (error) {
       state = state.copyWith(
         isLoading: false,
@@ -957,6 +997,135 @@ class AnalysisController extends StateNotifier<AnalysisState> {
       return error.message;
     }
     return error.toString();
+  }
+
+  Iterable<String> _applyRemoteImportFilters(
+    List<String> pgns, {
+    DateTime? fromDate,
+    DateTime? toDate,
+    required bool ratedOnly,
+    required Set<String> timeClasses,
+  }) sync* {
+    final normalizedClasses = timeClasses
+        .map((value) => value.trim().toLowerCase())
+        .where((value) => value.isNotEmpty)
+        .toSet();
+    for (final pgn in pgns) {
+      final headers = _extractPgnHeaders(pgn);
+      if (!_matchesRemoteDate(headers, fromDate: fromDate, toDate: toDate)) {
+        continue;
+      }
+      if (ratedOnly && !_isRatedRemoteGame(headers)) {
+        continue;
+      }
+      if (normalizedClasses.isNotEmpty) {
+        final speed = _inferRemoteTimeClass(headers);
+        if (!normalizedClasses.contains(speed)) {
+          continue;
+        }
+      }
+      yield pgn;
+    }
+  }
+
+  Map<String, String> _extractPgnHeaders(String pgn) {
+    final headers = <String, String>{};
+    final matches = RegExp(
+      r'^\[(\w+)\s+"(.*)"\]$',
+      multiLine: true,
+    ).allMatches(pgn);
+    for (final match in matches) {
+      headers[match.group(1)!] = match.group(2) ?? '';
+    }
+    return headers;
+  }
+
+  bool _matchesRemoteDate(
+    Map<String, String> headers, {
+    DateTime? fromDate,
+    DateTime? toDate,
+  }) {
+    if (fromDate == null && toDate == null) {
+      return true;
+    }
+    final rawDate = headers['Date']?.trim() ?? '';
+    if (rawDate.isEmpty || rawDate.contains('?')) {
+      return false;
+    }
+    final parsed = DateTime.tryParse(rawDate.replaceAll('.', '-'));
+    if (parsed == null) {
+      return false;
+    }
+    final gameDay = DateTime(parsed.year, parsed.month, parsed.day);
+    if (fromDate != null) {
+      final fromDay = DateTime(fromDate.year, fromDate.month, fromDate.day);
+      if (gameDay.isBefore(fromDay)) {
+        return false;
+      }
+    }
+    if (toDate != null) {
+      final toDay = DateTime(toDate.year, toDate.month, toDate.day);
+      if (gameDay.isAfter(toDay)) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  bool _isRatedRemoteGame(Map<String, String> headers) {
+    final rated = headers['Rated']?.trim().toLowerCase();
+    if (rated == 'true' || rated == 'yes' || rated == '1') {
+      return true;
+    }
+    final event = (headers['Event'] ?? '').toLowerCase();
+    return event.contains('rated');
+  }
+
+  String _inferRemoteTimeClass(Map<String, String> headers) {
+    final explicit =
+        (headers['TimeClass'] ?? headers['Speed'] ?? '').trim().toLowerCase();
+    if (explicit.contains('classical')) {
+      return 'classical';
+    }
+    if (explicit.contains('rapid')) {
+      return 'rapid';
+    }
+    if (explicit.contains('blitz') || explicit.contains('bullet')) {
+      return 'blitz';
+    }
+
+    final event = (headers['Event'] ?? '').toLowerCase();
+    if (event.contains('classical')) {
+      return 'classical';
+    }
+    if (event.contains('rapid')) {
+      return 'rapid';
+    }
+    if (event.contains('blitz') || event.contains('bullet')) {
+      return 'blitz';
+    }
+
+    final timeControl = headers['TimeControl']?.trim() ?? '';
+    final baseSeconds = _parseBaseSeconds(timeControl);
+    if (baseSeconds >= 1500) {
+      return 'classical';
+    }
+    if (baseSeconds >= 480) {
+      return 'rapid';
+    }
+    return 'blitz';
+  }
+
+  int _parseBaseSeconds(String raw) {
+    if (raw.isEmpty || raw == '-') {
+      return 0;
+    }
+    final firstPart = raw.split(':').first.split('+').first.trim();
+    if (firstPart.contains('/')) {
+      final segment = firstPart.split('/').last.trim();
+      return int.tryParse(segment) ?? 0;
+    }
+    return int.tryParse(firstPart) ?? 0;
   }
 
   Future<int> _importFetchedPgns(List<String> pgns) async {

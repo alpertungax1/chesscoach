@@ -24,6 +24,26 @@ enum _MobileDashboardTab { progress, opening, plan, report, games }
 
 enum _MobileBatchPreset { quick, balanced, deep }
 
+enum _CloudImportSpeed { blitz, rapid, classical }
+
+class _CloudImportRequest {
+  const _CloudImportRequest({
+    required this.username,
+    required this.maxGames,
+    required this.fromDate,
+    required this.toDate,
+    required this.ratedOnly,
+    required this.timeClasses,
+  });
+
+  final String username;
+  final int maxGames;
+  final DateTime? fromDate;
+  final DateTime? toDate;
+  final bool ratedOnly;
+  final Set<String> timeClasses;
+}
+
 class MyHomePage extends ConsumerStatefulWidget {
   const MyHomePage({super.key});
 
@@ -1969,6 +1989,58 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                     fontWeight: FontWeight.w700,
                   ),
                 ),
+                const SizedBox(height: 10),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: <Widget>[
+                    _MobileActionPill(
+                      label: 'Lichess ice aktar',
+                      icon: Icons.cloud_download_rounded,
+                      onTap: () async {
+                        setState(
+                          () => _mobileGamesSource = _MobileGamesSource.lichess,
+                        );
+                        await _showCloudImportDialog(
+                          context,
+                          title: 'Lichess ice aktar',
+                          hintText: 'Lichess kullanici adi',
+                          onImport: (request) => controller.importLichessGames(
+                            username: request.username,
+                            maxGames: request.maxGames,
+                            fromDate: request.fromDate,
+                            toDate: request.toDate,
+                            ratedOnly: request.ratedOnly,
+                            timeClasses: request.timeClasses,
+                          ),
+                        );
+                      },
+                    ),
+                    _MobileActionPill(
+                      label: 'Chess.com ice aktar',
+                      icon: Icons.cloud_sync_outlined,
+                      onTap: () async {
+                        setState(
+                          () =>
+                              _mobileGamesSource = _MobileGamesSource.chessCom,
+                        );
+                        await _showCloudImportDialog(
+                          context,
+                          title: 'Chess.com ice aktar',
+                          hintText: 'Chess.com kullanici adi',
+                          onImport: (request) => controller.importChessComGames(
+                            username: request.username,
+                            maxGames: request.maxGames,
+                            fromDate: request.fromDate,
+                            toDate: request.toDate,
+                            ratedOnly: request.ratedOnly,
+                            timeClasses: request.timeClasses,
+                          ),
+                        );
+                      },
+                    ),
+                  ],
+                ),
                 const SizedBox(height: 12),
                 recentGames.when(
                   data: (games) {
@@ -3537,10 +3609,13 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                     context,
                     title: 'Lichess ice aktar',
                     hintText: 'Lichess kullanici adi',
-                    onImport: (username, maxGames) =>
-                        controller.importLichessGames(
-                      username: username,
-                      maxGames: maxGames,
+                    onImport: (request) => controller.importLichessGames(
+                      username: request.username,
+                      maxGames: request.maxGames,
+                      fromDate: request.fromDate,
+                      toDate: request.toDate,
+                      ratedOnly: request.ratedOnly,
+                      timeClasses: request.timeClasses,
                     ),
                   );
                 },
@@ -3553,10 +3628,13 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                     context,
                     title: 'Chess.com ice aktar',
                     hintText: 'Chess.com kullanici adi',
-                    onImport: (username, maxGames) =>
-                        controller.importChessComGames(
-                      username: username,
-                      maxGames: maxGames,
+                    onImport: (request) => controller.importChessComGames(
+                      username: request.username,
+                      maxGames: request.maxGames,
+                      fromDate: request.fromDate,
+                      toDate: request.toDate,
+                      ratedOnly: request.ratedOnly,
+                      timeClasses: request.timeClasses,
                     ),
                   );
                 },
@@ -3602,49 +3680,184 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
     BuildContext context, {
     required String title,
     required String hintText,
-    required Future<int> Function(String username, int maxGames) onImport,
+    required Future<int> Function(_CloudImportRequest request) onImport,
   }) async {
     final usernameController = TextEditingController();
     final countController = TextEditingController(text: '20');
+    var ratedOnly = false;
+    DateTime? fromDate;
+    DateTime? toDate;
+    final selectedSpeeds = <_CloudImportSpeed>{};
     try {
-      final result = await showDialog<(String, int)>(
+      final result = await showDialog<_CloudImportRequest>(
         context: context,
         builder: (dialogContext) {
-          return AlertDialog(
-            title: Text(title),
-            content: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: <Widget>[
-                TextField(
-                  controller: usernameController,
-                  decoration: InputDecoration(hintText: hintText),
-                ),
-                const SizedBox(height: 10),
-                TextField(
-                  controller: countController,
-                  keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(
-                    hintText: 'Oyun sayisi',
+          return StatefulBuilder(
+            builder: (dialogContext, setDialogState) {
+              final canSubmit = usernameController.text.trim().isNotEmpty;
+
+              Future<void> pickDate({
+                required bool isFrom,
+              }) async {
+                final initialDate =
+                    (isFrom ? fromDate : toDate) ?? DateTime.now();
+                final picked = await showDatePicker(
+                  context: dialogContext,
+                  initialDate: initialDate,
+                  firstDate: DateTime(2010),
+                  lastDate: DateTime.now(),
+                );
+                if (picked == null) {
+                  return;
+                }
+                setDialogState(() {
+                  if (isFrom) {
+                    fromDate = picked;
+                  } else {
+                    toDate = picked;
+                  }
+                });
+              }
+
+              String formatDate(DateTime? date) {
+                if (date == null) {
+                  return '-';
+                }
+                return '${date.day.toString().padLeft(2, '0')}.${date.month.toString().padLeft(2, '0')}.${date.year}';
+              }
+
+              return AlertDialog(
+                title: Text(title),
+                content: SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      TextField(
+                        controller: usernameController,
+                        onChanged: (_) => setDialogState(() {}),
+                        decoration: InputDecoration(hintText: hintText),
+                      ),
+                      const SizedBox(height: 10),
+                      TextField(
+                        controller: countController,
+                        keyboardType: TextInputType.number,
+                        decoration: const InputDecoration(
+                          hintText: 'Oyun sayisi',
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                      const Text(
+                        'Tarih araligi',
+                        style: TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                      const SizedBox(height: 8),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: <Widget>[
+                          OutlinedButton.icon(
+                            onPressed: () => pickDate(isFrom: true),
+                            icon: const Icon(Icons.event_rounded, size: 18),
+                            label: Text('Baslangic ${formatDate(fromDate)}'),
+                          ),
+                          OutlinedButton.icon(
+                            onPressed: () => pickDate(isFrom: false),
+                            icon: const Icon(Icons.event_available_rounded,
+                                size: 18),
+                            label: Text('Bitis ${formatDate(toDate)}'),
+                          ),
+                          if (fromDate != null || toDate != null)
+                            TextButton(
+                              onPressed: () {
+                                setDialogState(() {
+                                  fromDate = null;
+                                  toDate = null;
+                                });
+                              },
+                              child: const Text('Temizle'),
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: 14),
+                      SwitchListTile.adaptive(
+                        value: ratedOnly,
+                        contentPadding: EdgeInsets.zero,
+                        title: const Text('Sadece rated oyunlar'),
+                        onChanged: (value) {
+                          setDialogState(() {
+                            ratedOnly = value;
+                          });
+                        },
+                      ),
+                      const SizedBox(height: 8),
+                      const Text(
+                        'Tempo',
+                        style: TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                      const SizedBox(height: 8),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: _CloudImportSpeed.values.map((speed) {
+                          final label = switch (speed) {
+                            _CloudImportSpeed.blitz => 'Blitz',
+                            _CloudImportSpeed.rapid => 'Rapid',
+                            _CloudImportSpeed.classical => 'Classical',
+                          };
+                          final selected = selectedSpeeds.contains(speed);
+                          return FilterChip(
+                            label: Text(label),
+                            selected: selected,
+                            onSelected: (value) {
+                              setDialogState(() {
+                                if (value) {
+                                  selectedSpeeds.add(speed);
+                                } else {
+                                  selectedSpeeds.remove(speed);
+                                }
+                              });
+                            },
+                          );
+                        }).toList(),
+                      ),
+                    ],
                   ),
                 ),
-              ],
-            ),
-            actions: <Widget>[
-              TextButton(
-                onPressed: () => Navigator.of(dialogContext).pop(),
-                child: const Text('Iptal'),
-              ),
-              FilledButton(
-                onPressed: () {
-                  final username = usernameController.text.trim();
-                  final maxGames =
-                      int.tryParse(countController.text.trim()) ?? 20;
-                  Navigator.of(dialogContext)
-                      .pop((username, maxGames.clamp(1, 100)));
-                },
-                child: const Text('Ice aktar'),
-              ),
-            ],
+                actions: <Widget>[
+                  TextButton(
+                    onPressed: () => Navigator.of(dialogContext).pop(),
+                    child: const Text('Iptal'),
+                  ),
+                  FilledButton(
+                    onPressed: canSubmit
+                        ? () {
+                            final username = usernameController.text.trim();
+                            final maxGames =
+                                int.tryParse(countController.text.trim()) ?? 20;
+                            Navigator.of(dialogContext).pop(
+                              _CloudImportRequest(
+                                username: username,
+                                maxGames: maxGames.clamp(1, 100),
+                                fromDate: fromDate,
+                                toDate: toDate,
+                                ratedOnly: ratedOnly,
+                                timeClasses: selectedSpeeds.map((speed) {
+                                  return switch (speed) {
+                                    _CloudImportSpeed.blitz => 'blitz',
+                                    _CloudImportSpeed.rapid => 'rapid',
+                                    _CloudImportSpeed.classical => 'classical',
+                                  };
+                                }).toSet(),
+                              ),
+                            );
+                          }
+                        : null,
+                    child: const Text('Ice aktar'),
+                  ),
+                ],
+              );
+            },
           );
         },
       );
@@ -3652,14 +3865,8 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
       if (!context.mounted || result == null) {
         return;
       }
-      final (username, maxGames) = result;
-      if (username.isEmpty) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Kullanici adi girin.')),
-        );
-        return;
-      }
-      final importedCount = await onImport(username, maxGames);
+      final username = result.username;
+      final importedCount = await onImport(result);
       if (!context.mounted) {
         return;
       }
