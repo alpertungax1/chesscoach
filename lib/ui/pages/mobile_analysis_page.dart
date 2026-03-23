@@ -304,6 +304,53 @@ class _MobileAnalysisPageState extends ConsumerState<MobileAnalysisPage> {
                               : controller.analyzeCurrentGame,
                     ),
                     const SizedBox(height: 8),
+                    SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: Row(
+                        children: <Widget>[
+                          _ActionButton(
+                            icon: Icons.format_list_numbered_rounded,
+                            label: 'Notasyon',
+                            onPressed: () async {
+                              setState(
+                                () => _tab = _MobileAnalysisTab.notation,
+                              );
+                            },
+                          ),
+                          const SizedBox(width: 8),
+                          _ActionButton(
+                            icon: Icons.assessment_outlined,
+                            label: 'Rapor',
+                            onPressed: () async {
+                              setState(
+                                () => _tab = _MobileAnalysisTab.report,
+                              );
+                            },
+                          ),
+                          const SizedBox(width: 8),
+                          _ActionButton(
+                            icon: Icons.forum_outlined,
+                            label: 'Koc',
+                            onPressed: () async {
+                              setState(
+                                () => _tab = _MobileAnalysisTab.coach,
+                              );
+                            },
+                          ),
+                          const SizedBox(width: 8),
+                          _ActionButton(
+                            icon: Icons.inventory_2_outlined,
+                            label: 'Arsiv',
+                            onPressed: () async {
+                              setState(
+                                () => _tab = _MobileAnalysisTab.archive,
+                              );
+                            },
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 8),
                     _PanelCard(
                       title: game == null
                           ? 'Gecerli pozisyon'
