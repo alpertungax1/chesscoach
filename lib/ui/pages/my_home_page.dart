@@ -2681,6 +2681,21 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                   runSpacing: 8,
                   children: <Widget>[
                     _MobileActionPill(
+                      label: 'Tahtada oyna',
+                      icon: Icons.edit_note_rounded,
+                      onTap: () async {
+                        await controller.startManualGame();
+                        if (!context.mounted) {
+                          return;
+                        }
+                        await Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => const MobileAnalysisPage(),
+                          ),
+                        );
+                      },
+                    ),
+                    _MobileActionPill(
                       label: 'Lichess ice aktar',
                       icon: Icons.cloud_download_rounded,
                       onTap: () async {

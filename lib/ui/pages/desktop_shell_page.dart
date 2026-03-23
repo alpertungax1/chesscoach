@@ -472,6 +472,7 @@ class _DesktopShellPageState extends ConsumerState<DesktopShellPage> {
           onImportLichess: _importLichessGames,
           onImportChessCom: _importChessComGames,
           onOpenGame: _openStoredGame,
+          onCreateManualGame: _startManualGame,
           onAnalyzeGames: _analyzeStoredGames,
           onStopAnalysis: _stopAnalysis,
         ),
@@ -527,6 +528,14 @@ class _DesktopShellPageState extends ConsumerState<DesktopShellPage> {
 
   Future<void> _openStoredGameInDetail(StoredGame game) async {
     await _controller.loadGame(game);
+    if (!mounted) return;
+    await Navigator.of(context).push(
+      FluentPageRoute<void>(builder: (_) => const AnalysisPage()),
+    );
+  }
+
+  Future<void> _startManualGame() async {
+    await _controller.startManualGame();
     if (!mounted) return;
     await Navigator.of(context).push(
       FluentPageRoute<void>(builder: (_) => const AnalysisPage()),
@@ -4977,6 +4986,7 @@ class _LibraryWorkspace extends ConsumerStatefulWidget {
     required this.onImportLichess,
     required this.onImportChessCom,
     required this.onOpenGame,
+    required this.onCreateManualGame,
     required this.onAnalyzeGames,
     required this.onStopAnalysis,
   });
@@ -5004,6 +5014,7 @@ class _LibraryWorkspace extends ConsumerStatefulWidget {
     Set<String> timeClasses,
   }) onImportChessCom;
   final Future<void> Function(StoredGame game) onOpenGame;
+  final Future<void> Function() onCreateManualGame;
   final Future<void> Function(
     List<StoredGame> games, {
     required int depth,
@@ -5280,6 +5291,18 @@ class _LibraryWorkspaceState extends ConsumerState<_LibraryWorkspace> {
                         ),
                         const SizedBox(height: 12),
                       ],
+                      Button(
+                        onPressed: widget.onCreateManualGame,
+                        child: const Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(FluentIcons.edit_create, size: 14),
+                            SizedBox(width: 8),
+                            Text('Tahtada oyna'),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 12),
                       Expanded(
                         child: _buildGameTable(
                           widget.recentGames,

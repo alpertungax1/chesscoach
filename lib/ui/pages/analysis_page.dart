@@ -43,6 +43,169 @@ class _AnalysisPageState extends ConsumerState<AnalysisPage> {
     super.dispose();
   }
 
+  Future<_ManualGameMetadata?> _showManualGameMetadataDialog(
+    BuildContext context,
+    StoredGame? game,
+  ) async {
+    final headers = game?.headers ?? const <String, String>{};
+    final whiteController = TextEditingController(
+      text: headers['White'] ?? 'Beyaz',
+    );
+    final blackController = TextEditingController(
+      text: headers['Black'] ?? 'Siyah',
+    );
+    final eventController = TextEditingController(
+      text: headers['Event'] ?? 'ChessCoach Manuel Oyun',
+    );
+    final siteController = TextEditingController(
+      text: headers['Site'] ?? 'Yerel',
+    );
+    final roundController = TextEditingController(
+      text: headers['Round'] ?? '-',
+    );
+    final dateController = TextEditingController(
+      text: headers['Date'] ?? _todayPgnDate(),
+    );
+    var selectedResult = headers['Result'] ?? game?.result ?? '*';
+
+    final result = await showDialog<_ManualGameMetadata>(
+      context: context,
+      builder: (dialogContext) {
+        return ContentDialog(
+          title: const Text('Manuel oyunu kaydet'),
+          content: StatefulBuilder(
+            builder: (context, setState) {
+              return SizedBox(
+                width: 420,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: <Widget>[
+                    _buildDialogTextBox(
+                      header: 'Beyaz',
+                      controller: whiteController,
+                    ),
+                    _buildDialogTextBox(
+                      header: 'Siyah',
+                      controller: blackController,
+                    ),
+                    _buildDialogTextBox(
+                      header: 'Turnuva',
+                      controller: eventController,
+                    ),
+                    _buildDialogTextBox(
+                      header: 'Site',
+                      controller: siteController,
+                    ),
+                    _buildDialogTextBox(
+                      header: 'Round',
+                      controller: roundController,
+                    ),
+                    _buildDialogTextBox(
+                      header: 'Tarih',
+                      controller: dateController,
+                      placeholder: 'YYYY.MM.DD',
+                    ),
+                    const SizedBox(height: 8),
+                    Row(
+                      children: <Widget>[
+                        const SizedBox(
+                          width: 96,
+                          child: Text('Sonuc'),
+                        ),
+                        Expanded(
+                          child: ComboBox<String>(
+                            isExpanded: true,
+                            value: selectedResult,
+                            items: const <ComboBoxItem<String>>[
+                              ComboBoxItem(value: '*', child: Text('*')),
+                              ComboBoxItem(value: '1-0', child: Text('1-0')),
+                              ComboBoxItem(value: '0-1', child: Text('0-1')),
+                              ComboBoxItem(
+                                value: '1/2-1/2',
+                                child: Text('1/2-1/2'),
+                              ),
+                            ],
+                            onChanged: (value) {
+                              if (value == null) {
+                                return;
+                              }
+                              setState(() => selectedResult = value);
+                            },
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              );
+            },
+          ),
+          actions: <Widget>[
+            Button(
+              child: const Text('Iptal'),
+              onPressed: () => Navigator.of(dialogContext).pop(),
+            ),
+            FilledButton(
+              child: const Text('Kaydet'),
+              onPressed: () {
+                Navigator.of(dialogContext).pop(
+                  _ManualGameMetadata(
+                    whitePlayer: whiteController.text,
+                    blackPlayer: blackController.text,
+                    eventName: eventController.text,
+                    site: siteController.text,
+                    round: roundController.text,
+                    date: dateController.text,
+                    result: selectedResult,
+                  ),
+                );
+              },
+            ),
+          ],
+        );
+      },
+    );
+
+    whiteController.dispose();
+    blackController.dispose();
+    eventController.dispose();
+    siteController.dispose();
+    roundController.dispose();
+    dateController.dispose();
+    return result;
+  }
+
+  Widget _buildDialogTextBox({
+    required String header,
+    required TextEditingController controller,
+    String? placeholder,
+  }) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Row(
+        children: <Widget>[
+          SizedBox(
+            width: 96,
+            child: Text(header),
+          ),
+          Expanded(
+            child: TextBox(
+              controller: controller,
+              placeholder: placeholder,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  String _todayPgnDate() {
+    final now = DateTime.now();
+    final month = now.month.toString().padLeft(2, '0');
+    final day = now.day.toString().padLeft(2, '0');
+    return '${now.year}.$month.$day';
+  }
+
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(analysisProvider);
@@ -122,6 +285,30 @@ class _AnalysisPageState extends ConsumerState<AnalysisPage> {
               onPressed: () async {
                 await Clipboard.setData(ClipboardData(text: state.currentFen));
               },
+            ),
+            CommandBarButton(
+              icon: const Icon(FluentIcons.save),
+              label: const Text('Oyunu kaydet'),
+              onPressed: state.manualLine.isEmpty
+                  ? null
+                  : () async {
+                      final metadata = await _showManualGameMetadataDialog(
+                        context,
+                        game,
+                      );
+                      if (metadata == null) {
+                        return;
+                      }
+                      await controller.saveCurrentManualGame(
+                        whitePlayer: metadata.whitePlayer,
+                        blackPlayer: metadata.blackPlayer,
+                        eventName: metadata.eventName,
+                        site: metadata.site,
+                        round: metadata.round,
+                        date: metadata.date,
+                        result: metadata.result,
+                      );
+                    },
             ),
             CommandBarButton(
               icon: Icon(
@@ -1120,6 +1307,26 @@ class _AnalysisPageState extends ConsumerState<AnalysisPage> {
       return haystack.contains(query);
     }).toList();
   }
+}
+
+class _ManualGameMetadata {
+  const _ManualGameMetadata({
+    required this.whitePlayer,
+    required this.blackPlayer,
+    required this.eventName,
+    required this.site,
+    required this.round,
+    required this.date,
+    required this.result,
+  });
+
+  final String whitePlayer;
+  final String blackPlayer;
+  final String eventName;
+  final String site;
+  final String round;
+  final String date;
+  final String result;
 }
 
 List<_MoveRow> _buildMoveRows({

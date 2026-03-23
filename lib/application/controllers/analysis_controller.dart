@@ -231,6 +231,43 @@ class AnalysisController extends StateNotifier<AnalysisState> {
     }
   }
 
+  Future<void> startManualGame({
+    String whitePlayer = 'Beyaz',
+    String blackPlayer = 'Siyah',
+  }) async {
+    state = state.copyWith(
+      isLoading: false,
+      isAnalyzing: false,
+      game: StoredGame(
+        id: null,
+        title: '$whitePlayer - $blackPlayer',
+        pgn: '',
+        moves: const <ParsedMove>[],
+        headers: <String, String>{
+          'Event': 'ChessCoach Manuel Oyun',
+          'Site': 'Yerel',
+          'Date': _pgnDate(DateTime.now()),
+          'Round': '-',
+          'White': whitePlayer,
+          'Black': blackPlayer,
+          'Result': '*',
+        },
+        result: '*',
+      ),
+      currentPly: 0,
+      analyses: const <PositionAnalysis>[],
+      annotations: const <MoveAnnotation>[],
+      summary: null,
+      manualLine: const <ParsedMove>[],
+      moveTree: const <int, List<VariationNode>>{},
+      currentManualPly: 0,
+      clearError: true,
+      clearImportMessage: true,
+      clearImportDebugInfo: true,
+      clearAnalysisProgress: true,
+    );
+  }
+
   Future<int> importLichessGames({
     required String username,
     int maxGames = 20,
@@ -349,8 +386,22 @@ class AnalysisController extends StateNotifier<AnalysisState> {
   }
 
   Future<void> analyzeCurrentGame({int depth = 18, int multiPv = 3}) async {
-    final game = state.game;
-    if (game == null) {
+    var game = state.game;
+    if ((game == null || game.moves.isEmpty) && state.manualLine.isNotEmpty) {
+      game = _buildStoredGameFromManualLine();
+      if (game != null) {
+        state = state.copyWith(
+          game: game,
+          currentPly: 0,
+          manualLine: const <ParsedMove>[],
+          currentManualPly: 0,
+          analyses: const <PositionAnalysis>[],
+          annotations: const <MoveAnnotation>[],
+          summary: null,
+        );
+      }
+    }
+    if (game == null || game.moves.isEmpty) {
       return;
     }
 
@@ -828,6 +879,47 @@ class AnalysisController extends StateNotifier<AnalysisState> {
     );
   }
 
+  Future<void> saveCurrentManualGame({
+    String? whitePlayer,
+    String? blackPlayer,
+    String? eventName,
+    String? site,
+    String? round,
+    String? date,
+    String result = '*',
+  }) async {
+    final built = _buildStoredGameFromManualLine(
+      whitePlayer: whitePlayer,
+      blackPlayer: blackPlayer,
+      eventName: eventName,
+      site: site,
+      round: round,
+      date: date,
+      result: result,
+    );
+    if (built == null) {
+      throw StateError('Kaydetmek icin en az bir hamle gerekli.');
+    }
+    final opening = openingService.detect(
+      built.moves.map((move) => move.uci).toList(),
+    );
+    final enriched = built.copyWith(opening: opening);
+    final id = await repository.saveGame(enriched);
+    await onLibraryChanged();
+    state = state.copyWith(
+      game: enriched.copyWith(id: id),
+      currentPly: 0,
+      manualLine: const <ParsedMove>[],
+      currentManualPly: 0,
+      analyses: const <PositionAnalysis>[],
+      annotations: const <MoveAnnotation>[],
+      summary: null,
+      importMessage: 'Manuel oyun kutuphaneye eklendi.',
+      clearError: true,
+      clearAnalysisProgress: true,
+    );
+  }
+
   List<VariationNode> _insertIntoTree(List<VariationNode> nodes,
       List<ParsedMove> path, int pathIndex, ParsedMove newMove) {
     if (pathIndex == path.length) {
@@ -1008,6 +1100,99 @@ class AnalysisController extends StateNotifier<AnalysisState> {
           : 'Motor yanit vermedi. Stockfish baglantisini kontrol edin.';
     }
     return error.toString();
+  }
+
+  StoredGame? _buildStoredGameFromManualLine({
+    String? whitePlayer,
+    String? blackPlayer,
+    String? eventName,
+    String? site,
+    String? round,
+    String? date,
+    String result = '*',
+  }) {
+    if (state.manualLine.isEmpty) {
+      return null;
+    }
+    final baseHeaders = state.game?.headers ?? const <String, String>{};
+    final resolvedWhite =
+        (whitePlayer ?? baseHeaders['White'] ?? 'Beyaz').trim().isEmpty
+            ? 'Beyaz'
+            : (whitePlayer ?? baseHeaders['White'] ?? 'Beyaz').trim();
+    final resolvedBlack =
+        (blackPlayer ?? baseHeaders['Black'] ?? 'Siyah').trim().isEmpty
+            ? 'Siyah'
+            : (blackPlayer ?? baseHeaders['Black'] ?? 'Siyah').trim();
+    final resolvedEvent =
+        (eventName ?? baseHeaders['Event'] ?? 'ChessCoach Manuel Oyun')
+                .trim()
+                .isEmpty
+            ? 'ChessCoach Manuel Oyun'
+            : (eventName ?? baseHeaders['Event'] ?? 'ChessCoach Manuel Oyun')
+                .trim();
+    final resolvedSite = (site ?? baseHeaders['Site'] ?? 'Yerel').trim().isEmpty
+        ? 'Yerel'
+        : (site ?? baseHeaders['Site'] ?? 'Yerel').trim();
+    final resolvedRound = (round ?? baseHeaders['Round'] ?? '-').trim().isEmpty
+        ? '-'
+        : (round ?? baseHeaders['Round'] ?? '-').trim();
+    final resolvedDate =
+        (date ?? baseHeaders['Date'] ?? _pgnDate(DateTime.now())).trim().isEmpty
+            ? _pgnDate(DateTime.now())
+            : (date ?? baseHeaders['Date'] ?? _pgnDate(DateTime.now())).trim();
+    final headers = <String, String>{
+      'Event': resolvedEvent,
+      'Site': resolvedSite,
+      'Date': resolvedDate,
+      'Round': resolvedRound,
+      'White': resolvedWhite,
+      'Black': resolvedBlack,
+      'Result': result,
+    };
+    final title = '$resolvedWhite - $resolvedBlack';
+    final pgn = _buildManualPgn(headers, state.manualLine, result);
+    return StoredGame(
+      id: state.game?.id,
+      title: title,
+      pgn: pgn,
+      moves: List<ParsedMove>.from(state.manualLine),
+      headers: headers,
+      result: result,
+      createdAt: state.game?.createdAt ?? DateTime.now(),
+    );
+  }
+
+  String _buildManualPgn(
+    Map<String, String> headers,
+    List<ParsedMove> moves,
+    String result,
+  ) {
+    final buffer = StringBuffer();
+    for (final entry in headers.entries) {
+      buffer.writeln('[${entry.key} "${entry.value}"]');
+    }
+    buffer.writeln();
+    for (var index = 0; index < moves.length; index++) {
+      final move = moves[index];
+      if (move.whiteMove) {
+        buffer.write('${((move.ply + 1) ~/ 2)}. ');
+      }
+      buffer.write(move.san);
+      if (index < moves.length - 1) {
+        buffer.write(' ');
+      }
+    }
+    if (moves.isNotEmpty) {
+      buffer.write(' ');
+    }
+    buffer.write(result);
+    return buffer.toString().trim();
+  }
+
+  String _pgnDate(DateTime value) {
+    final month = value.month.toString().padLeft(2, '0');
+    final day = value.day.toString().padLeft(2, '0');
+    return '${value.year}.$month.$day';
   }
 
   Iterable<String> _applyRemoteImportFilters(

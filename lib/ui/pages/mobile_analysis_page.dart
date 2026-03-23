@@ -34,6 +34,153 @@ class _MobileAnalysisPageState extends ConsumerState<MobileAnalysisPage> {
     super.dispose();
   }
 
+  Future<_ManualGameMetadata?> _showManualGameMetadataDialog(
+    BuildContext context,
+    StoredGame? game,
+  ) async {
+    final headers = game?.headers ?? const <String, String>{};
+    final whiteController = TextEditingController(
+      text: headers['White'] ?? 'Beyaz',
+    );
+    final blackController = TextEditingController(
+      text: headers['Black'] ?? 'Siyah',
+    );
+    final eventController = TextEditingController(
+      text: headers['Event'] ?? 'ChessCoach Manuel Oyun',
+    );
+    final siteController = TextEditingController(
+      text: headers['Site'] ?? 'Yerel',
+    );
+    final roundController = TextEditingController(
+      text: headers['Round'] ?? '-',
+    );
+    final dateController = TextEditingController(
+      text: headers['Date'] ?? _todayPgnDate(),
+    );
+    var selectedResult = headers['Result'] ?? game?.result ?? '*';
+
+    final result = await showDialog<_ManualGameMetadata>(
+      context: context,
+      builder: (dialogContext) {
+        return StatefulBuilder(
+          builder: (context, setState) {
+            return AlertDialog(
+              title: const Text('Manuel oyunu kaydet'),
+              content: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: <Widget>[
+                    _buildDialogField(
+                      controller: whiteController,
+                      label: 'Beyaz',
+                    ),
+                    _buildDialogField(
+                      controller: blackController,
+                      label: 'Siyah',
+                    ),
+                    _buildDialogField(
+                      controller: eventController,
+                      label: 'Turnuva',
+                    ),
+                    _buildDialogField(
+                      controller: siteController,
+                      label: 'Site',
+                    ),
+                    _buildDialogField(
+                      controller: roundController,
+                      label: 'Round',
+                    ),
+                    _buildDialogField(
+                      controller: dateController,
+                      label: 'Tarih',
+                      hintText: 'YYYY.MM.DD',
+                    ),
+                    const SizedBox(height: 8),
+                    DropdownButtonFormField<String>(
+                      initialValue: selectedResult,
+                      decoration: const InputDecoration(
+                        labelText: 'Sonuc',
+                      ),
+                      items: const <DropdownMenuItem<String>>[
+                        DropdownMenuItem(value: '*', child: Text('*')),
+                        DropdownMenuItem(value: '1-0', child: Text('1-0')),
+                        DropdownMenuItem(value: '0-1', child: Text('0-1')),
+                        DropdownMenuItem(
+                          value: '1/2-1/2',
+                          child: Text('1/2-1/2'),
+                        ),
+                      ],
+                      onChanged: (value) {
+                        if (value == null) {
+                          return;
+                        }
+                        setState(() => selectedResult = value);
+                      },
+                    ),
+                  ],
+                ),
+              ),
+              actions: <Widget>[
+                TextButton(
+                  onPressed: () => Navigator.of(dialogContext).pop(),
+                  child: const Text('Iptal'),
+                ),
+                FilledButton(
+                  onPressed: () {
+                    Navigator.of(dialogContext).pop(
+                      _ManualGameMetadata(
+                        whitePlayer: whiteController.text,
+                        blackPlayer: blackController.text,
+                        eventName: eventController.text,
+                        site: siteController.text,
+                        round: roundController.text,
+                        date: dateController.text,
+                        result: selectedResult,
+                      ),
+                    );
+                  },
+                  child: const Text('Kaydet'),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+
+    whiteController.dispose();
+    blackController.dispose();
+    eventController.dispose();
+    siteController.dispose();
+    roundController.dispose();
+    dateController.dispose();
+    return result;
+  }
+
+  Widget _buildDialogField({
+    required TextEditingController controller,
+    required String label,
+    String? hintText,
+  }) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: TextField(
+        controller: controller,
+        decoration: InputDecoration(
+          labelText: label,
+          hintText: hintText,
+        ),
+      ),
+    );
+  }
+
+  String _todayPgnDate() {
+    final now = DateTime.now();
+    final month = now.month.toString().padLeft(2, '0');
+    final day = now.day.toString().padLeft(2, '0');
+    return '${now.year}.$month.$day';
+  }
+
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(analysisProvider);
@@ -139,6 +286,50 @@ class _MobileAnalysisPageState extends ConsumerState<MobileAnalysisPage> {
           ],
         ),
         actions: <Widget>[
+          if (state.manualLine.isNotEmpty) ...<Widget>[
+            IconButton(
+              tooltip: 'Oyunu kaydet',
+              onPressed: () async {
+                final metadata = await _showManualGameMetadataDialog(
+                  context,
+                  game,
+                );
+                if (metadata == null) {
+                  return;
+                }
+                await controller.saveCurrentManualGame(
+                  whitePlayer: metadata.whitePlayer,
+                  blackPlayer: metadata.blackPlayer,
+                  eventName: metadata.eventName,
+                  site: metadata.site,
+                  round: metadata.round,
+                  date: metadata.date,
+                  result: metadata.result,
+                );
+                if (!context.mounted) {
+                  return;
+                }
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text('Manuel oyun kutuphaneye kaydedildi.'),
+                  ),
+                );
+              },
+              style: IconButton.styleFrom(
+                backgroundColor: scheme.primaryContainer,
+                foregroundColor: scheme.primary,
+                side: BorderSide(color: scheme.outlineVariant),
+                padding: const EdgeInsets.all(8),
+                visualDensity:
+                    const VisualDensity(horizontal: -2, vertical: -2),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(8),
+                ),
+              ),
+              icon: const Icon(Icons.save_outlined, size: 18),
+            ),
+            const SizedBox(width: 4),
+          ],
           IconButton(
             tooltip: 'Ana sayfa',
             onPressed: () async {
@@ -631,6 +822,26 @@ class _MobileAnalysisPageState extends ConsumerState<MobileAnalysisPage> {
       ),
     );
   }
+}
+
+class _ManualGameMetadata {
+  const _ManualGameMetadata({
+    required this.whitePlayer,
+    required this.blackPlayer,
+    required this.eventName,
+    required this.site,
+    required this.round,
+    required this.date,
+    required this.result,
+  });
+
+  final String whitePlayer;
+  final String blackPlayer;
+  final String eventName;
+  final String site;
+  final String round;
+  final String date;
+  final String result;
 }
 
 class _ShellHeaderCard extends StatelessWidget {
