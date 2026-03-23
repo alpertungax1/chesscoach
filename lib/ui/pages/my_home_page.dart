@@ -1280,6 +1280,13 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                 ),
               ],
             ),
+            const SizedBox(height: 10),
+            _buildMobileQuickStrip(
+              context,
+              controller: controller,
+              themeMode: themeMode,
+              activeGame: activeGame,
+            ),
             const SizedBox(height: 12),
             ..._buildMobileSectionContent(
               context,
@@ -1308,6 +1315,160 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
           ],
         ),
       ),
+    );
+  }
+
+  Widget _buildMobileQuickStrip(
+    BuildContext context, {
+    required AnalysisController controller,
+    required fluent.ThemeMode themeMode,
+    required StoredGame? activeGame,
+  }) {
+    final actions = switch (_mobileSection) {
+      _MobileShellSection.desk => <Widget>[
+          _MobileActionPill(
+            label: 'Analiz',
+            icon: Icons.open_in_new_rounded,
+            filled: true,
+            onTap: () async {
+              if (activeGame == null) {
+                await controller.loadDemoGame();
+              }
+              if (context.mounted && ref.read(analysisProvider).game != null) {
+                await Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => const MobileAnalysisPage(),
+                  ),
+                );
+              }
+            },
+          ),
+          _MobileActionPill(
+            label: 'Rapor',
+            icon: Icons.summarize_outlined,
+            onTap: () =>
+                setState(() => _mobileTab = _MobileDashboardTab.report),
+          ),
+          _MobileActionPill(
+            label: 'Son oyunlar',
+            icon: Icons.history_rounded,
+            onTap: () => setState(() => _recentFilter = _RecentFilter.all),
+          ),
+        ],
+      _MobileShellSection.batch => <Widget>[
+          _MobileActionPill(
+            label: 'Kuyruk',
+            icon: Icons.queue_rounded,
+            filled: true,
+            onTap: () => setState(
+                () => _showBatchQueueDetails = !_showBatchQueueDetails),
+          ),
+          _MobileActionPill(
+            label: 'Dengeli',
+            icon: Icons.tune_rounded,
+            onTap: () => setState(
+                () => _mobileBatchPreset = _MobileBatchPreset.balanced),
+          ),
+          _MobileActionPill(
+            label: 'Derin',
+            icon: Icons.psychology_alt_outlined,
+            onTap: () =>
+                setState(() => _mobileBatchPreset = _MobileBatchPreset.deep),
+          ),
+        ],
+      _MobileShellSection.coach => <Widget>[
+          _MobileActionPill(
+            label: 'Plan',
+            icon: Icons.event_note_rounded,
+            onTap: () => setState(() => _mobileTab = _MobileDashboardTab.plan),
+          ),
+          _MobileActionPill(
+            label: 'Detay',
+            icon: Icons.topic_outlined,
+            filled: true,
+            onTap: () => setState(() => _showCoachDetails = !_showCoachDetails),
+          ),
+          _MobileActionPill(
+            label: 'Puzzle',
+            icon: Icons.extension_rounded,
+            onTap: () =>
+                setState(() => _mobileSection = _MobileShellSection.puzzle),
+          ),
+        ],
+      _MobileShellSection.games => <Widget>[
+          _MobileActionPill(
+            label: 'Yerel',
+            icon: Icons.save_alt_rounded,
+            filled: _mobileGamesSource == _MobileGamesSource.local,
+            onTap: () =>
+                setState(() => _mobileGamesSource = _MobileGamesSource.local),
+          ),
+          _MobileActionPill(
+            label: 'Lichess',
+            icon: Icons.cloud_download_rounded,
+            filled: _mobileGamesSource == _MobileGamesSource.lichess,
+            onTap: () =>
+                setState(() => _mobileGamesSource = _MobileGamesSource.lichess),
+          ),
+          _MobileActionPill(
+            label: 'Chess.com',
+            icon: Icons.cloud_sync_outlined,
+            filled: _mobileGamesSource == _MobileGamesSource.chessCom,
+            onTap: () => setState(
+                () => _mobileGamesSource = _MobileGamesSource.chessCom),
+          ),
+        ],
+      _MobileShellSection.puzzle => <Widget>[
+          _MobileActionPill(
+            label: 'Kisisel',
+            icon: Icons.person_outline_rounded,
+            filled: _mobilePuzzleSource == _MobilePuzzleSource.personal,
+            onTap: () => setState(
+              () => _mobilePuzzleSource = _MobilePuzzleSource.personal,
+            ),
+          ),
+          _MobileActionPill(
+            label: 'GM',
+            icon: Icons.workspace_premium_outlined,
+            filled: _mobilePuzzleSource == _MobilePuzzleSource.gm,
+            onTap: () =>
+                setState(() => _mobilePuzzleSource = _MobilePuzzleSource.gm),
+          ),
+          _MobileActionPill(
+            label: 'Detay',
+            icon: Icons.topic_outlined,
+            onTap: () =>
+                setState(() => _showPuzzleDetails = !_showPuzzleDetails),
+          ),
+        ],
+      _MobileShellSection.settings => <Widget>[
+          _MobileActionPill(
+            label: 'Koyu',
+            icon: Icons.dark_mode_rounded,
+            filled: themeMode == fluent.ThemeMode.dark,
+            onTap: () => ref.read(themeModeProvider.notifier).state =
+                fluent.ThemeMode.dark,
+          ),
+          _MobileActionPill(
+            label: 'Acik',
+            icon: Icons.light_mode_rounded,
+            filled: themeMode == fluent.ThemeMode.light,
+            onTap: () => ref.read(themeModeProvider.notifier).state =
+                fluent.ThemeMode.light,
+          ),
+          _MobileActionPill(
+            label: 'Esitle',
+            icon: Icons.sync_rounded,
+            onTap: () async {
+              await ref.read(deviceSyncControllerProvider.notifier).syncNow();
+            },
+          ),
+        ],
+    };
+
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(children: actions),
     );
   }
 
