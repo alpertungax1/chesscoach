@@ -69,6 +69,9 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
   bool _showPuzzleDetails = false;
   bool _showTrainingDataDetails = false;
   bool _showSyncDetails = false;
+  bool _showDeskInsights = false;
+  bool _showCoachDetails = false;
+  bool _showBatchQueueDetails = false;
 
   @override
   Widget build(BuildContext context) {
@@ -2080,8 +2083,8 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                       children: <Widget>[
                         Text(
                           snapshot.headline,
-                          style: const TextStyle(
-                            color: Color(0xFFE8E8E8),
+                          style: TextStyle(
+                            color: scheme.onSurface,
                             fontSize: 16,
                             fontWeight: FontWeight.w700,
                             height: 1.4,
@@ -2110,49 +2113,78 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                             ),
                           ],
                         ),
-                        const SizedBox(height: 14),
-                        _MobileInsightCard(
-                          title: 'Oyuncu profili',
-                          body: snapshot.playerProfile,
-                        ),
-                        const SizedBox(height: 8),
-                        _MobileInsightCard(
-                          title: 'Genel degerlendirme',
-                          body: snapshot.overallAssessment,
-                        ),
-                        const SizedBox(height: 8),
-                        if (snapshot.recurringMistakes.isNotEmpty)
-                          _MobileInsightCard(
-                            title: 'Tekrarlayan hata',
-                            body: snapshot.recurringMistakes.first,
-                          ),
-                        if (snapshot.openingAdvice.isNotEmpty) ...<Widget>[
-                          const SizedBox(height: 8),
-                          _MobileInsightCard(
-                            title: 'Acilis tavsiyesi',
-                            body: snapshot.openingAdvice.take(2).join(' • '),
-                          ),
-                        ],
-                        if (snapshot.gameAdvice.isNotEmpty) ...<Widget>[
-                          const SizedBox(height: 8),
-                          _MobileInsightCard(
-                            title: 'Oyun ici tavsiye',
-                            body: snapshot.gameAdvice.take(2).join(' • '),
-                          ),
-                        ],
-                        if (snapshot.trainingBlueprint.isNotEmpty) ...<Widget>[
-                          const SizedBox(height: 8),
-                          _MobileInsightCard(
-                            title: 'Antrenman plani',
-                            body:
-                                snapshot.trainingBlueprint.take(3).join(' • '),
-                          ),
-                        ],
-                        const SizedBox(height: 8),
                         _MobileInsightCard(
                           title: 'Guven notu',
                           body: snapshot.confidenceNote,
                         ),
+                        const SizedBox(height: 10),
+                        Row(
+                          children: <Widget>[
+                            Text(
+                              'Koc detaylari',
+                              style: TextStyle(
+                                color: scheme.onSurface,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            const Spacer(),
+                            TextButton.icon(
+                              onPressed: () => setState(
+                                () => _showCoachDetails = !_showCoachDetails,
+                              ),
+                              icon: Icon(
+                                _showCoachDetails
+                                    ? Icons.expand_less_rounded
+                                    : Icons.expand_more_rounded,
+                                size: 16,
+                              ),
+                              label:
+                                  Text(_showCoachDetails ? 'Gizle' : 'Goster'),
+                            ),
+                          ],
+                        ),
+                        if (_showCoachDetails) ...<Widget>[
+                          const SizedBox(height: 8),
+                          _MobileInsightCard(
+                            title: 'Oyuncu profili',
+                            body: snapshot.playerProfile,
+                          ),
+                          const SizedBox(height: 8),
+                          _MobileInsightCard(
+                            title: 'Genel degerlendirme',
+                            body: snapshot.overallAssessment,
+                          ),
+                          const SizedBox(height: 8),
+                          if (snapshot.recurringMistakes.isNotEmpty)
+                            _MobileInsightCard(
+                              title: 'Tekrarlayan hata',
+                              body: snapshot.recurringMistakes.first,
+                            ),
+                          if (snapshot.openingAdvice.isNotEmpty) ...<Widget>[
+                            const SizedBox(height: 8),
+                            _MobileInsightCard(
+                              title: 'Acilis tavsiyesi',
+                              body: snapshot.openingAdvice.take(2).join(' • '),
+                            ),
+                          ],
+                          if (snapshot.gameAdvice.isNotEmpty) ...<Widget>[
+                            const SizedBox(height: 8),
+                            _MobileInsightCard(
+                              title: 'Oyun ici tavsiye',
+                              body: snapshot.gameAdvice.take(2).join(' • '),
+                            ),
+                          ],
+                          if (snapshot
+                              .trainingBlueprint.isNotEmpty) ...<Widget>[
+                            const SizedBox(height: 8),
+                            _MobileInsightCard(
+                              title: 'Antrenman plani',
+                              body: snapshot.trainingBlueprint
+                                  .take(3)
+                                  .join(' • '),
+                            ),
+                          ],
+                        ],
                       ],
                     );
                   },
@@ -2532,14 +2564,15 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                           if (_showPuzzleDetails) ...<Widget>[
                             const SizedBox(height: 14),
                             ...snapshot.items.take(2).map(
-                                (item) => Padding(
-                                  padding: const EdgeInsets.only(bottom: 8),
-                                  child: _MobileInsightCard(
-                                    title: '${item.title} • ${item.sampleMove}',
-                                    body: item.drill,
+                                  (item) => Padding(
+                                    padding: const EdgeInsets.only(bottom: 8),
+                                    child: _MobileInsightCard(
+                                      title:
+                                          '${item.title} • ${item.sampleMove}',
+                                      body: item.drill,
+                                    ),
                                   ),
                                 ),
-                              ),
                           ],
                         ],
                       );
@@ -2594,15 +2627,15 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                           if (_showPuzzleDetails) ...<Widget>[
                             const SizedBox(height: 12),
                             ...snapshot.exercises.take(2).map(
-                                (exercise) => Padding(
-                                  padding: const EdgeInsets.only(bottom: 8),
-                                  child: _MobileInsightCard(
-                                    title:
-                                        '${exercise.title} • ${exercise.expectedMove}',
-                                    body: exercise.prompt,
+                                  (exercise) => Padding(
+                                    padding: const EdgeInsets.only(bottom: 8),
+                                    child: _MobileInsightCard(
+                                      title:
+                                          '${exercise.title} • ${exercise.expectedMove}',
+                                      body: exercise.prompt,
+                                    ),
                                   ),
                                 ),
-                              ),
                           ],
                         ],
                       );
@@ -3194,12 +3227,36 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
             ],
           ),
           const SizedBox(height: 10),
-          _MobileInsightCard(
-            title: 'Sonraki tekrar',
-            body: progress?.recommendations.firstOrNull ??
-                opening?.recommendations.firstOrNull ??
-                'Bir model oyun ve kisa varyant notu ile masa ritmini koru.',
+          Row(
+            children: <Widget>[
+              Text(
+                'Masa notlari',
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.onSurface,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const Spacer(),
+              TextButton.icon(
+                onPressed: () =>
+                    setState(() => _showDeskInsights = !_showDeskInsights),
+                icon: Icon(
+                  _showDeskInsights
+                      ? Icons.expand_less_rounded
+                      : Icons.expand_more_rounded,
+                  size: 16,
+                ),
+                label: Text(_showDeskInsights ? 'Gizle' : 'Goster'),
+              ),
+            ],
           ),
+          if (_showDeskInsights)
+            _MobileInsightCard(
+              title: 'Sonraki tekrar',
+              body: progress?.recommendations.firstOrNull ??
+                  opening?.recommendations.firstOrNull ??
+                  'Bir model oyun ve kisa varyant notu ile masa ritmini koru.',
+            ),
           const SizedBox(height: 12),
           Wrap(
             spacing: 10,
@@ -3405,182 +3462,209 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                 : '${selectedBatchGame.localizedTitle} secili. ${selectedBatchGame.summary != null ? 'Bu oyun icin analiz ozeti zaten var; yeniden hesaplama sadece karsilastirma icin anlamli.' : 'Bu oyun henuz temiz bir analiz ozetine sahip degil.'}',
           ),
           const SizedBox(height: 10),
-          recentGames.when(
-            data: (games) {
-              final queue = games.take(6).toList();
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  Wrap(
-                    spacing: 10,
-                    runSpacing: 10,
-                    children: <Widget>[
-                      SizedBox(
-                        width: 180,
-                        child: _MobileActionPill(
-                          label: analysisState.isBatchAnalyzing
-                              ? 'Analizi durdur'
-                              : 'Son 6 oyunu analiz et',
-                          icon: Icons.play_circle_outline_rounded,
-                          filled: true,
-                          onTap: analysisState.isBatchAnalyzing
-                              ? () async => controller.stopActiveAnalysis()
-                              : queue.isEmpty
-                                  ? () {}
-                                  : () async {
-                                      await controller.analyzeGames(
-                                        queue,
-                                        depth: _mobileBatchPreset.depth,
-                                        multiPv: _mobileBatchPreset.multiPv,
-                                        onlyUnanalyzed: _mobileOnlyUnanalyzed,
-                                        protectSystem: _mobileProtectSystem,
-                                      );
-                                    },
+          Row(
+            children: <Widget>[
+              Text(
+                'Kuyruk detaylari',
+                style: TextStyle(
+                  color: scheme.onSurface,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const Spacer(),
+              TextButton.icon(
+                onPressed: () => setState(
+                  () => _showBatchQueueDetails = !_showBatchQueueDetails,
+                ),
+                icon: Icon(
+                  _showBatchQueueDetails
+                      ? Icons.expand_less_rounded
+                      : Icons.expand_more_rounded,
+                  size: 16,
+                ),
+                label: Text(_showBatchQueueDetails ? 'Gizle' : 'Goster'),
+              ),
+            ],
+          ),
+          if (_showBatchQueueDetails) const SizedBox(height: 6),
+          if (_showBatchQueueDetails)
+            recentGames.when(
+              data: (games) {
+                final queue = games.take(6).toList();
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Wrap(
+                      spacing: 10,
+                      runSpacing: 10,
+                      children: <Widget>[
+                        SizedBox(
+                          width: 180,
+                          child: _MobileActionPill(
+                            label: analysisState.isBatchAnalyzing
+                                ? 'Analizi durdur'
+                                : 'Son 6 oyunu analiz et',
+                            icon: Icons.play_circle_outline_rounded,
+                            filled: true,
+                            onTap: analysisState.isBatchAnalyzing
+                                ? () async => controller.stopActiveAnalysis()
+                                : queue.isEmpty
+                                    ? () {}
+                                    : () async {
+                                        await controller.analyzeGames(
+                                          queue,
+                                          depth: _mobileBatchPreset.depth,
+                                          multiPv: _mobileBatchPreset.multiPv,
+                                          onlyUnanalyzed: _mobileOnlyUnanalyzed,
+                                          protectSystem: _mobileProtectSystem,
+                                        );
+                                      },
+                          ),
                         ),
-                      ),
-                      SizedBox(
-                        width: 160,
-                        child: _MobileActionPill(
-                          label: 'Ac',
-                          icon: Icons.open_in_new_rounded,
-                          onTap: () async {
-                            if (activeGame == null) {
-                              await controller.loadDemoGame();
-                            }
-                            if (context.mounted &&
-                                ref.read(analysisProvider).game != null) {
-                              await Navigator.of(context).push(
-                                MaterialPageRoute<void>(
-                                  builder: (_) => const MobileAnalysisPage(),
-                                ),
-                              );
-                            }
-                          },
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 14),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: <Widget>[
-                      _ShellStatusChip(
-                        label: 'Preset',
-                        value: _mobileBatchPreset.label,
-                      ),
-                      _ShellStatusChip(
-                        label: 'Derinlik',
-                        value: '${_mobileBatchPreset.depth}',
-                      ),
-                      _ShellStatusChip(
-                        label: 'MultiPV',
-                        value: '${_mobileBatchPreset.multiPv}',
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 10),
-                  if (queue.isEmpty)
-                    const Text(
-                      'Toplu analiz icin oyun bulunamadi.',
-                      style: TextStyle(color: Color(0xFFD0D5DD)),
-                    )
-                  else
-                    ...queue.take(4).toList().asMap().entries.map(
-                          (entry) => Padding(
-                            padding: const EdgeInsets.only(bottom: 8),
-                            child: GestureDetector(
-                              onTap: () async {
-                                await controller.selectBatchGame(entry.key);
-                              },
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 11,
-                                  vertical: 9,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: const Color(0xFF353535),
-                                  borderRadius: BorderRadius.circular(9),
-                                  border: Border.all(
-                                    color: analysisState.batchSelectedIndex ==
-                                            entry.key
-                                        ? const Color(0xFF3FC9BC)
-                                        : const Color(0xFF434343),
+                        SizedBox(
+                          width: 160,
+                          child: _MobileActionPill(
+                            label: 'Ac',
+                            icon: Icons.open_in_new_rounded,
+                            onTap: () async {
+                              if (activeGame == null) {
+                                await controller.loadDemoGame();
+                              }
+                              if (context.mounted &&
+                                  ref.read(analysisProvider).game != null) {
+                                await Navigator.of(context).push(
+                                  MaterialPageRoute<void>(
+                                    builder: (_) => const MobileAnalysisPage(),
                                   ),
-                                ),
-                                child: Row(
-                                  children: <Widget>[
-                                    Text(
-                                      '${entry.key + 1}.',
-                                      style: const TextStyle(
-                                        color: Color(0xFF98A2B3),
-                                        fontWeight: FontWeight.w700,
-                                      ),
-                                    ),
-                                    const SizedBox(width: 10),
-                                    Expanded(
-                                      child: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: <Widget>[
-                                          Text(
-                                            entry.value.localizedTitle,
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: const TextStyle(
-                                              color: Color(0xFFE8E8E8),
-                                              fontWeight: FontWeight.w700,
-                                            ),
-                                          ),
-                                          const SizedBox(height: 3),
-                                          Text(
-                                            [
-                                              if (entry.value.opening?.eco
-                                                  case final eco?)
-                                                eco,
-                                              if (entry.value.createdAt
-                                                  case final createdAt?)
-                                                _formatTimestamp(createdAt)
-                                                    .split(' • ')
-                                                    .first,
-                                              entry.value.summary != null
-                                                  ? 'Analiz hazir'
-                                                  : 'Sirada',
-                                            ].join(' • '),
-                                            style: const TextStyle(
-                                              color: Color(0xFF98A2B3),
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                    const SizedBox(width: 10),
-                                    Icon(
-                                      analysisState.batchSelectedIndex ==
-                                              entry.key
-                                          ? Icons.radio_button_checked_rounded
-                                          : Icons.radio_button_off_rounded,
+                                );
+                              }
+                            },
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 14),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: <Widget>[
+                        _ShellStatusChip(
+                          label: 'Preset',
+                          value: _mobileBatchPreset.label,
+                        ),
+                        _ShellStatusChip(
+                          label: 'Derinlik',
+                          value: '${_mobileBatchPreset.depth}',
+                        ),
+                        _ShellStatusChip(
+                          label: 'MultiPV',
+                          value: '${_mobileBatchPreset.multiPv}',
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    if (queue.isEmpty)
+                      const Text(
+                        'Toplu analiz icin oyun bulunamadi.',
+                        style: TextStyle(color: Color(0xFFD0D5DD)),
+                      )
+                    else
+                      ...queue.take(4).toList().asMap().entries.map(
+                            (entry) => Padding(
+                              padding: const EdgeInsets.only(bottom: 8),
+                              child: GestureDetector(
+                                onTap: () async {
+                                  await controller.selectBatchGame(entry.key);
+                                },
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 11,
+                                    vertical: 9,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFF353535),
+                                    borderRadius: BorderRadius.circular(9),
+                                    border: Border.all(
                                       color: analysisState.batchSelectedIndex ==
                                               entry.key
                                           ? const Color(0xFF3FC9BC)
-                                          : const Color(0xFF667085),
-                                      size: 18,
+                                          : const Color(0xFF434343),
                                     ),
-                                  ],
+                                  ),
+                                  child: Row(
+                                    children: <Widget>[
+                                      Text(
+                                        '${entry.key + 1}.',
+                                        style: const TextStyle(
+                                          color: Color(0xFF98A2B3),
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
+                                      const SizedBox(width: 10),
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: <Widget>[
+                                            Text(
+                                              entry.value.localizedTitle,
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: const TextStyle(
+                                                color: Color(0xFFE8E8E8),
+                                                fontWeight: FontWeight.w700,
+                                              ),
+                                            ),
+                                            const SizedBox(height: 3),
+                                            Text(
+                                              [
+                                                if (entry.value.opening?.eco
+                                                    case final eco?)
+                                                  eco,
+                                                if (entry.value.createdAt
+                                                    case final createdAt?)
+                                                  _formatTimestamp(createdAt)
+                                                      .split(' • ')
+                                                      .first,
+                                                entry.value.summary != null
+                                                    ? 'Analiz hazir'
+                                                    : 'Sirada',
+                                              ].join(' • '),
+                                              style: const TextStyle(
+                                                color: Color(0xFF98A2B3),
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                      const SizedBox(width: 10),
+                                      Icon(
+                                        analysisState.batchSelectedIndex ==
+                                                entry.key
+                                            ? Icons.radio_button_checked_rounded
+                                            : Icons.radio_button_off_rounded,
+                                        color:
+                                            analysisState.batchSelectedIndex ==
+                                                    entry.key
+                                                ? const Color(0xFF3FC9BC)
+                                                : const Color(0xFF667085),
+                                        size: 18,
+                                      ),
+                                    ],
+                                  ),
                                 ),
                               ),
                             ),
                           ),
-                        ),
-                ],
-              );
-            },
-            loading: () => const LinearProgressIndicator(),
-            error: (error, _) => Text(
-              error.toString(),
-              style: const TextStyle(color: Color(0xFFF4B4B4)),
+                  ],
+                );
+              },
+              loading: () => const LinearProgressIndicator(),
+              error: (error, _) => Text(
+                error.toString(),
+                style: const TextStyle(color: Color(0xFFF4B4B4)),
+              ),
             ),
-          ),
         ],
       ),
     );
