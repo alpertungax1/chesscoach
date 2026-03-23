@@ -1464,6 +1464,28 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                       ),
                     ],
                   ),
+                  const SizedBox(height: 14),
+                  Wrap(
+                    spacing: 10,
+                    runSpacing: 10,
+                    children: <Widget>[
+                      SizedBox(
+                        width: 150,
+                        child: _MobileInsightCard(
+                          title: 'Trend',
+                          body:
+                              '${snapshot.isImproving ? 'Toparlaniyor' : 'Dagiliyor'} • ${_formatCplDelta(snapshot.trendDelta)}',
+                        ),
+                      ),
+                      SizedBox(
+                        width: 150,
+                        child: _MobileInsightCard(
+                          title: 'Tarih araligi',
+                          body: snapshot.dateRangeLabel,
+                        ),
+                      ),
+                    ],
+                  ),
                   const SizedBox(height: 18),
                   _MobileMetricCard(
                     title: 'Gelisim ozeti',
@@ -1555,6 +1577,15 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                     ],
                   ),
                   const SizedBox(height: 14),
+                  if (snapshot.weakestOpening != null)
+                    _MobileInsightCard(
+                      title: 'Zayif halka',
+                      body:
+                          '${snapshot.weakestOpening!.eco} ${snapshot.weakestOpening!.openingName} • ${snapshot.weakestOpening!.gamesCount} oyun • CPL ${snapshot.weakestOpening!.averageCentipawnLoss.toStringAsFixed(0)}',
+                    ),
+                  if (snapshot.weakestOpening != null)
+                    const SizedBox(height: 10),
+                  const SizedBox(height: 14),
                   ...snapshot.topOpenings.take(3).map(
                         (entry) => Padding(
                           padding: const EdgeInsets.only(bottom: 8),
@@ -1638,6 +1669,12 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                     ],
                   ),
                   const SizedBox(height: 14),
+                  _MobileInsightCard(
+                    title: 'Plan omurgasi',
+                    body:
+                        '${plan.primaryFocus} • ${plan.totalMinutes} dk • ${plan.sessions.length} seans',
+                  ),
+                  const SizedBox(height: 14),
                   ...plan.sessions.take(3).map(
                         (session) => Padding(
                           padding: const EdgeInsets.only(bottom: 8),
@@ -1710,6 +1747,11 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                     ],
                   ),
                   const SizedBox(height: 14),
+                  _MobileInsightCard(
+                    title: 'Sonraki adim',
+                    body: report.nextStep,
+                  ),
+                  const SizedBox(height: 14),
                   ...report.summaryPoints.take(3).map(
                         (item) => Padding(
                           padding: const EdgeInsets.only(bottom: 8),
@@ -1745,17 +1787,45 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                 );
               }
               return Column(
-                children: games.take(4).map((game) {
-                  return Padding(
-                    padding: const EdgeInsets.only(bottom: 10),
-                    child: _MobileListTile(
-                      title: game.localizedTitle,
-                      subtitle: game.opening?.localizedDisplayName ??
-                          'Acilis tespit edilmedi',
-                      trailing: 'Ac',
-                    ),
-                  );
-                }).toList(),
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: <Widget>[
+                      _ShellStatusChip(
+                        label: 'Toplam',
+                        value: '${games.length}',
+                      ),
+                      _ShellStatusChip(
+                        label: 'Analizli',
+                        value:
+                            '${games.where((game) => game.summary != null).length}',
+                      ),
+                      _ShellStatusChip(
+                        label: 'Son acilis',
+                        value: games.first.opening?.eco ?? '-',
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 14),
+                  ...games.take(4).map((game) {
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 10),
+                      child: _MobileListTile(
+                        title: game.localizedTitle,
+                        subtitle: [
+                          game.opening?.localizedDisplayName ??
+                              'Acilis tespit edilmedi',
+                          _formatTimestamp(game.createdAt ?? DateTime.now())
+                              .split(' • ')
+                              .first,
+                        ].join(' • '),
+                        trailing: game.summary == null ? 'Bekliyor' : 'Hazir',
+                      ),
+                    );
+                  }),
+                ],
               );
             },
             loading: () => const LinearProgressIndicator(),
