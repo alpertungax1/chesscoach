@@ -291,7 +291,8 @@ class AnalysisController extends StateNotifier<AnalysisState> {
       if (normalizedUsername.isEmpty) {
         state = state.copyWith(
           isLoading: false,
-          importMessage: 'Kullanici adi bos oldugu icin Lichess ice aktarma atlandi.',
+          importMessage:
+              'Kullanici adi bos oldugu icin Lichess ice aktarma atlandi.',
           clearError: true,
         );
         return 0;
@@ -300,6 +301,10 @@ class AnalysisController extends StateNotifier<AnalysisState> {
           toDate != null ||
           ratedOnly ||
           timeClasses.isNotEmpty;
+      await repository.saveCloudImportPreferences(
+        lichessUsername: normalizedUsername,
+        lichessMaxGames: maxGames.clamp(1, 100),
+      );
       final useCursorSync = !filtersActive;
       final previousCursorMs = useCursorSync
           ? await repository.remoteImportCursorMs(
@@ -377,6 +382,10 @@ class AnalysisController extends StateNotifier<AnalysisState> {
           toDate != null ||
           ratedOnly ||
           timeClasses.isNotEmpty;
+      await repository.saveCloudImportPreferences(
+        chessComUsername: normalizedUsername,
+        chessComMaxGames: maxGames.clamp(1, 100),
+      );
       final useCursorSync = !filtersActive;
       final previousCursorMs = useCursorSync
           ? await repository.remoteImportCursorMs(
@@ -443,6 +452,15 @@ class AnalysisController extends StateNotifier<AnalysisState> {
     var lichessImported = 0;
     var chessComImported = 0;
     final notes = <String>[];
+    if (normalizedLichess.isNotEmpty || normalizedChessCom.isNotEmpty) {
+      await repository.saveCloudImportPreferences(
+        lichessUsername: normalizedLichess.isEmpty ? null : normalizedLichess,
+        chessComUsername:
+            normalizedChessCom.isEmpty ? null : normalizedChessCom,
+        lichessMaxGames: normalizedLichessMaxGames,
+        chessComMaxGames: normalizedChessComMaxGames,
+      );
+    }
 
     if (normalizedLichess.isNotEmpty) {
       try {
@@ -473,6 +491,20 @@ class AnalysisController extends StateNotifier<AnalysisState> {
       chessComImported: chessComImported,
       notes: notes,
       summary: summary,
+    );
+  }
+
+  Future<CloudImportPreferences> loadCloudImportPreferences() {
+    return repository.loadCloudImportPreferences();
+  }
+
+  Future<SmartCloudSyncResult> runSmartCloudSyncWithSavedPreferences() async {
+    final prefs = await loadCloudImportPreferences();
+    return runSmartCloudSync(
+      lichessUsername: prefs.lichessUsername ?? '',
+      chessComUsername: prefs.chessComUsername ?? '',
+      lichessMaxGames: prefs.lichessMaxGames,
+      chessComMaxGames: prefs.chessComMaxGames,
     );
   }
 

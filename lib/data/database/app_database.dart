@@ -125,6 +125,38 @@ class AppDatabase {
           'ALTER TABLE app_session ADD COLUMN mobile_engine_path TEXT',
         );
       }
+      final hasLichessUsername = sessionColumns.any(
+        (row) => row['name'] == 'lichess_username',
+      );
+      if (!hasLichessUsername) {
+        await _executor.runCustom(
+          'ALTER TABLE app_session ADD COLUMN lichess_username TEXT',
+        );
+      }
+      final hasChessComUsername = sessionColumns.any(
+        (row) => row['name'] == 'chesscom_username',
+      );
+      if (!hasChessComUsername) {
+        await _executor.runCustom(
+          'ALTER TABLE app_session ADD COLUMN chesscom_username TEXT',
+        );
+      }
+      final hasLichessMaxGames = sessionColumns.any(
+        (row) => row['name'] == 'lichess_max_games',
+      );
+      if (!hasLichessMaxGames) {
+        await _executor.runCustom(
+          'ALTER TABLE app_session ADD COLUMN lichess_max_games INTEGER NOT NULL DEFAULT 20',
+        );
+      }
+      final hasChessComMaxGames = sessionColumns.any(
+        (row) => row['name'] == 'chesscom_max_games',
+      );
+      if (!hasChessComMaxGames) {
+        await _executor.runCustom(
+          'ALTER TABLE app_session ADD COLUMN chesscom_max_games INTEGER NOT NULL DEFAULT 20',
+        );
+      }
 
       await _executor.runCustom('''
       CREATE TABLE IF NOT EXISTS games (
@@ -684,6 +716,98 @@ class AppDatabase {
       ''',
       <Object?>[
         normalized == null || normalized.isEmpty ? null : normalized,
+      ],
+    );
+  }
+
+  Future<
+      ({
+        String? lichessUsername,
+        String? chessComUsername,
+        int lichessMaxGames,
+        int chessComMaxGames,
+      })> cloudImportPreferences() async {
+    await init();
+    final rows = await _executor.runSelect(
+      '''
+      SELECT
+        lichess_username,
+        chesscom_username,
+        lichess_max_games,
+        chesscom_max_games
+      FROM app_session
+      WHERE id = 1
+      LIMIT 1
+      ''',
+      const <Object?>[],
+    );
+    if (rows.isEmpty) {
+      return (
+        lichessUsername: null,
+        chessComUsername: null,
+        lichessMaxGames: 20,
+        chessComMaxGames: 20,
+      );
+    }
+    final row = rows.first;
+    final lichessUsername = (row['lichess_username'] as String?)?.trim();
+    final chessComUsername = (row['chesscom_username'] as String?)?.trim();
+    final lichessMax = (row['lichess_max_games'] as int?) ?? 20;
+    final chessComMax = (row['chesscom_max_games'] as int?) ?? 20;
+    return (
+      lichessUsername: (lichessUsername == null || lichessUsername.isEmpty)
+          ? null
+          : lichessUsername,
+      chessComUsername: (chessComUsername == null || chessComUsername.isEmpty)
+          ? null
+          : chessComUsername,
+      lichessMaxGames: lichessMax.clamp(1, 100),
+      chessComMaxGames: chessComMax.clamp(1, 100),
+    );
+  }
+
+  Future<void> setCloudImportPreferences({
+    String? lichessUsername,
+    String? chessComUsername,
+    int? lichessMaxGames,
+    int? chessComMaxGames,
+  }) async {
+    await init();
+    final current = await cloudImportPreferences();
+    final nextLichessUsername =
+        (lichessUsername ?? current.lichessUsername)?.trim();
+    final nextChessComUsername =
+        (chessComUsername ?? current.chessComUsername)?.trim();
+    final nextLichessMax =
+        (lichessMaxGames ?? current.lichessMaxGames).clamp(1, 100);
+    final nextChessComMax =
+        (chessComMaxGames ?? current.chessComMaxGames).clamp(1, 100);
+
+    await _executor.runCustom(
+      '''
+      INSERT INTO app_session (
+        id,
+        lichess_username,
+        chesscom_username,
+        lichess_max_games,
+        chesscom_max_games
+      )
+      VALUES (1, ?, ?, ?, ?)
+      ON CONFLICT(id) DO UPDATE SET
+        lichess_username = excluded.lichess_username,
+        chesscom_username = excluded.chesscom_username,
+        lichess_max_games = excluded.lichess_max_games,
+        chesscom_max_games = excluded.chesscom_max_games
+      ''',
+      <Object?>[
+        nextLichessUsername == null || nextLichessUsername.isEmpty
+            ? null
+            : nextLichessUsername,
+        nextChessComUsername == null || nextChessComUsername.isEmpty
+            ? null
+            : nextChessComUsername,
+        nextLichessMax,
+        nextChessComMax,
       ],
     );
   }

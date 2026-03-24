@@ -28,6 +28,13 @@ abstract class AnalysisRepository {
     required String username,
     required int cursorMs,
   });
+  Future<CloudImportPreferences> loadCloudImportPreferences();
+  Future<void> saveCloudImportPreferences({
+    String? lichessUsername,
+    String? chessComUsername,
+    int? lichessMaxGames,
+    int? chessComMaxGames,
+  });
 }
 
 class DriftAnalysisRepository implements AnalysisRepository {
@@ -105,4 +112,44 @@ class DriftAnalysisRepository implements AnalysisRepository {
       cursorMs: cursorMs,
     );
   }
+
+  @override
+  Future<CloudImportPreferences> loadCloudImportPreferences() async {
+    final prefs = await _database.cloudImportPreferences();
+    return CloudImportPreferences(
+      lichessUsername: prefs.lichessUsername,
+      chessComUsername: prefs.chessComUsername,
+      lichessMaxGames: prefs.lichessMaxGames,
+      chessComMaxGames: prefs.chessComMaxGames,
+    );
+  }
+
+  @override
+  Future<void> saveCloudImportPreferences({
+    String? lichessUsername,
+    String? chessComUsername,
+    int? lichessMaxGames,
+    int? chessComMaxGames,
+  }) {
+    return _database.setCloudImportPreferences(
+      lichessUsername: lichessUsername,
+      chessComUsername: chessComUsername,
+      lichessMaxGames: lichessMaxGames,
+      chessComMaxGames: chessComMaxGames,
+    );
+  }
+}
+
+class CloudImportPreferences {
+  const CloudImportPreferences({
+    required this.lichessUsername,
+    required this.chessComUsername,
+    required this.lichessMaxGames,
+    required this.chessComMaxGames,
+  });
+
+  final String? lichessUsername;
+  final String? chessComUsername;
+  final int lichessMaxGames;
+  final int chessComMaxGames;
 }

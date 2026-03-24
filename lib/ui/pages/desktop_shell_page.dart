@@ -5282,6 +5282,12 @@ class _LibraryWorkspaceState extends ConsumerState<_LibraryWorkspace> {
   bool _protectSystem = true;
 
   @override
+  void initState() {
+    super.initState();
+    Future<void>.microtask(_loadCloudDefaults);
+  }
+
+  @override
   void dispose() {
     _usernameController.dispose();
     _countController.dispose();
@@ -5292,6 +5298,24 @@ class _LibraryWorkspaceState extends ConsumerState<_LibraryWorkspace> {
     _chessComFromDateController.dispose();
     _chessComToDateController.dispose();
     super.dispose();
+  }
+
+  Future<void> _loadCloudDefaults() async {
+    final defaults =
+        await ref.read(analysisProvider.notifier).loadCloudImportPreferences();
+    if (!mounted) {
+      return;
+    }
+    setState(() {
+      if (_usernameController.text.trim().isEmpty) {
+        _usernameController.text = defaults.lichessUsername ?? '';
+      }
+      if (_chessComUsernameController.text.trim().isEmpty) {
+        _chessComUsernameController.text = defaults.chessComUsername ?? '';
+      }
+      _countController.text = defaults.lichessMaxGames.toString();
+      _chessComCountController.text = defaults.chessComMaxGames.toString();
+    });
   }
 
   Future<void> _runLichessImport() async {
@@ -5388,7 +5412,8 @@ class _LibraryWorkspaceState extends ConsumerState<_LibraryWorkspace> {
     }
 
     final lichessMax = int.tryParse(_countController.text.trim()) ?? 20;
-    final chessComMax = int.tryParse(_chessComCountController.text.trim()) ?? 20;
+    final chessComMax =
+        int.tryParse(_chessComCountController.text.trim()) ?? 20;
 
     setState(() {
       _isImporting = true;
@@ -5406,8 +5431,44 @@ class _LibraryWorkspaceState extends ConsumerState<_LibraryWorkspace> {
     if (!mounted) {
       return;
     }
-    final detail =
-        result.notes.isEmpty ? '' : ' ${result.notes.join(' | ')}';
+    final detail = result.notes.isEmpty ? '' : ' ${result.notes.join(' | ')}';
+    setState(() {
+      _isImporting = false;
+      _isChessComImporting = false;
+      _tabIndex = 0;
+      _importMessage = '${result.summary}.$detail';
+      _chessComImportMessage = '${result.summary}.$detail';
+    });
+  }
+
+  Future<void> _runSmartCloudImportFromSaved() async {
+    final controller = ref.read(analysisProvider.notifier);
+    final defaults = await controller.loadCloudImportPreferences();
+    final hasUsernames = (defaults.lichessUsername?.isNotEmpty ?? false) ||
+        (defaults.chessComUsername?.isNotEmpty ?? false);
+    if (!hasUsernames) {
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _importMessage =
+            'Kayitli kullanici adi yok. Once Akilli senkron ile hesaplari kaydedin.';
+      });
+      return;
+    }
+
+    setState(() {
+      _isImporting = true;
+      _isChessComImporting = true;
+      _importMessage = null;
+      _chessComImportMessage = null;
+    });
+
+    final result = await controller.runSmartCloudSyncWithSavedPreferences();
+    if (!mounted) {
+      return;
+    }
+    final detail = result.notes.isEmpty ? '' : ' ${result.notes.join(' | ')}';
     setState(() {
       _isImporting = false;
       _isChessComImporting = false;
@@ -5626,6 +5687,19 @@ class _LibraryWorkspaceState extends ConsumerState<_LibraryWorkspace> {
                               ],
                             ),
                           ),
+                          Button(
+                            onPressed: (_isImporting || _isChessComImporting)
+                                ? null
+                                : _runSmartCloudImportFromSaved,
+                            child: const Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(FluentIcons.history, size: 14),
+                                SizedBox(width: 8),
+                                Text('Hizli tekrar'),
+                              ],
+                            ),
+                          ),
                         ],
                       ),
                       const SizedBox(height: 10),
@@ -5760,6 +5834,19 @@ class _LibraryWorkspaceState extends ConsumerState<_LibraryWorkspace> {
                                 Icon(FluentIcons.sync_status, size: 14),
                                 SizedBox(width: 8),
                                 Text('Akilli senkron'),
+                              ],
+                            ),
+                          ),
+                          Button(
+                            onPressed: (_isImporting || _isChessComImporting)
+                                ? null
+                                : _runSmartCloudImportFromSaved,
+                            child: const Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(FluentIcons.history, size: 14),
+                                SizedBox(width: 8),
+                                Text('Hizli tekrar'),
                               ],
                             ),
                           ),

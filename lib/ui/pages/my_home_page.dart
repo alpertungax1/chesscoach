@@ -2391,6 +2391,16 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                       },
                     ),
                     _MobileActionPill(
+                      label: 'Hizli tekrar',
+                      icon: Icons.history_toggle_off_rounded,
+                      onTap: () async {
+                        await _runSmartCloudSyncFromSaved(
+                          context,
+                          controller: controller,
+                        );
+                      },
+                    ),
+                    _MobileActionPill(
                       label: 'Lichess ice aktar',
                       icon: Icons.cloud_download_rounded,
                       onTap: () async {
@@ -2705,7 +2715,8 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                               icon: Icons.auto_graph_rounded,
                               filled: true,
                               onTap: () => setState(
-                                () => _mobileSection = _MobileShellSection.batch,
+                                () =>
+                                    _mobileSection = _MobileShellSection.batch,
                               ),
                             ),
                           ],
@@ -4345,6 +4356,16 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                 },
               ),
               _MobileActionPill(
+                label: 'Hizli tekrar',
+                icon: Icons.history_toggle_off_rounded,
+                onTap: () async {
+                  await _runSmartCloudSyncFromSaved(
+                    context,
+                    controller: controller,
+                  );
+                },
+              ),
+              _MobileActionPill(
                 label: 'Lichess',
                 icon: Icons.cloud_download_rounded,
                 onTap: () async {
@@ -4637,9 +4658,19 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
     BuildContext context, {
     required AnalysisController controller,
   }) async {
-    final lichessController = TextEditingController();
-    final chessComController = TextEditingController();
-    final countController = TextEditingController(text: '20');
+    final defaults = await controller.loadCloudImportPreferences();
+    if (!context.mounted) {
+      return;
+    }
+    final lichessController = TextEditingController(
+      text: defaults.lichessUsername ?? '',
+    );
+    final chessComController = TextEditingController(
+      text: defaults.chessComUsername ?? '',
+    );
+    final countController = TextEditingController(
+      text: defaults.lichessMaxGames.toString(),
+    );
     try {
       final request = await showDialog<_SmartCloudImportRequest>(
         context: context,
@@ -4692,7 +4723,8 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                             Navigator.of(dialogContext).pop(
                               _SmartCloudImportRequest(
                                 lichessUsername: lichessController.text.trim(),
-                                chessComUsername: chessComController.text.trim(),
+                                chessComUsername:
+                                    chessComController.text.trim(),
                                 maxGames: (int.tryParse(
                                           countController.text.trim(),
                                         ) ??
@@ -4735,6 +4767,30 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
       chessComController.dispose();
       countController.dispose();
     }
+  }
+
+  Future<void> _runSmartCloudSyncFromSaved(
+    BuildContext context, {
+    required AnalysisController controller,
+  }) async {
+    final defaults = await controller.loadCloudImportPreferences();
+    final result = await controller.runSmartCloudSyncWithSavedPreferences();
+    if (!context.mounted) {
+      return;
+    }
+    setState(() => _mobileGamesSource = _MobileGamesSource.local);
+    final hasUsernames = (defaults.lichessUsername?.isNotEmpty ?? false) ||
+        (defaults.chessComUsername?.isNotEmpty ?? false);
+    final detail = result.notes.isEmpty ? '' : '\n${result.notes.join('\n')}';
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          hasUsernames
+              ? '${result.summary}$detail'
+              : 'Kayitli kullanici adi yok. Once Akilli senkron ile hesaplari girin.',
+        ),
+      ),
+    );
   }
 }
 
