@@ -9,6 +9,7 @@ import 'package:chesscoach/application/providers.dart';
 import 'package:chesscoach/application/state/analysis_state.dart';
 import 'package:chesscoach/domain/models/analysis_models.dart';
 import 'package:chesscoach/ui/board_piece_assets.dart';
+import 'package:chesscoach/ui/notation_utils.dart';
 import 'package:chesscoach/ui/pages/my_home_page.dart';
 
 enum _MobileAnalysisTab { notation, notes, report, coach, archive }
@@ -244,6 +245,9 @@ class _MobileAnalysisPageState extends ConsumerState<MobileAnalysisPage> {
         : 'Hamle ${_formatHamleValue(state.currentPly)}  ${state.selectedMove!.san}';
     final selectedMoveCopyValue =
         state.selectedMove == null ? state.currentFen : state.selectedMove!.san;
+    final canSaveManualGame = game != null &&
+        game.id == null &&
+        (game.moves.isNotEmpty || state.manualLine.isNotEmpty);
     final scheme = Theme.of(context).colorScheme;
 
     return Scaffold(
@@ -320,7 +324,7 @@ class _MobileAnalysisPageState extends ConsumerState<MobileAnalysisPage> {
           ],
         ),
         actions: <Widget>[
-          if (state.manualLine.isNotEmpty) ...<Widget>[
+          if (canSaveManualGame) ...<Widget>[
             IconButton(
               tooltip: 'Oyunu kaydet',
               onPressed: () async {
@@ -2153,7 +2157,7 @@ class _MoveCell extends StatelessWidget {
         child: Row(
           children: <Widget>[
             Text(
-              '${_formatHamleValue(move.ply)}.',
+              move.whiteMove ? '${_formatHamleValue(move.ply)}.' : '...',
               style: TextStyle(
                 color: selected ? scheme.primary : scheme.onSurfaceVariant,
                 fontSize: 10,
@@ -2870,10 +2874,7 @@ MoveAnnotation? _annotationForPly(List<MoveAnnotation> annotations, int ply) {
 }
 
 String _formatHamleValue(int ply) {
-  if (ply <= 0) {
-    return '-';
-  }
-  return '${((ply + 1) ~/ 2)}';
+  return formatMoveNumberValue(ply);
 }
 
 String _variationPreview(String fen, List<String> principalVariation) {
@@ -2883,20 +2884,35 @@ String _variationPreview(String fen, List<String> principalVariation) {
 
   try {
     Position position = Chess.fromSetup(Setup.parseFen(fen));
-    final buffer = <String>[];
+    final moves = <ParsedMove>[];
+    var ply = position.turn == Side.white
+        ? ((position.fullmoves - 1) * 2) + 1
+        : (position.fullmoves * 2);
     for (final uci in principalVariation.take(4)) {
       final move = NormalMove.fromUci(uci);
       if (!position.isLegal(move)) {
-        buffer.add(uci);
         continue;
       }
       final (nextPosition, san) = position.makeSan(move);
-      buffer.add(san);
+      moves.add(
+        ParsedMove(
+          ply: ply,
+          san: san,
+          uci: uci,
+          fenBefore: position.fen,
+          fenAfter: nextPosition.fen,
+          whiteMove: position.turn == Side.white,
+        ),
+      );
       position = nextPosition;
+      ply += 1;
     }
-    return buffer.join('  ');
+    if (moves.isEmpty) {
+      return principalVariation.take(4).join(' ');
+    }
+    return formatNotationLine(moves, maxPairs: 2);
   } catch (_) {
-    return principalVariation.take(4).join('  ');
+    return principalVariation.take(4).join(' ');
   }
 }
 

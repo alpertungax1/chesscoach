@@ -18,6 +18,7 @@ import 'package:chesscoach/domain/services/opening_service.dart';
 import 'package:chesscoach/domain/services/pgn_service.dart';
 import 'package:chesscoach/engine/chess_engine.dart';
 import 'package:chesscoach/engine/desktop_stockfish.dart';
+import 'package:chesscoach/ui/notation_utils.dart';
 import 'package:chesscoach/ui/platform/platform_utils.dart';
 
 class AnalysisController extends StateNotifier<AnalysisState> {
@@ -395,14 +396,14 @@ class AnalysisController extends StateNotifier<AnalysisState> {
 
   Future<void> analyzeCurrentGame({int depth = 18, int multiPv = 3}) async {
     var game = state.game;
-    if ((game == null || game.moves.isEmpty) && state.manualLine.isNotEmpty) {
-      game = _buildStoredGameFromManualLine();
+    final shouldKeepAnalysisEphemeral =
+        state.manualLine.isNotEmpty || _isUnsavedManualGame(game);
+    if (state.manualLine.isNotEmpty || (game == null || game.moves.isEmpty)) {
+      game = _buildSavableGameFromCurrentState();
       if (game != null) {
         state = state.copyWith(
           game: game,
           currentPly: 0,
-          manualLine: const <ParsedMove>[],
-          currentManualPly: 0,
           analyses: const <PositionAnalysis>[],
           annotations: const <MoveAnnotation>[],
           summary: null,
@@ -422,6 +423,7 @@ class AnalysisController extends StateNotifier<AnalysisState> {
       multiPv: effectiveMultiPv,
       batchCurrentGame: 1,
       batchTotalGames: 1,
+      persistResult: !shouldKeepAnalysisEphemeral,
     );
   }
 
@@ -520,6 +522,7 @@ class AnalysisController extends StateNotifier<AnalysisState> {
     required int multiPv,
     required int batchCurrentGame,
     required int batchTotalGames,
+    bool persistResult = true,
     bool preserveProgress = false,
     bool protectSystem = false,
   }) async {
@@ -608,19 +611,21 @@ class AnalysisController extends StateNotifier<AnalysisState> {
         opening: game.opening,
       );
 
-      if (game.id == null) {
+      if (persistResult && game.id == null) {
         final id = await repository.saveGame(game);
         game = game.copyWith(id: id);
       }
 
-      await repository.saveAnalysisBundle(
-        gameId: game.id!,
-        moves: game.moves,
-        analyses: analyses,
-        annotations: annotations,
-        summary: summary,
-      );
-      await onLibraryChanged();
+      if (persistResult) {
+        await repository.saveAnalysisBundle(
+          gameId: game.id!,
+          moves: game.moves,
+          analyses: analyses,
+          annotations: annotations,
+          summary: summary,
+        );
+        await onLibraryChanged();
+      }
 
       if (!_isActiveRun(runId)) {
         return;
@@ -898,7 +903,7 @@ class AnalysisController extends StateNotifier<AnalysisState> {
     String? gameNote,
     String result = '*',
   }) async {
-    final built = _buildStoredGameFromManualLine(
+    final built = _buildSavableGameFromCurrentState(
       whitePlayer: whitePlayer,
       blackPlayer: blackPlayer,
       eventName: eventName,
@@ -917,15 +922,23 @@ class AnalysisController extends StateNotifier<AnalysisState> {
     );
     final enriched = built.copyWith(opening: opening);
     final id = await repository.saveGame(enriched);
+    if (state.summary != null &&
+        state.analyses.length == enriched.moves.length &&
+        state.analyses.isNotEmpty) {
+      await repository.saveAnalysisBundle(
+        gameId: id,
+        moves: enriched.moves,
+        analyses: state.analyses,
+        annotations: state.annotations,
+        summary: state.summary!,
+      );
+    }
     await onLibraryChanged();
     state = state.copyWith(
-      game: enriched.copyWith(id: id),
+      game: enriched.copyWith(id: id, summary: state.summary),
       currentPly: 0,
       manualLine: const <ParsedMove>[],
       currentManualPly: 0,
-      analyses: const <PositionAnalysis>[],
-      annotations: const <MoveAnnotation>[],
-      summary: null,
       importMessage: 'Manuel oyun kutuphaneye eklendi.',
       clearError: true,
       clearAnalysisProgress: true,
@@ -1114,7 +1127,28 @@ class AnalysisController extends StateNotifier<AnalysisState> {
     return error.toString();
   }
 
-  StoredGame? _buildStoredGameFromManualLine({
+  bool _isUnsavedManualGame(StoredGame? game) {
+    if (game == null || game.id != null || game.moves.isEmpty) {
+      return false;
+    }
+    return (game.headers['Event'] ?? '').contains('Manuel');
+  }
+
+  List<ParsedMove> _currentSavableMoves() {
+    if (state.manualLine.isEmpty) {
+      return List<ParsedMove>.from(state.game?.moves ?? const <ParsedMove>[]);
+    }
+
+    final baseGame = state.game;
+    final baseMoves = <ParsedMove>[];
+    if (baseGame != null && baseGame.moves.isNotEmpty && state.currentPly > 0) {
+      baseMoves.addAll(baseGame.moves.take(state.currentPly));
+    }
+    baseMoves.addAll(state.manualLine);
+    return baseMoves;
+  }
+
+  StoredGame? _buildSavableGameFromCurrentState({
     String? whitePlayer,
     String? blackPlayer,
     String? eventName,
@@ -1125,7 +1159,8 @@ class AnalysisController extends StateNotifier<AnalysisState> {
     String? gameNote,
     String result = '*',
   }) {
-    if (state.manualLine.isEmpty) {
+    final savableMoves = _currentSavableMoves();
+    if (savableMoves.isEmpty) {
       return null;
     }
     final baseHeaders = state.game?.headers ?? const <String, String>{};
@@ -1173,18 +1208,23 @@ class AnalysisController extends StateNotifier<AnalysisState> {
     if (resolvedGameNote.isNotEmpty) {
       headers['ChessCoachNote'] = resolvedGameNote;
     }
+    final baseFen = baseHeaders['FEN']?.trim();
+    if (baseFen != null && baseFen.isNotEmpty) {
+      headers['FEN'] = baseFen;
+      headers['SetUp'] = '1';
+    }
     final title = '$resolvedWhite - $resolvedBlack';
     final pgn = _buildManualPgn(
       headers,
-      state.manualLine,
+      savableMoves,
       result,
       gameNote: resolvedGameNote,
     );
     return StoredGame(
-      id: state.game?.id,
+      id: state.manualLine.isEmpty ? state.game?.id : null,
       title: title,
       pgn: pgn,
-      moves: List<ParsedMove>.from(state.manualLine),
+      moves: savableMoves,
       headers: headers,
       result: result,
       createdAt: state.game?.createdAt ?? DateTime.now(),
@@ -1207,17 +1247,9 @@ class AnalysisController extends StateNotifier<AnalysisState> {
           gameNote.replaceAll('{', '(').replaceAll('}', ')').trim();
       buffer.writeln('{$sanitizedNote}');
     }
-    for (var index = 0; index < moves.length; index++) {
-      final move = moves[index];
-      if (move.whiteMove) {
-        buffer.write('${((move.ply + 1) ~/ 2)}. ');
-      }
-      buffer.write(move.san);
-      if (index < moves.length - 1) {
-        buffer.write(' ');
-      }
-    }
-    if (moves.isNotEmpty) {
+    final notation = formatNotationLine(moves);
+    if (notation.isNotEmpty) {
+      buffer.write(notation);
       buffer.write(' ');
     }
     buffer.write(result);

@@ -14,6 +14,7 @@ import 'package:chesscoach/application/state/analysis_state.dart';
 import 'package:chesscoach/domain/models/analysis_models.dart';
 import 'package:chesscoach/engine/stockfish_locator.dart';
 import 'package:chesscoach/ui/board_piece_assets.dart';
+import 'package:chesscoach/ui/notation_utils.dart';
 import 'package:chesscoach/ui/pages/analysis_page.dart';
 
 enum _ShellSection {
@@ -3157,16 +3158,35 @@ class _PuzzleWorkspaceState extends ConsumerState<_PuzzleWorkspace> {
 
     try {
       Position position = Chess.fromSetup(Setup.parseFen(fen));
-      final moves = <String>[];
+      final rows = <({int moveNumber, String? whiteSan, String? blackSan})>[];
       for (final uci in variation) {
         final move = NormalMove.fromUci(uci);
         final moveNumber = position.fullmoves;
         final whiteToMove = position.turn == Side.white;
         final (nextPosition, san) = position.makeSan(move);
-        moves.add(whiteToMove ? '$moveNumber. $san' : '$moveNumber... $san');
+        if (whiteToMove) {
+          rows.add((moveNumber: moveNumber, whiteSan: san, blackSan: null));
+        } else if (rows.isNotEmpty && rows.last.moveNumber == moveNumber) {
+          final last = rows.removeLast();
+          rows.add((
+            moveNumber: last.moveNumber,
+            whiteSan: last.whiteSan,
+            blackSan: san,
+          ));
+        } else {
+          rows.add((moveNumber: moveNumber, whiteSan: null, blackSan: san));
+        }
         position = nextPosition;
       }
-      return moves.join('   ');
+      return rows
+          .map(
+            (row) => formatNotationPair(
+              moveNumber: row.moveNumber,
+              whiteSan: row.whiteSan,
+              blackSan: row.blackSan,
+            ),
+          )
+          .join(' ');
     } catch (_) {
       return variation.join('  ');
     }
@@ -7321,12 +7341,9 @@ class _NoteRow extends StatelessWidget {
   }
 }
 
-int _moveStepFromPly(int ply) => ((ply + 1) ~/ 2);
+String _formatMoveStepValue(int ply) => formatMoveNumberValue(ply);
 
-String _formatMoveStepValue(int ply) =>
-    ply <= 0 ? '-' : '${_moveStepFromPly(ply)}';
-
-String _formatMoveStepReference(int ply) => '${_moveStepFromPly(ply)}. hamlede';
+String _formatMoveStepReference(int ply) => formatMoveReference(ply);
 
 String _humanizeMoveText(String text) {
   return text.replaceAllMapped(
@@ -7339,7 +7356,7 @@ String _humanizeMoveText(String text) {
       if (ply == null) {
         return match.group(0) ?? '';
       }
-      return '${_moveStepFromPly(ply)}. hamlede';
+      return formatMoveReference(ply);
     },
   );
 }

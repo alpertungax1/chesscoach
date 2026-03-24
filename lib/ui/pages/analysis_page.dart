@@ -11,6 +11,7 @@ import 'package:chesscoach/application/providers.dart';
 import 'package:chesscoach/application/state/analysis_state.dart';
 import 'package:chesscoach/domain/models/analysis_models.dart';
 import 'package:chesscoach/ui/board_piece_assets.dart';
+import 'package:chesscoach/ui/notation_utils.dart';
 
 enum _SeverityFilter { all, blunder, mistake, inaccuracy }
 
@@ -269,6 +270,9 @@ class _AnalysisPageState extends ConsumerState<AnalysisPage> {
     final selectedAnnotation = state.currentPly > 0
         ? _annotationForPly(state.annotations, state.currentPly)
         : null;
+    final canSaveManualGame = game != null &&
+        game.id == null &&
+        (game.moves.isNotEmpty || state.manualLine.isNotEmpty);
 
     return ScaffoldPage(
       header: PageHeader(
@@ -310,7 +314,7 @@ class _AnalysisPageState extends ConsumerState<AnalysisPage> {
             CommandBarButton(
               icon: const Icon(FluentIcons.save),
               label: const Text('Oyunu kaydet'),
-              onPressed: state.manualLine.isEmpty
+              onPressed: !canSaveManualGame
                   ? null
                   : () async {
                       final metadata = await _showManualGameMetadataDialog(
@@ -2204,7 +2208,7 @@ class _AnalysisDesktopLayout extends StatelessWidget {
           SizedBox(
             width: 28,
             child: Text(
-              '${row.moveNumber}',
+              '${row.moveNumber}.',
               style: FluentTheme.of(context).typography.caption?.copyWith(
                     color: const Color(0xFF6D6248),
                     fontWeight: FontWeight.w700,
@@ -2275,12 +2279,11 @@ class _AnalysisDesktopLayout extends StatelessWidget {
         final variationText = variationRows.isEmpty
             ? line.principalVariation.join(' ')
             : variationRows.take(2).map((row) {
-                final buffer = StringBuffer('${row.moveNumber}. ');
-                buffer.write(row.whiteSan ?? '...');
-                if (row.blackSan != null) {
-                  buffer.write(' ${row.blackSan!}');
-                }
-                return buffer.toString();
+                return formatNotationPair(
+                  moveNumber: row.moveNumber,
+                  whiteSan: row.whiteSan,
+                  blackSan: row.blackSan,
+                );
               }).join('   ');
 
         return Container(
@@ -3441,12 +3444,9 @@ Color _severityColor(AnnotationSeverity severity) {
   }
 }
 
-int _moveStepFromPly(int ply) => ((ply + 1) ~/ 2);
+String _formatMoveStepValue(int ply) => formatMoveNumberValue(ply);
 
-String _formatMoveStepValue(int ply) =>
-    ply <= 0 ? '-' : '${_moveStepFromPly(ply)}';
-
-String _formatMoveStepReference(int ply) => '${_moveStepFromPly(ply)}. hamlede';
+String _formatMoveStepReference(int ply) => formatMoveReference(ply);
 
 String _humanizeMoveText(String text) {
   return text.replaceAllMapped(
@@ -3459,7 +3459,7 @@ String _humanizeMoveText(String text) {
       if (ply == null) {
         return match.group(0) ?? '';
       }
-      return '${_moveStepFromPly(ply)}. hamlede';
+      return formatMoveReference(ply);
     },
   );
 }
