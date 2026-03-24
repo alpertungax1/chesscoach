@@ -50,6 +50,18 @@ class _CloudImportRequest {
   final Set<String> timeClasses;
 }
 
+class _SmartCloudImportRequest {
+  const _SmartCloudImportRequest({
+    required this.lichessUsername,
+    required this.chessComUsername,
+    required this.maxGames,
+  });
+
+  final String lichessUsername;
+  final String chessComUsername;
+  final int maxGames;
+}
+
 class _ManualGameStartRequest {
   const _ManualGameStartRequest({
     required this.whitePlayer,
@@ -2368,6 +2380,17 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                       },
                     ),
                     _MobileActionPill(
+                      label: 'Akilli senkron',
+                      icon: Icons.sync_alt_rounded,
+                      filled: true,
+                      onTap: () async {
+                        await _showSmartCloudSyncDialog(
+                          context,
+                          controller: controller,
+                        );
+                      },
+                    ),
+                    _MobileActionPill(
                       label: 'Lichess ice aktar',
                       icon: Icons.cloud_download_rounded,
                       onTap: () async {
@@ -4311,6 +4334,17 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
             runSpacing: 8,
             children: <Widget>[
               _MobileActionPill(
+                label: 'Akilli senkron',
+                icon: Icons.sync_alt_rounded,
+                filled: true,
+                onTap: () async {
+                  await _showSmartCloudSyncDialog(
+                    context,
+                    controller: controller,
+                  );
+                },
+              ),
+              _MobileActionPill(
                 label: 'Lichess',
                 icon: Icons.cloud_download_rounded,
                 onTap: () async {
@@ -4595,6 +4629,130 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
       );
     } finally {
       usernameController.dispose();
+      countController.dispose();
+    }
+  }
+
+  Future<void> _showSmartCloudSyncDialog(
+    BuildContext context, {
+    required AnalysisController controller,
+  }) async {
+    final lichessController = TextEditingController();
+    final chessComController = TextEditingController();
+    final countController = TextEditingController(text: '20');
+    try {
+      final request = await showDialog<_SmartCloudImportRequest>(
+        context: context,
+        builder: (dialogContext) {
+          return StatefulBuilder(
+            builder: (dialogContext, setDialogState) {
+              final hasInput = lichessController.text.trim().isNotEmpty ||
+                  chessComController.text.trim().isNotEmpty;
+              return AlertDialog(
+                title: const Text('Akilli senkron'),
+                content: SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      TextField(
+                        controller: lichessController,
+                        onChanged: (_) => setDialogState(() {}),
+                        decoration: const InputDecoration(
+                          hintText: 'Lichess kullanici adi (opsiyonel)',
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      TextField(
+                        controller: chessComController,
+                        onChanged: (_) => setDialogState(() {}),
+                        decoration: const InputDecoration(
+                          hintText: 'Chess.com kullanici adi (opsiyonel)',
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      TextField(
+                        controller: countController,
+                        keyboardType: TextInputType.number,
+                        decoration: const InputDecoration(
+                          hintText: 'Kaynak basi oyun sayisi',
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                actions: <Widget>[
+                  TextButton(
+                    onPressed: () => Navigator.of(dialogContext).pop(),
+                    child: const Text('Iptal'),
+                  ),
+                  FilledButton(
+                    onPressed: hasInput
+                        ? () {
+                            Navigator.of(dialogContext).pop(
+                              _SmartCloudImportRequest(
+                                lichessUsername: lichessController.text.trim(),
+                                chessComUsername: chessComController.text.trim(),
+                                maxGames: (int.tryParse(
+                                          countController.text.trim(),
+                                        ) ??
+                                        20)
+                                    .clamp(1, 100),
+                              ),
+                            );
+                          }
+                        : null,
+                    child: const Text('Senkronu baslat'),
+                  ),
+                ],
+              );
+            },
+          );
+        },
+      );
+
+      if (!context.mounted || request == null) {
+        return;
+      }
+
+      var lichessImported = 0;
+      var chessComImported = 0;
+      final notes = <String>[];
+
+      if (request.lichessUsername.isNotEmpty) {
+        try {
+          lichessImported = await controller.importLichessGames(
+            username: request.lichessUsername,
+            maxGames: request.maxGames,
+          );
+        } catch (error) {
+          notes.add('Lichess: $error');
+        }
+      }
+      if (request.chessComUsername.isNotEmpty) {
+        try {
+          chessComImported = await controller.importChessComGames(
+            username: request.chessComUsername,
+            maxGames: request.maxGames,
+          );
+        } catch (error) {
+          notes.add('Chess.com: $error');
+        }
+      }
+
+      if (!context.mounted) {
+        return;
+      }
+      setState(() => _mobileGamesSource = _MobileGamesSource.local);
+      final summary =
+          'Akilli senkron tamamlandi. Lichess: $lichessImported, Chess.com: $chessComImported';
+      final detail = notes.isEmpty ? '' : '\n${notes.join('\n')}';
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('$summary$detail')),
+      );
+    } finally {
+      lichessController.dispose();
+      chessComController.dispose();
       countController.dispose();
     }
   }

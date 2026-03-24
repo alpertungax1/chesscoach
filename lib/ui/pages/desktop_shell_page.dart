@@ -5360,6 +5360,76 @@ class _LibraryWorkspaceState extends ConsumerState<_LibraryWorkspace> {
     }
   }
 
+  Future<void> _runSmartCloudImport() async {
+    final lichessUsername = _usernameController.text.trim();
+    final chessComUsername = _chessComUsernameController.text.trim();
+    if (lichessUsername.isEmpty && chessComUsername.isEmpty) {
+      return;
+    }
+
+    final lichessMax = int.tryParse(_countController.text.trim()) ?? 20;
+    final chessComMax = int.tryParse(_chessComCountController.text.trim()) ?? 20;
+    final lichessFromDate = _parseImportDate(_lichessFromDateController.text);
+    final lichessToDate = _parseImportDate(_lichessToDateController.text);
+    final chessFromDate = _parseImportDate(_chessComFromDateController.text);
+    final chessToDate = _parseImportDate(_chessComToDateController.text);
+
+    setState(() {
+      _isImporting = true;
+      _isChessComImporting = true;
+      _importMessage = null;
+      _chessComImportMessage = null;
+    });
+
+    var lichessImported = 0;
+    var chessComImported = 0;
+    final errors = <String>[];
+
+    if (lichessUsername.isNotEmpty) {
+      try {
+        lichessImported = await widget.onImportLichess(
+          lichessUsername,
+          lichessMax.clamp(1, 100),
+          fromDate: lichessFromDate,
+          toDate: lichessToDate,
+          ratedOnly: _lichessRatedOnly,
+          timeClasses: _lichessTimeClasses,
+        );
+      } catch (error) {
+        errors.add('Lichess: $error');
+      }
+    }
+
+    if (chessComUsername.isNotEmpty) {
+      try {
+        chessComImported = await widget.onImportChessCom(
+          chessComUsername,
+          chessComMax.clamp(1, 100),
+          fromDate: chessFromDate,
+          toDate: chessToDate,
+          ratedOnly: _chessComRatedOnly,
+          timeClasses: _chessComTimeClasses,
+        );
+      } catch (error) {
+        errors.add('Chess.com: $error');
+      }
+    }
+
+    if (!mounted) {
+      return;
+    }
+    final summary =
+        'Akilli senkron tamamlandi. Lichess: $lichessImported, Chess.com: $chessComImported.';
+    final detail = errors.isEmpty ? '' : ' ${errors.join(' | ')}';
+    setState(() {
+      _isImporting = false;
+      _isChessComImporting = false;
+      _tabIndex = 0;
+      _importMessage = '$summary$detail';
+      _chessComImportMessage = '$summary$detail';
+    });
+  }
+
   Future<void> _runBatchAnalysis(List<StoredGame> games) {
     return widget.onAnalyzeGames(
       games,
@@ -5556,6 +5626,19 @@ class _LibraryWorkspaceState extends ConsumerState<_LibraryWorkspace> {
                               ],
                             ),
                           ),
+                          Button(
+                            onPressed: (_isImporting || _isChessComImporting)
+                                ? null
+                                : _runSmartCloudImport,
+                            child: const Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(FluentIcons.sync_status, size: 14),
+                                SizedBox(width: 8),
+                                Text('Akilli senkron'),
+                              ],
+                            ),
+                          ),
                         ],
                       ),
                       const SizedBox(height: 10),
@@ -5677,6 +5760,19 @@ class _LibraryWorkspaceState extends ConsumerState<_LibraryWorkspace> {
                                   ),
                                 const SizedBox(width: 8),
                                 const Text('Chess.com ice aktar'),
+                              ],
+                            ),
+                          ),
+                          Button(
+                            onPressed: (_isImporting || _isChessComImporting)
+                                ? null
+                                : _runSmartCloudImport,
+                            child: const Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(FluentIcons.sync_status, size: 14),
+                                SizedBox(width: 8),
+                                Text('Akilli senkron'),
                               ],
                             ),
                           ),
