@@ -12,6 +12,7 @@ import 'package:chesscoach/data/repositories/analysis_repository.dart';
 import 'package:chesscoach/domain/models/analysis_models.dart';
 import 'package:chesscoach/domain/services/cbh_import_service.dart';
 import 'package:chesscoach/domain/services/chesscom_service.dart';
+import 'package:chesscoach/domain/services/cloud_eval_service.dart';
 import 'package:chesscoach/domain/services/coach_service.dart';
 import 'package:chesscoach/domain/services/lichess_service.dart';
 import 'package:chesscoach/domain/services/opening_service.dart';
@@ -29,6 +30,7 @@ class AnalysisController extends StateNotifier<AnalysisState> {
     required this.cbhImportService,
     required this.chessComService,
     required this.lichessService,
+    required this.cloudEvalService,
     required this.openingService,
     required this.coachService,
     required this.onLibraryChanged,
@@ -40,6 +42,7 @@ class AnalysisController extends StateNotifier<AnalysisState> {
   final CbhImportService cbhImportService;
   final ChessComService chessComService;
   final LichessService lichessService;
+  final CloudEvalService cloudEvalService;
   final OpeningService openingService;
   final CoachService coachService;
   final Future<void> Function() onLibraryChanged;
@@ -705,16 +708,8 @@ class AnalysisController extends StateNotifier<AnalysisState> {
       analysisTotalSteps: game.moves.length,
     );
     try {
-      await engine.start();
-      if (!_isActiveRun(runId)) {
-        return;
-      }
-      await engine.newGame();
-      if (!_isActiveRun(runId)) {
-        return;
-      }
-
       final analyses = <PositionAnalysis>[];
+      var enginePrepared = false;
       for (var index = 0; index < game.moves.length; index++) {
         if (!_isActiveRun(runId)) {
           return;
@@ -729,11 +724,33 @@ class AnalysisController extends StateNotifier<AnalysisState> {
           analysisCurrentStep: index,
           analysisTotalSteps: game.moves.length,
         );
-        await engine.setPosition(fen: move.fenBefore);
+        PositionAnalysis? analysis = await _tryCloudEval(
+          move.fenBefore,
+          depth: depth,
+          multiPv: multiPv,
+        );
         if (!_isActiveRun(runId)) {
           return;
         }
-        analyses.add(await engine.analyze(depth: depth, multiPv: multiPv));
+        if (analysis == null) {
+          if (!enginePrepared) {
+            await engine.start();
+            if (!_isActiveRun(runId)) {
+              return;
+            }
+            await engine.newGame();
+            if (!_isActiveRun(runId)) {
+              return;
+            }
+            enginePrepared = true;
+          }
+          await engine.setPosition(fen: move.fenBefore);
+          if (!_isActiveRun(runId)) {
+            return;
+          }
+          analysis = await engine.analyze(depth: depth, multiPv: multiPv);
+        }
+        analyses.add(analysis);
         if (!_isActiveRun(runId)) {
           return;
         }
@@ -905,6 +922,25 @@ class AnalysisController extends StateNotifier<AnalysisState> {
     return math.min(requestedMultiPv, 3);
   }
 
+  Future<PositionAnalysis?> _tryCloudEval(
+    String fen, {
+    required int depth,
+    required int multiPv,
+  }) async {
+    if (depth < 8) {
+      return null;
+    }
+    try {
+      return await cloudEvalService.fetch(
+        fen,
+        multiPv: multiPv,
+        minDepth: depth,
+      );
+    } catch (_) {
+      return null;
+    }
+  }
+
   List<StoredGame> _updateBatchGameInList(
       List<StoredGame> games, StoredGame game) {
     if (games.isEmpty) {
@@ -955,17 +991,24 @@ class AnalysisController extends StateNotifier<AnalysisState> {
       analysisTotalSteps: 1,
     );
     try {
-      await engine.start();
-      if (!_isActiveRun(runId)) {
-        return;
-      }
-      await engine.setPosition(fen: Chess.initial.fen);
-      if (!_isActiveRun(runId)) {
-        return;
-      }
       final depth = isMobilePlatform ? 6 : 18;
       final multiPv = isMobilePlatform ? 1 : 3;
-      final analysis = await engine.analyze(depth: depth, multiPv: multiPv);
+      PositionAnalysis? analysis = await _tryCloudEval(
+        Chess.initial.fen,
+        depth: depth,
+        multiPv: multiPv,
+      );
+      if (analysis == null) {
+        await engine.start();
+        if (!_isActiveRun(runId)) {
+          return;
+        }
+        await engine.setPosition(fen: Chess.initial.fen);
+        if (!_isActiveRun(runId)) {
+          return;
+        }
+        analysis = await engine.analyze(depth: depth, multiPv: multiPv);
+      }
       if (!_isActiveRun(runId)) {
         return;
       }
