@@ -3,6 +3,8 @@ import 'dart:io';
 
 class LichessService {
   const LichessService();
+  static DateTime _nextAllowedRequestAt =
+      DateTime.fromMillisecondsSinceEpoch(0);
 
   Future<List<LichessTopPlayer>> fetchTopPlayers({
     required String perfType,
@@ -70,6 +72,19 @@ class LichessService {
     required String username,
     required int maxGames,
   }) async {
+    final response = await fetchUserGames(
+      username: username,
+      maxGames: maxGames,
+    );
+    return response.pgns;
+  }
+
+  Future<LichessUserGamesResponse> fetchUserGames({
+    required String username,
+    required int maxGames,
+    int? sinceMs,
+    int? untilMs,
+  }) async {
     final trimmedUsername = username.trim();
     if (trimmedUsername.isEmpty) {
       throw const LichessImportException('Lichess kullanici adi bos olamaz.');
@@ -92,21 +107,46 @@ class LichessService {
           'pgnInJson': 'true',
           'clocks': 'false',
           'evals': 'false',
+          if (sinceMs != null && sinceMs > 0) 'since': '$sinceMs',
+          if (untilMs != null && untilMs > 0) 'until': '$untilMs',
         },
       );
 
-      final request = await client.getUrl(uri);
-      request.headers.set(HttpHeaders.acceptHeader, 'application/x-ndjson');
-      request.headers.set(
-        HttpHeaders.userAgentHeader,
-        'chesscoach/0.1 desktop import',
-      );
-      final response = await request.close();
-      final body = await response.transform(utf8.decoder).join();
+      HttpClientResponse? response;
+      String body = '';
+      LichessImportException? retryError;
 
-      if (response.statusCode == 429) {
+      for (var attempt = 0; attempt < 3; attempt++) {
+        await _waitForRateWindow();
+        final request = await client.getUrl(uri);
+        request.headers.set(
+          HttpHeaders.acceptHeader,
+          'application/x-ndjson',
+        );
+        request.headers.set(
+          HttpHeaders.userAgentHeader,
+          'chesscoach/0.1 desktop import',
+        );
+        response = await request.close();
+        body = await response.transform(utf8.decoder).join();
+
+        if (response.statusCode == 429) {
+          final wait = _retryAfter(response) ?? const Duration(minutes: 1);
+          _markRateLimited(wait);
+          retryError = LichessImportException(
+            'Lichess gecici olarak cok fazla istek algiladi. Yaklasik ${wait.inSeconds} saniye sonra tekrar deneyin.',
+          );
+          if (attempt < 2) {
+            continue;
+          }
+          throw retryError;
+        }
+        break;
+      }
+
+      if (response == null) {
         throw const LichessImportException(
-          'Lichess gecici olarak cok fazla istek algiladi. Lutfen 1 dakika bekleyip tekrar deneyin.',
+          'Lichess yaniti alinamadi. Lutfen tekrar deneyin.',
         );
       }
       if (response.statusCode == 404) {
@@ -115,12 +155,14 @@ class LichessService {
         );
       }
       if (response.statusCode != 200) {
-        throw LichessImportException(
-          'Lichess istegi basarisiz oldu. Kod: ${response.statusCode}',
-        );
+        throw retryError ??
+            LichessImportException(
+              'Lichess istegi basarisiz oldu. Kod: ${response.statusCode}',
+            );
       }
 
       final pgns = <String>[];
+      int? newestCreatedAtMs;
       for (final rawLine in const LineSplitter().convert(body)) {
         final line = rawLine.trim();
         if (line.isEmpty) {
@@ -132,6 +174,12 @@ class LichessService {
           if (pgn != null && pgn.trim().isNotEmpty) {
             pgns.add(pgn);
           }
+          final createdAt = json['createdAt'];
+          if (createdAt is int) {
+            if (newestCreatedAtMs == null || createdAt > newestCreatedAtMs) {
+              newestCreatedAtMs = createdAt;
+            }
+          }
         }
       }
 
@@ -141,13 +189,49 @@ class LichessService {
         );
       }
 
-      return pgns;
+      return LichessUserGamesResponse(
+        pgns: pgns,
+        newestCreatedAtMs: newestCreatedAtMs,
+      );
     } on SocketException {
       throw const LichessImportException(
         'Lichess baglantisi kurulurken ag hatasi olustu.',
       );
     } finally {
       client.close(force: true);
+    }
+  }
+
+  Duration? _retryAfter(HttpClientResponse response) {
+    final value = response.headers.value('retry-after');
+    if (value == null || value.trim().isEmpty) {
+      return null;
+    }
+    final seconds = int.tryParse(value.trim());
+    if (seconds == null || seconds <= 0) {
+      return null;
+    }
+    return Duration(seconds: seconds);
+  }
+
+  Future<void> _waitForRateWindow() async {
+    final now = DateTime.now();
+    if (!now.isBefore(_nextAllowedRequestAt)) {
+      return;
+    }
+    final wait = _nextAllowedRequestAt.difference(now);
+    if (wait.inMilliseconds > 0) {
+      await Future<void>.delayed(wait);
+    }
+  }
+
+  void _markRateLimited(Duration wait) {
+    final floorWait = wait < const Duration(minutes: 1)
+        ? const Duration(minutes: 1)
+        : wait;
+    final candidate = DateTime.now().add(floorWait);
+    if (candidate.isAfter(_nextAllowedRequestAt)) {
+      _nextAllowedRequestAt = candidate;
     }
   }
 }
@@ -171,4 +255,14 @@ class LichessTopPlayer {
   final String username;
   final String? title;
   final int rating;
+}
+
+class LichessUserGamesResponse {
+  const LichessUserGamesResponse({
+    required this.pgns,
+    required this.newestCreatedAtMs,
+  });
+
+  final List<String> pgns;
+  final int? newestCreatedAtMs;
 }

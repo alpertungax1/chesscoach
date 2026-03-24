@@ -188,6 +188,18 @@ class AppDatabase {
       )
     ''');
 
+      await _executor.runCustom('''
+      CREATE TABLE IF NOT EXISTS remote_import_state (
+        profile_id INTEGER NOT NULL,
+        source TEXT NOT NULL,
+        username TEXT NOT NULL,
+        last_imported_at_ms INTEGER NOT NULL DEFAULT 0,
+        updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        PRIMARY KEY(profile_id, source, username),
+        FOREIGN KEY(profile_id) REFERENCES profiles(id) ON DELETE CASCADE
+      )
+    ''');
+
       _initialized = true;
       await _bootstrapProfiles();
     } finally {
@@ -564,6 +576,84 @@ class AppDatabase {
       ON CONFLICT(id) DO UPDATE SET last_sync_at = excluded.last_sync_at
       ''',
       <Object?>[completedAt.toUtc().toIso8601String()],
+    );
+  }
+
+  Future<int?> remoteImportCursorMs({
+    required String source,
+    required String username,
+  }) async {
+    await init();
+    final profileId = await _currentProfileId();
+    if (profileId == null) {
+      return null;
+    }
+    final normalizedSource = source.trim().toLowerCase();
+    final normalizedUsername = username.trim().toLowerCase();
+    if (normalizedSource.isEmpty || normalizedUsername.isEmpty) {
+      return null;
+    }
+    final rows = await _executor.runSelect(
+      '''
+      SELECT last_imported_at_ms
+      FROM remote_import_state
+      WHERE profile_id = ? AND source = ? AND username = ?
+      LIMIT 1
+      ''',
+      <Object?>[profileId, normalizedSource, normalizedUsername],
+    );
+    if (rows.isEmpty) {
+      return null;
+    }
+    final raw = rows.first['last_imported_at_ms'];
+    if (raw is int) {
+      return raw > 0 ? raw : null;
+    }
+    if (raw is num) {
+      final value = raw.toInt();
+      return value > 0 ? value : null;
+    }
+    return null;
+  }
+
+  Future<void> saveRemoteImportCursorMs({
+    required String source,
+    required String username,
+    required int cursorMs,
+  }) async {
+    await init();
+    final profileId = await _currentProfileId();
+    if (profileId == null) {
+      return;
+    }
+    final normalizedSource = source.trim().toLowerCase();
+    final normalizedUsername = username.trim().toLowerCase();
+    if (normalizedSource.isEmpty ||
+        normalizedUsername.isEmpty ||
+        cursorMs <= 0) {
+      return;
+    }
+    await _executor.runCustom(
+      '''
+      INSERT INTO remote_import_state (
+        profile_id,
+        source,
+        username,
+        last_imported_at_ms,
+        updated_at
+      )
+      VALUES (?, ?, ?, ?, ?)
+      ON CONFLICT(profile_id, source, username) DO UPDATE SET
+        last_imported_at_ms = excluded.last_imported_at_ms,
+        updated_at = excluded.updated_at
+      ''',
+      <Object?>[
+        profileId,
+        normalizedSource,
+        normalizedUsername,
+        cursorMs,
+        DateTime.now().toUtc().toIso8601String(),
+      ],
     );
   }
 

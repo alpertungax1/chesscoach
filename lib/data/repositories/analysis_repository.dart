@@ -19,6 +19,15 @@ abstract class AnalysisRepository {
     DateTime? since,
   });
   Future<StoredAnalysisBundle?> loadGameBundle(int gameId);
+  Future<int?> remoteImportCursorMs({
+    required String source,
+    required String username,
+  });
+  Future<void> saveRemoteImportCursorMs({
+    required String source,
+    required String username,
+    required int cursorMs,
+  });
 }
 
 class DriftAnalysisRepository implements AnalysisRepository {
@@ -71,5 +80,29 @@ class DriftAnalysisRepository implements AnalysisRepository {
   @override
   Future<StoredAnalysisBundle?> loadGameBundle(int gameId) {
     return _database.loadGameBundle(gameId);
+  }
+
+  @override
+  Future<int?> remoteImportCursorMs({
+    required String source,
+    required String username,
+  }) {
+    return _database.remoteImportCursorMs(
+      source: source,
+      username: username,
+    );
+  }
+
+  @override
+  Future<void> saveRemoteImportCursorMs({
+    required String source,
+    required String username,
+    required int cursorMs,
+  }) {
+    return _database.saveRemoteImportCursorMs(
+      source: source,
+      username: username,
+      cursorMs: cursorMs,
+    );
   }
 }
