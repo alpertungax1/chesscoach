@@ -188,12 +188,6 @@ class _DesktopShellPageState extends ConsumerState<DesktopShellPage> {
     final actionButtons = [
       _buildHeaderAction(
         context,
-        icon: FluentIcons.folder_open,
-        label: 'PGN/CBH Ac',
-        onPressed: _pickPgn,
-      ),
-      _buildHeaderAction(
-        context,
         icon: FluentIcons.settings,
         label: stockfishReady ? 'Ayarlar' : 'Motor/Ayar',
         onPressed: () async {
