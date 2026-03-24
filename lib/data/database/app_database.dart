@@ -251,6 +251,15 @@ class AppDatabase {
       )
     ''');
 
+      await _executor.runCustom('''
+      CREATE TABLE IF NOT EXISTS tablebase_cache (
+        fen TEXT PRIMARY KEY,
+        analysis_json TEXT NOT NULL,
+        depth INTEGER NOT NULL,
+        updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+      )
+    ''');
+
       _initialized = true;
       await _bootstrapProfiles();
     } finally {
@@ -771,6 +780,64 @@ class AppDatabase {
       <Object?>[
         analysis.fen.trim(),
         multiPv,
+        jsonEncode(analysis.toJson()),
+        analysis.depth,
+        DateTime.now().toUtc().toIso8601String(),
+      ],
+    );
+  }
+
+  Future<PositionAnalysis?> loadTablebaseCache(String fen) async {
+    await init();
+    final normalizedFen = fen.trim();
+    if (normalizedFen.isEmpty) {
+      return null;
+    }
+    final rows = await _executor.runSelect(
+      '''
+      SELECT analysis_json
+      FROM tablebase_cache
+      WHERE fen = ?
+      LIMIT 1
+      ''',
+      <Object?>[normalizedFen],
+    );
+    if (rows.isEmpty) {
+      return null;
+    }
+    final raw = rows.first['analysis_json'] as String?;
+    if (raw == null || raw.trim().isEmpty) {
+      return null;
+    }
+    final decoded = jsonDecode(raw);
+    if (decoded is! Map<String, dynamic>) {
+      return null;
+    }
+    return PositionAnalysis.fromJson(decoded);
+  }
+
+  Future<void> saveTablebaseCache(PositionAnalysis analysis) async {
+    await init();
+    final normalizedFen = analysis.fen.trim();
+    if (normalizedFen.isEmpty) {
+      return;
+    }
+    await _executor.runCustom(
+      '''
+      INSERT INTO tablebase_cache (
+        fen,
+        analysis_json,
+        depth,
+        updated_at
+      )
+      VALUES (?, ?, ?, ?)
+      ON CONFLICT(fen) DO UPDATE SET
+        analysis_json = excluded.analysis_json,
+        depth = excluded.depth,
+        updated_at = excluded.updated_at
+      ''',
+      <Object?>[
+        normalizedFen,
         jsonEncode(analysis.toJson()),
         analysis.depth,
         DateTime.now().toUtc().toIso8601String(),

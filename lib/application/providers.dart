@@ -27,6 +27,7 @@ import 'package:chesscoach/domain/services/puzzle_focus_service.dart';
 import 'package:chesscoach/domain/services/puzzle_session_service.dart';
 import 'package:chesscoach/domain/services/training_plan_service.dart';
 import 'package:chesscoach/domain/services/training_data_index_service.dart';
+import 'package:chesscoach/domain/services/tablebase_service.dart';
 import 'package:chesscoach/domain/services/weekly_report_service.dart';
 import 'package:chesscoach/engine/chess_engine.dart';
 import 'package:chesscoach/engine/engine_factory.dart';
@@ -128,6 +129,10 @@ final cloudEvalServiceProvider = Provider<CloudEvalService>((ref) {
   return CloudEvalService(ref.watch(appDatabaseProvider));
 });
 
+final tablebaseServiceProvider = Provider<TablebaseService>((ref) {
+  return TablebaseService(ref.watch(appDatabaseProvider));
+});
+
 final googleOAuthServiceProvider = Provider<GoogleOAuthService>((ref) {
   return GoogleOAuthService();
 });
@@ -222,6 +227,7 @@ final analysisProvider =
     chessComService: ref.watch(chessComServiceProvider),
     lichessService: ref.watch(lichessServiceProvider),
     cloudEvalService: ref.watch(cloudEvalServiceProvider),
+    tablebaseService: ref.watch(tablebaseServiceProvider),
     openingService: ref.watch(openingProvider),
     coachService: ref.watch(coachServiceProvider),
     onLibraryChanged: () async {

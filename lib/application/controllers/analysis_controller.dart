@@ -17,6 +17,7 @@ import 'package:chesscoach/domain/services/coach_service.dart';
 import 'package:chesscoach/domain/services/lichess_service.dart';
 import 'package:chesscoach/domain/services/opening_service.dart';
 import 'package:chesscoach/domain/services/pgn_service.dart';
+import 'package:chesscoach/domain/services/tablebase_service.dart';
 import 'package:chesscoach/engine/chess_engine.dart';
 import 'package:chesscoach/engine/desktop_stockfish.dart';
 import 'package:chesscoach/ui/notation_utils.dart';
@@ -31,6 +32,7 @@ class AnalysisController extends StateNotifier<AnalysisState> {
     required this.chessComService,
     required this.lichessService,
     required this.cloudEvalService,
+    required this.tablebaseService,
     required this.openingService,
     required this.coachService,
     required this.onLibraryChanged,
@@ -43,6 +45,7 @@ class AnalysisController extends StateNotifier<AnalysisState> {
   final ChessComService chessComService;
   final LichessService lichessService;
   final CloudEvalService cloudEvalService;
+  final TablebaseService tablebaseService;
   final OpeningService openingService;
   final CoachService coachService;
   final Future<void> Function() onLibraryChanged;
@@ -724,7 +727,7 @@ class AnalysisController extends StateNotifier<AnalysisState> {
           analysisCurrentStep: index,
           analysisTotalSteps: game.moves.length,
         );
-        PositionAnalysis? analysis = await _tryCloudEval(
+        PositionAnalysis? analysis = await _tryRemoteEval(
           move.fenBefore,
           depth: depth,
           multiPv: multiPv,
@@ -922,15 +925,22 @@ class AnalysisController extends StateNotifier<AnalysisState> {
     return math.min(requestedMultiPv, 3);
   }
 
-  Future<PositionAnalysis?> _tryCloudEval(
+  Future<PositionAnalysis?> _tryRemoteEval(
     String fen, {
     required int depth,
     required int multiPv,
   }) async {
-    if (depth < 8) {
-      return null;
-    }
     try {
+      final tablebase = await tablebaseService.fetchExact(
+        fen,
+        multiPv: multiPv,
+      );
+      if (tablebase != null) {
+        return tablebase;
+      }
+      if (depth < 8) {
+        return null;
+      }
       return await cloudEvalService.fetch(
         fen,
         multiPv: multiPv,
@@ -993,7 +1003,7 @@ class AnalysisController extends StateNotifier<AnalysisState> {
     try {
       final depth = isMobilePlatform ? 6 : 18;
       final multiPv = isMobilePlatform ? 1 : 3;
-      PositionAnalysis? analysis = await _tryCloudEval(
+      PositionAnalysis? analysis = await _tryRemoteEval(
         Chess.initial.fen,
         depth: depth,
         multiPv: multiPv,
