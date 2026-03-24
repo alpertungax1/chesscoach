@@ -1402,36 +1402,44 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
               ],
             ),
             const SizedBox(height: 10),
-            _buildMobileQuickStrip(
-              context,
-              controller: controller,
-              themeMode: themeMode,
-              activeGame: activeGame,
-            ),
-            const SizedBox(height: 12),
-            ..._buildMobileSectionContent(
-              context,
-              controller: controller,
-              analysisState: analysisState,
-              recentGames: recentGames,
-              selectedPeriod: selectedPeriod,
-              progressSnapshot: progressSnapshot,
-              openingSnapshot: openingSnapshot,
-              weeklyPlan: weeklyPlan,
-              weeklyReport: weeklyReport,
-              puzzleFocusSnapshot: puzzleFocusSnapshot,
-              profileCoachSnapshot: profileCoachSnapshot,
-              gmPuzzleWorkspaceSnapshot: gmPuzzleWorkspaceSnapshot,
-              recentLichessGames: recentLichessGames,
-              recentChessComGames: recentChessComGames,
-              trainingDataIndexSnapshot: trainingDataIndexSnapshot,
-              syncState: syncState,
-              themeMode: themeMode,
-              stockfishLocation: stockfishLocation,
-              isEngineReady: isEngineReady,
-              headerTitle: headerTitle,
-              accent: accent,
-              activeGame: activeGame,
+            KeyedSubtree(
+              key: ValueKey<String>('mobile-section-${_mobileSection.name}'),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  _buildMobileQuickStrip(
+                    context,
+                    controller: controller,
+                    themeMode: themeMode,
+                    activeGame: activeGame,
+                  ),
+                  const SizedBox(height: 12),
+                  ..._buildMobileSectionContent(
+                    context,
+                    controller: controller,
+                    analysisState: analysisState,
+                    recentGames: recentGames,
+                    selectedPeriod: selectedPeriod,
+                    progressSnapshot: progressSnapshot,
+                    openingSnapshot: openingSnapshot,
+                    weeklyPlan: weeklyPlan,
+                    weeklyReport: weeklyReport,
+                    puzzleFocusSnapshot: puzzleFocusSnapshot,
+                    profileCoachSnapshot: profileCoachSnapshot,
+                    gmPuzzleWorkspaceSnapshot: gmPuzzleWorkspaceSnapshot,
+                    recentLichessGames: recentLichessGames,
+                    recentChessComGames: recentChessComGames,
+                    trainingDataIndexSnapshot: trainingDataIndexSnapshot,
+                    syncState: syncState,
+                    themeMode: themeMode,
+                    stockfishLocation: stockfishLocation,
+                    isEngineReady: isEngineReady,
+                    headerTitle: headerTitle,
+                    accent: accent,
+                    activeGame: activeGame,
+                  ),
+                ],
+              ),
             ),
           ],
         ),
@@ -4404,6 +4412,9 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                 children: visibleGames.take(6).map((game) {
                   final analyzed = game.summary != null;
                   return Padding(
+                    key: ValueKey<String>(
+                      'recent-${game.id ?? game.pgn.hashCode}',
+                    ),
                     padding: const EdgeInsets.only(bottom: 8),
                     child: Container(
                       padding: const EdgeInsets.symmetric(
@@ -4574,6 +4585,9 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
           children: visibleGames.take(6).map((game) {
             final analyzed = game.summary != null;
             return Padding(
+              key: ValueKey<String>(
+                'source-${game.id ?? game.pgn.hashCode}',
+              ),
               padding: const EdgeInsets.only(bottom: 8),
               child: Container(
                 padding: const EdgeInsets.symmetric(
@@ -5013,6 +5027,7 @@ class _MobileShellBrand extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return Row(
+      mainAxisSize: MainAxisSize.max,
       children: <Widget>[
         Container(
           width: 34,
@@ -5030,37 +5045,16 @@ class _MobileShellBrand extends StatelessWidget {
         ),
         const SizedBox(width: 8),
         Expanded(
-          child: Row(
-            children: <Widget>[
-              Flexible(
-                child: Text(
-                  'ChessCoach',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: scheme.onSurface,
-                    fontWeight: FontWeight.w700,
-                    fontSize: 15,
-                    height: 1.0,
-                  ),
-                ),
-              ),
-              if (displayName != null) ...<Widget>[
-                const SizedBox(width: 6),
-                Expanded(
-                  child: Text(
-                    displayName!,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      color: scheme.onSurfaceVariant,
-                      fontSize: 11,
-                      height: 1.0,
-                    ),
-                  ),
-                ),
-              ],
-            ],
+          child: Text(
+            displayName == null ? 'ChessCoach' : 'ChessCoach  ${displayName!}',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              color: scheme.onSurface,
+              fontWeight: FontWeight.w700,
+              fontSize: 15,
+              height: 1.0,
+            ),
           ),
         ),
       ],
