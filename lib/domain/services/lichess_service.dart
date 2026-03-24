@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:chesscoach/domain/models/analysis_models.dart';
+
 class LichessService {
   const LichessService();
   static DateTime _nextAllowedRequestAt =
@@ -202,6 +204,159 @@ class LichessService {
     }
   }
 
+  Future<LichessProgressSnapshot?> fetchProgressSnapshot({
+    required String username,
+  }) async {
+    final trimmedUsername = username.trim();
+    if (trimmedUsername.isEmpty) {
+      return null;
+    }
+    final client = HttpClient();
+    try {
+      final userJson = await _getJson(
+        client,
+        Uri.https('lichess.org', '/api/user/$trimmedUsername'),
+      );
+      final historyJson = await _getJson(
+        client,
+        Uri.https('lichess.org', '/api/user/$trimmedUsername/rating-history'),
+      );
+      if (userJson == null || historyJson == null) {
+        return null;
+      }
+      if (historyJson is! List) {
+        return null;
+      }
+
+      final perfs =
+          Map<String, dynamic>.from(userJson['perfs'] as Map? ?? const {});
+      final totalGames = (Map<String, dynamic>.from(
+            userJson['count'] as Map? ?? const {},
+          )['all'] as int?) ??
+          0;
+      final series = <LichessRatingSeries>[];
+      final historyEntries = List<dynamic>.from(historyJson);
+      final supported = <String, String>{
+        'rapid': 'Rapid',
+        'blitz': 'Blitz',
+        'classical': 'Classical',
+      };
+
+      for (final perf in supported.entries) {
+        final points = <LichessRatingPoint>[];
+        final history = historyEntries
+            .whereType<Map>()
+            .map((item) => Map<String, dynamic>.from(item))
+            .firstWhere(
+              (item) =>
+                  (item['name'] as String? ?? '').toLowerCase() == perf.key,
+              orElse: () => const <String, dynamic>{},
+            );
+        final rawPoints = List<dynamic>.from(
+          history['points'] as List? ?? const <dynamic>[],
+        );
+        for (final point in rawPoints) {
+          if (point is! List || point.length < 4) {
+            continue;
+          }
+          final year = point[0] is int ? point[0] as int : null;
+          final month = point[1] is int ? point[1] as int : null;
+          final day = point[2] is int ? point[2] as int : null;
+          final rating = point[3] is int ? point[3] as int : null;
+          if (year == null || month == null || day == null || rating == null) {
+            continue;
+          }
+          points.add(
+            LichessRatingPoint(
+              timestamp: DateTime(year, month + 1, day),
+              rating: rating,
+            ),
+          );
+        }
+        if (points.isEmpty) {
+          continue;
+        }
+
+        points.sort((a, b) => a.timestamp.compareTo(b.timestamp));
+        final perfJson = Map<String, dynamic>.from(
+          perfs[perf.key] as Map? ?? const {},
+        );
+        final latestRating = (perfJson['rating'] as int?) ?? points.last.rating;
+        final games = (perfJson['games'] as int?) ?? 0;
+        series.add(
+          LichessRatingSeries(
+            perfKey: perf.key,
+            label: perf.value,
+            latestRating: latestRating,
+            delta30d: _deltaLast30Days(points),
+            games: games,
+            points: points,
+          ),
+        );
+      }
+
+      if (series.isEmpty) {
+        return null;
+      }
+      series.sort((a, b) => b.games.compareTo(a.games));
+      final dominant = series.first;
+      final trendText = dominant.delta30d > 0
+          ? '+${dominant.delta30d}'
+          : '${dominant.delta30d}';
+      return LichessProgressSnapshot(
+        username: trimmedUsername,
+        totalGames: totalGames,
+        series: series,
+        headline:
+            'Lichess ${dominant.label} ritmi $trendText puan (30 gun). Yerel analiz metrikleriyle birlikte takip edin.',
+      );
+    } finally {
+      client.close(force: true);
+    }
+  }
+
+  Future<dynamic> _getJson(HttpClient client, Uri uri) async {
+    HttpClientResponse? response;
+    String body = '';
+    for (var attempt = 0; attempt < 3; attempt++) {
+      await _waitForRateWindow();
+      final request = await client.getUrl(uri);
+      request.headers.set(HttpHeaders.acceptHeader, 'application/json');
+      request.headers.set(
+        HttpHeaders.userAgentHeader,
+        'chesscoach/0.1 lichess profile',
+      );
+      response = await request.close();
+      body = await response.transform(utf8.decoder).join();
+      if (response.statusCode == 429) {
+        _markRateLimited(const Duration(minutes: 1));
+        if (attempt < 2) {
+          continue;
+        }
+      }
+      break;
+    }
+    if (response == null || response.statusCode != 200) {
+      return null;
+    }
+    return jsonDecode(body);
+  }
+
+  int _deltaLast30Days(List<LichessRatingPoint> points) {
+    if (points.length < 2) {
+      return 0;
+    }
+    final latest = points.last;
+    final cutoff = latest.timestamp.subtract(const Duration(days: 30));
+    var baseline = points.first;
+    for (final point in points) {
+      if (!point.timestamp.isAfter(cutoff)) {
+        baseline = point;
+      }
+    }
+    return latest.rating - baseline.rating;
+  }
+
   Duration? _retryAfter(HttpClientResponse response) {
     final value = response.headers.value('retry-after');
     if (value == null || value.trim().isEmpty) {
@@ -226,9 +381,8 @@ class LichessService {
   }
 
   void _markRateLimited(Duration wait) {
-    final floorWait = wait < const Duration(minutes: 1)
-        ? const Duration(minutes: 1)
-        : wait;
+    final floorWait =
+        wait < const Duration(minutes: 1) ? const Duration(minutes: 1) : wait;
     final candidate = DateTime.now().add(floorWait);
     if (candidate.isAfter(_nextAllowedRequestAt)) {
       _nextAllowedRequestAt = candidate;

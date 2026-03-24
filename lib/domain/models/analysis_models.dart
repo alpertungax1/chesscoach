@@ -624,6 +624,48 @@ class ProgressTrendPoint {
   final double blunderRate;
 }
 
+class LichessRatingPoint {
+  const LichessRatingPoint({
+    required this.timestamp,
+    required this.rating,
+  });
+
+  final DateTime timestamp;
+  final int rating;
+}
+
+class LichessRatingSeries {
+  const LichessRatingSeries({
+    required this.perfKey,
+    required this.label,
+    required this.latestRating,
+    required this.delta30d,
+    required this.games,
+    required this.points,
+  });
+
+  final String perfKey;
+  final String label;
+  final int latestRating;
+  final int delta30d;
+  final int games;
+  final List<LichessRatingPoint> points;
+}
+
+class LichessProgressSnapshot {
+  const LichessProgressSnapshot({
+    required this.username,
+    required this.totalGames,
+    required this.series,
+    required this.headline,
+  });
+
+  final String username;
+  final int totalGames;
+  final List<LichessRatingSeries> series;
+  final String headline;
+}
+
 class ProgressSnapshot {
   const ProgressSnapshot({
     required this.period,

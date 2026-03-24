@@ -74,6 +74,7 @@ final authProvider =
         ref.invalidate(recentChessComGamesProvider);
         ref.invalidate(progressSnapshotsProvider);
         ref.invalidate(progressSnapshotProvider);
+        ref.invalidate(lichessProgressSnapshotProvider);
         ref.invalidate(openingProfileSnapshotProvider);
         ref.invalidate(weeklyTrainingPlanProvider);
         ref.invalidate(puzzleFocusSnapshotProvider);
@@ -236,6 +237,7 @@ final analysisProvider =
       ref.invalidate(recentChessComGamesProvider);
       ref.invalidate(progressSnapshotsProvider);
       ref.invalidate(progressSnapshotProvider);
+      ref.invalidate(lichessProgressSnapshotProvider);
       ref.invalidate(profileCoachSnapshotProvider);
       ref.invalidate(puzzleWorkspaceSnapshotProvider);
       ref.invalidate(gmPuzzleWorkspaceSnapshotProvider);
@@ -261,6 +263,19 @@ final recentChessComGamesProvider =
   final repository = ref.watch(analysisRepositoryProvider);
   await repository.init();
   return repository.recentChessComGames();
+});
+
+final lichessProgressSnapshotProvider =
+    FutureProvider<LichessProgressSnapshot?>((ref) async {
+  final repository = ref.watch(analysisRepositoryProvider);
+  final service = ref.watch(lichessServiceProvider);
+  await repository.init();
+  final prefs = await repository.loadCloudImportPreferences();
+  final username = prefs.lichessUsername?.trim();
+  if (username == null || username.isEmpty) {
+    return null;
+  }
+  return service.fetchProgressSnapshot(username: username);
 });
 
 final progressSnapshotsProvider =

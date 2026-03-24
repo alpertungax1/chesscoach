@@ -1684,6 +1684,7 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
   }) {
     final scheme = Theme.of(context).colorScheme;
     final activeTab = forcedTab ?? _mobileTab;
+    final lichessProgress = ref.watch(lichessProgressSnapshotProvider);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
@@ -1824,6 +1825,32 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                         '%${(snapshot.blunderRate * 100).toStringAsFixed(1)}',
                       ),
                     ],
+                  ),
+                  const SizedBox(height: 12),
+                  lichessProgress.when(
+                    data: (remote) {
+                      if (remote == null || remote.series.isEmpty) {
+                        return _MobileInsightCard(
+                          title: 'Lichess gelisim',
+                          body:
+                              'Lichess rating karsilastirmasi icin Oyunlar sekmesinden bir Lichess kullanici adi kaydedin.',
+                        );
+                      }
+                      final dominant = remote.series.first;
+                      final delta = dominant.delta30d >= 0
+                          ? '+${dominant.delta30d}'
+                          : '${dominant.delta30d}';
+                      return _MobileInsightCard(
+                        title: 'Lichess ${remote.username}',
+                        body:
+                            '${dominant.label}: ${dominant.latestRating}\n30 gun: $delta\nOyun: ${dominant.games}\n\n${remote.headline}',
+                      );
+                    },
+                    loading: () => const LinearProgressIndicator(),
+                    error: (error, _) => Text(
+                      error.toString(),
+                      style: TextStyle(color: scheme.error),
+                    ),
                   ),
                   const SizedBox(height: 16),
                   Wrap(

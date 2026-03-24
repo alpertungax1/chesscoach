@@ -1039,6 +1039,7 @@ class _DashboardWorkspaceState extends ConsumerState<_DashboardWorkspace> {
   }
 
   Widget _buildProgressCard(BuildContext context) {
+    final lichessProgress = ref.watch(lichessProgressSnapshotProvider);
     return _PanelCard(
       title: 'Gelisim penceresi',
       child: widget.progressSnapshot.when(
@@ -1075,6 +1076,56 @@ class _DashboardWorkspaceState extends ConsumerState<_DashboardWorkspace> {
               _SummaryLine(
                 label: 'Agir hata',
                 value: '%${snapshot.blunderRate.toStringAsFixed(1)}',
+              ),
+              const SizedBox(height: 12),
+              lichessProgress.when(
+                data: (remote) {
+                  if (remote == null || remote.series.isEmpty) {
+                    return const Text(
+                      'Lichess grafigi icin Oyunlar > Bulut ice aktarma ile bir Lichess kullanici adi kaydedin.',
+                    );
+                  }
+                  final dominant = remote.series.first;
+                  final trend = dominant.delta30d >= 0
+                      ? '+${dominant.delta30d}'
+                      : '${dominant.delta30d}';
+                  return Container(
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color:
+                          FluentTheme.of(context).brightness == Brightness.dark
+                              ? const Color(0xFF313131)
+                              : const Color(0xFFF8FAFC),
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(
+                        color: FluentTheme.of(context).brightness ==
+                                Brightness.dark
+                            ? const Color(0xFF404040)
+                            : const Color(0xFFD6DAE1),
+                      ),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        Text(
+                          'Lichess ${remote.username}',
+                          style: FluentTheme.of(context)
+                              .typography
+                              .bodyStrong
+                              ?.copyWith(color: const Color(0xFF3FC9BC)),
+                        ),
+                        const SizedBox(height: 6),
+                        Text(remote.headline),
+                        const SizedBox(height: 6),
+                        Text(
+                          '${dominant.label}: ${dominant.latestRating}  •  30g: $trend  •  Oyun: ${dominant.games}',
+                        ),
+                      ],
+                    ),
+                  );
+                },
+                loading: () => const ProgressRing(strokeWidth: 2),
+                error: (error, _) => Text(error.toString()),
               ),
               const SizedBox(height: 10),
               Wrap(
