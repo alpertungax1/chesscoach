@@ -16,6 +16,7 @@ import 'package:chesscoach/domain/services/cloud_eval_service.dart';
 import 'package:chesscoach/domain/services/coach_service.dart';
 import 'package:chesscoach/domain/services/lichess_service.dart';
 import 'package:chesscoach/domain/services/opening_service.dart';
+import 'package:chesscoach/domain/services/opening_explorer_service.dart';
 import 'package:chesscoach/domain/services/pgn_service.dart';
 import 'package:chesscoach/domain/services/tablebase_service.dart';
 import 'package:chesscoach/engine/chess_engine.dart';
@@ -33,6 +34,7 @@ class AnalysisController extends StateNotifier<AnalysisState> {
     required this.lichessService,
     required this.cloudEvalService,
     required this.tablebaseService,
+    required this.openingExplorerService,
     required this.openingService,
     required this.coachService,
     required this.onLibraryChanged,
@@ -46,6 +48,7 @@ class AnalysisController extends StateNotifier<AnalysisState> {
   final LichessService lichessService;
   final CloudEvalService cloudEvalService;
   final TablebaseService tablebaseService;
+  final OpeningExplorerService openingExplorerService;
   final OpeningService openingService;
   final CoachService coachService;
   final Future<void> Function() onLibraryChanged;
@@ -711,6 +714,8 @@ class AnalysisController extends StateNotifier<AnalysisState> {
       analysisTotalSteps: game.moves.length,
     );
     try {
+      final cloudPrefs = await repository.loadCloudImportPreferences();
+      final explorerUser = cloudPrefs.lichessUsername?.trim();
       final analyses = <PositionAnalysis>[];
       var enginePrepared = false;
       for (var index = 0; index < game.moves.length; index++) {
@@ -727,7 +732,17 @@ class AnalysisController extends StateNotifier<AnalysisState> {
           analysisCurrentStep: index,
           analysisTotalSteps: game.moves.length,
         );
-        PositionAnalysis? analysis = await _tryRemoteEval(
+        PositionAnalysis? analysis;
+        if (move.ply <= 15) {
+          analysis = await _tryOpeningBook(
+            move.fenBefore,
+            multiPv: multiPv,
+            playerUsername: (explorerUser == null || explorerUser.isEmpty)
+                ? null
+                : explorerUser,
+          );
+        }
+        analysis ??= await _tryRemoteEval(
           move.fenBefore,
           depth: depth,
           multiPv: multiPv,
@@ -945,6 +960,22 @@ class AnalysisController extends StateNotifier<AnalysisState> {
         fen,
         multiPv: multiPv,
         minDepth: depth,
+      );
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<PositionAnalysis?> _tryOpeningBook(
+    String fen, {
+    required int multiPv,
+    String? playerUsername,
+  }) async {
+    try {
+      return await openingExplorerService.fetchBookAnalysis(
+        fen: fen,
+        multiPv: multiPv,
+        playerUsername: playerUsername,
       );
     } catch (_) {
       return null;
