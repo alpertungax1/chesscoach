@@ -202,6 +202,19 @@ class _MobileAnalysisPageState extends ConsumerState<MobileAnalysisPage> {
     return '${now.year}.$month.$day';
   }
 
+  Future<void> _returnToHome() async {
+    final navigator = Navigator.of(context);
+    if (navigator.canPop()) {
+      navigator.popUntil((route) => route.isFirst);
+      return;
+    }
+    await navigator.pushReplacement(
+      MaterialPageRoute<void>(
+        builder: (_) => const MyHomePage(),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(analysisProvider);
@@ -377,12 +390,7 @@ class _MobileAnalysisPageState extends ConsumerState<MobileAnalysisPage> {
           IconButton(
             tooltip: 'Ana sayfa',
             onPressed: () async {
-              await Navigator.of(context).pushAndRemoveUntil(
-                MaterialPageRoute<void>(
-                  builder: (_) => const MyHomePage(),
-                ),
-                (route) => false,
-              );
+              await _returnToHome();
             },
             style: IconButton.styleFrom(
               backgroundColor: scheme.surfaceContainerHigh,
@@ -478,12 +486,7 @@ class _MobileAnalysisPageState extends ConsumerState<MobileAnalysisPage> {
                       icon: Icons.home_rounded,
                       label: 'Ana sayfa',
                       onPressed: () async {
-                        await Navigator.of(context).pushAndRemoveUntil(
-                          MaterialPageRoute<void>(
-                            builder: (_) => const MyHomePage(),
-                          ),
-                          (route) => false,
-                        );
+                        await _returnToHome();
                       },
                     ),
                   ),
