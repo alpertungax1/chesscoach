@@ -4715,40 +4715,20 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
         return;
       }
 
-      var lichessImported = 0;
-      var chessComImported = 0;
-      final notes = <String>[];
-
-      if (request.lichessUsername.isNotEmpty) {
-        try {
-          lichessImported = await controller.importLichessGames(
-            username: request.lichessUsername,
-            maxGames: request.maxGames,
-          );
-        } catch (error) {
-          notes.add('Lichess: $error');
-        }
-      }
-      if (request.chessComUsername.isNotEmpty) {
-        try {
-          chessComImported = await controller.importChessComGames(
-            username: request.chessComUsername,
-            maxGames: request.maxGames,
-          );
-        } catch (error) {
-          notes.add('Chess.com: $error');
-        }
-      }
+      final result = await controller.runSmartCloudSync(
+        lichessUsername: request.lichessUsername,
+        chessComUsername: request.chessComUsername,
+        lichessMaxGames: request.maxGames,
+        chessComMaxGames: request.maxGames,
+      );
 
       if (!context.mounted) {
         return;
       }
       setState(() => _mobileGamesSource = _MobileGamesSource.local);
-      final summary =
-          'Akilli senkron tamamlandi. Lichess: $lichessImported, Chess.com: $chessComImported';
-      final detail = notes.isEmpty ? '' : '\n${notes.join('\n')}';
+      final detail = result.notes.isEmpty ? '' : '\n${result.notes.join('\n')}';
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('$summary$detail')),
+        SnackBar(content: Text('${result.summary}$detail')),
       );
     } finally {
       lichessController.dispose();

@@ -486,6 +486,19 @@ class _DesktopShellPageState extends ConsumerState<DesktopShellPage> {
           onDismissImportMessage: _controller.dismissImportMessage,
           onImportLichess: _importLichessGames,
           onImportChessCom: _importChessComGames,
+          onSmartCloudSync: ({
+            required String lichessUsername,
+            required String chessComUsername,
+            required int lichessMaxGames,
+            required int chessComMaxGames,
+          }) {
+            return _controller.runSmartCloudSync(
+              lichessUsername: lichessUsername,
+              chessComUsername: chessComUsername,
+              lichessMaxGames: lichessMaxGames,
+              chessComMaxGames: chessComMaxGames,
+            );
+          },
           onOpenGame: _openStoredGame,
           onCreateManualGame: _startManualGame,
           onAnalyzeGames: _analyzeStoredGames,
@@ -5184,6 +5197,7 @@ class _LibraryWorkspace extends ConsumerStatefulWidget {
     required this.onDismissImportMessage,
     required this.onImportLichess,
     required this.onImportChessCom,
+    required this.onSmartCloudSync,
     required this.onOpenGame,
     required this.onCreateManualGame,
     required this.onAnalyzeGames,
@@ -5212,6 +5226,12 @@ class _LibraryWorkspace extends ConsumerStatefulWidget {
     bool ratedOnly,
     Set<String> timeClasses,
   }) onImportChessCom;
+  final Future<SmartCloudSyncResult> Function({
+    required String lichessUsername,
+    required String chessComUsername,
+    required int lichessMaxGames,
+    required int chessComMaxGames,
+  }) onSmartCloudSync;
   final Future<void> Function(StoredGame game) onOpenGame;
   final Future<void> Function() onCreateManualGame;
   final Future<void> Function(
@@ -5369,10 +5389,6 @@ class _LibraryWorkspaceState extends ConsumerState<_LibraryWorkspace> {
 
     final lichessMax = int.tryParse(_countController.text.trim()) ?? 20;
     final chessComMax = int.tryParse(_chessComCountController.text.trim()) ?? 20;
-    final lichessFromDate = _parseImportDate(_lichessFromDateController.text);
-    final lichessToDate = _parseImportDate(_lichessToDateController.text);
-    final chessFromDate = _parseImportDate(_chessComFromDateController.text);
-    final chessToDate = _parseImportDate(_chessComToDateController.text);
 
     setState(() {
       _isImporting = true;
@@ -5380,53 +5396,24 @@ class _LibraryWorkspaceState extends ConsumerState<_LibraryWorkspace> {
       _importMessage = null;
       _chessComImportMessage = null;
     });
-
-    var lichessImported = 0;
-    var chessComImported = 0;
-    final errors = <String>[];
-
-    if (lichessUsername.isNotEmpty) {
-      try {
-        lichessImported = await widget.onImportLichess(
-          lichessUsername,
-          lichessMax.clamp(1, 100),
-          fromDate: lichessFromDate,
-          toDate: lichessToDate,
-          ratedOnly: _lichessRatedOnly,
-          timeClasses: _lichessTimeClasses,
-        );
-      } catch (error) {
-        errors.add('Lichess: $error');
-      }
-    }
-
-    if (chessComUsername.isNotEmpty) {
-      try {
-        chessComImported = await widget.onImportChessCom(
-          chessComUsername,
-          chessComMax.clamp(1, 100),
-          fromDate: chessFromDate,
-          toDate: chessToDate,
-          ratedOnly: _chessComRatedOnly,
-          timeClasses: _chessComTimeClasses,
-        );
-      } catch (error) {
-        errors.add('Chess.com: $error');
-      }
-    }
+    final result = await widget.onSmartCloudSync(
+      lichessUsername: lichessUsername,
+      chessComUsername: chessComUsername,
+      lichessMaxGames: lichessMax.clamp(1, 100),
+      chessComMaxGames: chessComMax.clamp(1, 100),
+    );
 
     if (!mounted) {
       return;
     }
-    final summary =
-        'Akilli senkron tamamlandi. Lichess: $lichessImported, Chess.com: $chessComImported.';
-    final detail = errors.isEmpty ? '' : ' ${errors.join(' | ')}';
+    final detail =
+        result.notes.isEmpty ? '' : ' ${result.notes.join(' | ')}';
     setState(() {
       _isImporting = false;
       _isChessComImporting = false;
       _tabIndex = 0;
-      _importMessage = '$summary$detail';
-      _chessComImportMessage = '$summary$detail';
+      _importMessage = '${result.summary}.$detail';
+      _chessComImportMessage = '${result.summary}.$detail';
     });
   }
 

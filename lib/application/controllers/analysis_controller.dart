@@ -430,6 +430,52 @@ class AnalysisController extends StateNotifier<AnalysisState> {
     }
   }
 
+  Future<SmartCloudSyncResult> runSmartCloudSync({
+    String lichessUsername = '',
+    String chessComUsername = '',
+    int lichessMaxGames = 20,
+    int chessComMaxGames = 20,
+  }) async {
+    final normalizedLichess = lichessUsername.trim();
+    final normalizedChessCom = chessComUsername.trim();
+    final normalizedLichessMaxGames = lichessMaxGames.clamp(1, 100);
+    final normalizedChessComMaxGames = chessComMaxGames.clamp(1, 100);
+    var lichessImported = 0;
+    var chessComImported = 0;
+    final notes = <String>[];
+
+    if (normalizedLichess.isNotEmpty) {
+      try {
+        lichessImported = await importLichessGames(
+          username: normalizedLichess,
+          maxGames: normalizedLichessMaxGames,
+        );
+      } catch (error) {
+        notes.add('Lichess: ${_friendlyError(error)}');
+      }
+    }
+
+    if (normalizedChessCom.isNotEmpty) {
+      try {
+        chessComImported = await importChessComGames(
+          username: normalizedChessCom,
+          maxGames: normalizedChessComMaxGames,
+        );
+      } catch (error) {
+        notes.add('Chess.com: ${_friendlyError(error)}');
+      }
+    }
+
+    final summary =
+        'Akilli senkron tamamlandi. Lichess: $lichessImported, Chess.com: $chessComImported';
+    return SmartCloudSyncResult(
+      lichessImported: lichessImported,
+      chessComImported: chessComImported,
+      notes: notes,
+      summary: summary,
+    );
+  }
+
   Future<void> loadGame(
     StoredGame storedGame, {
     bool preserveBatchSession = false,
@@ -1652,4 +1698,18 @@ class AnalysisController extends StateNotifier<AnalysisState> {
         RegExp(r'^\[Event\s+"', multiLine: true).allMatches(latinText).length;
     return latinEvents > utf8Events ? latinText : utf8Text;
   }
+}
+
+class SmartCloudSyncResult {
+  const SmartCloudSyncResult({
+    required this.lichessImported,
+    required this.chessComImported,
+    required this.notes,
+    required this.summary,
+  });
+
+  final int lichessImported;
+  final int chessComImported;
+  final List<String> notes;
+  final String summary;
 }
