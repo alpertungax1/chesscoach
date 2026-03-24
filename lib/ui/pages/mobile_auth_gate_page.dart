@@ -31,14 +31,30 @@ class _MobileAuthGatePageState extends ConsumerState<MobileAuthGatePage> {
     final authState = ref.watch(authProvider);
 
     return authState.when(
-      data: (profile) {
-        if (profile != null) {
-          return const MyHomePage();
-        }
-        return _buildLoginView(context);
-      },
-      error: (error, _) =>
-          _buildLoginView(context, errorText: error.toString()),
+      data: (profile) => Navigator(
+        pages: <Page<void>>[
+          if (profile != null)
+            const MaterialPage<void>(
+              key: ValueKey<String>('mobile-home'),
+              child: MyHomePage(),
+            )
+          else
+            MaterialPage<void>(
+              key: const ValueKey<String>('mobile-auth'),
+              child: _buildLoginView(context),
+            ),
+        ],
+        onDidRemovePage: (page) {},
+      ),
+      error: (error, _) => Navigator(
+        pages: <Page<void>>[
+          MaterialPage<void>(
+            key: const ValueKey<String>('mobile-auth-error'),
+            child: _buildLoginView(context, errorText: error.toString()),
+          ),
+        ],
+        onDidRemovePage: (page) {},
+      ),
       loading: () => Scaffold(
         backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         body: const Center(child: CircularProgressIndicator()),
