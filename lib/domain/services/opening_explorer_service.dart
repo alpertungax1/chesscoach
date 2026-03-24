@@ -144,17 +144,17 @@ class OpeningExplorerService {
     };
     return <Uri>[
       if (source == ExplorerSource.masters)
-        Uri.https('lichess.org', '/api/explorer/master', queries),
+        Uri.https('explorer.lichess.org', '/masters', queries),
+      if (source == ExplorerSource.lichess)
+        Uri.https('explorer.lichess.org', '/lichess', queries),
+      if (source == ExplorerSource.player)
+        Uri.https('explorer.lichess.org', '/player', queries),
       if (source == ExplorerSource.masters)
-        Uri.https('explorer.lichess.ovh', '/masters', queries),
+        Uri.https('lichess.org', '/api/explorer/master', queries),
       if (source == ExplorerSource.lichess)
         Uri.https('lichess.org', '/api/explorer/lichess', queries),
-      if (source == ExplorerSource.lichess)
-        Uri.https('explorer.lichess.ovh', '/lichess', queries),
       if (source == ExplorerSource.player)
         Uri.https('lichess.org', '/api/explorer/player', queries),
-      if (source == ExplorerSource.player)
-        Uri.https('explorer.lichess.ovh', '/player', queries),
     ];
   }
 

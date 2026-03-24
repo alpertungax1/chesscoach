@@ -16,6 +16,7 @@ import 'package:chesscoach/domain/services/coach_chat_service.dart';
 import 'package:chesscoach/domain/services/coach_service.dart';
 import 'package:chesscoach/domain/services/device_sync_service.dart';
 import 'package:chesscoach/domain/services/lichess_service.dart';
+import 'package:chesscoach/domain/services/lichess_puzzle_service.dart';
 import 'package:chesscoach/domain/services/google_oauth_service.dart';
 import 'package:chesscoach/domain/services/gm_puzzle_service.dart';
 import 'package:chesscoach/domain/services/opening_service.dart';
@@ -125,6 +126,10 @@ final chessComServiceProvider = Provider<ChessComService>((ref) {
 
 final lichessServiceProvider = Provider<LichessService>((ref) {
   return const LichessService();
+});
+
+final lichessPuzzleServiceProvider = Provider<LichessPuzzleService>((ref) {
+  return LichessPuzzleService(ref.watch(pgnImportProvider));
 });
 
 final cloudEvalServiceProvider = Provider<CloudEvalService>((ref) {

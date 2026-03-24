@@ -982,6 +982,23 @@ class AnalysisController extends StateNotifier<AnalysisState> {
     }
   }
 
+  Future<PositionAnalysis?> analyzeFenLocally(
+    String fen, {
+    int depth = 12,
+    int multiPv = 1,
+  }) async {
+    if (state.isAnalyzing) {
+      return null;
+    }
+    try {
+      await engine.start();
+      await engine.setPosition(fen: fen);
+      return await engine.analyze(depth: depth, multiPv: multiPv);
+    } catch (_) {
+      return null;
+    }
+  }
+
   List<StoredGame> _updateBatchGameInList(
       List<StoredGame> games, StoredGame game) {
     if (games.isEmpty) {

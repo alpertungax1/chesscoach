@@ -6,9 +6,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:chesscoach/application/providers.dart';
 import 'package:chesscoach/domain/models/analysis_models.dart';
+import 'package:chesscoach/domain/services/lichess_puzzle_service.dart';
 import 'package:chesscoach/ui/pages/mobile_analysis_page.dart';
 
-enum _PuzzleSourceTab { personal, gm }
+enum _PuzzleSourceTab { personal, gm, lichess }
 
 class MobilePuzzlePage extends ConsumerStatefulWidget {
   const MobilePuzzlePage({super.key});
@@ -25,8 +26,17 @@ class _MobilePuzzlePageState extends ConsumerState<MobilePuzzlePage> {
   String? _feedback;
   String? _attemptFen;
   bool? _attemptCorrect;
+  String? _localBestHint;
   int? _latestPuzzleScore;
   int? _lastScoreDelta;
+  String _lichessThemeKey = 'mix';
+  Future<LichessPuzzleItem?>? _lichessPuzzleFuture;
+
+  @override
+  void initState() {
+    super.initState();
+    _reloadLichessPuzzle();
+  }
 
   void _selectSource(_PuzzleSourceTab next) {
     setState(() {
@@ -34,6 +44,9 @@ class _MobilePuzzlePageState extends ConsumerState<MobilePuzzlePage> {
       _selectedIndex = 0;
       _resetAttempt();
     });
+    if (next == _PuzzleSourceTab.lichess) {
+      _reloadLichessPuzzle();
+    }
   }
 
   void _selectPuzzle(int index) {
@@ -48,7 +61,23 @@ class _MobilePuzzlePageState extends ConsumerState<MobilePuzzlePage> {
     _feedback = null;
     _attemptFen = null;
     _attemptCorrect = null;
+    _localBestHint = null;
     _lastScoreDelta = null;
+  }
+
+  void _reloadLichessPuzzle() {
+    final service = ref.read(lichessPuzzleServiceProvider);
+    setState(() {
+      _lichessPuzzleFuture = service.fetchNext(theme: _lichessThemeKey);
+      _resetAttempt();
+    });
+  }
+
+  void _selectLichessTheme(String key) {
+    setState(() {
+      _lichessThemeKey = key;
+    });
+    _reloadLichessPuzzle();
   }
 
   Future<void> _recordPuzzleResult(bool success) async {
@@ -99,7 +128,44 @@ class _MobilePuzzlePageState extends ConsumerState<MobilePuzzlePage> {
     });
   }
 
+  Future<void> _handleLichessMove(LichessPuzzleItem puzzle, Move move) async {
+    if (_revealed || _attemptCorrect != null) {
+      return;
+    }
+    final attemptedMove = move.uci;
+    final expected = puzzle.solution.first.toLowerCase();
+    final correct = attemptedMove.toLowerCase() == expected;
+    final attemptedFen = _applyMoveToFen(puzzle.fen, attemptedMove);
+    String? localHint;
+    if (!correct) {
+      final local = await ref.read(analysisProvider.notifier).analyzeFenLocally(
+            attemptedFen,
+            depth: 12,
+            multiPv: 1,
+          );
+      final line = local?.primaryLine;
+      if (line != null && line.principalVariation.isNotEmpty) {
+        localHint =
+            'Yerel SF onerisi: ${line.principalVariation.first} (${line.score.label})';
+      } else {
+        localHint = 'Yerel SF bu pozisyonda net devam uretemedi.';
+      }
+    }
+    setState(() {
+      _attemptFen = attemptedFen;
+      _attemptCorrect = correct;
+      _localBestHint = localHint;
+      _feedback = correct
+          ? 'Dogru hamle bulundu.'
+          : 'Bu hamle en iyi devam degil. Yerel motor onerisi asagida.';
+    });
+    await _recordPuzzleResult(correct);
+  }
+
   int _activeExerciseCount() {
+    if (_source == _PuzzleSourceTab.lichess) {
+      return 1;
+    }
     final snapshot = _source == _PuzzleSourceTab.personal
         ? ref.read(puzzleWorkspaceSnapshotProvider).valueOrNull
         : ref.read(gmPuzzleWorkspaceSnapshotProvider).valueOrNull;
@@ -187,8 +253,11 @@ class _MobilePuzzlePageState extends ConsumerState<MobilePuzzlePage> {
         _latestPuzzleScore ?? profile?.puzzleScore ?? 1200;
     final personalSnapshot = ref.watch(puzzleWorkspaceSnapshotProvider);
     final gmSnapshot = ref.watch(gmPuzzleWorkspaceSnapshotProvider);
-    final activeValue =
-        _source == _PuzzleSourceTab.personal ? personalSnapshot : gmSnapshot;
+    final activeValue = _source == _PuzzleSourceTab.personal
+        ? personalSnapshot
+        : _source == _PuzzleSourceTab.gm
+            ? gmSnapshot
+            : null;
 
     return Scaffold(
       appBar: AppBar(
@@ -210,273 +279,463 @@ class _MobilePuzzlePageState extends ConsumerState<MobilePuzzlePage> {
           ),
         ],
       ),
-      body: activeValue.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, _) => Center(
-          child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: Text(
-              error.toString(),
-              style: TextStyle(color: scheme.error),
-              textAlign: TextAlign.center,
-            ),
-          ),
-        ),
-        data: (snapshot) {
-          if (snapshot == null || snapshot.exercises.isEmpty) {
-            return Center(
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Text(
-                  _source == _PuzzleSourceTab.personal
-                      ? 'Puzzle seansini doldurmak icin once analizli oyun birikmesi gerekiyor.'
-                      : 'GM puzzle havuzu su an doldurulamadi.',
-                  style: TextStyle(color: scheme.onSurfaceVariant),
-                  textAlign: TextAlign.center,
-                ),
-              ),
-            );
-          }
-
-          final safeIndex =
-              _selectedIndex.clamp(0, snapshot.exercises.length - 1);
-          final exercise = snapshot.exercises[safeIndex];
-          final boardFen = _revealed
-              ? _applyMoveToFen(exercise.fen, exercise.expectedMove)
-              : _attemptFen ?? exercise.fen;
-
-          return ListView(
-            padding: const EdgeInsets.fromLTRB(14, 12, 14, 18),
-            children: <Widget>[
-              Container(
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: scheme.surfaceContainerHigh,
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: scheme.outlineVariant),
-                ),
-                child: Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: <Widget>[
-                    _PuzzleToggleChip(
-                      label: 'Kisisel',
-                      selected: _source == _PuzzleSourceTab.personal,
-                      onTap: () => _selectSource(_PuzzleSourceTab.personal),
-                    ),
-                    _PuzzleToggleChip(
-                      label: 'GM',
-                      selected: _source == _PuzzleSourceTab.gm,
-                      onTap: () => _selectSource(_PuzzleSourceTab.gm),
-                    ),
-                    _PuzzleToggleChip(
-                      label: 'Sonraki',
-                      selected: false,
-                      onTap: () => _selectPuzzle(
-                          (safeIndex + 1) % snapshot.exercises.length),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 12),
-              _PuzzleInfoCard(
-                title: exercise.title,
-                body:
-                    '${_sideToMoveLabel(exercise.fen)} oynar. ${exercise.prompt}\nKaynak: ${exercise.sourceGame.localizedTitle}',
-              ),
-              const SizedBox(height: 12),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: <Widget>[
-                  _PuzzleMetaChip(
-                    label: 'Puzzle puani',
-                    value: '$visiblePuzzleScore',
-                  ),
-                  if (_lastScoreDelta != null)
-                    _PuzzleMetaChip(
-                      label: 'Son degisim',
-                      value: _lastScoreDelta! >= 0
-                          ? '+${_lastScoreDelta!}'
-                          : '${_lastScoreDelta!}',
-                    ),
-                  _PuzzleMetaChip(
-                    label: 'Kaynak',
-                    value:
-                        _source == _PuzzleSourceTab.personal ? 'Kisisel' : 'GM',
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              LayoutBuilder(
-                builder: (context, constraints) {
-                  final boardSize = math.min(constraints.maxWidth, 360.0);
+      body: _source == _PuzzleSourceTab.lichess
+          ? FutureBuilder<LichessPuzzleItem?>(
+              future: _lichessPuzzleFuture,
+              builder: (context, snapshot) {
+                if (snapshot.connectionState == ConnectionState.waiting) {
+                  return const Center(child: CircularProgressIndicator());
+                }
+                if (snapshot.hasError) {
                   return Center(
-                    child: MobileAnalysisBoard(
-                      size: boardSize,
-                      fen: boardFen,
-                      flipped: _boardFlipped,
-                      onMove: (move) => _handleMove(exercise, move),
+                    child: Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: Text(
+                        snapshot.error.toString(),
+                        style: TextStyle(color: scheme.error),
+                        textAlign: TextAlign.center,
+                      ),
                     ),
                   );
-                },
-              ),
-              const SizedBox(height: 12),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: <Widget>[
-                  _PuzzleMetaChip(
-                    label: 'Sira',
-                    value: _sideToMoveLabel(exercise.fen),
-                  ),
-                  _PuzzleMetaChip(
-                    label: 'Hamle',
-                    value: exercise.sourceMoveLabel,
-                  ),
-                  _PuzzleMetaChip(
-                    label: 'Puzzle',
-                    value: '${safeIndex + 1}/${snapshot.exercises.length}',
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              _PuzzleInfoCard(
-                title: _attemptCorrect == null
-                    ? 'Gorev'
-                    : _attemptCorrect!
-                        ? 'Dogru'
-                        : 'Tekrar dene',
-                body: _attemptCorrect == null
-                    ? exercise.note
-                    : _feedback ??
-                        (_attemptCorrect!
-                            ? 'Dogru hamle bulundu. Puzzle puani guncellendi.'
-                            : 'En iyi devam farkli. Puzzle puani buna gore guncellendi.'),
-              ),
-              const SizedBox(height: 12),
-              if (_revealed)
-                _PuzzleInfoCard(
-                  title: 'En iyi hamle',
-                  body:
-                      '${exercise.expectedMove}\n${_variationPreview(exercise.fen, exercise.principalVariation)}',
-                ),
-              if (_revealed) const SizedBox(height: 12),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: <Widget>[
-                  FilledButton.icon(
-                    onPressed: () {
-                      setState(() {
-                        _revealed = !_revealed;
-                        if (_revealed) {
-                          _feedback =
-                              'Dogru hamle ve devam tahtada gosteriliyor.';
-                        }
-                      });
-                    },
-                    icon: Icon(
-                      _revealed
-                          ? Icons.visibility_off_rounded
-                          : Icons.visibility_rounded,
-                    ),
-                    label: Text(_revealed ? 'Cozumu kapat' : 'Cozumu goster'),
-                  ),
-                  OutlinedButton.icon(
-                    onPressed: () => setState(_resetAttempt),
-                    icon: const Icon(Icons.refresh_rounded),
-                    label: const Text('Tekrar'),
-                  ),
-                  OutlinedButton.icon(
-                    onPressed: () async {
-                      await ref.read(analysisProvider.notifier).loadGame(
-                            exercise.sourceGame,
-                          );
-                      if (!context.mounted) {
-                        return;
-                      }
-                      await Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (_) => const MobileAnalysisPage(),
-                        ),
-                      );
-                    },
-                    icon: const Icon(Icons.open_in_new_rounded),
-                    label: const Text('Kaynak oyun'),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              Text(
-                'Puzzle listesi',
-                style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                      color: scheme.onSurface,
-                      fontWeight: FontWeight.w700,
-                    ),
-              ),
-              const SizedBox(height: 8),
-              ...snapshot.exercises
-                  .take(8)
-                  .toList()
-                  .asMap()
-                  .entries
-                  .map((entry) {
-                final selected = entry.key == safeIndex;
-                final item = entry.value;
-                return Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(12),
-                    onTap: () => _selectPuzzle(entry.key),
-                    child: Ink(
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: selected
-                            ? scheme.primaryContainer
-                            : scheme.surfaceContainerHigh,
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(
-                          color:
-                              selected ? scheme.primary : scheme.outlineVariant,
-                        ),
+                }
+                final puzzle = snapshot.data;
+                if (puzzle == null) {
+                  return Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: Text(
+                        'Lichess puzzle getirilemedi. Tema veya baglanti kontrol edin.',
+                        style: TextStyle(color: scheme.onSurfaceVariant),
+                        textAlign: TextAlign.center,
                       ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                    ),
+                  );
+                }
+                final boardFen = _revealed
+                    ? _applyMoveToFen(puzzle.fen, puzzle.solution.first)
+                    : _attemptFen ?? puzzle.fen;
+                return ListView(
+                  padding: const EdgeInsets.fromLTRB(14, 12, 14, 18),
+                  children: <Widget>[
+                    Container(
+                      padding: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(
+                        color: scheme.surfaceContainerHigh,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: scheme.outlineVariant),
+                      ),
+                      child: Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
                         children: <Widget>[
-                          Text(
-                            item.title,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              color: selected
-                                  ? scheme.onPrimaryContainer
-                                  : scheme.onSurface,
-                              fontWeight: FontWeight.w700,
-                            ),
+                          _PuzzleToggleChip(
+                            label: 'Kisisel',
+                            selected: _source == _PuzzleSourceTab.personal,
+                            onTap: () =>
+                                _selectSource(_PuzzleSourceTab.personal),
                           ),
-                          const SizedBox(height: 4),
-                          Text(
-                            '${item.sourceMoveLabel} • ${item.prompt}',
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              color: selected
-                                  ? scheme.onPrimaryContainer
-                                      .withValues(alpha: 0.8)
-                                  : scheme.onSurfaceVariant,
-                            ),
+                          _PuzzleToggleChip(
+                            label: 'GM',
+                            selected: _source == _PuzzleSourceTab.gm,
+                            onTap: () => _selectSource(_PuzzleSourceTab.gm),
+                          ),
+                          _PuzzleToggleChip(
+                            label: 'Lichess',
+                            selected: _source == _PuzzleSourceTab.lichess,
+                            onTap: () =>
+                                _selectSource(_PuzzleSourceTab.lichess),
+                          ),
+                          _PuzzleToggleChip(
+                            label: 'Sonraki',
+                            selected: false,
+                            onTap: _reloadLichessPuzzle,
                           ),
                         ],
                       ),
                     ),
-                  ),
+                    const SizedBox(height: 12),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: LichessPuzzleService.supportedThemes
+                          .map(
+                            (theme) => _PuzzleToggleChip(
+                              label: theme.label,
+                              selected: _lichessThemeKey == theme.key,
+                              onTap: () => _selectLichessTheme(theme.key),
+                            ),
+                          )
+                          .toList(),
+                    ),
+                    const SizedBox(height: 12),
+                    _PuzzleInfoCard(
+                      title: 'Lichess Puzzle #${puzzle.id}',
+                      body:
+                          'Tema: ${puzzle.themes.take(3).join(', ')}\nPerf: ${puzzle.perf}\nOyuncular: ${puzzle.playersLabel}',
+                    ),
+                    const SizedBox(height: 12),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: <Widget>[
+                        _PuzzleMetaChip(
+                          label: 'Puzzle puani',
+                          value: '$visiblePuzzleScore',
+                        ),
+                        _PuzzleMetaChip(
+                          label: 'Rating',
+                          value: '${puzzle.rating}',
+                        ),
+                        _PuzzleMetaChip(
+                          label: 'Oynanma',
+                          value: '${puzzle.plays}',
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    LayoutBuilder(
+                      builder: (context, constraints) {
+                        final boardSize = math.min(constraints.maxWidth, 360.0);
+                        return Center(
+                          child: MobileAnalysisBoard(
+                            size: boardSize,
+                            fen: boardFen,
+                            flipped: _boardFlipped,
+                            onMove: (move) => _handleLichessMove(puzzle, move),
+                          ),
+                        );
+                      },
+                    ),
+                    const SizedBox(height: 12),
+                    _PuzzleInfoCard(
+                      title: _attemptCorrect == null
+                          ? 'Gorev'
+                          : _attemptCorrect!
+                              ? 'Dogru'
+                              : 'Yanlis',
+                      body: _attemptCorrect == null
+                          ? 'En iyi hamleyi bulun. Yanlis hamlede yerel SF en iyi devami onerecek.'
+                          : '${_feedback ?? ''}\n${_localBestHint ?? ''}',
+                    ),
+                    const SizedBox(height: 12),
+                    if (_revealed)
+                      _PuzzleInfoCard(
+                        title: 'Lichess cozum',
+                        body:
+                            '${puzzle.solution.join(' ')}\nTemalar: ${puzzle.themes.join(', ')}',
+                      ),
+                    if (_revealed) const SizedBox(height: 12),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: <Widget>[
+                        FilledButton.icon(
+                          onPressed: () {
+                            setState(() {
+                              _revealed = !_revealed;
+                              if (_revealed) {
+                                _feedback =
+                                    'Lichess cozum cizgisi gosteriliyor.';
+                              }
+                            });
+                          },
+                          icon: Icon(
+                            _revealed
+                                ? Icons.visibility_off_rounded
+                                : Icons.visibility_rounded,
+                          ),
+                          label: Text(
+                              _revealed ? 'Cozumu kapat' : 'Cozumu goster'),
+                        ),
+                        OutlinedButton.icon(
+                          onPressed: () => setState(_resetAttempt),
+                          icon: const Icon(Icons.refresh_rounded),
+                          label: const Text('Tekrar'),
+                        ),
+                      ],
+                    ),
+                  ],
                 );
-              }),
-            ],
-          );
-        },
-      ),
+              },
+            )
+          : activeValue!.when(
+              loading: () => const Center(child: CircularProgressIndicator()),
+              error: (error, _) => Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Text(
+                    error.toString(),
+                    style: TextStyle(color: scheme.error),
+                    textAlign: TextAlign.center,
+                  ),
+                ),
+              ),
+              data: (snapshot) {
+                if (snapshot == null || snapshot.exercises.isEmpty) {
+                  return Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: Text(
+                        _source == _PuzzleSourceTab.personal
+                            ? 'Puzzle seansini doldurmak icin once analizli oyun birikmesi gerekiyor.'
+                            : 'GM puzzle havuzu su an doldurulamadi.',
+                        style: TextStyle(color: scheme.onSurfaceVariant),
+                        textAlign: TextAlign.center,
+                      ),
+                    ),
+                  );
+                }
+
+                final safeIndex =
+                    _selectedIndex.clamp(0, snapshot.exercises.length - 1);
+                final exercise = snapshot.exercises[safeIndex];
+                final boardFen = _revealed
+                    ? _applyMoveToFen(exercise.fen, exercise.expectedMove)
+                    : _attemptFen ?? exercise.fen;
+
+                return ListView(
+                  padding: const EdgeInsets.fromLTRB(14, 12, 14, 18),
+                  children: <Widget>[
+                    Container(
+                      padding: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(
+                        color: scheme.surfaceContainerHigh,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: scheme.outlineVariant),
+                      ),
+                      child: Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: <Widget>[
+                          _PuzzleToggleChip(
+                            label: 'Kisisel',
+                            selected: _source == _PuzzleSourceTab.personal,
+                            onTap: () =>
+                                _selectSource(_PuzzleSourceTab.personal),
+                          ),
+                          _PuzzleToggleChip(
+                            label: 'GM',
+                            selected: _source == _PuzzleSourceTab.gm,
+                            onTap: () => _selectSource(_PuzzleSourceTab.gm),
+                          ),
+                          _PuzzleToggleChip(
+                            label: 'Lichess',
+                            selected: _source == _PuzzleSourceTab.lichess,
+                            onTap: () =>
+                                _selectSource(_PuzzleSourceTab.lichess),
+                          ),
+                          _PuzzleToggleChip(
+                            label: 'Sonraki',
+                            selected: false,
+                            onTap: () => _selectPuzzle(
+                                (safeIndex + 1) % snapshot.exercises.length),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    _PuzzleInfoCard(
+                      title: exercise.title,
+                      body:
+                          '${_sideToMoveLabel(exercise.fen)} oynar. ${exercise.prompt}\nKaynak: ${exercise.sourceGame.localizedTitle}',
+                    ),
+                    const SizedBox(height: 12),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: <Widget>[
+                        _PuzzleMetaChip(
+                          label: 'Puzzle puani',
+                          value: '$visiblePuzzleScore',
+                        ),
+                        if (_lastScoreDelta != null)
+                          _PuzzleMetaChip(
+                            label: 'Son degisim',
+                            value: _lastScoreDelta! >= 0
+                                ? '+${_lastScoreDelta!}'
+                                : '${_lastScoreDelta!}',
+                          ),
+                        _PuzzleMetaChip(
+                          label: 'Kaynak',
+                          value: _source == _PuzzleSourceTab.personal
+                              ? 'Kisisel'
+                              : 'GM',
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    LayoutBuilder(
+                      builder: (context, constraints) {
+                        final boardSize = math.min(constraints.maxWidth, 360.0);
+                        return Center(
+                          child: MobileAnalysisBoard(
+                            size: boardSize,
+                            fen: boardFen,
+                            flipped: _boardFlipped,
+                            onMove: (move) => _handleMove(exercise, move),
+                          ),
+                        );
+                      },
+                    ),
+                    const SizedBox(height: 12),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: <Widget>[
+                        _PuzzleMetaChip(
+                          label: 'Sira',
+                          value: _sideToMoveLabel(exercise.fen),
+                        ),
+                        _PuzzleMetaChip(
+                          label: 'Hamle',
+                          value: exercise.sourceMoveLabel,
+                        ),
+                        _PuzzleMetaChip(
+                          label: 'Puzzle',
+                          value:
+                              '${safeIndex + 1}/${snapshot.exercises.length}',
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    _PuzzleInfoCard(
+                      title: _attemptCorrect == null
+                          ? 'Gorev'
+                          : _attemptCorrect!
+                              ? 'Dogru'
+                              : 'Tekrar dene',
+                      body: _attemptCorrect == null
+                          ? exercise.note
+                          : _feedback ??
+                              (_attemptCorrect!
+                                  ? 'Dogru hamle bulundu. Puzzle puani guncellendi.'
+                                  : 'En iyi devam farkli. Puzzle puani buna gore guncellendi.'),
+                    ),
+                    const SizedBox(height: 12),
+                    if (_revealed)
+                      _PuzzleInfoCard(
+                        title: 'En iyi hamle',
+                        body:
+                            '${exercise.expectedMove}\n${_variationPreview(exercise.fen, exercise.principalVariation)}',
+                      ),
+                    if (_revealed) const SizedBox(height: 12),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: <Widget>[
+                        FilledButton.icon(
+                          onPressed: () {
+                            setState(() {
+                              _revealed = !_revealed;
+                              if (_revealed) {
+                                _feedback =
+                                    'Dogru hamle ve devam tahtada gosteriliyor.';
+                              }
+                            });
+                          },
+                          icon: Icon(
+                            _revealed
+                                ? Icons.visibility_off_rounded
+                                : Icons.visibility_rounded,
+                          ),
+                          label: Text(
+                              _revealed ? 'Cozumu kapat' : 'Cozumu goster'),
+                        ),
+                        OutlinedButton.icon(
+                          onPressed: () => setState(_resetAttempt),
+                          icon: const Icon(Icons.refresh_rounded),
+                          label: const Text('Tekrar'),
+                        ),
+                        OutlinedButton.icon(
+                          onPressed: () async {
+                            await ref.read(analysisProvider.notifier).loadGame(
+                                  exercise.sourceGame,
+                                );
+                            if (!context.mounted) {
+                              return;
+                            }
+                            await Navigator.of(context).push(
+                              MaterialPageRoute<void>(
+                                builder: (_) => const MobileAnalysisPage(),
+                              ),
+                            );
+                          },
+                          icon: const Icon(Icons.open_in_new_rounded),
+                          label: const Text('Kaynak oyun'),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    Text(
+                      'Puzzle listesi',
+                      style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                            color: scheme.onSurface,
+                            fontWeight: FontWeight.w700,
+                          ),
+                    ),
+                    const SizedBox(height: 8),
+                    ...snapshot.exercises
+                        .take(8)
+                        .toList()
+                        .asMap()
+                        .entries
+                        .map((entry) {
+                      final selected = entry.key == safeIndex;
+                      final item = entry.value;
+                      return Padding(
+                        padding: const EdgeInsets.only(bottom: 8),
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(12),
+                          onTap: () => _selectPuzzle(entry.key),
+                          child: Ink(
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(
+                              color: selected
+                                  ? scheme.primaryContainer
+                                  : scheme.surfaceContainerHigh,
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(
+                                color: selected
+                                    ? scheme.primary
+                                    : scheme.outlineVariant,
+                              ),
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: <Widget>[
+                                Text(
+                                  item.title,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    color: selected
+                                        ? scheme.onPrimaryContainer
+                                        : scheme.onSurface,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  '${item.sourceMoveLabel} • ${item.prompt}',
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    color: selected
+                                        ? scheme.onPrimaryContainer
+                                            .withValues(alpha: 0.8)
+                                        : scheme.onSurfaceVariant,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      );
+                    }),
+                  ],
+                );
+              },
+            ),
     );
   }
 }

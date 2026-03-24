@@ -903,6 +903,42 @@ class PuzzleWorkspaceSnapshot {
   final List<PuzzleExercise> exercises;
 }
 
+class LichessPuzzleTheme {
+  const LichessPuzzleTheme({
+    required this.key,
+    required this.label,
+  });
+
+  final String key;
+  final String label;
+}
+
+class LichessPuzzleItem {
+  const LichessPuzzleItem({
+    required this.id,
+    required this.fen,
+    required this.initialPly,
+    required this.rating,
+    required this.plays,
+    required this.solution,
+    required this.themes,
+    required this.perf,
+    required this.playersLabel,
+    required this.pgn,
+  });
+
+  final String id;
+  final String fen;
+  final int initialPly;
+  final int rating;
+  final int plays;
+  final List<String> solution;
+  final List<String> themes;
+  final String perf;
+  final String playersLabel;
+  final String pgn;
+}
+
 class TrainingDataBucketSummary {
   const TrainingDataBucketSummary({
     required this.key,

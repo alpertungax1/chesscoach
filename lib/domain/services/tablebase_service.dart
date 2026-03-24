@@ -56,36 +56,44 @@ class TablebaseService {
     await _waitForRateWindow();
     final client = HttpClient();
     try {
-      final uri = Uri.https(
-        'lichess.org',
-        '/api/tablebase',
-        <String, String>{
+      final endpoints = <Uri>[
+        Uri.https('tablebase.lichess.org', '/standard', <String, String>{
           'fen': fen,
-        },
-      );
-      final request = await client.getUrl(uri);
-      request.headers.set(HttpHeaders.acceptHeader, 'application/json');
-      request.headers.set(
-        HttpHeaders.userAgentHeader,
-        'chesscoach/0.1 tablebase',
-      );
-      final response = await request.close();
-      final body = await response.transform(utf8.decoder).join();
-      _updateRateWindowFromHeaders(response);
-
-      if (response.statusCode == 429) {
-        _markRateLimited(const Duration(minutes: 1));
-        return null;
+        }),
+        Uri.https('tablebase.lichess.ovh', '/standard', <String, String>{
+          'fen': fen,
+        }),
+        Uri.https('lichess.org', '/api/tablebase', <String, String>{
+          'fen': fen,
+        }),
+      ];
+      for (final uri in endpoints) {
+        final request = await client.getUrl(uri);
+        request.headers.set(HttpHeaders.acceptHeader, 'application/json');
+        request.headers.set(
+          HttpHeaders.userAgentHeader,
+          'chesscoach/0.1 tablebase',
+        );
+        final response = await request.close();
+        final body = await response.transform(utf8.decoder).join();
+        _updateRateWindowFromHeaders(response);
+        if (response.statusCode == 429) {
+          _markRateLimited(const Duration(minutes: 1));
+          return null;
+        }
+        if (response.statusCode != 200) {
+          continue;
+        }
+        final decoded = jsonDecode(body);
+        if (decoded is! Map<String, dynamic>) {
+          continue;
+        }
+        final parsed = _parseAnalysis(decoded, fen, multiPv: multiPv);
+        if (parsed != null) {
+          return parsed;
+        }
       }
-      if (response.statusCode != 200) {
-        return null;
-      }
-
-      final decoded = jsonDecode(body);
-      if (decoded is! Map<String, dynamic>) {
-        return null;
-      }
-      return _parseAnalysis(decoded, fen, multiPv: multiPv);
+      return null;
     } on SocketException {
       return null;
     } finally {
