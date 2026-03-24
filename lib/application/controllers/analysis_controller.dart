@@ -363,14 +363,33 @@ class AnalysisController extends StateNotifier<AnalysisState> {
   }) async {
     state = state.copyWith(isLoading: true, clearError: true);
     try {
+      final normalizedUsername = username.trim();
+      if (normalizedUsername.isEmpty) {
+        state = state.copyWith(
+          isLoading: false,
+          importMessage:
+              'Kullanici adi bos oldugu icin Chess.com ice aktarma atlandi.',
+          clearError: true,
+        );
+        return 0;
+      }
       final filtersActive = fromDate != null ||
           toDate != null ||
           ratedOnly ||
           timeClasses.isNotEmpty;
-      final pgns = await chessComService.fetchUserPgns(
-        username: username,
+      final useCursorSync = !filtersActive;
+      final previousCursorMs = useCursorSync
+          ? await repository.remoteImportCursorMs(
+              source: 'chesscom',
+              username: normalizedUsername,
+            )
+          : null;
+      final response = await chessComService.fetchUserGames(
+        username: normalizedUsername,
         maxGames: filtersActive ? math.max(maxGames * 5, 60) : maxGames,
+        sinceMs: previousCursorMs,
       );
+      final pgns = response.pgns;
       final filteredPgns = _applyRemoteImportFilters(
         pgns,
         fromDate: fromDate,
@@ -379,11 +398,28 @@ class AnalysisController extends StateNotifier<AnalysisState> {
         timeClasses: timeClasses,
       ).take(maxGames).toList(growable: false);
       if (filteredPgns.isEmpty) {
+        if (useCursorSync) {
+          state = state.copyWith(
+            isLoading: false,
+            importMessage: 'Yeni Chess.com oyunu bulunamadi.',
+            clearError: true,
+          );
+          return 0;
+        }
         throw const ChessComImportException(
           'Secilen filtrelerle eslesen Chess.com oyunu bulunamadi.',
         );
       }
-      return await _importFetchedPgns(filteredPgns);
+      final imported = await _importFetchedPgns(filteredPgns);
+      final newestCursorMs = response.newestGameAtMs;
+      if (useCursorSync && newestCursorMs != null && newestCursorMs > 0) {
+        await repository.saveRemoteImportCursorMs(
+          source: 'chesscom',
+          username: normalizedUsername,
+          cursorMs: newestCursorMs,
+        );
+      }
+      return imported;
     } catch (error) {
       state = state.copyWith(
         isLoading: false,
