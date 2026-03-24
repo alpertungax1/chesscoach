@@ -508,6 +508,8 @@ class _DesktopShellPageState extends ConsumerState<DesktopShellPage> {
           key: const ValueKey('settings'),
           stockfishLocation: stockfishLocation,
           themeMode: ref.watch(themeModeProvider),
+          loadCloudEvalToken: ref.watch(appDatabaseProvider).cloudEvalToken,
+          saveCloudEvalToken: ref.watch(appDatabaseProvider).setCloudEvalToken,
           onEngineUpdated: () {
             ref.invalidate(chessEngineProvider);
             ref.invalidate(analysisProvider);
@@ -7147,12 +7149,16 @@ class _SettingsWorkspace extends StatefulWidget {
     super.key,
     required this.stockfishLocation,
     required this.themeMode,
+    required this.loadCloudEvalToken,
+    required this.saveCloudEvalToken,
     required this.onEngineUpdated,
     required this.onThemeChanged,
   });
 
   final StockfishLocation stockfishLocation;
   final ThemeMode themeMode;
+  final Future<String?> Function() loadCloudEvalToken;
+  final Future<void> Function(String? token) saveCloudEvalToken;
   final VoidCallback onEngineUpdated;
   final ValueChanged<ThemeMode> onThemeChanged;
 
@@ -7162,6 +7168,42 @@ class _SettingsWorkspace extends StatefulWidget {
 
 class _SettingsWorkspaceState extends State<_SettingsWorkspace> {
   String? _engineMessage;
+  final TextEditingController _cloudEvalTokenController =
+      TextEditingController();
+  bool _cloudEvalTokenLoaded = false;
+
+  @override
+  void initState() {
+    super.initState();
+    Future<void>.microtask(_loadCloudEvalToken);
+  }
+
+  @override
+  void dispose() {
+    _cloudEvalTokenController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _loadCloudEvalToken() async {
+    final token = await widget.loadCloudEvalToken();
+    if (!mounted) {
+      return;
+    }
+    setState(() {
+      _cloudEvalTokenController.text = token ?? '';
+      _cloudEvalTokenLoaded = true;
+    });
+  }
+
+  Future<void> _saveCloudEvalToken() async {
+    await widget.saveCloudEvalToken(_cloudEvalTokenController.text);
+    if (!mounted) {
+      return;
+    }
+    setState(() {
+      _engineMessage = 'Cloud Eval token kaydedildi.';
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -7248,7 +7290,7 @@ class _SettingsWorkspaceState extends State<_SettingsWorkspace> {
                 ),
                 Expanded(
                   child: _PanelCard(
-                    title: 'Gorunum',
+                    title: 'Gorunum ve Cloud Eval',
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: <Widget>[
@@ -7281,6 +7323,22 @@ class _SettingsWorkspaceState extends State<_SettingsWorkspace> {
                         const SizedBox(height: 14),
                         const Text(
                           'Tema secimi tum uygulama kabugunu, kartlari ve Fluent kontrol renklerini aninda gunceller.',
+                        ),
+                        const SizedBox(height: 16),
+                        const Text(
+                          'Lichess Cloud Eval token (opsiyonel)',
+                        ),
+                        const SizedBox(height: 8),
+                        TextBox(
+                          controller: _cloudEvalTokenController,
+                          placeholder: _cloudEvalTokenLoaded
+                              ? 'Token girin'
+                              : 'Yukleniyor...',
+                        ),
+                        const SizedBox(height: 10),
+                        Button(
+                          onPressed: _saveCloudEvalToken,
+                          child: const Text('Token kaydet'),
                         ),
                       ],
                     ),

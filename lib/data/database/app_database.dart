@@ -157,6 +157,14 @@ class AppDatabase {
           'ALTER TABLE app_session ADD COLUMN chesscom_max_games INTEGER NOT NULL DEFAULT 20',
         );
       }
+      final hasCloudEvalToken = sessionColumns.any(
+        (row) => row['name'] == 'cloud_eval_token',
+      );
+      if (!hasCloudEvalToken) {
+        await _executor.runCustom(
+          'ALTER TABLE app_session ADD COLUMN cloud_eval_token TEXT',
+        );
+      }
 
       await _executor.runCustom('''
       CREATE TABLE IF NOT EXISTS games (
@@ -794,6 +802,37 @@ class AppDatabase {
       INSERT INTO app_session (id, theme_mode)
       VALUES (1, ?)
       ON CONFLICT(id) DO UPDATE SET theme_mode = excluded.theme_mode
+      ''',
+      <Object?>[
+        normalized == null || normalized.isEmpty ? null : normalized,
+      ],
+    );
+  }
+
+  Future<String?> cloudEvalToken() async {
+    await init();
+    final rows = await _executor.runSelect(
+      'SELECT cloud_eval_token FROM app_session WHERE id = 1 LIMIT 1',
+      const <Object?>[],
+    );
+    if (rows.isEmpty) {
+      return null;
+    }
+    final token = rows.first['cloud_eval_token'] as String?;
+    if (token == null || token.trim().isEmpty) {
+      return null;
+    }
+    return token.trim();
+  }
+
+  Future<void> setCloudEvalToken(String? token) async {
+    await init();
+    final normalized = token?.trim();
+    await _executor.runCustom(
+      '''
+      INSERT INTO app_session (id, cloud_eval_token)
+      VALUES (1, ?)
+      ON CONFLICT(id) DO UPDATE SET cloud_eval_token = excluded.cloud_eval_token
       ''',
       <Object?>[
         normalized == null || normalized.isEmpty ? null : normalized,

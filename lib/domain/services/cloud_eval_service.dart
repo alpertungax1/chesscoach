@@ -6,14 +6,13 @@ import 'package:chesscoach/data/database/app_database.dart';
 import 'package:chesscoach/domain/models/analysis_models.dart';
 
 class CloudEvalService {
-  CloudEvalService(this._database, {this.apiToken});
+  CloudEvalService(this._database);
 
   static DateTime _nextAllowedRequestAt =
       DateTime.fromMillisecondsSinceEpoch(0);
   static Future<void> _serialQueue = Future<void>.value();
 
   final AppDatabase _database;
-  final String? apiToken;
 
   Future<PositionAnalysis?> fetch(
     String fen, {
@@ -86,7 +85,7 @@ class CloudEvalService {
         HttpHeaders.userAgentHeader,
         'chesscoach/0.1 cloud-eval',
       );
-      final token = apiToken?.trim();
+      final token = (await _database.cloudEvalToken())?.trim();
       if (token != null && token.isNotEmpty) {
         request.headers.set(HttpHeaders.authorizationHeader, 'Bearer $token');
       }
@@ -187,9 +186,9 @@ class CloudEvalService {
     final resetSeconds = int.tryParse((resetRaw ?? '').trim());
     if (remaining != null && remaining <= 0) {
       _markRateLimited(
-        Duration(seconds: (resetSeconds != null && resetSeconds > 0)
-            ? resetSeconds
-            : 60),
+        Duration(
+            seconds:
+                (resetSeconds != null && resetSeconds > 0) ? resetSeconds : 60),
       );
     }
   }

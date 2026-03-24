@@ -1508,6 +1508,60 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
     }
   }
 
+  Future<void> _showCloudEvalTokenDialog(BuildContext context) async {
+    final current = await ref.read(appDatabaseProvider).cloudEvalToken();
+    if (!context.mounted) {
+      return;
+    }
+    final controller = TextEditingController(text: current ?? '');
+    final scheme = Theme.of(context).colorScheme;
+    try {
+      final saved = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) {
+          return AlertDialog(
+            backgroundColor: scheme.surface,
+            title: Text(
+              'Cloud Eval token',
+              style: TextStyle(color: scheme.onSurface),
+            ),
+            content: TextField(
+              controller: controller,
+              autofocus: true,
+              decoration: const InputDecoration(
+                hintText: 'Lichess API token (opsiyonel)',
+              ),
+            ),
+            actions: <Widget>[
+              TextButton(
+                onPressed: () => Navigator.of(dialogContext).pop(false),
+                child: const Text('Iptal'),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.of(dialogContext).pop(true),
+                child: const Text('Kaydet'),
+              ),
+            ],
+          );
+        },
+      );
+      if (!context.mounted || saved != true) {
+        return;
+      }
+      await ref
+          .read(appDatabaseProvider)
+          .setCloudEvalToken(controller.text.trim());
+      if (!context.mounted) {
+        return;
+      }
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Cloud Eval token kaydedildi.')),
+      );
+    } finally {
+      controller.dispose();
+    }
+  }
+
   Future<void> _showProfileEditDialog(BuildContext context) async {
     final profile = ref.read(authProvider).valueOrNull;
     if (profile == null) {
@@ -3038,6 +3092,13 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                       icon: Icons.memory_rounded,
                       onTap: () async {
                         await _showEngineSelectionDialog(context);
+                      },
+                    ),
+                    _MobileActionPill(
+                      label: 'Cloud token',
+                      icon: Icons.key_rounded,
+                      onTap: () async {
+                        await _showCloudEvalTokenDialog(context);
                       },
                     ),
                   ],
