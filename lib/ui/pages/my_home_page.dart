@@ -1228,60 +1228,96 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
         actions: <Widget>[
           Padding(
             padding: const EdgeInsets.only(right: 8),
-            child: Row(
-              children: <Widget>[
-                Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                  decoration: BoxDecoration(
-                    color: shellSurface,
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: shellBorder),
-                  ),
+            child: PopupMenuButton<String>(
+              tooltip: 'Hesap ve hizli islemler',
+              color: shellSurface,
+              surfaceTintColor: shellSurface,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+                side: BorderSide(color: shellBorder),
+              ),
+              onSelected: (value) async {
+                switch (value) {
+                  case 'quick':
+                    await _showMobileQuickActionsSheet(
+                      context,
+                      controller: controller,
+                      syncState: syncState,
+                      themeMode: themeMode,
+                      activeGame: activeGame,
+                    );
+                    return;
+                  case 'sync':
+                    await _syncNowAndFocusLocalGames();
+                    return;
+                  case 'theme':
+                    await _applyThemeMode(
+                      themeMode == fluent.ThemeMode.dark
+                          ? fluent.ThemeMode.light
+                          : fluent.ThemeMode.dark,
+                    );
+                    return;
+                  case 'logout':
+                    await ref.read(authProvider.notifier).logout();
+                    return;
+                }
+              },
+              itemBuilder: (_) => <PopupMenuEntry<String>>[
+                PopupMenuItem<String>(
+                  enabled: false,
                   child: Text(
-                    currentProfile?.authProvider ?? 'Yerel',
+                    currentProfile?.displayName ?? 'Profil',
                     style: TextStyle(
                       color: scheme.onSurface,
-                      fontSize: 11,
-                      fontWeight: FontWeight.w600,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
                 ),
-                const SizedBox(width: 6),
-                IconButton(
-                  tooltip: 'Cikis yap',
-                  style: IconButton.styleFrom(
-                    backgroundColor: shellSurface,
-                    foregroundColor: scheme.onSurface,
-                    side: BorderSide(color: shellBorder),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10),
-                    ),
+                PopupMenuItem<String>(
+                  enabled: false,
+                  child: Text(
+                    currentProfile?.authProvider ?? 'Yerel',
+                    style: TextStyle(color: scheme.onSurfaceVariant),
                   ),
-                  onPressed: () async {
-                    await ref.read(authProvider.notifier).logout();
-                  },
-                  icon: Icon(
-                    Icons.logout_rounded,
-                    color: scheme.onSurface,
+                ),
+                const PopupMenuDivider(),
+                const PopupMenuItem<String>(
+                  value: 'quick',
+                  child: Text('Hizli islemler'),
+                ),
+                const PopupMenuItem<String>(
+                  value: 'sync',
+                  child: Text('Simdi esitle'),
+                ),
+                PopupMenuItem<String>(
+                  value: 'theme',
+                  child: Text(
+                    themeMode == fluent.ThemeMode.dark
+                        ? 'Acik temaya gec'
+                        : 'Koyu temaya gec',
                   ),
+                ),
+                const PopupMenuDivider(),
+                const PopupMenuItem<String>(
+                  value: 'logout',
+                  child: Text('Cikis yap'),
                 ),
               ],
+              child: Container(
+                decoration: BoxDecoration(
+                  color: shellSurface,
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: shellBorder),
+                ),
+                padding: const EdgeInsets.all(8),
+                child: Icon(
+                  Icons.more_horiz_rounded,
+                  color: scheme.onSurface,
+                ),
+              ),
             ),
           ),
         ],
-      ),
-      floatingActionButton: FloatingActionButton.small(
-        heroTag: 'mobile-shell-actions',
-        tooltip: 'Hizli islemler',
-        onPressed: () => _showMobileQuickActionsSheet(
-          context,
-          controller: controller,
-          syncState: syncState,
-          themeMode: themeMode,
-          activeGame: activeGame,
-        ),
-        child: const Icon(Icons.bolt_rounded),
       ),
       bottomNavigationBar: NavigationBar(
         backgroundColor: scheme.surface,
@@ -1327,70 +1363,97 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
         child: ListView(
           padding: EdgeInsets.zero,
           children: <Widget>[
-            KeyedSubtree(
-              key: ValueKey<String>('mobile-section-${_mobileSection.name}'),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  Row(
-                    children: <Widget>[
-                      Icon(
-                        _mobileSection == _MobileShellSection.desk
-                            ? Icons.grid_view_rounded
-                            : _mobileSection == _MobileShellSection.batch
-                                ? Icons.auto_graph_rounded
-                                : _mobileSection == _MobileShellSection.coach
-                                    ? Icons.forum_outlined
-                                    : _mobileSection == _MobileShellSection.games
-                                        ? Icons.menu_book_rounded
-                                        : _mobileSection ==
-                                                _MobileShellSection.puzzle
-                                            ? Icons.extension_rounded
-                                            : Icons.settings_outlined,
-                        color: accent,
-                        size: 18,
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          activeSectionLabel,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            color: scheme.onSurface,
-                            fontWeight: FontWeight.w700,
-                            fontSize: 15,
+            AnimatedSwitcher(
+              duration: const Duration(milliseconds: 220),
+              switchInCurve: Curves.easeOutCubic,
+              switchOutCurve: Curves.easeInCubic,
+              child: KeyedSubtree(
+                key: ValueKey<String>('mobile-section-${_mobileSection.name}'),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Row(
+                      children: <Widget>[
+                        Icon(
+                          _mobileSection == _MobileShellSection.desk
+                              ? Icons.grid_view_rounded
+                              : _mobileSection == _MobileShellSection.batch
+                                  ? Icons.auto_graph_rounded
+                                  : _mobileSection == _MobileShellSection.coach
+                                      ? Icons.forum_outlined
+                                      : _mobileSection ==
+                                              _MobileShellSection.games
+                                          ? Icons.menu_book_rounded
+                                          : _mobileSection ==
+                                                  _MobileShellSection.puzzle
+                                              ? Icons.extension_rounded
+                                              : Icons.settings_outlined,
+                          color: accent,
+                          size: 18,
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            activeSectionLabel,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: scheme.onSurface,
+                              fontWeight: FontWeight.w700,
+                              fontSize: 15,
+                            ),
                           ),
                         ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 10),
-                  ..._buildMobileSectionContent(
-                    context,
-                    controller: controller,
-                    analysisState: analysisState,
-                    recentGames: recentGames,
-                    selectedPeriod: selectedPeriod,
-                    progressSnapshot: progressSnapshot,
-                    openingSnapshot: openingSnapshot,
-                    weeklyPlan: weeklyPlan,
-                    weeklyReport: weeklyReport,
-                    puzzleFocusSnapshot: puzzleFocusSnapshot,
-                    profileCoachSnapshot: profileCoachSnapshot,
-                    gmPuzzleWorkspaceSnapshot: gmPuzzleWorkspaceSnapshot,
-                    recentLichessGames: recentLichessGames,
-                    recentChessComGames: recentChessComGames,
-                    trainingDataIndexSnapshot: trainingDataIndexSnapshot,
-                    syncState: syncState,
-                    themeMode: themeMode,
-                    stockfishLocation: stockfishLocation,
-                    isEngineReady: isEngineReady,
-                    headerTitle: headerTitle,
-                    accent: accent,
-                    activeGame: activeGame,
-                  ),
-                ],
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: <Widget>[
+                        _ShellStatusChip(
+                          label: 'Bolum',
+                          value: activeSectionLabel,
+                        ),
+                        if (syncState.isSyncing)
+                          const _ShellStatusChip(
+                            label: 'Senkron',
+                            value: 'Suruyor',
+                          )
+                        else
+                          _ShellStatusChip(
+                            label: 'Senkron',
+                            value: syncState.lastSyncAt == null ? '-' : 'Hazir',
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    ..._buildMobileSectionContent(
+                      context,
+                      controller: controller,
+                      analysisState: analysisState,
+                      recentGames: recentGames,
+                      selectedPeriod: selectedPeriod,
+                      progressSnapshot: progressSnapshot,
+                      openingSnapshot: openingSnapshot,
+                      weeklyPlan: weeklyPlan,
+                      weeklyReport: weeklyReport,
+                      puzzleFocusSnapshot: puzzleFocusSnapshot,
+                      profileCoachSnapshot: profileCoachSnapshot,
+                      gmPuzzleWorkspaceSnapshot: gmPuzzleWorkspaceSnapshot,
+                      recentLichessGames: recentLichessGames,
+                      recentChessComGames: recentChessComGames,
+                      trainingDataIndexSnapshot: trainingDataIndexSnapshot,
+                      syncState: syncState,
+                      themeMode: themeMode,
+                      stockfishLocation: stockfishLocation,
+                      isEngineReady: isEngineReady,
+                      headerTitle: headerTitle,
+                      accent: accent,
+                      activeGame: activeGame,
+                    ),
+                  ],
+                ),
               ),
             ),
           ],
@@ -2923,6 +2986,15 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                                 height: 1.45,
                               ),
                             ),
+                            const SizedBox(height: 10),
+                            _MobileActionPill(
+                              label: 'Analizden puzzle uret',
+                              icon: Icons.auto_graph_rounded,
+                              filled: true,
+                              onTap: () => setState(
+                                () => _mobileSection = _MobileShellSection.batch,
+                              ),
+                            ),
                           ],
                         );
                       }
@@ -2991,10 +3063,23 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                   gmPuzzleWorkspaceSnapshot.when(
                     data: (snapshot) {
                       if (snapshot == null || snapshot.exercises.isEmpty) {
-                        return const _MobileInsightCard(
-                          title: 'GM puzzle havuzu',
-                          body:
-                              'GM puzzle havuzu su an doldurulamadi. Agi kontrol edip tekrar deneyin.',
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: <Widget>[
+                            const _MobileInsightCard(
+                              title: 'GM puzzle havuzu',
+                              body:
+                                  'GM puzzle havuzu su an doldurulamadi. Agi kontrol edip tekrar deneyin.',
+                            ),
+                            const SizedBox(height: 10),
+                            _MobileActionPill(
+                              label: 'Tekrar dene',
+                              icon: Icons.refresh_rounded,
+                              onTap: () => ref.invalidate(
+                                gmPuzzleWorkspaceSnapshotProvider,
+                              ),
+                            ),
+                          ],
                         );
                       }
 
@@ -3705,8 +3790,10 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                       );
                     }
                   },
-                  child: const Text(
-                    'Detayli analizi ac',
+                  child: Text(
+                    activeGame == null
+                        ? 'Ornek oyunla basla'
+                        : 'Detayli analize devam et',
                     style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
                   ),
                 ),
@@ -4313,9 +4400,76 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
             : games;
 
         if (visibleGames.isEmpty) {
-          return Text(
-            emptyLabel,
-            style: TextStyle(color: scheme.onSurfaceVariant),
+          final ctaLabel = switch (_mobileGamesSource) {
+            _MobileGamesSource.local => 'Tahtada oyna',
+            _MobileGamesSource.lichess => 'Lichess ice aktar',
+            _MobileGamesSource.chessCom => 'Chess.com ice aktar',
+          };
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              _MobileInsightCard(
+                title: 'Henuz oyun yok',
+                body: emptyLabel,
+              ),
+              const SizedBox(height: 10),
+              _MobileActionPill(
+                label: ctaLabel,
+                icon: _mobileGamesSource == _MobileGamesSource.local
+                    ? Icons.edit_note_rounded
+                    : Icons.cloud_download_rounded,
+                filled: true,
+                onTap: () async {
+                  if (_mobileGamesSource == _MobileGamesSource.local) {
+                    final request = await _showManualGameStartDialog(context);
+                    if (request == null) {
+                      return;
+                    }
+                    await controller.startManualGame(
+                      whitePlayer: request.whitePlayer,
+                      blackPlayer: request.blackPlayer,
+                      initialFen: request.initialFen,
+                    );
+                    if (!context.mounted) {
+                      return;
+                    }
+                    await Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const MobileAnalysisPage(),
+                      ),
+                    );
+                    return;
+                  }
+                  await _showCloudImportDialog(
+                    context,
+                    title: _mobileGamesSource == _MobileGamesSource.lichess
+                        ? 'Lichess ice aktar'
+                        : 'Chess.com ice aktar',
+                    hintText: _mobileGamesSource == _MobileGamesSource.lichess
+                        ? 'Lichess kullanici adi'
+                        : 'Chess.com kullanici adi',
+                    onImport: (request) =>
+                        _mobileGamesSource == _MobileGamesSource.lichess
+                            ? controller.importLichessGames(
+                                username: request.username,
+                                maxGames: request.maxGames,
+                                fromDate: request.fromDate,
+                                toDate: request.toDate,
+                                ratedOnly: request.ratedOnly,
+                                timeClasses: request.timeClasses,
+                              )
+                            : controller.importChessComGames(
+                                username: request.username,
+                                maxGames: request.maxGames,
+                                fromDate: request.fromDate,
+                                toDate: request.toDate,
+                                ratedOnly: request.ratedOnly,
+                                timeClasses: request.timeClasses,
+                              ),
+                  );
+                },
+              ),
+            ],
           );
         }
 
@@ -4814,13 +4968,13 @@ class _MobilePanelCard extends StatelessWidget {
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: scheme.surfaceContainerHigh,
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(12),
         border: Border.all(color: scheme.outlineVariant),
         boxShadow: <BoxShadow>[
           BoxShadow(
             color: scheme.shadow.withValues(alpha: 0.08),
-            blurRadius: 6,
-            offset: Offset(0, 2),
+            blurRadius: 10,
+            offset: const Offset(0, 3),
           ),
         ],
       ),
@@ -4860,10 +5014,10 @@ class _MobileActionPill extends StatelessWidget {
           side: BorderSide(
             color: filled ? scheme.primary : scheme.outlineVariant,
           ),
-          minimumSize: const Size(1, 34),
-          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-          visualDensity: VisualDensity.compact,
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+          minimumSize: const Size(44, 44),
+          tapTargetSize: MaterialTapTargetSize.padded,
+          visualDensity: VisualDensity.standard,
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(8),
           ),
