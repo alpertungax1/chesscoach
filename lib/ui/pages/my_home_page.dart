@@ -193,6 +193,11 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
     }
   }
 
+  Future<void> _applyThemeMode(fluent.ThemeMode mode) async {
+    ref.read(themeModeProvider.notifier).state = mode;
+    await ref.read(appDatabaseProvider).setThemeModePreference(mode.name);
+  }
+
   @override
   Widget build(BuildContext context) {
     final controller = ref.read(analysisProvider.notifier);
@@ -1562,15 +1567,13 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
             label: 'Koyu',
             icon: Icons.dark_mode_rounded,
             filled: themeMode == fluent.ThemeMode.dark,
-            onTap: () => ref.read(themeModeProvider.notifier).state =
-                fluent.ThemeMode.dark,
+            onTap: () => _applyThemeMode(fluent.ThemeMode.dark),
           ),
           _MobileActionPill(
             label: 'Acik',
             icon: Icons.light_mode_rounded,
             filled: themeMode == fluent.ThemeMode.light,
-            onTap: () => ref.read(themeModeProvider.notifier).state =
-                fluent.ThemeMode.light,
+            onTap: () => _applyThemeMode(fluent.ThemeMode.light),
           ),
           _MobileActionPill(
             label: 'Esitle',
@@ -1730,8 +1733,7 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                       filled: themeMode == fluent.ThemeMode.dark,
                       onTap: () {
                         Navigator.of(sheetContext).pop();
-                        ref.read(themeModeProvider.notifier).state =
-                            fluent.ThemeMode.dark;
+                        _applyThemeMode(fluent.ThemeMode.dark);
                       },
                     ),
                     _MobileActionPill(
@@ -1742,8 +1744,7 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                       filled: themeMode == fluent.ThemeMode.light,
                       onTap: () {
                         Navigator.of(sheetContext).pop();
-                        ref.read(themeModeProvider.notifier).state =
-                            fluent.ThemeMode.light;
+                        _applyThemeMode(fluent.ThemeMode.light);
                       },
                     ),
                     _MobileActionPill(
@@ -3471,8 +3472,7 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                     if (selection.isEmpty) {
                       return;
                     }
-                    ref.read(themeModeProvider.notifier).state =
-                        selection.first;
+                    _applyThemeMode(selection.first);
                   },
                 ),
                 const SizedBox(height: 12),

@@ -53,6 +53,11 @@ class _DesktopShellPageState extends ConsumerState<DesktopShellPage> {
 
   AnalysisController get _controller => ref.read(analysisProvider.notifier);
 
+  Future<void> _applyThemeMode(ThemeMode mode) async {
+    ref.read(themeModeProvider.notifier).state = mode;
+    await ref.read(appDatabaseProvider).setThemeModePreference(mode.name);
+  }
+
   @override
   Widget build(BuildContext context) {
     final analysisState = ref.watch(analysisProvider);
@@ -501,7 +506,7 @@ class _DesktopShellPageState extends ConsumerState<DesktopShellPage> {
             setState(() {});
           },
           onThemeChanged: (mode) {
-            ref.read(themeModeProvider.notifier).state = mode;
+            _applyThemeMode(mode);
           },
         ),
       _ShellSection.profile => _ProfileWorkspace(
