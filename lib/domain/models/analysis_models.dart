@@ -913,6 +913,18 @@ class LichessPuzzleTheme {
   final String label;
 }
 
+class LichessPuzzleThemeGroup {
+  const LichessPuzzleThemeGroup({
+    required this.key,
+    required this.label,
+    required this.themes,
+  });
+
+  final String key;
+  final String label;
+  final List<LichessPuzzleTheme> themes;
+}
+
 class LichessPuzzleItem {
   const LichessPuzzleItem({
     required this.id,

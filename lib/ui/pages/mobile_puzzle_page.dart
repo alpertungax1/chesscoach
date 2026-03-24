@@ -354,18 +354,48 @@ class _MobilePuzzlePageState extends ConsumerState<MobilePuzzlePage> {
                       ),
                     ),
                     const SizedBox(height: 12),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: LichessPuzzleService.supportedThemes
-                          .map(
-                            (theme) => _PuzzleToggleChip(
-                              label: theme.label,
-                              selected: _lichessThemeKey == theme.key,
-                              onTap: () => _selectLichessTheme(theme.key),
-                            ),
-                          )
-                          .toList(),
+                    ...LichessPuzzleService.supportedThemeGroups.map(
+                      (group) => Padding(
+                        padding: const EdgeInsets.only(bottom: 12),
+                        child: Container(
+                          padding: const EdgeInsets.all(10),
+                          decoration: BoxDecoration(
+                            color: scheme.surfaceContainerHigh,
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(color: scheme.outlineVariant),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: <Widget>[
+                              Text(
+                                group.label,
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .titleSmall
+                                    ?.copyWith(
+                                      color: scheme.onSurface,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                              ),
+                              const SizedBox(height: 8),
+                              Wrap(
+                                spacing: 8,
+                                runSpacing: 8,
+                                children: group.themes
+                                    .map(
+                                      (theme) => _PuzzleToggleChip(
+                                        label: theme.label,
+                                        selected: _lichessThemeKey == theme.key,
+                                        onTap: () =>
+                                            _selectLichessTheme(theme.key),
+                                      ),
+                                    )
+                                    .toList(),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
                     ),
                     const SizedBox(height: 12),
                     _PuzzleInfoCard(
