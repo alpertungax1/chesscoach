@@ -87,7 +87,6 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
   bool _showPuzzleDetails = false;
   bool _showTrainingDataDetails = false;
   bool _showSyncDetails = false;
-  bool _showDeskInsights = false;
   bool _showCoachDetails = false;
   bool _showBatchQueueDetails = false;
 
@@ -196,6 +195,17 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
   Future<void> _applyThemeMode(fluent.ThemeMode mode) async {
     ref.read(themeModeProvider.notifier).state = mode;
     await ref.read(appDatabaseProvider).setThemeModePreference(mode.name);
+  }
+
+  Future<void> _syncNowAndFocusLocalGames() async {
+    await ref.read(deviceSyncControllerProvider.notifier).syncNow();
+    if (!mounted) {
+      return;
+    }
+    setState(() {
+      _mobileGamesSource = _MobileGamesSource.local;
+      _recentFilter = _RecentFilter.all;
+    });
   }
 
   @override
@@ -1317,103 +1327,45 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
         child: ListView(
           padding: EdgeInsets.zero,
           children: <Widget>[
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Row(
-                  children: <Widget>[
-                    Icon(
-                      _mobileSection == _MobileShellSection.desk
-                          ? Icons.grid_view_rounded
-                          : _mobileSection == _MobileShellSection.batch
-                              ? Icons.auto_graph_rounded
-                              : _mobileSection == _MobileShellSection.coach
-                                  ? Icons.forum_outlined
-                                  : _mobileSection == _MobileShellSection.games
-                                      ? Icons.menu_book_rounded
-                                      : _mobileSection ==
-                                              _MobileShellSection.puzzle
-                                          ? Icons.extension_rounded
-                                          : Icons.settings_outlined,
-                      color: accent,
-                      size: 18,
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        activeSectionLabel,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: scheme.onSurface,
-                          fontWeight: FontWeight.w700,
-                          fontSize: 15,
-                        ),
-                      ),
-                    ),
-                    _ShellStatusChip(
-                      label: 'Mod',
-                      value: _mobileSection == _MobileShellSection.batch
-                          ? _mobileBatchPreset.label
-                          : 'Tekil',
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 10),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: <Widget>[
-                    _MobileActionPill(
-                      label: 'PGN',
-                      icon: Icons.folder_open_rounded,
-                      onTap: () async {
-                        await controller.pickAndImportPgn();
-                      },
-                    ),
-                    _MobileActionPill(
-                      label: 'Analiz',
-                      icon: Icons.open_in_new_rounded,
-                      filled: true,
-                      onTap: () async {
-                        if (activeGame == null) {
-                          await controller.loadDemoGame();
-                        }
-                        if (context.mounted &&
-                            ref.read(analysisProvider).game != null) {
-                          await Navigator.of(context).push(
-                            MaterialPageRoute<void>(
-                              builder: (_) => const MobileAnalysisPage(),
-                            ),
-                          );
-                        }
-                      },
-                    ),
-                    if (_mobileSection != _MobileShellSection.desk)
-                      _MobileActionPill(
-                        label: 'Masa',
-                        icon: Icons.home_rounded,
-                        onTap: () => setState(
-                          () => _mobileSection = _MobileShellSection.desk,
-                        ),
-                      ),
-                  ],
-                ),
-              ],
-            ),
-            const SizedBox(height: 10),
             KeyedSubtree(
               key: ValueKey<String>('mobile-section-${_mobileSection.name}'),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
-                  _buildMobileQuickStrip(
-                    context,
-                    controller: controller,
-                    themeMode: themeMode,
-                    activeGame: activeGame,
+                  Row(
+                    children: <Widget>[
+                      Icon(
+                        _mobileSection == _MobileShellSection.desk
+                            ? Icons.grid_view_rounded
+                            : _mobileSection == _MobileShellSection.batch
+                                ? Icons.auto_graph_rounded
+                                : _mobileSection == _MobileShellSection.coach
+                                    ? Icons.forum_outlined
+                                    : _mobileSection == _MobileShellSection.games
+                                        ? Icons.menu_book_rounded
+                                        : _mobileSection ==
+                                                _MobileShellSection.puzzle
+                                            ? Icons.extension_rounded
+                                            : Icons.settings_outlined,
+                        color: accent,
+                        size: 18,
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          activeSectionLabel,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: scheme.onSurface,
+                            fontWeight: FontWeight.w700,
+                            fontSize: 15,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 10),
                   ..._buildMobileSectionContent(
                     context,
                     controller: controller,
@@ -1444,158 +1396,6 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
           ],
         ),
       ),
-    );
-  }
-
-  Widget _buildMobileQuickStrip(
-    BuildContext context, {
-    required AnalysisController controller,
-    required fluent.ThemeMode themeMode,
-    required StoredGame? activeGame,
-  }) {
-    final actions = switch (_mobileSection) {
-      _MobileShellSection.desk => <Widget>[
-          _MobileActionPill(
-            label: 'Analiz',
-            icon: Icons.open_in_new_rounded,
-            filled: true,
-            onTap: () async {
-              if (activeGame == null) {
-                await controller.loadDemoGame();
-              }
-              if (context.mounted && ref.read(analysisProvider).game != null) {
-                await Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => const MobileAnalysisPage(),
-                  ),
-                );
-              }
-            },
-          ),
-          _MobileActionPill(
-            label: 'Rapor',
-            icon: Icons.summarize_outlined,
-            onTap: () =>
-                setState(() => _mobileTab = _MobileDashboardTab.report),
-          ),
-          _MobileActionPill(
-            label: 'Son oyunlar',
-            icon: Icons.history_rounded,
-            onTap: () => setState(() => _recentFilter = _RecentFilter.all),
-          ),
-        ],
-      _MobileShellSection.batch => <Widget>[
-          _MobileActionPill(
-            label: 'Kuyruk',
-            icon: Icons.queue_rounded,
-            filled: true,
-            onTap: () => setState(
-                () => _showBatchQueueDetails = !_showBatchQueueDetails),
-          ),
-          _MobileActionPill(
-            label: 'Dengeli',
-            icon: Icons.tune_rounded,
-            onTap: () => setState(
-                () => _mobileBatchPreset = _MobileBatchPreset.balanced),
-          ),
-          _MobileActionPill(
-            label: 'Derin',
-            icon: Icons.psychology_alt_outlined,
-            onTap: () =>
-                setState(() => _mobileBatchPreset = _MobileBatchPreset.deep),
-          ),
-        ],
-      _MobileShellSection.coach => <Widget>[
-          _MobileActionPill(
-            label: 'Plan',
-            icon: Icons.event_note_rounded,
-            onTap: () => setState(() => _mobileTab = _MobileDashboardTab.plan),
-          ),
-          _MobileActionPill(
-            label: 'Detay',
-            icon: Icons.topic_outlined,
-            filled: true,
-            onTap: () => setState(() => _showCoachDetails = !_showCoachDetails),
-          ),
-          _MobileActionPill(
-            label: 'Puzzle',
-            icon: Icons.extension_rounded,
-            onTap: () =>
-                setState(() => _mobileSection = _MobileShellSection.puzzle),
-          ),
-        ],
-      _MobileShellSection.games => <Widget>[
-          _MobileActionPill(
-            label: 'Yerel',
-            icon: Icons.save_alt_rounded,
-            filled: _mobileGamesSource == _MobileGamesSource.local,
-            onTap: () =>
-                setState(() => _mobileGamesSource = _MobileGamesSource.local),
-          ),
-          _MobileActionPill(
-            label: 'Lichess',
-            icon: Icons.cloud_download_rounded,
-            filled: _mobileGamesSource == _MobileGamesSource.lichess,
-            onTap: () =>
-                setState(() => _mobileGamesSource = _MobileGamesSource.lichess),
-          ),
-          _MobileActionPill(
-            label: 'Chess.com',
-            icon: Icons.cloud_sync_outlined,
-            filled: _mobileGamesSource == _MobileGamesSource.chessCom,
-            onTap: () => setState(
-                () => _mobileGamesSource = _MobileGamesSource.chessCom),
-          ),
-        ],
-      _MobileShellSection.puzzle => <Widget>[
-          _MobileActionPill(
-            label: 'Kisisel',
-            icon: Icons.person_outline_rounded,
-            filled: _mobilePuzzleSource == _MobilePuzzleSource.personal,
-            onTap: () => setState(
-              () => _mobilePuzzleSource = _MobilePuzzleSource.personal,
-            ),
-          ),
-          _MobileActionPill(
-            label: 'GM',
-            icon: Icons.workspace_premium_outlined,
-            filled: _mobilePuzzleSource == _MobilePuzzleSource.gm,
-            onTap: () =>
-                setState(() => _mobilePuzzleSource = _MobilePuzzleSource.gm),
-          ),
-          _MobileActionPill(
-            label: 'Detay',
-            icon: Icons.topic_outlined,
-            onTap: () =>
-                setState(() => _showPuzzleDetails = !_showPuzzleDetails),
-          ),
-        ],
-      _MobileShellSection.settings => <Widget>[
-          _MobileActionPill(
-            label: 'Koyu',
-            icon: Icons.dark_mode_rounded,
-            filled: themeMode == fluent.ThemeMode.dark,
-            onTap: () => _applyThemeMode(fluent.ThemeMode.dark),
-          ),
-          _MobileActionPill(
-            label: 'Acik',
-            icon: Icons.light_mode_rounded,
-            filled: themeMode == fluent.ThemeMode.light,
-            onTap: () => _applyThemeMode(fluent.ThemeMode.light),
-          ),
-          _MobileActionPill(
-            label: 'Esitle',
-            icon: Icons.sync_rounded,
-            onTap: () async {
-              await ref.read(deviceSyncControllerProvider.notifier).syncNow();
-            },
-          ),
-        ],
-    };
-
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      child: Row(children: actions),
     );
   }
 
@@ -1673,9 +1473,7 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                       icon: Icons.sync_rounded,
                       onTap: () async {
                         Navigator.of(sheetContext).pop();
-                        await ref
-                            .read(deviceSyncControllerProvider.notifier)
-                            .syncNow();
+                        await _syncNowAndFocusLocalGames();
                       },
                     ),
                   ],
@@ -2600,21 +2398,6 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
         controller: controller,
         accent: accent,
       ),
-      const SizedBox(height: 12),
-      _MobilePanelCard(
-        child: _buildMobileDashboardPanel(
-          context,
-          progressSnapshot: progressSnapshot,
-          openingSnapshot: openingSnapshot,
-          weeklyPlan: weeklyPlan,
-          weeklyReport: weeklyReport,
-          puzzleFocusSnapshot: puzzleFocusSnapshot,
-          profileCoachSnapshot: profileCoachSnapshot,
-          gmPuzzleWorkspaceSnapshot: gmPuzzleWorkspaceSnapshot,
-          recentGames: recentGames,
-          selectedPeriod: selectedPeriod,
-        ),
-      ),
     ];
 
     switch (_mobileSection) {
@@ -3438,9 +3221,7 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                       label: 'Senkron',
                       icon: Icons.sync_rounded,
                       onTap: () async {
-                        await ref
-                            .read(deviceSyncControllerProvider.notifier)
-                            .syncNow();
+                        await _syncNowAndFocusLocalGames();
                       },
                     ),
                     _MobileActionPill(
@@ -3739,9 +3520,7 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                           ? null
                           : () async {
                               try {
-                                await ref
-                                    .read(deviceSyncControllerProvider.notifier)
-                                    .syncNow();
+                                await _syncNowAndFocusLocalGames();
                               } catch (error) {
                                 if (!context.mounted) {
                                   return;
@@ -3878,64 +3657,23 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
             overflow: TextOverflow.ellipsis,
           ),
           const SizedBox(height: 12),
-          Wrap(
-            spacing: 10,
-            runSpacing: 10,
-            children: <Widget>[
-              _ShellStatusChip(
-                label: 'Pencere',
-                value: progress?.periodLabel ?? 'Tum zamanlar',
+          _MobileMetricCard(
+            title: 'Masa ozeti',
+            rows: <MapEntry<String, String>>[
+              MapEntry('Pencere', progress?.periodLabel ?? 'Tum zamanlar'),
+              MapEntry(
+                'Acilis odagi',
+                opening?.weakestOpening?.eco ?? '-',
               ),
-              _ShellStatusChip(
-                label: 'Acilis',
-                value: opening?.weakestOpening == null
-                    ? 'Sabit'
-                    : opening!.weakestOpening!.eco,
-              ),
-              _ShellStatusChip(
-                label: 'Zayif faz',
-                value:
-                    progress == null ? '-' : _phaseLabel(progress.weakestPhase),
-              ),
-              _ShellStatusChip(
-                label: 'Notasyon',
-                value:
-                    progress == null ? '-' : '${progress.totalAnnotatedMoves}',
+              MapEntry(
+                'Sonraki adim',
+                progress?.recommendations.firstOrNull ??
+                    opening?.recommendations.firstOrNull ??
+                    'Bir model oyunu analiz et.',
               ),
             ],
           ),
           const SizedBox(height: 10),
-          Row(
-            children: <Widget>[
-              Text(
-                'Masa notlari',
-                style: TextStyle(
-                  color: Theme.of(context).colorScheme.onSurface,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              const Spacer(),
-              TextButton.icon(
-                onPressed: () =>
-                    setState(() => _showDeskInsights = !_showDeskInsights),
-                icon: Icon(
-                  _showDeskInsights
-                      ? Icons.expand_less_rounded
-                      : Icons.expand_more_rounded,
-                  size: 16,
-                ),
-                label: Text(_showDeskInsights ? 'Gizle' : 'Goster'),
-              ),
-            ],
-          ),
-          if (_showDeskInsights)
-            _MobileInsightCard(
-              title: 'Sonraki tekrar',
-              body: progress?.recommendations.firstOrNull ??
-                  opening?.recommendations.firstOrNull ??
-                  'Bir model oyun ve kisa varyant notu ile masa ritmini koru.',
-            ),
-          const SizedBox(height: 12),
           Wrap(
             spacing: 10,
             runSpacing: 10,

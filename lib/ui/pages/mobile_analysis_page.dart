@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:chesscoach/application/controllers/analysis_controller.dart';
 import 'package:chesscoach/application/providers.dart';
 import 'package:chesscoach/application/state/analysis_state.dart';
 import 'package:chesscoach/domain/models/analysis_models.dart';
@@ -203,6 +204,36 @@ class _MobileAnalysisPageState extends ConsumerState<MobileAnalysisPage> {
     return '${now.year}.$month.$day';
   }
 
+  Future<void> _saveManualGame(
+    BuildContext context,
+    AnalysisController controller,
+    StoredGame? game,
+  ) async {
+    final metadata = await _showManualGameMetadataDialog(context, game);
+    if (metadata == null) {
+      return;
+    }
+    await controller.saveCurrentManualGame(
+      whitePlayer: metadata.whitePlayer,
+      blackPlayer: metadata.blackPlayer,
+      eventName: metadata.eventName,
+      site: metadata.site,
+      round: metadata.round,
+      date: metadata.date,
+      openingTag: metadata.openingTag,
+      gameNote: metadata.gameNote,
+      result: metadata.result,
+    );
+    if (!context.mounted) {
+      return;
+    }
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Manuel oyun kutuphaneye kaydedildi.'),
+      ),
+    );
+  }
+
   Future<void> _returnToHome() async {
     final navigator = Navigator.of(context);
     if (navigator.canPop()) {
@@ -245,9 +276,8 @@ class _MobileAnalysisPageState extends ConsumerState<MobileAnalysisPage> {
         : 'Hamle ${_formatHamleValue(state.currentPly)}  ${state.selectedMove!.san}';
     final selectedMoveCopyValue =
         state.selectedMove == null ? state.currentFen : state.selectedMove!.san;
-    final canSaveManualGame = game != null &&
-        game.id == null &&
-        (game.moves.isNotEmpty || state.manualLine.isNotEmpty);
+    final canSaveManualGame = state.manualLine.isNotEmpty ||
+        (game != null && game.id == null && game.moves.isNotEmpty);
     final scheme = Theme.of(context).colorScheme;
 
     return Scaffold(
@@ -328,32 +358,7 @@ class _MobileAnalysisPageState extends ConsumerState<MobileAnalysisPage> {
             IconButton(
               tooltip: 'Oyunu kaydet',
               onPressed: () async {
-                final metadata = await _showManualGameMetadataDialog(
-                  context,
-                  game,
-                );
-                if (metadata == null) {
-                  return;
-                }
-                await controller.saveCurrentManualGame(
-                  whitePlayer: metadata.whitePlayer,
-                  blackPlayer: metadata.blackPlayer,
-                  eventName: metadata.eventName,
-                  site: metadata.site,
-                  round: metadata.round,
-                  date: metadata.date,
-                  openingTag: metadata.openingTag,
-                  gameNote: metadata.gameNote,
-                  result: metadata.result,
-                );
-                if (!context.mounted) {
-                  return;
-                }
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('Manuel oyun kutuphaneye kaydedildi.'),
-                  ),
-                );
+                await _saveManualGame(context, controller, game);
               },
               style: IconButton.styleFrom(
                 backgroundColor: scheme.primaryContainer,
@@ -496,11 +501,17 @@ class _MobileAnalysisPageState extends ConsumerState<MobileAnalysisPage> {
                   const SizedBox(width: 8),
                   Expanded(
                     child: _ActionButton(
-                      icon: Icons.inventory_2_outlined,
-                      label: 'Arsiv',
-                      onPressed: () async {
-                        setState(() => _tab = _MobileAnalysisTab.archive);
-                      },
+                      icon: canSaveManualGame
+                          ? Icons.save_outlined
+                          : Icons.inventory_2_outlined,
+                      label: canSaveManualGame ? 'Kaydet' : 'Arsiv',
+                      onPressed: canSaveManualGame
+                          ? () async {
+                              await _saveManualGame(context, controller, game);
+                            }
+                          : () async {
+                              setState(() => _tab = _MobileAnalysisTab.archive);
+                            },
                     ),
                   ),
                   const SizedBox(width: 8),
