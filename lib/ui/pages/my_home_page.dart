@@ -3649,10 +3649,9 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                         foregroundColor: scheme.onSurface,
                         backgroundColor: scheme.surfaceContainerHighest,
                         side: BorderSide(color: scheme.outlineVariant),
-                        minimumSize: const Size(0, 36),
+                        minimumSize: const Size(1, 36),
                         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                        visualDensity:
-                            const VisualDensity(horizontal: -2, vertical: -2),
+                        visualDensity: VisualDensity.compact,
                         padding: const EdgeInsets.symmetric(
                           horizontal: 12,
                           vertical: 10,
@@ -3717,10 +3716,9 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                     ),
                     FilledButton.icon(
                       style: FilledButton.styleFrom(
-                        minimumSize: const Size(0, 36),
+                        minimumSize: const Size(1, 36),
                         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                        visualDensity:
-                            const VisualDensity(horizontal: -2, vertical: -2),
+                        visualDensity: VisualDensity.compact,
                         padding: const EdgeInsets.symmetric(
                           horizontal: 12,
                           vertical: 10,
@@ -3770,10 +3768,9 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                       foregroundColor: scheme.onSurface,
                       backgroundColor: scheme.surfaceContainerHighest,
                       side: BorderSide(color: scheme.outlineVariant),
-                      minimumSize: const Size(0, 38),
+                      minimumSize: const Size(1, 38),
                       tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                      visualDensity:
-                          const VisualDensity(horizontal: -2, vertical: -2),
+                      visualDensity: VisualDensity.compact,
                       padding: const EdgeInsets.symmetric(vertical: 10),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(8),
@@ -3941,10 +3938,9 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                   style: FilledButton.styleFrom(
                     backgroundColor: accent,
                     foregroundColor: scheme.onPrimary,
-                    minimumSize: const Size(0, 40),
+                    minimumSize: const Size(1, 40),
                     tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                    visualDensity:
-                        const VisualDensity(horizontal: -2, vertical: -2),
+                    visualDensity: VisualDensity.compact,
                     padding: const EdgeInsets.symmetric(vertical: 11),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(8),
@@ -5132,9 +5128,9 @@ class _MobileActionPill extends StatelessWidget {
           side: BorderSide(
             color: filled ? scheme.primary : scheme.outlineVariant,
           ),
-          minimumSize: const Size(0, 34),
+          minimumSize: const Size(1, 34),
           tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-          visualDensity: const VisualDensity(horizontal: -2, vertical: -2),
+          visualDensity: VisualDensity.compact,
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(8),
@@ -5556,7 +5552,7 @@ class _RecentFilterChip extends StatelessWidget {
           ),
         ),
         materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-        visualDensity: const VisualDensity(horizontal: -2, vertical: -2),
+        visualDensity: VisualDensity.compact,
         side: BorderSide(
           color: selected ? scheme.primary : scheme.outlineVariant,
         ),

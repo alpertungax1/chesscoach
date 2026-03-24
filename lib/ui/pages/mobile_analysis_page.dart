@@ -263,7 +263,7 @@ class _MobileAnalysisPageState extends ConsumerState<MobileAnalysisPage> {
               foregroundColor: scheme.onSurface,
               side: BorderSide(color: scheme.outlineVariant),
               padding: const EdgeInsets.all(8),
-              visualDensity: const VisualDensity(horizontal: -2, vertical: -2),
+              visualDensity: VisualDensity.compact,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(8),
               ),
@@ -356,8 +356,7 @@ class _MobileAnalysisPageState extends ConsumerState<MobileAnalysisPage> {
                 foregroundColor: scheme.primary,
                 side: BorderSide(color: scheme.outlineVariant),
                 padding: const EdgeInsets.all(8),
-                visualDensity:
-                    const VisualDensity(horizontal: -2, vertical: -2),
+                visualDensity: VisualDensity.compact,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(8),
                 ),
@@ -374,7 +373,7 @@ class _MobileAnalysisPageState extends ConsumerState<MobileAnalysisPage> {
               foregroundColor: scheme.onSurface,
               side: BorderSide(color: scheme.outlineVariant),
               padding: const EdgeInsets.all(8),
-              visualDensity: const VisualDensity(horizontal: -2, vertical: -2),
+              visualDensity: VisualDensity.compact,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(8),
               ),
@@ -397,7 +396,7 @@ class _MobileAnalysisPageState extends ConsumerState<MobileAnalysisPage> {
               foregroundColor: scheme.onSurface,
               side: BorderSide(color: scheme.outlineVariant),
               padding: const EdgeInsets.all(8),
-              visualDensity: const VisualDensity(horizontal: -2, vertical: -2),
+              visualDensity: VisualDensity.compact,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(8),
               ),
@@ -415,7 +414,7 @@ class _MobileAnalysisPageState extends ConsumerState<MobileAnalysisPage> {
               foregroundColor: scheme.onSurface,
               side: BorderSide(color: scheme.outlineVariant),
               padding: const EdgeInsets.all(8),
-              visualDensity: const VisualDensity(horizontal: -2, vertical: -2),
+              visualDensity: VisualDensity.compact,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(8),
               ),
@@ -435,7 +434,7 @@ class _MobileAnalysisPageState extends ConsumerState<MobileAnalysisPage> {
               foregroundColor: scheme.onSurface,
               side: BorderSide(color: scheme.outlineVariant),
               padding: const EdgeInsets.all(8),
-              visualDensity: const VisualDensity(horizontal: -2, vertical: -2),
+              visualDensity: VisualDensity.compact,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(8),
               ),
@@ -457,7 +456,7 @@ class _MobileAnalysisPageState extends ConsumerState<MobileAnalysisPage> {
               disabledForegroundColor: scheme.onSurfaceVariant,
               side: BorderSide(color: scheme.outlineVariant),
               padding: const EdgeInsets.all(8),
-              visualDensity: const VisualDensity(horizontal: -2, vertical: -2),
+              visualDensity: VisualDensity.compact,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(8),
               ),
@@ -1883,12 +1882,9 @@ class _ArchiveTab extends StatelessWidget {
                               foregroundColor: scheme.onSurface,
                               side: BorderSide(color: scheme.outlineVariant),
                               backgroundColor: scheme.surfaceContainerHigh,
-                              minimumSize: const Size(0, 34),
+                              minimumSize: const Size(1, 34),
                               tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                              visualDensity: const VisualDensity(
-                                horizontal: -2,
-                                vertical: -2,
-                              ),
+                              visualDensity: VisualDensity.compact,
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 10,
                                 vertical: 8,
@@ -1987,9 +1983,9 @@ class _ActionButton extends StatelessWidget {
         backgroundColor: background,
         foregroundColor: foreground,
         side: BorderSide(color: border),
-        minimumSize: const Size(0, 34),
+        minimumSize: const Size(1, 34),
         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-        visualDensity: const VisualDensity(horizontal: -2, vertical: -2),
+        visualDensity: VisualDensity.compact,
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(8),
@@ -2419,9 +2415,9 @@ class _ArchiveFilterButton extends StatelessWidget {
           side: BorderSide(
             color: selected ? scheme.primary : scheme.outlineVariant,
           ),
-          minimumSize: const Size(0, 34),
+          minimumSize: const Size(1, 34),
           tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-          visualDensity: const VisualDensity(horizontal: -2, vertical: -2),
+          visualDensity: VisualDensity.compact,
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(8),
@@ -2621,7 +2617,7 @@ class _NavButton extends StatelessWidget {
         disabledForegroundColor: scheme.onSurfaceVariant,
         side: BorderSide(color: scheme.outlineVariant),
         padding: const EdgeInsets.all(8),
-        visualDensity: const VisualDensity(horizontal: -2, vertical: -2),
+        visualDensity: VisualDensity.compact,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
       ),
       icon: Icon(icon, size: 18),
