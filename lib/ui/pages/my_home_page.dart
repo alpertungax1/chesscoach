@@ -4356,6 +4356,18 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                     ),
                   ),
                 ),
+                _MobileActionPill(
+                  label: 'Analizsizleri sec',
+                  icon: Icons.rule_folder_outlined,
+                  onTap: () => setState(
+                    () => _selectAllMobileGames(
+                      filteredGames
+                          .where((game) => game.summary == null)
+                          .toList(),
+                      true,
+                    ),
+                  ),
+                ),
                 OutlinedButton.icon(
                   onPressed: _mobileSelectedGameKeys.isEmpty
                       ? null
