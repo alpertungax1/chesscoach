@@ -30,6 +30,7 @@ class _MobilePuzzlePageState extends ConsumerState<MobilePuzzlePage> {
   int? _latestPuzzleScore;
   int? _lastScoreDelta;
   String _lichessThemeKey = 'mix';
+  String _lichessThemeGroupKey = 'recommended';
   Future<LichessPuzzleItem?>? _lichessPuzzleFuture;
 
   @override
@@ -74,10 +75,25 @@ class _MobilePuzzlePageState extends ConsumerState<MobilePuzzlePage> {
   }
 
   void _selectLichessTheme(String key) {
+    final group = LichessPuzzleService.supportedThemeGroups.firstWhere(
+      (item) => item.themes.any((theme) => theme.key == key),
+      orElse: () => LichessPuzzleService.supportedThemeGroups.first,
+    );
     setState(() {
       _lichessThemeKey = key;
+      _lichessThemeGroupKey = group.key;
     });
     _reloadLichessPuzzle();
+  }
+
+  void _selectLichessThemeGroup(String key) {
+    final group = LichessPuzzleService.supportedThemeGroups.firstWhere(
+      (item) => item.key == key,
+      orElse: () => LichessPuzzleService.supportedThemeGroups.first,
+    );
+    setState(() {
+      _lichessThemeGroupKey = group.key;
+    });
   }
 
   Future<void> _recordPuzzleResult(bool success) async {
@@ -314,175 +330,206 @@ class _MobilePuzzlePageState extends ConsumerState<MobilePuzzlePage> {
                 final boardFen = _revealed
                     ? _applyMoveToFen(puzzle.fen, puzzle.solution.first)
                     : _attemptFen ?? puzzle.fen;
-                return ListView(
-                  padding: const EdgeInsets.fromLTRB(14, 12, 14, 18),
+                final selectedThemeGroup =
+                    LichessPuzzleService.supportedThemeGroups.firstWhere(
+                  (group) => group.key == _lichessThemeGroupKey,
+                  orElse: () => LichessPuzzleService.supportedThemeGroups.first,
+                );
+                return Column(
                   children: <Widget>[
-                    Container(
-                      padding: const EdgeInsets.all(8),
-                      decoration: BoxDecoration(
-                        color: scheme.surfaceContainerHigh,
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: scheme.outlineVariant),
-                      ),
-                      child: Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
+                    Expanded(
+                      child: ListView(
+                        padding: const EdgeInsets.fromLTRB(14, 12, 14, 8),
                         children: <Widget>[
-                          _PuzzleToggleChip(
-                            label: 'Kisisel',
-                            selected: _source == _PuzzleSourceTab.personal,
-                            onTap: () =>
-                                _selectSource(_PuzzleSourceTab.personal),
+                          Container(
+                            padding: const EdgeInsets.all(8),
+                            decoration: BoxDecoration(
+                              color: scheme.surfaceContainerHigh,
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(color: scheme.outlineVariant),
+                            ),
+                            child: Wrap(
+                              spacing: 8,
+                              runSpacing: 8,
+                              children: <Widget>[
+                                _PuzzleToggleChip(
+                                  label: 'Kisisel',
+                                  selected:
+                                      _source == _PuzzleSourceTab.personal,
+                                  onTap: () =>
+                                      _selectSource(_PuzzleSourceTab.personal),
+                                ),
+                                _PuzzleToggleChip(
+                                  label: 'GM',
+                                  selected: _source == _PuzzleSourceTab.gm,
+                                  onTap: () =>
+                                      _selectSource(_PuzzleSourceTab.gm),
+                                ),
+                                _PuzzleToggleChip(
+                                  label: 'Lichess',
+                                  selected: _source == _PuzzleSourceTab.lichess,
+                                  onTap: () =>
+                                      _selectSource(_PuzzleSourceTab.lichess),
+                                ),
+                                _PuzzleToggleChip(
+                                  label: 'Sonraki',
+                                  selected: false,
+                                  onTap: _reloadLichessPuzzle,
+                                ),
+                              ],
+                            ),
                           ),
-                          _PuzzleToggleChip(
-                            label: 'GM',
-                            selected: _source == _PuzzleSourceTab.gm,
-                            onTap: () => _selectSource(_PuzzleSourceTab.gm),
+                          const SizedBox(height: 10),
+                          Container(
+                            padding: const EdgeInsets.all(10),
+                            decoration: BoxDecoration(
+                              color: scheme.surfaceContainerHigh,
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(color: scheme.outlineVariant),
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: <Widget>[
+                                SingleChildScrollView(
+                                  scrollDirection: Axis.horizontal,
+                                  child: Row(
+                                    children: LichessPuzzleService
+                                        .supportedThemeGroups
+                                        .map(
+                                          (group) => Padding(
+                                            padding: const EdgeInsets.only(
+                                              right: 8,
+                                            ),
+                                            child: _PuzzleToggleChip(
+                                              label: group.label,
+                                              selected: _lichessThemeGroupKey ==
+                                                  group.key,
+                                              onTap: () =>
+                                                  _selectLichessThemeGroup(
+                                                group.key,
+                                              ),
+                                            ),
+                                          ),
+                                        )
+                                        .toList(),
+                                  ),
+                                ),
+                                const SizedBox(height: 8),
+                                Wrap(
+                                  spacing: 8,
+                                  runSpacing: 8,
+                                  children: selectedThemeGroup.themes
+                                      .map(
+                                        (theme) => _PuzzleToggleChip(
+                                          label: theme.label,
+                                          selected:
+                                              _lichessThemeKey == theme.key,
+                                          onTap: () =>
+                                              _selectLichessTheme(theme.key),
+                                        ),
+                                      )
+                                      .toList(),
+                                ),
+                              ],
+                            ),
                           ),
-                          _PuzzleToggleChip(
-                            label: 'Lichess',
-                            selected: _source == _PuzzleSourceTab.lichess,
-                            onTap: () =>
-                                _selectSource(_PuzzleSourceTab.lichess),
+                          const SizedBox(height: 10),
+                          _PuzzleInfoCard(
+                            title: 'Lichess Puzzle #${puzzle.id}',
+                            body:
+                                'Tema: ${puzzle.themes.take(3).join(', ')}\nPerf: ${puzzle.perf}\nOyuncular: ${puzzle.playersLabel}',
                           ),
-                          _PuzzleToggleChip(
-                            label: 'Sonraki',
-                            selected: false,
-                            onTap: _reloadLichessPuzzle,
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    ...LichessPuzzleService.supportedThemeGroups.map(
-                      (group) => Padding(
-                        padding: const EdgeInsets.only(bottom: 12),
-                        child: Container(
-                          padding: const EdgeInsets.all(10),
-                          decoration: BoxDecoration(
-                            color: scheme.surfaceContainerHigh,
-                            borderRadius: BorderRadius.circular(12),
-                            border: Border.all(color: scheme.outlineVariant),
-                          ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
+                          const SizedBox(height: 10),
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
                             children: <Widget>[
-                              Text(
-                                group.label,
-                                style: Theme.of(context)
-                                    .textTheme
-                                    .titleSmall
-                                    ?.copyWith(
-                                      color: scheme.onSurface,
-                                      fontWeight: FontWeight.w700,
-                                    ),
+                              _PuzzleMetaChip(
+                                label: 'Puzzle puani',
+                                value: '$visiblePuzzleScore',
                               ),
-                              const SizedBox(height: 8),
-                              Wrap(
-                                spacing: 8,
-                                runSpacing: 8,
-                                children: group.themes
-                                    .map(
-                                      (theme) => _PuzzleToggleChip(
-                                        label: theme.label,
-                                        selected: _lichessThemeKey == theme.key,
-                                        onTap: () =>
-                                            _selectLichessTheme(theme.key),
-                                      ),
-                                    )
-                                    .toList(),
+                              _PuzzleMetaChip(
+                                label: 'Rating',
+                                value: '${puzzle.rating}',
+                              ),
+                              _PuzzleMetaChip(
+                                label: 'Oynanma',
+                                value: '${puzzle.plays}',
                               ),
                             ],
                           ),
-                        ),
+                          const SizedBox(height: 10),
+                          LayoutBuilder(
+                            builder: (context, constraints) {
+                              final boardSize =
+                                  math.min(constraints.maxWidth, 340.0);
+                              return Center(
+                                child: MobileAnalysisBoard(
+                                  size: boardSize,
+                                  fen: boardFen,
+                                  flipped: _boardFlipped,
+                                  onMove: (move) =>
+                                      _handleLichessMove(puzzle, move),
+                                ),
+                              );
+                            },
+                          ),
+                          const SizedBox(height: 10),
+                          _PuzzleInfoCard(
+                            title: _attemptCorrect == null
+                                ? 'Gorev'
+                                : _attemptCorrect!
+                                    ? 'Dogru'
+                                    : 'Yanlis',
+                            body: _attemptCorrect == null
+                                ? 'En iyi hamleyi bulun. Yanlis hamlede yerel SF en iyi devami onerecek.'
+                                : '${_feedback ?? ''}\n${_localBestHint ?? ''}',
+                          ),
+                          const SizedBox(height: 10),
+                          if (_revealed)
+                            _PuzzleInfoCard(
+                              title: 'Lichess cozum',
+                              body:
+                                  '${puzzle.solution.join(' ')}\nTemalar: ${puzzle.themes.join(', ')}',
+                            ),
+                        ],
                       ),
                     ),
-                    const SizedBox(height: 12),
-                    _PuzzleInfoCard(
-                      title: 'Lichess Puzzle #${puzzle.id}',
-                      body:
-                          'Tema: ${puzzle.themes.take(3).join(', ')}\nPerf: ${puzzle.perf}\nOyuncular: ${puzzle.playersLabel}',
-                    ),
-                    const SizedBox(height: 12),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: <Widget>[
-                        _PuzzleMetaChip(
-                          label: 'Puzzle puani',
-                          value: '$visiblePuzzleScore',
-                        ),
-                        _PuzzleMetaChip(
-                          label: 'Rating',
-                          value: '${puzzle.rating}',
-                        ),
-                        _PuzzleMetaChip(
-                          label: 'Oynanma',
-                          value: '${puzzle.plays}',
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 12),
-                    LayoutBuilder(
-                      builder: (context, constraints) {
-                        final boardSize = math.min(constraints.maxWidth, 360.0);
-                        return Center(
-                          child: MobileAnalysisBoard(
-                            size: boardSize,
-                            fen: boardFen,
-                            flipped: _boardFlipped,
-                            onMove: (move) => _handleLichessMove(puzzle, move),
+                    SafeArea(
+                      top: false,
+                      minimum: const EdgeInsets.fromLTRB(14, 8, 14, 10),
+                      child: Row(
+                        children: <Widget>[
+                          Expanded(
+                            child: FilledButton.icon(
+                              onPressed: () {
+                                setState(() {
+                                  _revealed = !_revealed;
+                                  if (_revealed) {
+                                    _feedback =
+                                        'Lichess cozum cizgisi gosteriliyor.';
+                                  }
+                                });
+                              },
+                              icon: Icon(
+                                _revealed
+                                    ? Icons.visibility_off_rounded
+                                    : Icons.visibility_rounded,
+                              ),
+                              label: Text(
+                                  _revealed ? 'Cozumu kapat' : 'Cozumu goster'),
+                            ),
                           ),
-                        );
-                      },
-                    ),
-                    const SizedBox(height: 12),
-                    _PuzzleInfoCard(
-                      title: _attemptCorrect == null
-                          ? 'Gorev'
-                          : _attemptCorrect!
-                              ? 'Dogru'
-                              : 'Yanlis',
-                      body: _attemptCorrect == null
-                          ? 'En iyi hamleyi bulun. Yanlis hamlede yerel SF en iyi devami onerecek.'
-                          : '${_feedback ?? ''}\n${_localBestHint ?? ''}',
-                    ),
-                    const SizedBox(height: 12),
-                    if (_revealed)
-                      _PuzzleInfoCard(
-                        title: 'Lichess cozum',
-                        body:
-                            '${puzzle.solution.join(' ')}\nTemalar: ${puzzle.themes.join(', ')}',
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: OutlinedButton.icon(
+                              onPressed: () => setState(_resetAttempt),
+                              icon: const Icon(Icons.refresh_rounded),
+                              label: const Text('Tekrar'),
+                            ),
+                          ),
+                        ],
                       ),
-                    if (_revealed) const SizedBox(height: 12),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: <Widget>[
-                        FilledButton.icon(
-                          onPressed: () {
-                            setState(() {
-                              _revealed = !_revealed;
-                              if (_revealed) {
-                                _feedback =
-                                    'Lichess cozum cizgisi gosteriliyor.';
-                              }
-                            });
-                          },
-                          icon: Icon(
-                            _revealed
-                                ? Icons.visibility_off_rounded
-                                : Icons.visibility_rounded,
-                          ),
-                          label: Text(
-                              _revealed ? 'Cozumu kapat' : 'Cozumu goster'),
-                        ),
-                        OutlinedButton.icon(
-                          onPressed: () => setState(_resetAttempt),
-                          icon: const Icon(Icons.refresh_rounded),
-                          label: const Text('Tekrar'),
-                        ),
-                      ],
                     ),
                   ],
                 );
