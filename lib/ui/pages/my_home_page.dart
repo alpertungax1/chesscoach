@@ -1299,7 +1299,6 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
       ),
       bottomNavigationBar: NavigationBar(
         backgroundColor: scheme.surface,
-        indicatorColor: scheme.primaryContainer,
         elevation: 0,
         height: 66,
         labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
@@ -4119,6 +4118,7 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
 
   Widget _buildMobileLiveEventsCard(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return _MobilePanelCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -4158,9 +4158,18 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                 child: Ink(
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: scheme.surfaceContainerHigh,
+                    color: Color.alphaBlend(
+                      item.brandBgColor.withValues(alpha: isDark ? 0.16 : 0.08),
+                      scheme.surfaceContainerHigh,
+                    ),
                     borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: scheme.outlineVariant),
+                    border: Border.all(
+                      color: Color.alphaBlend(
+                        item.brandBgColor
+                            .withValues(alpha: isDark ? 0.22 : 0.14),
+                        scheme.outlineVariant,
+                      ),
+                    ),
                   ),
                   child: Row(
                     children: <Widget>[
@@ -4216,13 +4225,20 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                               vertical: 4,
                             ),
                             decoration: BoxDecoration(
-                              color: scheme.primaryContainer,
+                              color: Color.alphaBlend(
+                                item.brandBgColor.withValues(
+                                  alpha: isDark ? 0.34 : 0.22,
+                                ),
+                                scheme.surfaceContainerHighest,
+                              ),
                               borderRadius: BorderRadius.circular(999),
                             ),
                             child: Text(
                               item.tag,
                               style: TextStyle(
-                                color: scheme.primary,
+                                color: isDark
+                                    ? item.brandFgColor
+                                    : item.brandBgColor,
                                 fontWeight: FontWeight.w700,
                                 fontSize: 10,
                               ),
