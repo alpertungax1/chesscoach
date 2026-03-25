@@ -86,6 +86,7 @@ class MyHomePage extends ConsumerStatefulWidget {
 
 class _MyHomePageState extends ConsumerState<MyHomePage> {
   ColorScheme get scheme => Theme.of(context).colorScheme;
+  static const int _mobileGamesPageSize = 12;
 
   _RecentFilter _recentFilter = _RecentFilter.all;
   _MobileShellSection _mobileSection = _MobileShellSection.desk;
@@ -101,6 +102,10 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
   bool _showSyncDetails = false;
   bool _showCoachDetails = false;
   bool _showBatchQueueDetails = false;
+  final Set<String> _mobileSelectedGameKeys = <String>{};
+  int _mobileLocalGamesPageIndex = 0;
+  int _mobileLichessGamesPageIndex = 0;
+  int _mobileChessComGamesPageIndex = 0;
 
   Future<_ManualGameStartRequest?> _showManualGameStartDialog(
     BuildContext context,
@@ -4201,7 +4206,7 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
     final scheme = Theme.of(context).colorScheme;
     return gamesValue.when(
       data: (games) {
-        final visibleGames = _mobileGamesSource == _MobileGamesSource.local
+        final filteredGames = _mobileGamesSource == _MobileGamesSource.local
             ? games.where((game) {
                 return switch (_recentFilter) {
                   _RecentFilter.all => true,
@@ -4211,7 +4216,7 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
               }).toList()
             : games;
 
-        if (visibleGames.isEmpty) {
+        if (filteredGames.isEmpty) {
           final ctaLabel = switch (_mobileGamesSource) {
             _MobileGamesSource.local => 'Tahtada oyna',
             _MobileGamesSource.lichess => 'Lichess ice aktar',
@@ -4285,91 +4290,248 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
           );
         }
 
+        final totalPages = (filteredGames.length / _mobileGamesPageSize).ceil();
+        final pageIndex = _pageIndexForMobileSource(_mobileGamesSource)
+            .clamp(0, totalPages - 1);
+        final start = pageIndex * _mobileGamesPageSize;
+        final end =
+            (start + _mobileGamesPageSize).clamp(0, filteredGames.length);
+        final visibleGames = filteredGames.sublist(start, end);
+
+        final filteredKeys = filteredGames.map(_mobileGameSelectionKey).toSet();
+        final visibleKeys = visibleGames.map(_mobileGameSelectionKey).toSet();
+        final selectedFilteredCount =
+            filteredKeys.where(_mobileSelectedGameKeys.contains).length;
+        final selectedVisibleCount =
+            visibleKeys.where(_mobileSelectedGameKeys.contains).length;
+
         return Column(
-          children: visibleGames.take(6).map((game) {
-            final analyzed = game.summary != null;
-            return Padding(
-              key: ValueKey<String>(
-                'source-${game.id ?? game.pgn.hashCode}',
-              ),
-              padding: const EdgeInsets.only(bottom: 8),
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 11,
-                  vertical: 9,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: <Widget>[
+                _ShellStatusChip(
+                  label: 'Toplam',
+                  value: '${filteredGames.length}',
                 ),
-                decoration: BoxDecoration(
-                  color: scheme.surfaceContainerHighest,
-                  borderRadius: BorderRadius.circular(9),
-                  border: Border.all(color: scheme.outlineVariant),
+                _ShellStatusChip(
+                  label: 'Sayfa',
+                  value: '${pageIndex + 1}/$totalPages',
                 ),
-                child: Row(
-                  children: <Widget>[
-                    Icon(
-                      analyzed ? Icons.check_rounded : Icons.schedule_rounded,
-                      color: accent,
-                      size: 18,
+                if (selectedFilteredCount > 0)
+                  _ShellStatusChip(
+                    label: 'Secili',
+                    value: '$selectedFilteredCount',
+                  ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: <Widget>[
+                _MobileActionPill(
+                  label: selectedFilteredCount == filteredGames.length
+                      ? 'Tum secimi kaldir'
+                      : 'Tumunu sec',
+                  icon: Icons.select_all_rounded,
+                  onTap: () => setState(
+                    () => _selectAllMobileGames(
+                      filteredGames,
+                      selectedFilteredCount != filteredGames.length,
                     ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: <Widget>[
-                          Text(
-                            game.localizedTitle,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              color: scheme.onSurface,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                          const SizedBox(height: 3),
-                          Text(
-                            [
-                              game.opening?.localizedDisplayName ??
-                                  'Acilis tespit edilmedi',
-                              if (game.createdAt != null)
-                                _formatTimestamp(game.createdAt!)
-                                    .split(' • ')
-                                    .first,
-                            ].join(' • '),
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              color: scheme.onSurfaceVariant,
-                            ),
-                          ),
-                        ],
-                      ),
+                  ),
+                ),
+                _MobileActionPill(
+                  label: selectedVisibleCount == visibleGames.length
+                      ? 'Sayfa secimini kaldir'
+                      : 'Sayfadakileri sec',
+                  icon: Icons.checklist_rounded,
+                  onTap: () => setState(
+                    () => _selectVisibleMobileGames(
+                      visibleGames,
+                      selectedVisibleCount != visibleGames.length,
                     ),
-                    const SizedBox(width: 10),
-                    OutlinedButton(
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: scheme.onSurface,
-                        side: BorderSide(
-                          color: scheme.outlineVariant,
-                        ),
-                        minimumSize: const Size(58, 40),
-                        backgroundColor: scheme.surfaceContainerHigh,
-                      ),
-                      onPressed: () async {
-                        await controller.loadGame(game);
-                        if (context.mounted) {
-                          await Navigator.of(context).push(
-                            MaterialPageRoute<void>(
-                              builder: (_) => const MobileAnalysisPage(),
+                  ),
+                ),
+                OutlinedButton.icon(
+                  onPressed: _mobileSelectedGameKeys.isEmpty
+                      ? null
+                      : () => setState(_mobileSelectedGameKeys.clear),
+                  icon: const Icon(Icons.deselect_rounded, size: 16),
+                  label: const Text('Secimi temizle'),
+                ),
+                FilledButton.icon(
+                  onPressed: selectedFilteredCount == 0
+                      ? null
+                      : () async {
+                          final selected = filteredGames
+                              .where(
+                                (game) => _mobileSelectedGameKeys.contains(
+                                  _mobileGameSelectionKey(game),
+                                ),
+                              )
+                              .toList(growable: false);
+                          if (selected.isEmpty) {
+                            return;
+                          }
+                          await controller.analyzeGames(
+                            selected,
+                            depth: _mobileBatchPreset.depth,
+                            multiPv: _mobileBatchPreset.multiPv,
+                            onlyUnanalyzed: _mobileOnlyUnanalyzed,
+                            protectSystem: _mobileProtectSystem,
+                          );
+                          if (!context.mounted) {
+                            return;
+                          }
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text(
+                                'Toplu analiz basladi: ${selected.length} oyun',
+                              ),
                             ),
                           );
-                        }
-                      },
-                      child: const Text('Ac'),
-                    ),
-                  ],
+                        },
+                  icon: const Icon(Icons.batch_prediction_rounded, size: 16),
+                  label: const Text('Toplu analiz'),
                 ),
-              ),
-            );
-          }).toList(),
+              ],
+            ),
+            const SizedBox(height: 10),
+            ...visibleGames.map((game) {
+              final analyzed = game.summary != null;
+              final isSelected = _mobileSelectedGameKeys
+                  .contains(_mobileGameSelectionKey(game));
+              return Padding(
+                key: ValueKey<String>(
+                  'source-${game.id ?? game.pgn.hashCode}',
+                ),
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 8,
+                  ),
+                  decoration: BoxDecoration(
+                    color: isSelected
+                        ? scheme.primaryContainer.withValues(alpha: 0.6)
+                        : scheme.surfaceContainerHighest,
+                    borderRadius: BorderRadius.circular(9),
+                    border: Border.all(
+                      color:
+                          isSelected ? scheme.primary : scheme.outlineVariant,
+                    ),
+                  ),
+                  child: Row(
+                    children: <Widget>[
+                      Checkbox(
+                        value: isSelected,
+                        onChanged: (value) => setState(
+                          () => _toggleMobileGameSelection(
+                            game,
+                            value ?? false,
+                          ),
+                        ),
+                      ),
+                      Icon(
+                        analyzed ? Icons.check_rounded : Icons.schedule_rounded,
+                        color: accent,
+                        size: 18,
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: <Widget>[
+                            Text(
+                              game.localizedTitle,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                color: scheme.onSurface,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            const SizedBox(height: 3),
+                            Text(
+                              [
+                                game.opening?.localizedDisplayName ??
+                                    'Acilis tespit edilmedi',
+                                if (game.createdAt != null)
+                                  _formatTimestamp(game.createdAt!)
+                                      .split(' • ')
+                                      .first,
+                              ].join(' • '),
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                color: scheme.onSurfaceVariant,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      OutlinedButton(
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: scheme.onSurface,
+                          side: BorderSide(
+                            color: scheme.outlineVariant,
+                          ),
+                          minimumSize: const Size(56, 38),
+                          backgroundColor: scheme.surfaceContainerHigh,
+                        ),
+                        onPressed: () async {
+                          await controller.loadGame(game);
+                          if (context.mounted) {
+                            await Navigator.of(context).push(
+                              MaterialPageRoute<void>(
+                                builder: (_) => const MobileAnalysisPage(),
+                              ),
+                            );
+                          }
+                        },
+                        child: const Text('Ac'),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            }),
+            const SizedBox(height: 6),
+            Row(
+              children: <Widget>[
+                OutlinedButton.icon(
+                  onPressed: pageIndex <= 0
+                      ? null
+                      : () => setState(
+                            () => _setPageIndexForMobileSource(
+                              _mobileGamesSource,
+                              pageIndex - 1,
+                            ),
+                          ),
+                  icon: const Icon(Icons.chevron_left_rounded),
+                  label: const Text('Onceki'),
+                ),
+                const Spacer(),
+                OutlinedButton.icon(
+                  onPressed: pageIndex >= totalPages - 1
+                      ? null
+                      : () => setState(
+                            () => _setPageIndexForMobileSource(
+                              _mobileGamesSource,
+                              pageIndex + 1,
+                            ),
+                          ),
+                  icon: const Icon(Icons.chevron_right_rounded),
+                  label: const Text('Sonraki'),
+                ),
+              ],
+            ),
+          ],
         );
       },
       loading: () => const LinearProgressIndicator(),
@@ -4526,6 +4688,54 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
         ],
       ),
     );
+  }
+
+  int _pageIndexForMobileSource(_MobileGamesSource source) {
+    return switch (source) {
+      _MobileGamesSource.local => _mobileLocalGamesPageIndex,
+      _MobileGamesSource.lichess => _mobileLichessGamesPageIndex,
+      _MobileGamesSource.chessCom => _mobileChessComGamesPageIndex,
+    };
+  }
+
+  void _setPageIndexForMobileSource(_MobileGamesSource source, int pageIndex) {
+    final normalized = pageIndex < 0 ? 0 : pageIndex;
+    switch (source) {
+      case _MobileGamesSource.local:
+        _mobileLocalGamesPageIndex = normalized;
+        break;
+      case _MobileGamesSource.lichess:
+        _mobileLichessGamesPageIndex = normalized;
+        break;
+      case _MobileGamesSource.chessCom:
+        _mobileChessComGamesPageIndex = normalized;
+        break;
+    }
+  }
+
+  String _mobileGameSelectionKey(StoredGame game) {
+    return '${game.id ?? '-'}|${game.title}|${game.createdAt?.toIso8601String() ?? '-'}';
+  }
+
+  void _toggleMobileGameSelection(StoredGame game, bool selected) {
+    final key = _mobileGameSelectionKey(game);
+    if (selected) {
+      _mobileSelectedGameKeys.add(key);
+    } else {
+      _mobileSelectedGameKeys.remove(key);
+    }
+  }
+
+  void _selectVisibleMobileGames(List<StoredGame> games, bool selected) {
+    for (final game in games) {
+      _toggleMobileGameSelection(game, selected);
+    }
+  }
+
+  void _selectAllMobileGames(List<StoredGame> games, bool selected) {
+    for (final game in games) {
+      _toggleMobileGameSelection(game, selected);
+    }
   }
 
   Future<void> _showCloudImportDialog(
