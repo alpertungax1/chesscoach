@@ -82,6 +82,8 @@ class _LiveEventCardItem {
     required this.url,
     required this.tag,
     required this.icon,
+    required this.brandBgColor,
+    required this.brandFgColor,
   });
 
   final String title;
@@ -89,6 +91,8 @@ class _LiveEventCardItem {
   final String url;
   final String tag;
   final IconData icon;
+  final Color brandBgColor;
+  final Color brandFgColor;
 }
 
 const String _kBlackToMoveStartFen =
@@ -130,6 +134,8 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
       url: 'https://www.chess.com/watch',
       tag: 'Canli',
       icon: Icons.live_tv_rounded,
+      brandBgColor: Color(0xFF7FA650),
+      brandFgColor: Color(0xFFFFFFFF),
     ),
     _LiveEventCardItem(
       title: 'Lichess Broadcast',
@@ -137,6 +143,8 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
       url: 'https://lichess.org/broadcast',
       tag: 'Etkinlik',
       icon: Icons.cast_connected_rounded,
+      brandBgColor: Color(0xFF3A3A3A),
+      brandFgColor: Color(0xFFF5F5F5),
     ),
     _LiveEventCardItem(
       title: 'Lichess TV',
@@ -144,6 +152,8 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
       url: 'https://lichess.org/tv',
       tag: 'Canli masa',
       icon: Icons.tv_rounded,
+      brandBgColor: Color(0xFFC28A2E),
+      brandFgColor: Color(0xFFFFFFFF),
     ),
   ];
 
@@ -4146,12 +4156,12 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                         width: 40,
                         height: 40,
                         decoration: BoxDecoration(
-                          color: scheme.primaryContainer,
+                          color: item.brandBgColor,
                           borderRadius: BorderRadius.circular(10),
                         ),
                         child: Icon(
                           item.icon,
-                          color: scheme.primary,
+                          color: item.brandFgColor,
                           size: 20,
                         ),
                       ),
