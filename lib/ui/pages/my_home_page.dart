@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:fluent_ui/fluent_ui.dart' as fluent;
+import 'package:url_launcher/url_launcher.dart';
 
 import 'package:chesscoach/application/controllers/analysis_controller.dart';
 import 'package:chesscoach/application/controllers/device_sync_controller.dart';
@@ -74,6 +75,22 @@ class _ManualGameStartRequest {
   final String initialFen;
 }
 
+class _LiveEventCardItem {
+  const _LiveEventCardItem({
+    required this.title,
+    required this.subtitle,
+    required this.url,
+    required this.tag,
+    required this.icon,
+  });
+
+  final String title;
+  final String subtitle;
+  final String url;
+  final String tag;
+  final IconData icon;
+}
+
 const String _kBlackToMoveStartFen =
     'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR b KQkq - 0 1';
 
@@ -106,6 +123,29 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
   int _mobileLocalGamesPageIndex = 0;
   int _mobileLichessGamesPageIndex = 0;
   int _mobileChessComGamesPageIndex = 0;
+  static const List<_LiveEventCardItem> _liveEventCards = <_LiveEventCardItem>[
+    _LiveEventCardItem(
+      title: 'Chess.com Watch',
+      subtitle: 'Canli turnuvalar ve ust duzey masalar.',
+      url: 'https://www.chess.com/watch',
+      tag: 'Canli',
+      icon: Icons.live_tv_rounded,
+    ),
+    _LiveEventCardItem(
+      title: 'Lichess Broadcast',
+      subtitle: 'Resmi etkinlik yayinlari ve canli hamleler.',
+      url: 'https://lichess.org/broadcast',
+      tag: 'Etkinlik',
+      icon: Icons.cast_connected_rounded,
+    ),
+    _LiveEventCardItem(
+      title: 'Lichess TV',
+      subtitle: 'Anlik oynanan ust seviye oyunlar.',
+      url: 'https://lichess.org/tv',
+      tag: 'Canli masa',
+      icon: Icons.tv_rounded,
+    ),
+  ];
 
   Future<_ManualGameStartRequest?> _showManualGameStartDialog(
     BuildContext context,
@@ -2230,6 +2270,8 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
         activeGame: activeGame,
       ),
       const SizedBox(height: 12),
+      _buildMobileLiveEventsCard(context),
+      const SizedBox(height: 12),
       _buildMobileRecentGamesCard(
         context,
         recentGames: recentGames,
@@ -3984,6 +4026,153 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                 style: TextStyle(color: scheme.error),
               ),
             ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _openLiveEventCard(
+    BuildContext context,
+    _LiveEventCardItem event,
+  ) async {
+    final uri = Uri.parse(event.url);
+    final opened = await launchUrl(
+      uri,
+      mode: LaunchMode.inAppBrowserView,
+    );
+    if (opened || !context.mounted) {
+      return;
+    }
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('Baglanti acilamadi: ${event.url}')),
+    );
+  }
+
+  Widget _buildMobileLiveEventsCard(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return _MobilePanelCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Text(
+            'Canli etkinlikler',
+            style: TextStyle(
+              color: scheme.onSurface,
+              fontSize: 15,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            'Kartlardan birine dokunarak etkinligin canli tahtalarina gecis yapabilirsiniz.',
+            style: TextStyle(
+              color: scheme.onSurfaceVariant,
+              fontSize: 12,
+              height: 1.35,
+            ),
+          ),
+          const SizedBox(height: 10),
+          GridView.builder(
+            itemCount: _liveEventCards.length,
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: 1,
+              mainAxisExtent: 106,
+              mainAxisSpacing: 8,
+            ),
+            itemBuilder: (context, index) {
+              final item = _liveEventCards[index];
+              return InkWell(
+                borderRadius: BorderRadius.circular(12),
+                onTap: () => _openLiveEventCard(context, item),
+                child: Ink(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: scheme.surfaceContainerHigh,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: scheme.outlineVariant),
+                  ),
+                  child: Row(
+                    children: <Widget>[
+                      Container(
+                        width: 40,
+                        height: 40,
+                        decoration: BoxDecoration(
+                          color: scheme.primaryContainer,
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Icon(
+                          item.icon,
+                          color: scheme.primary,
+                          size: 20,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: <Widget>[
+                            Text(
+                              item.title,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                color: scheme.onSurface,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            const SizedBox(height: 3),
+                            Text(
+                              item.subtitle,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                color: scheme.onSurfaceVariant,
+                                fontSize: 12,
+                                height: 1.2,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: <Widget>[
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 4,
+                            ),
+                            decoration: BoxDecoration(
+                              color: scheme.primaryContainer,
+                              borderRadius: BorderRadius.circular(999),
+                            ),
+                            child: Text(
+                              item.tag,
+                              style: TextStyle(
+                                color: scheme.primary,
+                                fontWeight: FontWeight.w700,
+                                fontSize: 10,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          Icon(
+                            Icons.open_in_new_rounded,
+                            size: 18,
+                            color: scheme.onSurfaceVariant,
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            },
+          ),
         ],
       ),
     );

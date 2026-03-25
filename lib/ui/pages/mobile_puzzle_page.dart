@@ -320,7 +320,7 @@ class _MobilePuzzlePageState extends ConsumerState<MobilePuzzlePage> {
                     child: Padding(
                       padding: const EdgeInsets.all(24),
                       child: Text(
-                        'Lichess puzzle getirilemedi. Tema veya baglanti kontrol edin.',
+                        'Online puzzle getirilemedi. Tema veya baglanti kontrol edin.',
                         style: TextStyle(color: scheme.onSurfaceVariant),
                         textAlign: TextAlign.center,
                       ),
@@ -366,7 +366,7 @@ class _MobilePuzzlePageState extends ConsumerState<MobilePuzzlePage> {
                                       _selectSource(_PuzzleSourceTab.gm),
                                 ),
                                 _PuzzleToggleChip(
-                                  label: 'Lichess',
+                                  label: 'Online',
                                   selected: _source == _PuzzleSourceTab.lichess,
                                   onTap: () =>
                                       _selectSource(_PuzzleSourceTab.lichess),
@@ -435,7 +435,7 @@ class _MobilePuzzlePageState extends ConsumerState<MobilePuzzlePage> {
                           ),
                           const SizedBox(height: 10),
                           _PuzzleInfoCard(
-                            title: 'Lichess Puzzle #${puzzle.id}',
+                            title: 'Online Puzzle #${puzzle.id}',
                             body:
                                 'Tema: ${puzzle.themes.take(3).join(', ')}\nPerf: ${puzzle.perf}\nOyuncular: ${puzzle.playersLabel}',
                           ),
@@ -488,7 +488,7 @@ class _MobilePuzzlePageState extends ConsumerState<MobilePuzzlePage> {
                           const SizedBox(height: 10),
                           if (_revealed)
                             _PuzzleInfoCard(
-                              title: 'Lichess cozum',
+                              title: 'Online cozum',
                               body:
                                   '${puzzle.solution.join(' ')}\nTemalar: ${puzzle.themes.join(', ')}',
                             ),
@@ -507,7 +507,7 @@ class _MobilePuzzlePageState extends ConsumerState<MobilePuzzlePage> {
                                   _revealed = !_revealed;
                                   if (_revealed) {
                                     _feedback =
-                                        'Lichess cozum cizgisi gosteriliyor.';
+                                        'Online cozum cizgisi gosteriliyor.';
                                   }
                                 });
                               },
@@ -596,7 +596,7 @@ class _MobilePuzzlePageState extends ConsumerState<MobilePuzzlePage> {
                             onTap: () => _selectSource(_PuzzleSourceTab.gm),
                           ),
                           _PuzzleToggleChip(
-                            label: 'Lichess',
+                            label: 'Online',
                             selected: _source == _PuzzleSourceTab.lichess,
                             onTap: () =>
                                 _selectSource(_PuzzleSourceTab.lichess),
