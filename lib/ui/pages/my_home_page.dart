@@ -23,7 +23,7 @@ enum _RecentFilter { all, analyzed, pending }
 
 enum _MobileShellSection { desk, batch, coach, games, puzzle, settings }
 
-enum _MobilePuzzleSource { personal, gm }
+enum _MobilePuzzleSource { personal, gm, online }
 
 enum _MobileGamesSource { local, lichess, chessCom }
 
@@ -2751,7 +2751,9 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                   body: [
                     _mobilePuzzleSource == _MobilePuzzleSource.personal
                         ? 'Kaynak: Kisisel puzzle akisi'
-                        : 'Kaynak: GM puzzle havuzu',
+                        : _mobilePuzzleSource == _MobilePuzzleSource.gm
+                            ? 'Kaynak: GM puzzle havuzu'
+                            : 'Kaynak: Online puzzle havuzu',
                     'Puzzle puani: ${ref.watch(authProvider).valueOrNull?.puzzleScore ?? 1200}',
                     'Bu alan kisa ozet + istege bagli detay mantigiyla calisir.',
                   ].join('\n'),
@@ -2782,6 +2784,15 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                         selected: _mobilePuzzleSource == _MobilePuzzleSource.gm,
                         onTap: () => setState(
                           () => _mobilePuzzleSource = _MobilePuzzleSource.gm,
+                        ),
+                      ),
+                      _MobileDashboardTabButton(
+                        label: 'Online',
+                        selected:
+                            _mobilePuzzleSource == _MobilePuzzleSource.online,
+                        onTap: () => setState(
+                          () =>
+                              _mobilePuzzleSource = _MobilePuzzleSource.online,
                         ),
                       ),
                     ],
@@ -2987,6 +2998,34 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                       style: TextStyle(color: scheme.error),
                     ),
                   ),
+                if (_mobilePuzzleSource == _MobilePuzzleSource.online)
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: const <Widget>[
+                          _ShellStatusChip(label: 'Kaynak', value: 'Online'),
+                          _ShellStatusChip(label: 'Tur', value: 'Lichess'),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                      const _MobileInsightCard(
+                        title: 'Online puzzle akisi',
+                        body:
+                            'Lichess temalariyla canli puzzle cozebilir, yanlis hamlede yerel motor onerisi gorebilirsiniz.',
+                      ),
+                      if (_showPuzzleDetails) ...<Widget>[
+                        const SizedBox(height: 8),
+                        const _MobileInsightCard(
+                          title: 'Kullanim',
+                          body:
+                              'Seansi actiktan sonra Online sekmesini secerek Asamalar, Motifler, Matlar ve diger tema gruplarindan puzzle cekebilirsiniz.',
+                        ),
+                      ],
+                    ],
+                  ),
                 const SizedBox(height: 12),
                 Wrap(
                   spacing: 8,
@@ -2997,9 +3036,17 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                       icon: Icons.extension_rounded,
                       filled: true,
                       onTap: () async {
+                        final initialSource = switch (_mobilePuzzleSource) {
+                          _MobilePuzzleSource.personal =>
+                            MobilePuzzleSourceTab.personal,
+                          _MobilePuzzleSource.gm => MobilePuzzleSourceTab.gm,
+                          _MobilePuzzleSource.online =>
+                            MobilePuzzleSourceTab.online,
+                        };
                         await Navigator.of(context).push(
                           MaterialPageRoute<void>(
-                            builder: (_) => const MobilePuzzlePage(),
+                            builder: (_) =>
+                                MobilePuzzlePage(initialSource: initialSource),
                           ),
                         );
                       },
@@ -3212,7 +3259,7 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                 _MobileInsightCard(
                   title: 'Puzzle sistemi',
                   body:
-                      'Kisisel puzzle akisi analizlerden, GM puzzle akisi ise Lichess ust oyuncu havuzundan beslenir.',
+                      'Kisisel puzzle akisi analizlerden, GM puzzle akisi ust oyuncu havuzundan, Online akis ise Lichess tema bulmacalarindan beslenir.',
                 ),
                 const SizedBox(height: 12),
                 Row(

@@ -11,8 +11,15 @@ import 'package:chesscoach/ui/pages/mobile_analysis_page.dart';
 
 enum _PuzzleSourceTab { personal, gm, lichess }
 
+enum MobilePuzzleSourceTab { personal, gm, online }
+
 class MobilePuzzlePage extends ConsumerStatefulWidget {
-  const MobilePuzzlePage({super.key});
+  const MobilePuzzlePage({
+    super.key,
+    this.initialSource = MobilePuzzleSourceTab.personal,
+  });
+
+  final MobilePuzzleSourceTab initialSource;
 
   @override
   ConsumerState<MobilePuzzlePage> createState() => _MobilePuzzlePageState();
@@ -36,6 +43,11 @@ class _MobilePuzzlePageState extends ConsumerState<MobilePuzzlePage> {
   @override
   void initState() {
     super.initState();
+    _source = switch (widget.initialSource) {
+      MobilePuzzleSourceTab.personal => _PuzzleSourceTab.personal,
+      MobilePuzzleSourceTab.gm => _PuzzleSourceTab.gm,
+      MobilePuzzleSourceTab.online => _PuzzleSourceTab.lichess,
+    };
     _reloadLichessPuzzle();
   }
 
