@@ -3618,6 +3618,7 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
         ),
     ];
     return _MobilePanelCard(
+      tone: Theme.of(context).colorScheme.secondary,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
@@ -4437,6 +4438,11 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
     required AsyncValue<List<StoredGame>> chessComGames,
   }) {
     final scheme = Theme.of(context).colorScheme;
+    final sourceTone = switch (_mobileGamesSource) {
+      _MobileGamesSource.local => scheme.secondary,
+      _MobileGamesSource.lichess => scheme.tertiary,
+      _MobileGamesSource.chessCom => scheme.primary,
+    };
     final selectedGamesValue = switch (_mobileGamesSource) {
       _MobileGamesSource.local => localGames,
       _MobileGamesSource.lichess => lichessGames,
@@ -4449,6 +4455,7 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
     };
 
     return _MobilePanelCard(
+      tone: sourceTone,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
@@ -4466,6 +4473,7 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
             gamesValue: selectedGamesValue,
             controller: controller,
             accent: accent,
+            sourceTone: sourceTone,
             emptyLabel: switch (_mobileGamesSource) {
               _MobileGamesSource.local =>
                 'Bu filtre icin yerel oyun bulunmadi.',
@@ -4485,9 +4493,11 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
     required AsyncValue<List<StoredGame>> gamesValue,
     required AnalysisController controller,
     required Color accent,
+    required Color sourceTone,
     required String emptyLabel,
   }) {
     final scheme = Theme.of(context).colorScheme;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return gamesValue.when(
       data: (games) {
         final filteredGames = _mobileGamesSource == _MobileGamesSource.local
@@ -4512,6 +4522,7 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
               _MobileInsightCard(
                 title: 'Henuz oyun yok',
                 body: emptyLabel,
+                tone: sourceTone,
               ),
               const SizedBox(height: 10),
               _MobileActionPill(
@@ -4713,12 +4724,27 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                   ),
                   decoration: BoxDecoration(
                     color: isSelected
-                        ? scheme.primaryContainer.withValues(alpha: 0.6)
-                        : scheme.surfaceContainerHighest,
+                        ? Color.alphaBlend(
+                            sourceTone.withValues(alpha: isDark ? 0.30 : 0.18),
+                            scheme.surfaceContainerHighest,
+                          )
+                        : Color.alphaBlend(
+                            sourceTone.withValues(alpha: isDark ? 0.12 : 0.06),
+                            scheme.surfaceContainerHighest,
+                          ),
                     borderRadius: BorderRadius.circular(9),
                     border: Border.all(
-                      color:
-                          isSelected ? scheme.primary : scheme.outlineVariant,
+                      color: isSelected
+                          ? Color.alphaBlend(
+                              sourceTone.withValues(
+                                  alpha: isDark ? 0.55 : 0.42),
+                              scheme.outlineVariant,
+                            )
+                          : Color.alphaBlend(
+                              sourceTone.withValues(
+                                  alpha: isDark ? 0.22 : 0.14),
+                              scheme.outlineVariant,
+                            ),
                     ),
                   ),
                   child: Row(
@@ -4778,7 +4804,10 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                             color: scheme.outlineVariant,
                           ),
                           minimumSize: const Size(56, 38),
-                          backgroundColor: scheme.surfaceContainerHigh,
+                          backgroundColor: Color.alphaBlend(
+                            sourceTone.withValues(alpha: isDark ? 0.16 : 0.08),
+                            scheme.surfaceContainerHigh,
+                          ),
                         ),
                         onPressed: () async {
                           await controller.loadGame(game);
@@ -4877,6 +4906,7 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
           const SizedBox(height: 10),
           _MobileInsightCard(
             title: 'Kaynaklar',
+            tone: Theme.of(context).colorScheme.secondary,
             body: [
               'Masaustundeki kutuphane mantigi burada da var. Kullanici adi girerek son oyunlari ice aktarabilirsiniz.',
               if (lastLichess != null)
@@ -5435,19 +5465,34 @@ class _MobileShellBrand extends StatelessWidget {
 class _MobilePanelCard extends StatelessWidget {
   const _MobilePanelCard({
     required this.child,
+    this.tone,
   });
 
   final Widget child;
+  final Color? tone;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final cardColor = tone == null
+        ? scheme.surfaceContainerHigh
+        : Color.alphaBlend(
+            tone!.withValues(alpha: isDark ? 0.14 : 0.07),
+            scheme.surfaceContainerHigh,
+          );
+    final borderColor = tone == null
+        ? scheme.outlineVariant
+        : Color.alphaBlend(
+            tone!.withValues(alpha: isDark ? 0.20 : 0.10),
+            scheme.outlineVariant,
+          );
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: scheme.surfaceContainerHigh,
+        color: cardColor,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: scheme.outlineVariant),
+        border: Border.all(color: borderColor),
         boxShadow: <BoxShadow>[
           BoxShadow(
             color: scheme.shadow.withValues(alpha: 0.08),
