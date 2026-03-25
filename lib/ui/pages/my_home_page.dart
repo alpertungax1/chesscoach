@@ -2761,6 +2761,11 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
               children: <Widget>[
                 _MobileInsightCard(
                   title: 'Puzzle merkezi',
+                  tone: _mobilePuzzleSource == _MobilePuzzleSource.personal
+                      ? scheme.secondary
+                      : _mobilePuzzleSource == _MobilePuzzleSource.gm
+                          ? scheme.tertiary
+                          : scheme.primary,
                   body: [
                     _mobilePuzzleSource == _MobilePuzzleSource.personal
                         ? 'Kaynak: Kisisel puzzle akisi'
@@ -2910,6 +2915,7 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                           const SizedBox(height: 10),
                           _MobileInsightCard(
                             title: 'Kaynak durumu',
+                            tone: scheme.secondary,
                             body:
                                 'Kisisel puzzle odagi son analizlerden uretilir. Drill satiri dogrudan tekrar planina baglanir.',
                           ),
@@ -2986,6 +2992,7 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                           const SizedBox(height: 10),
                           _MobileInsightCard(
                             title: 'GM kaynak akisi',
+                            tone: scheme.tertiary,
                             body:
                                 'Lichess GM havuzundan toplanan konumlar burada puzzle tekrarina doner.',
                           ),
@@ -3024,15 +3031,17 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                         ],
                       ),
                       const SizedBox(height: 12),
-                      const _MobileInsightCard(
+                      _MobileInsightCard(
                         title: 'Online puzzle akisi',
+                        tone: scheme.primary,
                         body:
                             'Lichess temalariyla canli puzzle cozebilir, yanlis hamlede yerel motor onerisi gorebilirsiniz.',
                       ),
                       if (_showPuzzleDetails) ...<Widget>[
                         const SizedBox(height: 8),
-                        const _MobileInsightCard(
+                        _MobileInsightCard(
                           title: 'Kullanim',
+                          tone: scheme.primary,
                           body:
                               'Seansi actiktan sonra Online sekmesini secerek Asamalar, Motifler, Matlar ve diger tema gruplarindan puzzle cekebilirsiniz.',
                         ),
@@ -3663,6 +3672,7 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
           const SizedBox(height: 12),
           _MobileMetricCard(
             title: 'Masa ozeti',
+            tone: scheme.secondary,
             rows: <MapEntry<String, String>>[
               MapEntry('Pencere', progress?.periodLabel ?? 'Tum zamanlar'),
               MapEntry(
@@ -5649,21 +5659,36 @@ class _MobileMetricCard extends StatelessWidget {
   const _MobileMetricCard({
     required this.title,
     required this.rows,
+    this.tone,
   });
 
   final String title;
   final List<MapEntry<String, String>> rows;
+  final Color? tone;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final cardColor = tone == null
+        ? scheme.surfaceContainerHighest
+        : Color.alphaBlend(
+            tone!.withValues(alpha: isDark ? 0.16 : 0.09),
+            scheme.surfaceContainerHighest,
+          );
+    final borderColor = tone == null
+        ? scheme.outlineVariant
+        : Color.alphaBlend(
+            tone!.withValues(alpha: isDark ? 0.22 : 0.12),
+            scheme.outlineVariant,
+          );
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
-        color: scheme.surfaceContainerHighest,
+        color: cardColor,
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: scheme.outlineVariant),
+        border: Border.all(color: borderColor),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -5694,21 +5719,36 @@ class _MobileInsightCard extends StatelessWidget {
   const _MobileInsightCard({
     required this.title,
     required this.body,
+    this.tone,
   });
 
   final String title;
   final String body;
+  final Color? tone;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final cardColor = tone == null
+        ? scheme.surfaceContainerHighest
+        : Color.alphaBlend(
+            tone!.withValues(alpha: isDark ? 0.16 : 0.09),
+            scheme.surfaceContainerHighest,
+          );
+    final borderColor = tone == null
+        ? scheme.outlineVariant
+        : Color.alphaBlend(
+            tone!.withValues(alpha: isDark ? 0.22 : 0.12),
+            scheme.outlineVariant,
+          );
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
-        color: scheme.surfaceContainerHighest,
+        color: cardColor,
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: scheme.outlineVariant),
+        border: Border.all(color: borderColor),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
