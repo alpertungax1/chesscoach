@@ -137,6 +137,14 @@ class _MobileBroadcastPageState extends ConsumerState<MobileBroadcastPage> {
               ),
             );
           }
+          if (_selectedTour == null) {
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (!mounted || _selectedTour != null || tours.isEmpty) {
+                return;
+              }
+              _selectTour(tours.first);
+            });
+          }
           return Column(
             children: <Widget>[
               SizedBox(

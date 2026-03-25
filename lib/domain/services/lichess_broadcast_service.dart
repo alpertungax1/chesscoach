@@ -154,18 +154,32 @@ class LichessBroadcastService {
       if (raw.isEmpty) {
         return '';
       }
-      final uri = Uri.parse(raw.endsWith('.pgn') ? raw : '$raw.pgn');
-      final request = await client.getUrl(uri);
-      request.headers.set(HttpHeaders.acceptHeader, 'application/x-chess-pgn');
-      request.headers.set(
-        HttpHeaders.userAgentHeader,
-        'chesscoach/0.1 lichess-broadcast',
-      );
-      final response = await request.close();
-      if (response.statusCode != 200) {
-        return '';
+      final normalized =
+          raw.endsWith('/') ? raw.substring(0, raw.length - 1) : raw;
+      final candidates = <Uri>[
+        Uri.parse(normalized.endsWith('.pgn') ? normalized : '$normalized.pgn'),
+        Uri.parse(normalized),
+      ];
+      for (final uri in candidates) {
+        final request = await client.getUrl(uri);
+        request.headers.set(
+          HttpHeaders.acceptHeader,
+          'application/x-chess-pgn, text/plain, */*',
+        );
+        request.headers.set(
+          HttpHeaders.userAgentHeader,
+          'chesscoach/0.1 lichess-broadcast',
+        );
+        final response = await request.close();
+        if (response.statusCode != 200) {
+          continue;
+        }
+        final payload = await response.transform(utf8.decoder).join();
+        if (payload.contains('[Event "') && payload.contains('\n1.')) {
+          return payload;
+        }
       }
-      return response.transform(utf8.decoder).join();
+      return '';
     } on SocketException {
       return '';
     } finally {
