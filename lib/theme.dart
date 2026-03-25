@@ -7,6 +7,8 @@ class AppColors {
 
   static const Color seed = Color(0xFF0A305F);
   static const Color accent = Color(0xFF1E88E5);
+  static const Color accentSecondary = Color(0xFF0EA5A4);
+  static const Color accentTertiary = Color(0xFF7C5CFF);
   static const Color success = Color(0xFF13795B);
   static const Color warning = Color(0xFF8A5300);
   static const Color danger = Color(0xFFB3261E);
@@ -200,6 +202,10 @@ class ChessCoachTheme {
     );
     final interactiveBackground =
         isDark ? scheme.surfaceContainerHigh : scheme.surfaceContainerLowest;
+    final selectedContainer =
+        isDark ? scheme.secondaryContainer : scheme.primaryContainer;
+    final selectedForeground =
+        isDark ? scheme.onSecondaryContainer : scheme.onPrimaryContainer;
 
     return themed.copyWith(
       splashFactory: InkRipple.splashFactory,
@@ -246,8 +252,8 @@ class ChessCoachTheme {
             horizontal: AppSpacing.lg,
             vertical: AppSpacing.sm,
           ),
-          backgroundColor: scheme.primary,
-          foregroundColor: scheme.onPrimary,
+          backgroundColor: scheme.secondary,
+          foregroundColor: scheme.onSecondary,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(AppRadius.sm),
           ),
@@ -316,8 +322,8 @@ class ChessCoachTheme {
         ),
       ),
       floatingActionButtonTheme: FloatingActionButtonThemeData(
-        backgroundColor: scheme.primary,
-        foregroundColor: scheme.onPrimary,
+        backgroundColor: scheme.tertiaryContainer,
+        foregroundColor: scheme.onTertiaryContainer,
         elevation: 0,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppRadius.md),
@@ -368,26 +374,26 @@ class ChessCoachTheme {
       ),
       navigationBarTheme: NavigationBarThemeData(
         backgroundColor: scheme.surface,
-        indicatorColor: scheme.primaryContainer,
+        indicatorColor: selectedContainer,
         height: 72,
         iconTheme: WidgetStateProperty.resolveWith((states) {
           final selected = states.contains(WidgetState.selected);
           return IconThemeData(
-            color: selected ? scheme.primary : scheme.onSurfaceVariant,
+            color: selected ? selectedForeground : scheme.onSurfaceVariant,
             size: 22,
           );
         }),
         labelTextStyle: WidgetStateProperty.resolveWith((states) {
           final selected = states.contains(WidgetState.selected);
           return textTheme.labelMedium!.copyWith(
-            color: selected ? scheme.primary : scheme.onSurfaceVariant,
+            color: selected ? selectedForeground : scheme.onSurfaceVariant,
             fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
           );
         }),
       ),
       chipTheme: themed.chipTheme.copyWith(
         backgroundColor: interactiveBackground,
-        selectedColor: scheme.primaryContainer,
+        selectedColor: selectedContainer,
         disabledColor: scheme.surfaceContainerHighest,
         side: BorderSide(color: scheme.outlineVariant),
         shape: RoundedRectangleBorder(
@@ -402,11 +408,23 @@ class ChessCoachTheme {
         space: 1,
       ),
       progressIndicatorTheme: ProgressIndicatorThemeData(
-        color: scheme.primary,
+        color: scheme.secondary,
         linearTrackColor: scheme.surfaceContainerHighest,
         circularTrackColor: scheme.surfaceContainerHighest,
       ),
       switchTheme: SwitchThemeData(
+        trackColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.selected)) {
+            return scheme.secondaryContainer;
+          }
+          return scheme.surfaceContainerHighest;
+        }),
+        thumbColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.selected)) {
+            return scheme.secondary;
+          }
+          return scheme.outline;
+        }),
         thumbIcon: WidgetStateProperty.resolveWith((states) {
           if (states.contains(WidgetState.selected)) {
             return const Icon(Icons.check_rounded);
@@ -441,25 +459,25 @@ class ChessCoachTheme {
           ),
           backgroundColor: WidgetStateProperty.resolveWith((states) {
             if (states.contains(WidgetState.selected)) {
-              return scheme.primaryContainer;
+              return selectedContainer;
             }
             return interactiveBackground;
           }),
           foregroundColor: WidgetStateProperty.resolveWith((states) {
             if (states.contains(WidgetState.selected)) {
-              return scheme.onPrimaryContainer;
+              return selectedForeground;
             }
             return scheme.onSurface;
           }),
         ),
       ),
       tabBarTheme: TabBarThemeData(
-        indicator: UnderlineTabIndicator(
-          borderSide: BorderSide(color: scheme.primary, width: 2),
+        indicator: BoxDecoration(
+          color: selectedContainer.withValues(alpha: isDark ? 0.92 : 0.86),
           borderRadius: BorderRadius.circular(AppRadius.pill),
         ),
         dividerColor: scheme.outlineVariant.withValues(alpha: 0.6),
-        labelColor: scheme.primary,
+        labelColor: selectedForeground,
         unselectedLabelColor: scheme.onSurfaceVariant,
         labelStyle: textTheme.labelLarge,
         unselectedLabelStyle: textTheme.labelLarge,
