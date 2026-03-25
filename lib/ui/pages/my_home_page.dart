@@ -16,6 +16,7 @@ import 'package:chesscoach/domain/models/analysis_models.dart';
 import 'package:chesscoach/engine/engine_factory.dart';
 import 'package:chesscoach/engine/stockfish_locator.dart';
 import 'package:chesscoach/ui/pages/mobile_analysis_page.dart';
+import 'package:chesscoach/ui/pages/mobile_broadcast_page.dart';
 import 'package:chesscoach/ui/pages/mobile_puzzle_page.dart';
 import 'package:chesscoach/ui/platform/platform_utils.dart';
 
@@ -84,6 +85,7 @@ class _LiveEventCardItem {
     required this.icon,
     required this.brandBgColor,
     required this.brandFgColor,
+    this.openInAppBroadcastViewer = false,
   });
 
   final String title;
@@ -93,6 +95,7 @@ class _LiveEventCardItem {
   final IconData icon;
   final Color brandBgColor;
   final Color brandFgColor;
+  final bool openInAppBroadcastViewer;
 }
 
 const String _kBlackToMoveStartFen =
@@ -145,6 +148,7 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
       icon: Icons.cast_connected_rounded,
       brandBgColor: Color(0xFF3A3A3A),
       brandFgColor: Color(0xFFF5F5F5),
+      openInAppBroadcastViewer: true,
     ),
     _LiveEventCardItem(
       title: 'Lichess TV',
@@ -4092,6 +4096,14 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
     BuildContext context,
     _LiveEventCardItem event,
   ) async {
+    if (event.openInAppBroadcastViewer) {
+      await Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => const MobileBroadcastPage(),
+        ),
+      );
+      return;
+    }
     final uri = Uri.parse(event.url);
     final opened = await launchUrl(
       uri,
