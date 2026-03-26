@@ -126,6 +126,7 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
   bool _showSyncDetails = false;
   bool _showCoachDetails = false;
   bool _showBatchQueueDetails = false;
+  bool _isRefreshingTrainingData = false;
   final Set<String> _mobileSelectedGameKeys = <String>{};
   int _mobileLocalGamesPageIndex = 0;
   int _mobileLichessGamesPageIndex = 0;
@@ -1617,6 +1618,38 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
       );
     } finally {
       controller.dispose();
+    }
+  }
+
+  Future<void> _refreshTrainingDataIndex() async {
+    if (_isRefreshingTrainingData) {
+      return;
+    }
+    setState(() => _isRefreshingTrainingData = true);
+    try {
+      ref.invalidate(trainingDataIndexSnapshotProvider);
+      await ref.read(trainingDataIndexSnapshotProvider.future);
+      if (!mounted) {
+        return;
+      }
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Egitim verisi yeniden indexlendi.'),
+        ),
+      );
+    } catch (error) {
+      if (!mounted) {
+        return;
+      }
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Egitim verisi yenilenemedi: $error'),
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _isRefreshingTrainingData = false);
+      }
     }
   }
 
@@ -3294,6 +3327,22 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                       ),
                     ),
                     const Spacer(),
+                    TextButton.icon(
+                      onPressed: _isRefreshingTrainingData
+                          ? null
+                          : _refreshTrainingDataIndex,
+                      icon: _isRefreshingTrainingData
+                          ? SizedBox(
+                              width: 14,
+                              height: 14,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: scheme.primary,
+                              ),
+                            )
+                          : const Icon(Icons.refresh_rounded, size: 16),
+                      label: const Text('Egitim verisini yenile'),
+                    ),
                     TextButton.icon(
                       onPressed: () => setState(
                         () => _showTrainingDataDetails =

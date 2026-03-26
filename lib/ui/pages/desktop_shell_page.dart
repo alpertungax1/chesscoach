@@ -7091,6 +7091,7 @@ class _ProfileWorkspaceState extends ConsumerState<_ProfileWorkspace> {
   late final TextEditingController _passwordController;
   String? _successMessage;
   String? _errorMessage;
+  bool _isRefreshingTrainingData = false;
 
   @override
   void initState() {
@@ -7127,6 +7128,36 @@ class _ProfileWorkspaceState extends ConsumerState<_ProfileWorkspace> {
     _usernameController.text = widget.profile?.username ?? '';
     _emailController.text = widget.profile?.email ?? '';
     _passwordController.clear();
+  }
+
+  Future<void> _refreshTrainingDataIndex() async {
+    if (_isRefreshingTrainingData) {
+      return;
+    }
+    setState(() => _isRefreshingTrainingData = true);
+    try {
+      ref.invalidate(trainingDataIndexSnapshotProvider);
+      await ref.read(trainingDataIndexSnapshotProvider.future);
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _successMessage = 'Egitim verisi yeniden indexlendi.';
+        _errorMessage = null;
+      });
+    } catch (error) {
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _errorMessage = 'Egitim verisi yenilenemedi: $error';
+        _successMessage = null;
+      });
+    } finally {
+      if (mounted) {
+        setState(() => _isRefreshingTrainingData = false);
+      }
+    }
   }
 
   Widget _buildTrainingDataCard(
@@ -7217,9 +7248,35 @@ class _ProfileWorkspaceState extends ConsumerState<_ProfileWorkspace> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            'Egitim veri kutuphanesi',
-            style: FluentTheme.of(context).typography.bodyStrong,
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'Egitim veri kutuphanesi',
+                  style: FluentTheme.of(context).typography.bodyStrong,
+                ),
+              ),
+              Button(
+                onPressed: _isRefreshingTrainingData
+                    ? null
+                    : _refreshTrainingDataIndex,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (_isRefreshingTrainingData)
+                      const SizedBox(
+                        width: 14,
+                        height: 14,
+                        child: ProgressRing(strokeWidth: 2),
+                      )
+                    else
+                      const Icon(FluentIcons.refresh, size: 14),
+                    const SizedBox(width: 8),
+                    const Text('Egitim verisini yenile'),
+                  ],
+                ),
+              ),
+            ],
           ),
           const SizedBox(height: 6),
           Text(
