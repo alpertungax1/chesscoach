@@ -255,12 +255,12 @@ class _MobileAnalysisPageState extends ConsumerState<MobileAnalysisPage> {
         ref.watch(recentGamesProvider).valueOrNull ?? const <StoredGame>[];
     final profileCoach = ref.watch(profileCoachSnapshotProvider).valueOrNull;
     final game = state.game;
-    final selectedAnalysis =
-        state.currentPly > 0 && state.currentPly <= state.analyses.length
+    final selectedAnalysis = state.livePositionAnalysis ??
+        (state.currentPly > 0 && state.currentPly <= state.analyses.length
             ? state.analyses[state.currentPly - 1]
             : state.analyses.isNotEmpty
                 ? state.analyses.first
-                : null;
+                : null);
     final annotations = [...state.annotations];
     final topMistakes = [...annotations]
       ..sort((a, b) => b.centipawnLoss.compareTo(a.centipawnLoss));
@@ -279,6 +279,9 @@ class _MobileAnalysisPageState extends ConsumerState<MobileAnalysisPage> {
     final canSaveManualGame = state.manualLine.isNotEmpty ||
         (game != null && game.id == null && game.moves.isNotEmpty);
     final scheme = Theme.of(context).colorScheme;
+    final liveEvalText = _analysisScoreLabel(selectedAnalysis);
+    final liveEvalValue = _analysisScoreValue(selectedAnalysis);
+    final liveEvalSource = _analysisSourceLabel(state.liveAnalysisSource);
 
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
@@ -613,15 +616,37 @@ class _MobileAnalysisPageState extends ConsumerState<MobileAnalysisPage> {
                           LayoutBuilder(
                             builder: (context, constraints) {
                               final boardSize = math.min(
-                                constraints.maxWidth,
+                                math.max(180.0, constraints.maxWidth - 28),
                                 420.0,
                               );
                               return Center(
-                                child: MobileAnalysisBoard(
-                                  size: boardSize,
-                                  fen: state.currentFen,
-                                  flipped: _boardFlipped,
-                                  onMove: controller.playManualMove,
+                                child: SizedBox(
+                                  width: boardSize + 24,
+                                  height: boardSize,
+                                  child: Row(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.stretch,
+                                    children: <Widget>[
+                                      SizedBox(
+                                        width: 18,
+                                        child: _VerticalEvalBar(
+                                          evaluation: liveEvalValue,
+                                          isAnalyzing: state.isLiveAnalyzing,
+                                        ),
+                                      ),
+                                      const SizedBox(width: 6),
+                                      SizedBox(
+                                        width: boardSize,
+                                        height: boardSize,
+                                        child: MobileAnalysisBoard(
+                                          size: boardSize,
+                                          fen: state.currentFen,
+                                          flipped: _boardFlipped,
+                                          onMove: controller.playManualMove,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
                                 ),
                               );
                             },
@@ -641,7 +666,7 @@ class _MobileAnalysisPageState extends ConsumerState<MobileAnalysisPage> {
                           Text(
                             [
                               'Motor: ${state.analyses.isEmpty ? 'Beklemede' : 'Hazir'}',
-                              'Analiz: ${state.isAnalyzing ? (state.analysisStepLabel ?? 'Suruyor') : 'Beklemede'}',
+                              'Canli analiz: ${state.isLiveAnalyzing ? 'Suruyor' : (liveEvalSource ?? 'Hazir degil')}',
                               'Hamle: $selectedMoveLabel',
                             ].join('  •  '),
                             maxLines: 2,
@@ -652,6 +677,31 @@ class _MobileAnalysisPageState extends ConsumerState<MobileAnalysisPage> {
                               fontSize: 11,
                               height: 1.22,
                             ),
+                          ),
+                          const SizedBox(height: 4),
+                          Row(
+                            children: <Widget>[
+                              Text(
+                                state.isLiveAnalyzing
+                                    ? 'Pozisyon analiz ediliyor...'
+                                    : 'Skor: $liveEvalText',
+                                style: TextStyle(
+                                  color: scheme.primary,
+                                  fontWeight: FontWeight.w800,
+                                  fontSize: 12,
+                                ),
+                              ),
+                              const Spacer(),
+                              if (liveEvalSource != null)
+                                Text(
+                                  liveEvalSource,
+                                  style: TextStyle(
+                                    color: scheme.onSurfaceVariant,
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                            ],
                           ),
                           const SizedBox(height: 4),
                           Text(
@@ -2405,6 +2455,62 @@ class _VariationStrip extends StatelessWidget {
   }
 }
 
+class _VerticalEvalBar extends StatelessWidget {
+  const _VerticalEvalBar({
+    required this.evaluation,
+    required this.isAnalyzing,
+  });
+
+  final double evaluation;
+  final bool isAnalyzing;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final clamped = evaluation.clamp(-5.0, 5.0);
+    final whiteHeightFraction = ((clamped + 5.0) / 10.0).clamp(0.0, 1.0);
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(8),
+      child: Container(
+        decoration: BoxDecoration(
+          color: const Color(0xFF111827),
+          border: Border.all(color: scheme.outlineVariant),
+        ),
+        child: Stack(
+          alignment: Alignment.bottomCenter,
+          children: <Widget>[
+            Positioned.fill(
+              child: Align(
+                alignment: Alignment.bottomCenter,
+                child: AnimatedFractionallySizedBox(
+                  duration: const Duration(milliseconds: 320),
+                  curve: Curves.easeOutCubic,
+                  heightFactor: whiteHeightFraction,
+                  widthFactor: 1,
+                  child: Container(color: const Color(0xFFF8FAFC)),
+                ),
+              ),
+            ),
+            Align(
+              alignment: Alignment.center,
+              child: Container(
+                height: 2,
+                color: const Color(0xFF6B7280),
+              ),
+            ),
+            if (isAnalyzing)
+              Positioned.fill(
+                child: Container(
+                  color: scheme.primary.withValues(alpha: 0.12),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class _ArchiveFilterButton extends StatelessWidget {
   const _ArchiveFilterButton({
     required this.label,
@@ -2886,6 +2992,35 @@ MoveAnnotation? _annotationForPly(List<MoveAnnotation> annotations, int ply) {
 
 String _formatHamleValue(int ply) {
   return formatMoveNumberValue(ply);
+}
+
+String _analysisScoreLabel(PositionAnalysis? analysis) {
+  final primary = analysis?.primaryLine;
+  if (primary == null) {
+    return '--';
+  }
+  return primary.score.label;
+}
+
+double _analysisScoreValue(PositionAnalysis? analysis) {
+  final score = analysis?.primaryLine?.score;
+  if (score == null) {
+    return 0;
+  }
+  if (score.mate != null) {
+    return score.mate!.isNegative ? -5 : 5;
+  }
+  return ((score.centipawns ?? 0) / 100).clamp(-5.0, 5.0);
+}
+
+String? _analysisSourceLabel(String? source) {
+  return switch (source) {
+    'opening-memory' => 'Acilis hafizasi',
+    'tablebase' => 'Tablebase',
+    'cloud' => 'Cloud',
+    'local-engine' => 'Yerel motor',
+    _ => null,
+  };
 }
 
 String _variationPreview(String fen, List<String> principalVariation) {

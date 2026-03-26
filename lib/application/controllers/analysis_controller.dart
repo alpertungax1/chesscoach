@@ -14,6 +14,7 @@ import 'package:chesscoach/domain/services/cbh_import_service.dart';
 import 'package:chesscoach/domain/services/chesscom_service.dart';
 import 'package:chesscoach/domain/services/cloud_eval_service.dart';
 import 'package:chesscoach/domain/services/coach_service.dart';
+import 'package:chesscoach/domain/services/hybrid_ai_analysis_service.dart';
 import 'package:chesscoach/domain/services/lichess_service.dart';
 import 'package:chesscoach/domain/services/opening_service.dart';
 import 'package:chesscoach/domain/services/opening_explorer_service.dart';
@@ -35,6 +36,7 @@ class AnalysisController extends StateNotifier<AnalysisState> {
     required this.cloudEvalService,
     required this.tablebaseService,
     required this.openingExplorerService,
+    required this.hybridAiAnalysisService,
     required this.openingService,
     required this.coachService,
     required this.onLibraryChanged,
@@ -49,10 +51,12 @@ class AnalysisController extends StateNotifier<AnalysisState> {
   final CloudEvalService cloudEvalService;
   final TablebaseService tablebaseService;
   final OpeningExplorerService openingExplorerService;
+  final HybridAiAnalysisService hybridAiAnalysisService;
   final OpeningService openingService;
   final CoachService coachService;
   final Future<void> Function() onLibraryChanged;
   int _analysisSequence = 0;
+  int _liveAnalysisSequence = 0;
 
   Future<void> stopActiveAnalysis() async {
     _analysisSequence++;
@@ -200,6 +204,7 @@ class AnalysisController extends StateNotifier<AnalysisState> {
         annotations: const <MoveAnnotation>[],
         summary: null,
         clearAnalysisProgress: true,
+        clearLiveAnalysis: true,
       );
     } catch (error) {
       importDebugLines.add('Hata: ${error.toString()}');
@@ -231,6 +236,7 @@ class AnalysisController extends StateNotifier<AnalysisState> {
         annotations: const <MoveAnnotation>[],
         summary: null,
         clearAnalysisProgress: true,
+        clearLiveAnalysis: true,
       );
     } catch (error) {
       state = state.copyWith(
@@ -283,6 +289,7 @@ class AnalysisController extends StateNotifier<AnalysisState> {
       clearImportMessage: true,
       clearImportDebugInfo: true,
       clearAnalysisProgress: true,
+      clearLiveAnalysis: true,
     );
   }
 
@@ -545,6 +552,7 @@ class AnalysisController extends StateNotifier<AnalysisState> {
       clearError: true,
       clearImportMessage: true,
       clearAnalysisProgress: true,
+      clearLiveAnalysis: true,
       clearBatchSession: !preserveBatchSession,
       batchSelectedIndex: preserveBatchSession
           ? batchSelectedIndex ?? state.batchSelectedIndex
@@ -565,6 +573,7 @@ class AnalysisController extends StateNotifier<AnalysisState> {
           analyses: const <PositionAnalysis>[],
           annotations: const <MoveAnnotation>[],
           summary: null,
+          clearLiveAnalysis: true,
         );
       }
     }
@@ -1078,6 +1087,7 @@ class AnalysisController extends StateNotifier<AnalysisState> {
         analysisCurrentStep: 1,
         analysisTotalSteps: 1,
         clearAnalysisProgress: true,
+        clearLiveAnalysis: true,
       );
     } catch (error) {
       if (error is AnalysisCancelledException) {
@@ -1105,6 +1115,7 @@ class AnalysisController extends StateNotifier<AnalysisState> {
       currentPly: ply,
       manualLine: const <ParsedMove>[],
       currentManualPly: 0,
+      clearLiveAnalysis: true,
     );
   }
 
@@ -1132,6 +1143,7 @@ class AnalysisController extends StateNotifier<AnalysisState> {
     final updatedTree = _insertIntoTree(currentTree, truncatedLine, 0, newMove);
 
     final newManualLine = [...truncatedLine, newMove];
+    final liveRunId = ++_liveAnalysisSequence;
     state = state.copyWith(
       manualLine: newManualLine,
       currentManualPly: newManualLine.length,
@@ -1139,7 +1151,44 @@ class AnalysisController extends StateNotifier<AnalysisState> {
         ...state.moveTree,
         state.currentPly: updatedTree,
       },
+      liveAnalysisRunId: liveRunId,
+      isLiveAnalyzing: true,
+      livePositionAnalysis: null,
+      liveAnalysisSource: null,
     );
+    unawaited(_evaluateManualPosition(nextPosition.fen, runId: liveRunId));
+  }
+
+  Future<void> _evaluateManualPosition(
+    String fen, {
+    required int runId,
+  }) async {
+    try {
+      final manualPly = state.currentPly + state.currentManualPly;
+      final preferOpeningBook = manualPly <= 16;
+      final result = await hybridAiAnalysisService.analyzePosition(
+        fen: fen,
+        depth: isMobilePlatform ? 10 : 14,
+        multiPv: 1,
+        preferOpeningBook: preferOpeningBook,
+        localAnalyze: analyzeFenLocally,
+      );
+      if (!_isActiveLiveRun(runId)) {
+        return;
+      }
+      state = state.copyWith(
+        livePositionAnalysis: result?.analysis,
+        liveAnalysisSource: result?.source,
+        isLiveAnalyzing: false,
+      );
+    } catch (_) {
+      if (!_isActiveLiveRun(runId)) {
+        return;
+      }
+      state = state.copyWith(
+        isLiveAnalyzing: false,
+      );
+    }
   }
 
   Future<void> saveCurrentManualGame({
@@ -1192,6 +1241,7 @@ class AnalysisController extends StateNotifier<AnalysisState> {
       importMessage: 'Manuel oyun kutuphaneye eklendi.',
       clearError: true,
       clearAnalysisProgress: true,
+      clearLiveAnalysis: true,
     );
   }
 
@@ -1249,7 +1299,11 @@ class AnalysisController extends StateNotifier<AnalysisState> {
 
   void jumpToManualPath(List<ParsedMove> path, int manualPly) {
     if (manualPly >= 0 && manualPly <= path.length) {
-      state = state.copyWith(manualLine: path, currentManualPly: manualPly);
+      state = state.copyWith(
+        manualLine: path,
+        currentManualPly: manualPly,
+        clearLiveAnalysis: true,
+      );
     }
   }
 
@@ -1258,6 +1312,7 @@ class AnalysisController extends StateNotifier<AnalysisState> {
       currentPly: rootPly,
       manualLine: path,
       currentManualPly: manualPly,
+      clearLiveAnalysis: true,
     );
   }
 
@@ -1267,7 +1322,10 @@ class AnalysisController extends StateNotifier<AnalysisState> {
 
   void stepBackward() {
     if (state.currentManualPly > 0) {
-      state = state.copyWith(currentManualPly: state.currentManualPly - 1);
+      state = state.copyWith(
+        currentManualPly: state.currentManualPly - 1,
+        clearLiveAnalysis: true,
+      );
     } else if (state.currentPly > 0) {
       jumpToPly(state.currentPly - 1);
     }
@@ -1275,7 +1333,10 @@ class AnalysisController extends StateNotifier<AnalysisState> {
 
   void stepForward() {
     if (state.currentManualPly < state.manualLine.length) {
-      state = state.copyWith(currentManualPly: state.currentManualPly + 1);
+      state = state.copyWith(
+        currentManualPly: state.currentManualPly + 1,
+        clearLiveAnalysis: true,
+      );
     } else {
       // Ana oyunda ileri git (manualLine bitmişse ve manualLine ana çizgigden devam etmiyorsa!)
       // Fakat bir sorunumuz var: Manuel varyantların bir listesi var, eğer manuel varyantta ilerleyeceksek
@@ -1673,6 +1734,7 @@ class AnalysisController extends StateNotifier<AnalysisState> {
           latestImported == null ? state.annotations : const <MoveAnnotation>[],
       summary: latestImported == null ? state.summary : null,
       clearAnalysisProgress: true,
+      clearLiveAnalysis: latestImported != null,
     );
 
     if (importedCount == 0) {
@@ -1685,6 +1747,8 @@ class AnalysisController extends StateNotifier<AnalysisState> {
   }
 
   bool _isActiveRun(int runId) => state.analysisRunId == runId;
+
+  bool _isActiveLiveRun(int runId) => state.liveAnalysisRunId == runId;
 
   void dismissImportMessage() {
     state = state.copyWith(

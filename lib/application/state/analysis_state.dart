@@ -5,6 +5,7 @@ class AnalysisState {
     this.isLoading = false,
     this.isAnalyzing = false,
     this.analysisRunId = 0,
+    this.liveAnalysisRunId = 0,
     this.batchAnalysisCurrentGame = 0,
     this.batchAnalysisTotalGames = 0,
     this.batchGames = const <StoredGame>[],
@@ -25,11 +26,15 @@ class AnalysisState {
     this.manualLine = const <ParsedMove>[],
     this.moveTree = const <int, List<VariationNode>>{},
     this.currentManualPly = 0,
+    this.livePositionAnalysis,
+    this.liveAnalysisSource,
+    this.isLiveAnalyzing = false,
   });
 
   final bool isLoading;
   final bool isAnalyzing;
   final int analysisRunId;
+  final int liveAnalysisRunId;
   final int batchAnalysisCurrentGame;
   final int batchAnalysisTotalGames;
   final List<StoredGame> batchGames;
@@ -50,11 +55,15 @@ class AnalysisState {
   final List<ParsedMove> manualLine;
   final Map<int, List<VariationNode>> moveTree;
   final int currentManualPly;
+  final PositionAnalysis? livePositionAnalysis;
+  final String? liveAnalysisSource;
+  final bool isLiveAnalyzing;
 
   AnalysisState copyWith({
     bool? isLoading,
     bool? isAnalyzing,
     int? analysisRunId,
+    int? liveAnalysisRunId,
     int? batchAnalysisCurrentGame,
     int? batchAnalysisTotalGames,
     List<StoredGame>? batchGames,
@@ -80,11 +89,17 @@ class AnalysisState {
     List<ParsedMove>? manualLine,
     Map<int, List<VariationNode>>? moveTree,
     int? currentManualPly,
+    PositionAnalysis? livePositionAnalysis,
+    String? liveAnalysisSource,
+    bool? isLiveAnalyzing,
+    bool clearLiveAnalysis = false,
   }) {
     return AnalysisState(
       isLoading: isLoading ?? this.isLoading,
       isAnalyzing: isAnalyzing ?? this.isAnalyzing,
       analysisRunId: analysisRunId ?? this.analysisRunId,
+      liveAnalysisRunId:
+          clearLiveAnalysis ? 0 : liveAnalysisRunId ?? this.liveAnalysisRunId,
       batchAnalysisCurrentGame: clearAnalysisProgress
           ? 0
           : batchAnalysisCurrentGame ?? this.batchAnalysisCurrentGame,
@@ -125,6 +140,14 @@ class AnalysisState {
       manualLine: manualLine ?? this.manualLine,
       moveTree: moveTree ?? this.moveTree,
       currentManualPly: currentManualPly ?? this.currentManualPly,
+      livePositionAnalysis: clearLiveAnalysis
+          ? null
+          : livePositionAnalysis ?? this.livePositionAnalysis,
+      liveAnalysisSource: clearLiveAnalysis
+          ? null
+          : liveAnalysisSource ?? this.liveAnalysisSource,
+      isLiveAnalyzing:
+          clearLiveAnalysis ? false : isLiveAnalyzing ?? this.isLiveAnalyzing,
     );
   }
 
