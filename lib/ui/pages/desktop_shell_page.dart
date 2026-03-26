@@ -3361,6 +3361,9 @@ class _AnalysisWorkspaceState extends ConsumerState<_AnalysisWorkspace> {
   Widget build(BuildContext context) {
     final analysisState = widget.analysisState;
     final controller = ref.read(analysisProvider.notifier);
+    final learnedMemoryAsync = ref.watch(
+      learnedPositionMemoryProvider(analysisState.currentFen),
+    );
     final game = analysisState.game;
     final recentGames = widget.recentGames.valueOrNull ?? const <StoredGame>[];
     final analyzedGames =
@@ -3428,6 +3431,7 @@ class _AnalysisWorkspaceState extends ConsumerState<_AnalysisWorkspace> {
                               boardFen: boardFen,
                               flipped: _boardFlipped,
                               quickStats: quickStats,
+                              learnedMemoryAsync: learnedMemoryAsync,
                               topNotes: topNotes,
                               latestGame: latestGame,
                               currentPly: analysisState.currentPly,
@@ -3468,6 +3472,7 @@ class _AnalysisWorkspaceState extends ConsumerState<_AnalysisWorkspace> {
                                   boardFen: boardFen,
                                   flipped: _boardFlipped,
                                   quickStats: quickStats,
+                                  learnedMemoryAsync: learnedMemoryAsync,
                                   topNotes: topNotes,
                                   latestGame: latestGame,
                                   currentPly: analysisState.currentPly,
@@ -3508,6 +3513,7 @@ class _AnalysisWorkspaceState extends ConsumerState<_AnalysisWorkspace> {
                                     boardFen: boardFen,
                                     flipped: _boardFlipped,
                                     quickStats: quickStats,
+                                    learnedMemoryAsync: learnedMemoryAsync,
                                     topNotes: topNotes,
                                     latestGame: latestGame,
                                     currentPly: analysisState.currentPly,
@@ -3552,6 +3558,7 @@ class _AnalysisWorkspaceState extends ConsumerState<_AnalysisWorkspace> {
     required String boardFen,
     required bool flipped,
     required List<({String label, String value})> quickStats,
+    required AsyncValue<LearnedPositionMemory?> learnedMemoryAsync,
     required List<String> topNotes,
     required StoredGame? latestGame,
     required int currentPly,
@@ -3706,6 +3713,75 @@ class _AnalysisWorkspaceState extends ConsumerState<_AnalysisWorkspace> {
                           .body
                           ?.copyWith(height: 1.35),
                     ),
+                  ),
+                  learnedMemoryAsync.when(
+                    data: (memory) {
+                      if (memory == null) {
+                        return const SizedBox.shrink();
+                      }
+                      return Padding(
+                        padding: const EdgeInsets.only(top: 10),
+                        child: Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 10,
+                          ),
+                          decoration: BoxDecoration(
+                            color: isDark
+                                ? const Color(0xFF26352B)
+                                : const Color(0xFFF3FBF6),
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(
+                              color: isDark
+                                  ? const Color(0xFF355443)
+                                  : const Color(0xFFB9DEC6),
+                            ),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: <Widget>[
+                              Text(
+                                'Ogrenilmis pozisyon',
+                                style: FluentTheme.of(context)
+                                    .typography
+                                    .bodyStrong
+                                    ?.copyWith(
+                                      color: isDark
+                                          ? const Color(0xFFD7F2DF)
+                                          : const Color(0xFF175C38),
+                                    ),
+                              ),
+                              const SizedBox(height: 6),
+                              Text(
+                                [
+                                  'Faz: ${_phaseLabel(memory.phase)}',
+                                  'Onerilen hamle: ${memory.bestMove}',
+                                  'Guven skoru: ${_desktopMemoryScoreLabel(memory.scoreCp)}',
+                                  'Tekrar sayisi: ${memory.hitCount}',
+                                  if (memory.note != null &&
+                                      memory.note!.trim().isNotEmpty)
+                                    'Plan: ${memory.note!}',
+                                ].join('  •  '),
+                                maxLines: 3,
+                                overflow: TextOverflow.ellipsis,
+                                style: FluentTheme.of(context)
+                                    .typography
+                                    .caption
+                                    ?.copyWith(
+                                      height: 1.35,
+                                      color: isDark
+                                          ? const Color(0xFFE8F5EC)
+                                          : const Color(0xFF24543A),
+                                    ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      );
+                    },
+                    loading: () => const SizedBox.shrink(),
+                    error: (_, __) => const SizedBox.shrink(),
                   ),
                 ],
               ),
@@ -4074,6 +4150,21 @@ class _AnalysisWorkspaceState extends ConsumerState<_AnalysisWorkspace> {
 
   String _archiveGameKey(StoredGame game) {
     return '${game.id ?? '-'}|${game.title}|${game.createdAt?.toIso8601String() ?? '-'}';
+  }
+
+  String _phaseLabel(GamePhase phase) {
+    return switch (phase) {
+      GamePhase.opening => 'Acilis',
+      GamePhase.middlegame => 'Orta oyun',
+      GamePhase.endgame => 'Oyun sonu',
+    };
+  }
+
+  String _desktopMemoryScoreLabel(int scoreCp) {
+    final value = (scoreCp / 100).clamp(-99.0, 99.0);
+    return value >= 0
+        ? '+${value.toStringAsFixed(1)}'
+        : value.toStringAsFixed(1);
   }
 
   List<StoredGame> _filterAnalyzedGames(
