@@ -3508,6 +3508,8 @@ class _AnalysisWorkspaceState extends ConsumerState<_AnalysisWorkspace> {
                               quickStats: quickStats,
                               learnedMemoryAsync: learnedMemoryAsync,
                               trainingKnowledgeAsync: trainingKnowledgeAsync,
+                              preferredThemes: preferredThemes,
+                              trainingPhase: trainingPhase,
                               trainingDataRootPath:
                                   trainingDataSnapshot?.rootPath,
                               topNotes: topNotes,
@@ -3553,6 +3555,8 @@ class _AnalysisWorkspaceState extends ConsumerState<_AnalysisWorkspace> {
                                   learnedMemoryAsync: learnedMemoryAsync,
                                   trainingKnowledgeAsync:
                                       trainingKnowledgeAsync,
+                                  preferredThemes: preferredThemes,
+                                  trainingPhase: trainingPhase,
                                   trainingDataRootPath:
                                       trainingDataSnapshot?.rootPath,
                                   topNotes: topNotes,
@@ -3598,6 +3602,8 @@ class _AnalysisWorkspaceState extends ConsumerState<_AnalysisWorkspace> {
                                     learnedMemoryAsync: learnedMemoryAsync,
                                     trainingKnowledgeAsync:
                                         trainingKnowledgeAsync,
+                                    preferredThemes: preferredThemes,
+                                    trainingPhase: trainingPhase,
                                     trainingDataRootPath:
                                         trainingDataSnapshot?.rootPath,
                                     topNotes: topNotes,
@@ -3646,6 +3652,8 @@ class _AnalysisWorkspaceState extends ConsumerState<_AnalysisWorkspace> {
     required List<({String label, String value})> quickStats,
     required AsyncValue<LearnedPositionMemory?> learnedMemoryAsync,
     required AsyncValue<List<TrainingKnowledgeEntry>> trainingKnowledgeAsync,
+    required List<String> preferredThemes,
+    required GamePhase trainingPhase,
     required String? trainingDataRootPath,
     required List<String> topNotes,
     required StoredGame? latestGame,
@@ -3955,6 +3963,12 @@ class _AnalysisWorkspaceState extends ConsumerState<_AnalysisWorkspace> {
                                               '${entry.title} • ${entry.bucketLabel}',
                                               if (entry.themes.isNotEmpty)
                                                 'Tema: ${entry.themes.take(3).join(' • ')}',
+                                              _desktopTrainingKnowledgeReason(
+                                                entry,
+                                                trainingPhase: trainingPhase,
+                                                preferredThemes:
+                                                    preferredThemes,
+                                              ),
                                               entry.relativePath,
                                             ].join('\n'),
                                             maxLines: 3,
@@ -4365,6 +4379,24 @@ class _AnalysisWorkspaceState extends ConsumerState<_AnalysisWorkspace> {
     return value >= 0
         ? '+${value.toStringAsFixed(1)}'
         : value.toStringAsFixed(1);
+  }
+
+  String _desktopTrainingKnowledgeReason(
+    TrainingKnowledgeEntry entry, {
+    required GamePhase trainingPhase,
+    required List<String> preferredThemes,
+  }) {
+    final matchingThemes = entry.themes
+        .where((theme) => preferredThemes.contains(theme))
+        .take(2)
+        .toList(growable: false);
+    if (matchingThemes.isNotEmpty) {
+      return 'Neden: ${matchingThemes.join(' ve ')} temasiyla eslesiyor.';
+    }
+    if (entry.phase == trainingPhase) {
+      return 'Neden: ${_phaseLabel(trainingPhase)} fazina uygun.';
+    }
+    return 'Neden: mevcut analiz baglamina yakin bir kaynak.';
   }
 
   GamePhase _analysisPhaseForDesktop(

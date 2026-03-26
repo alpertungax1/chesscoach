@@ -840,6 +840,11 @@ class _MobileAnalysisPageState extends ConsumerState<MobileAnalysisPage> {
                                               const EdgeInsets.only(bottom: 8),
                                           child: _TrainingKnowledgeTile(
                                             entry: entry,
+                                            reason: _trainingKnowledgeReason(
+                                              entry,
+                                              trainingPhase: trainingPhase,
+                                              preferredThemes: preferredThemes,
+                                            ),
                                             onTap: () => _openTrainingKnowledge(
                                               entry,
                                               rootPath: trainingDataSnapshot
@@ -2509,10 +2514,12 @@ class _SelectedMoveMiniBar extends StatelessWidget {
 class _TrainingKnowledgeTile extends StatelessWidget {
   const _TrainingKnowledgeTile({
     required this.entry,
+    required this.reason,
     required this.onTap,
   });
 
   final TrainingKnowledgeEntry entry;
+  final String reason;
   final VoidCallback onTap;
 
   @override
@@ -2584,6 +2591,18 @@ class _TrainingKnowledgeTile extends StatelessWidget {
                       ),
                     ),
                   ],
+                  const SizedBox(height: 4),
+                  Text(
+                    reason,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: scheme.tertiary,
+                      fontSize: 10,
+                      fontWeight: FontWeight.w600,
+                      height: 1.2,
+                    ),
+                  ),
                   const SizedBox(height: 4),
                   Text(
                     entry.relativePath,
@@ -3282,6 +3301,24 @@ GamePhase _estimatedPhaseForPly(int ply) {
     return GamePhase.endgame;
   }
   return GamePhase.middlegame;
+}
+
+String _trainingKnowledgeReason(
+  TrainingKnowledgeEntry entry, {
+  required GamePhase trainingPhase,
+  required List<String> preferredThemes,
+}) {
+  final matchingThemes = entry.themes
+      .where((theme) => preferredThemes.contains(theme))
+      .take(2)
+      .toList(growable: false);
+  if (matchingThemes.isNotEmpty) {
+    return 'Bu kaynak ${matchingThemes.join(' ve ')} temasiyla eslesiyor.';
+  }
+  if (entry.phase == trainingPhase) {
+    return 'Bu kaynak ${_phaseLabel(trainingPhase).toLowerCase()} fazina uygun.';
+  }
+  return 'Bu kaynak mevcut calisma baglamina yakin bir egitim materyali.';
 }
 
 String _variationPreview(String fen, List<String> principalVariation) {
