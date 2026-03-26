@@ -174,10 +174,8 @@ class TrainingDataIndexService {
       return _emptySnapshot(profileKey: profileKey);
     }
 
-    final rootDirectory = Directory(
-      rootPath ??
-          '${Directory.current.path}${Platform.pathSeparator}training_data',
-    );
+    final resolvedRootPath = rootPath ?? await _resolveTrainingDataRootPath();
+    final rootDirectory = Directory(resolvedRootPath);
     final sharedRoot = Directory(
       '${rootDirectory.path}${Platform.pathSeparator}shared',
     );
@@ -234,6 +232,47 @@ class TrainingDataIndexService {
       }
     }
     return snapshot;
+  }
+
+  Future<String> _resolveTrainingDataRootPath() async {
+    final visited = <String>{};
+    final candidates = <Directory>[];
+
+    void addCandidate(String basePath) {
+      if (basePath.trim().isEmpty) {
+        return;
+      }
+      var current = Directory(basePath);
+      for (var depth = 0; depth < 8; depth += 1) {
+        final candidatePath =
+            '${current.path}${Platform.pathSeparator}training_data';
+        if (visited.add(candidatePath)) {
+          candidates.add(Directory(candidatePath));
+        }
+        final parent = current.parent;
+        if (parent.path == current.path) {
+          break;
+        }
+        current = parent;
+      }
+    }
+
+    addCandidate(Directory.current.path);
+    addCandidate(File(Platform.resolvedExecutable).parent.path);
+
+    for (final candidate in candidates) {
+      final shared = Directory(
+        '${candidate.path}${Platform.pathSeparator}shared',
+      );
+      final users = Directory(
+        '${candidate.path}${Platform.pathSeparator}users',
+      );
+      if (await shared.exists() || await users.exists()) {
+        return candidate.path;
+      }
+    }
+
+    return '${Directory.current.path}${Platform.pathSeparator}training_data';
   }
 
   TrainingDataIndexSnapshot _emptySnapshot({String? profileKey}) {
