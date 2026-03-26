@@ -282,6 +282,9 @@ class _MobileAnalysisPageState extends ConsumerState<MobileAnalysisPage> {
     final liveEvalText = _analysisScoreLabel(selectedAnalysis);
     final liveEvalValue = _analysisScoreValue(selectedAnalysis);
     final liveEvalSource = _analysisSourceLabel(state.liveAnalysisSource);
+    final learnedMemoryAsync = ref.watch(
+      learnedPositionMemoryProvider(state.currentFen),
+    );
 
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
@@ -716,6 +719,30 @@ class _MobileAnalysisPageState extends ConsumerState<MobileAnalysisPage> {
                               fontSize: 10,
                               height: 1.18,
                             ),
+                          ),
+                          learnedMemoryAsync.when(
+                            data: (memory) {
+                              if (memory == null) {
+                                return const SizedBox.shrink();
+                              }
+                              return Padding(
+                                padding: const EdgeInsets.only(top: 10),
+                                child: _InsightCard(
+                                  title: 'Ogrenilmis pozisyon',
+                                  body: [
+                                    'Faz: ${_phaseLabel(memory.phase)}',
+                                    'Onerilen hamle: ${memory.bestMove}',
+                                    'Guven skoru: ${_memoryScoreLabel(memory.scoreCp)}',
+                                    'Tekrar sayisi: ${memory.hitCount}',
+                                    if (memory.note != null &&
+                                        memory.note!.trim().isNotEmpty)
+                                      'Plan: ${memory.note!}',
+                                  ].join('\n'),
+                                ),
+                              );
+                            },
+                            loading: () => const SizedBox.shrink(),
+                            error: (_, __) => const SizedBox.shrink(),
                           ),
                           const SizedBox(height: 10),
                           Wrap(
@@ -3023,6 +3050,11 @@ String? _analysisSourceLabel(String? source) {
     'local-engine' => 'Yerel motor',
     _ => null,
   };
+}
+
+String _memoryScoreLabel(int scoreCp) {
+  final value = (scoreCp / 100).clamp(-99.0, 99.0);
+  return value >= 0 ? '+${value.toStringAsFixed(1)}' : value.toStringAsFixed(1);
 }
 
 String _variationPreview(String fen, List<String> principalVariation) {

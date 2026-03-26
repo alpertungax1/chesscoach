@@ -411,6 +411,13 @@ final profileCoachSnapshotProvider =
   );
 });
 
+final learnedPositionMemoryProvider =
+    FutureProvider.family<LearnedPositionMemory?, String>((ref, fen) async {
+  final repository = ref.watch(analysisRepositoryProvider);
+  await repository.init();
+  return repository.loadLearnedPositionMemory(fen);
+});
+
 final trainingDataIndexSnapshotProvider =
     FutureProvider<TrainingDataIndexSnapshot>((ref) async {
   final service = ref.watch(trainingDataIndexServiceProvider);
