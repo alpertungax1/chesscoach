@@ -13,6 +13,7 @@ import 'package:chesscoach/application/providers.dart';
 import 'package:chesscoach/application/state/analysis_state.dart';
 import 'package:chesscoach/domain/models/analysis_models.dart';
 import 'package:chesscoach/engine/stockfish_locator.dart';
+import 'package:chesscoach/domain/services/training_theme_service.dart';
 import 'package:chesscoach/ui/board_piece_assets.dart';
 import 'package:chesscoach/ui/notation_utils.dart';
 import 'package:chesscoach/ui/pages/analysis_page.dart';
@@ -3276,6 +3277,9 @@ class _AnalysisWorkspace extends ConsumerStatefulWidget {
 }
 
 class _AnalysisWorkspaceState extends ConsumerState<_AnalysisWorkspace> {
+  static const TrainingThemeService _trainingThemeService =
+      TrainingThemeService();
+
   final FocusNode _focusNode = FocusNode(debugLabel: 'analysis-workspace');
   final TextEditingController _archiveSearchController =
       TextEditingController();
@@ -3368,9 +3372,22 @@ class _AnalysisWorkspaceState extends ConsumerState<_AnalysisWorkspace> {
       analysisState.currentPly,
       annotations: analysisState.annotations,
     );
+    final matchingAnnotations = analysisState.annotations
+        .where((item) => item.ply == analysisState.currentPly)
+        .toList(growable: false);
+    final selectedDesktopAnnotation =
+        matchingAnnotations.isEmpty ? null : matchingAnnotations.first;
+    final preferredThemes = _trainingThemeService.extractPreferredThemes(
+      selectedAnnotation: selectedDesktopAnnotation,
+      summary: analysisState.summary,
+      topNotes: analysisState.summary?.trainingFocus ?? const <String>[],
+    );
     final trainingKnowledgeAsync = ref.watch(
       trainingKnowledgeRecommendationsProvider(
-        TrainingKnowledgeQuery(phase: trainingPhase),
+        TrainingKnowledgeQuery(
+          phase: trainingPhase,
+          preferredThemes: preferredThemes,
+        ),
       ),
     );
     final game = analysisState.game;
@@ -3841,7 +3858,12 @@ class _AnalysisWorkspaceState extends ConsumerState<_AnalysisWorkspace> {
                                 (entry) => Padding(
                                   padding: const EdgeInsets.only(bottom: 6),
                                   child: Text(
-                                    '${entry.title} • ${entry.bucketLabel}\n${entry.relativePath}',
+                                    [
+                                      '${entry.title} • ${entry.bucketLabel}',
+                                      if (entry.themes.isNotEmpty)
+                                        'Tema: ${entry.themes.take(3).join(' • ')}',
+                                      entry.relativePath,
+                                    ].join('\n'),
                                     maxLines: 2,
                                     overflow: TextOverflow.ellipsis,
                                     style: FluentTheme.of(context)

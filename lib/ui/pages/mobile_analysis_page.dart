@@ -9,6 +9,7 @@ import 'package:chesscoach/application/controllers/analysis_controller.dart';
 import 'package:chesscoach/application/providers.dart';
 import 'package:chesscoach/application/state/analysis_state.dart';
 import 'package:chesscoach/domain/models/analysis_models.dart';
+import 'package:chesscoach/domain/services/training_theme_service.dart';
 import 'package:chesscoach/ui/board_piece_assets.dart';
 import 'package:chesscoach/ui/notation_utils.dart';
 import 'package:chesscoach/ui/pages/my_home_page.dart';
@@ -25,6 +26,9 @@ class MobileAnalysisPage extends ConsumerStatefulWidget {
 }
 
 class _MobileAnalysisPageState extends ConsumerState<MobileAnalysisPage> {
+  static const TrainingThemeService _trainingThemeService =
+      TrainingThemeService();
+
   _MobileAnalysisTab _tab = _MobileAnalysisTab.notation;
   final TextEditingController _archiveSearchController =
       TextEditingController();
@@ -287,9 +291,17 @@ class _MobileAnalysisPageState extends ConsumerState<MobileAnalysisPage> {
     );
     final trainingPhase =
         selectedAnnotation?.phase ?? _estimatedPhaseForPly(state.currentPly);
+    final preferredThemes = _trainingThemeService.extractPreferredThemes(
+      selectedAnnotation: selectedAnnotation,
+      summary: summary,
+      topNotes: summary?.trainingFocus ?? const <String>[],
+    );
     final trainingKnowledgeAsync = ref.watch(
       trainingKnowledgeRecommendationsProvider(
-        TrainingKnowledgeQuery(phase: trainingPhase),
+        TrainingKnowledgeQuery(
+          phase: trainingPhase,
+          preferredThemes: preferredThemes,
+        ),
       ),
     );
 
@@ -758,8 +770,12 @@ class _MobileAnalysisPageState extends ConsumerState<MobileAnalysisPage> {
                               }
                               final lines = entries
                                   .map(
-                                    (entry) =>
-                                        '${entry.title} • ${entry.bucketLabel}\n${entry.relativePath}',
+                                    (entry) => [
+                                      '${entry.title} • ${entry.bucketLabel}',
+                                      if (entry.themes.isNotEmpty)
+                                        'Tema: ${entry.themes.take(3).join(' • ')}',
+                                      entry.relativePath,
+                                    ].join('\n'),
                                   )
                                   .join('\n\n');
                               return Padding(
