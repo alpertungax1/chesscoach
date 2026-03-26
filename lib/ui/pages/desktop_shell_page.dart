@@ -7304,7 +7304,7 @@ class _ProfileWorkspaceState extends ConsumerState<_ProfileWorkspace> {
             subtitle:
                 'Repo ile tasinabilen, herkesin kullanacagi PDF/PGN/not havuzu.',
             totalFiles: snapshot.sharedFiles,
-            path: snapshot.sharedRootPath,
+            path: snapshot.rootPath,
             buckets: snapshot.sharedBuckets,
           ),
           const SizedBox(height: 10),
@@ -7313,7 +7313,7 @@ class _ProfileWorkspaceState extends ConsumerState<_ProfileWorkspace> {
             subtitle:
                 'Bu kullaniciya ozel profil, aciklamali oyun ve rapor verisi.',
             totalFiles: snapshot.profileFiles,
-            path: snapshot.profileRootPath,
+            path: snapshot.rootPath,
             buckets: snapshot.profileBuckets,
           ),
           if (snapshot.topTags.isNotEmpty) ...[

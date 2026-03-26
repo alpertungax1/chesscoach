@@ -3389,27 +3389,35 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                         _MobileInsightCard(
                           title: 'Ortak antrenor bilgisi',
                           body: snapshot.sharedBuckets.isEmpty
-                              ? 'Ortak bucket henuz yok.'
+                              ? 'Kok yol: ${snapshot.rootPath}\nOrtak bucket henuz yok.'
                               : snapshot.sharedBuckets
                                   .take(4)
                                   .map(
                                     (bucket) =>
                                         '${bucket.label}: ${bucket.fileCount} dosya • ${bucket.formats.isEmpty ? 'bos' : bucket.formats.join(' ')}',
                                   )
-                                  .join('\n'),
+                                  .join('\n')
+                                  .replaceFirst(
+                                    '',
+                                    'Kok yol: ${snapshot.rootPath}\n',
+                                  ),
                         ),
                         const SizedBox(height: 12),
                         _MobileInsightCard(
                           title: 'Kisisel oyuncu verisi',
                           body: snapshot.profileBuckets.isEmpty
-                              ? 'Kisisel bucket henuz yok.'
+                              ? 'Kok yol: ${snapshot.rootPath}\nKisisel bucket henuz yok.'
                               : snapshot.profileBuckets
                                   .take(4)
                                   .map(
                                     (bucket) =>
                                         '${bucket.label}: ${bucket.fileCount} dosya • ${bucket.formats.isEmpty ? 'bos' : bucket.formats.join(' ')}',
                                   )
-                                  .join('\n'),
+                                  .join('\n')
+                                  .replaceFirst(
+                                    '',
+                                    'Kok yol: ${snapshot.rootPath}\n',
+                                  ),
                         ),
                       ],
                     ),
@@ -3427,7 +3435,7 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                         _MobileInsightCard(
                           title: 'Training data',
                           body:
-                              '${snapshot.totalFiles} dosya • ortak ${snapshot.sharedFiles} • kisisel ${snapshot.profileFiles}\nEn aktif etiket: ${snapshot.topTags.isEmpty ? '-' : snapshot.topTags.first.tag}\nTema: ${snapshot.topTags.take(3).map((tag) => '${tag.tag} (${tag.hits})').join(' • ')}',
+                              'Kok yol: ${snapshot.rootPath}\n${snapshot.totalFiles} dosya • ortak ${snapshot.sharedFiles} • kisisel ${snapshot.profileFiles}\nEn aktif etiket: ${snapshot.topTags.isEmpty ? '-' : snapshot.topTags.first.tag}\nTema: ${snapshot.topTags.take(3).map((tag) => '${tag.tag} (${tag.hits})').join(' • ')}',
                         ),
                         if (snapshot.documents.isNotEmpty) ...<Widget>[
                           const SizedBox(height: 12),
