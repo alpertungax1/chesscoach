@@ -285,6 +285,13 @@ class _MobileAnalysisPageState extends ConsumerState<MobileAnalysisPage> {
     final learnedMemoryAsync = ref.watch(
       learnedPositionMemoryProvider(state.currentFen),
     );
+    final trainingPhase =
+        selectedAnnotation?.phase ?? _estimatedPhaseForPly(state.currentPly);
+    final trainingKnowledgeAsync = ref.watch(
+      trainingKnowledgeRecommendationsProvider(
+        TrainingKnowledgeQuery(phase: trainingPhase),
+      ),
+    );
 
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
@@ -738,6 +745,28 @@ class _MobileAnalysisPageState extends ConsumerState<MobileAnalysisPage> {
                                         memory.note!.trim().isNotEmpty)
                                       'Plan: ${memory.note!}',
                                   ].join('\n'),
+                                ),
+                              );
+                            },
+                            loading: () => const SizedBox.shrink(),
+                            error: (_, __) => const SizedBox.shrink(),
+                          ),
+                          trainingKnowledgeAsync.when(
+                            data: (entries) {
+                              if (entries.isEmpty) {
+                                return const SizedBox.shrink();
+                              }
+                              final lines = entries
+                                  .map(
+                                    (entry) =>
+                                        '${entry.title} • ${entry.bucketLabel}\n${entry.relativePath}',
+                                  )
+                                  .join('\n\n');
+                              return Padding(
+                                padding: const EdgeInsets.only(top: 10),
+                                child: _InsightCard(
+                                  title: 'Ilgili egitim kaynaklari',
+                                  body: lines,
                                 ),
                               );
                             },
@@ -3055,6 +3084,16 @@ String? _analysisSourceLabel(String? source) {
 String _memoryScoreLabel(int scoreCp) {
   final value = (scoreCp / 100).clamp(-99.0, 99.0);
   return value >= 0 ? '+${value.toStringAsFixed(1)}' : value.toStringAsFixed(1);
+}
+
+GamePhase _estimatedPhaseForPly(int ply) {
+  if (ply <= 16) {
+    return GamePhase.opening;
+  }
+  if (ply >= 60) {
+    return GamePhase.endgame;
+  }
+  return GamePhase.middlegame;
 }
 
 String _variationPreview(String fen, List<String> principalVariation) {

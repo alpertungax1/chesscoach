@@ -32,6 +32,7 @@ import 'package:chesscoach/domain/services/puzzle_focus_service.dart';
 import 'package:chesscoach/domain/services/puzzle_session_service.dart';
 import 'package:chesscoach/domain/services/training_plan_service.dart';
 import 'package:chesscoach/domain/services/training_data_index_service.dart';
+import 'package:chesscoach/domain/services/training_knowledge_service.dart';
 import 'package:chesscoach/domain/services/tablebase_service.dart';
 import 'package:chesscoach/domain/services/weekly_report_service.dart';
 import 'package:chesscoach/engine/chess_engine.dart';
@@ -200,6 +201,12 @@ final trainingDataIndexServiceProvider = Provider<TrainingDataIndexService>((
   ref,
 ) {
   return const TrainingDataIndexService();
+});
+
+final trainingKnowledgeServiceProvider = Provider<TrainingKnowledgeService>((
+  ref,
+) {
+  return const TrainingKnowledgeService();
 });
 
 final puzzleFocusServiceProvider = Provider<PuzzleFocusService>((ref) {
@@ -421,6 +428,68 @@ final learnedPositionMemoryProvider =
 final trainingDataIndexSnapshotProvider =
     FutureProvider<TrainingDataIndexSnapshot>((ref) async {
   final service = ref.watch(trainingDataIndexServiceProvider);
+  final knowledgeService = ref.watch(trainingKnowledgeServiceProvider);
+  final repository = ref.watch(analysisRepositoryProvider);
   final profile = ref.watch(authProvider).valueOrNull;
-  return service.buildSnapshot(profileKey: profile?.username);
+  final snapshot = await service.buildSnapshot(profileKey: profile?.username);
+  await repository.init();
+  await repository.saveTrainingKnowledgeEntries(
+    knowledgeService.buildEntries(snapshot),
+  );
+  return snapshot;
 });
+
+class TrainingKnowledgeQuery {
+  const TrainingKnowledgeQuery({
+    required this.phase,
+    this.preferredThemes = const <String>[],
+    this.limit = 3,
+  });
+
+  final GamePhase phase;
+  final List<String> preferredThemes;
+  final int limit;
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) {
+      return true;
+    }
+    return other is TrainingKnowledgeQuery &&
+        other.phase == phase &&
+        other.limit == limit &&
+        _listEquals(other.preferredThemes, preferredThemes);
+  }
+
+  @override
+  int get hashCode => Object.hash(
+        phase,
+        limit,
+        Object.hashAll(preferredThemes),
+      );
+
+  static bool _listEquals(List<String> a, List<String> b) {
+    if (a.length != b.length) {
+      return false;
+    }
+    for (var index = 0; index < a.length; index += 1) {
+      if (a[index] != b[index]) {
+        return false;
+      }
+    }
+    return true;
+  }
+}
+
+final trainingKnowledgeRecommendationsProvider =
+    FutureProvider.family<List<TrainingKnowledgeEntry>, TrainingKnowledgeQuery>(
+  (ref, query) async {
+    final repository = ref.watch(analysisRepositoryProvider);
+    await repository.init();
+    return repository.loadTrainingKnowledgeEntries(
+      phase: query.phase,
+      preferredThemes: query.preferredThemes,
+      limit: query.limit,
+    );
+  },
+);

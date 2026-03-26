@@ -238,6 +238,60 @@ class LearnedPositionMemory {
       );
 }
 
+class TrainingKnowledgeEntry {
+  const TrainingKnowledgeEntry({
+    required this.sourceId,
+    required this.scope,
+    required this.bucketKey,
+    required this.bucketLabel,
+    required this.title,
+    required this.relativePath,
+    required this.phase,
+    required this.themes,
+    required this.summary,
+    required this.updatedAt,
+  });
+
+  final String sourceId;
+  final String scope;
+  final String bucketKey;
+  final String bucketLabel;
+  final String title;
+  final String relativePath;
+  final GamePhase phase;
+  final List<String> themes;
+  final String summary;
+  final DateTime updatedAt;
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        'sourceId': sourceId,
+        'scope': scope,
+        'bucketKey': bucketKey,
+        'bucketLabel': bucketLabel,
+        'title': title,
+        'relativePath': relativePath,
+        'phase': phase.name,
+        'themes': themes,
+        'summary': summary,
+        'updatedAt': updatedAt.toIso8601String(),
+      };
+
+  factory TrainingKnowledgeEntry.fromJson(Map<String, dynamic> json) =>
+      TrainingKnowledgeEntry(
+        sourceId: json['sourceId'] as String,
+        scope: json['scope'] as String? ?? 'shared',
+        bucketKey: json['bucketKey'] as String? ?? '',
+        bucketLabel: json['bucketLabel'] as String? ?? '',
+        title: json['title'] as String? ?? 'Kaynak',
+        relativePath: json['relativePath'] as String? ?? '',
+        phase: GamePhase.values.byName(json['phase'] as String),
+        themes: List<String>.from(json['themes'] as List<dynamic>? ?? const []),
+        summary: json['summary'] as String? ?? '',
+        updatedAt: DateTime.tryParse(json['updatedAt'] as String? ?? '') ??
+            DateTime.now().toUtc(),
+      );
+}
+
 class MoveAnnotation {
   const MoveAnnotation({
     required this.ply,

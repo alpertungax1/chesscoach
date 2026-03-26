@@ -276,6 +276,24 @@ class AppDatabase {
       )
     ''');
 
+      await _executor.runCustom('''
+      CREATE TABLE IF NOT EXISTS training_knowledge_memory (
+        profile_id INTEGER NOT NULL,
+        source_id TEXT NOT NULL,
+        scope TEXT NOT NULL,
+        bucket_key TEXT NOT NULL,
+        bucket_label TEXT NOT NULL,
+        title TEXT NOT NULL,
+        relative_path TEXT NOT NULL,
+        phase TEXT NOT NULL,
+        themes_json TEXT NOT NULL,
+        summary TEXT NOT NULL,
+        updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        PRIMARY KEY(profile_id, source_id),
+        FOREIGN KEY(profile_id) REFERENCES profiles(id) ON DELETE CASCADE
+      )
+    ''');
+
       _initialized = true;
       await _bootstrapProfiles();
     } finally {
@@ -1929,6 +1947,106 @@ class AppDatabase {
         memory.lastSeenAt.toIso8601String(),
       ],
     );
+  }
+
+  Future<void> saveTrainingKnowledgeEntries(
+    List<TrainingKnowledgeEntry> entries,
+  ) async {
+    if (entries.isEmpty) {
+      return;
+    }
+    final profileId = await _currentProfileId();
+    if (profileId == null) {
+      return;
+    }
+    for (final entry in entries) {
+      await _executor.runInsert(
+        '''
+        INSERT INTO training_knowledge_memory (
+          profile_id, source_id, scope, bucket_key, bucket_label, title, relative_path,
+          phase, themes_json, summary, updated_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ON CONFLICT(profile_id, source_id) DO UPDATE SET
+          scope = excluded.scope,
+          bucket_key = excluded.bucket_key,
+          bucket_label = excluded.bucket_label,
+          title = excluded.title,
+          relative_path = excluded.relative_path,
+          phase = excluded.phase,
+          themes_json = excluded.themes_json,
+          summary = excluded.summary,
+          updated_at = excluded.updated_at
+        ''',
+        <Object?>[
+          profileId,
+          entry.sourceId,
+          entry.scope,
+          entry.bucketKey,
+          entry.bucketLabel,
+          entry.title,
+          entry.relativePath,
+          entry.phase.name,
+          jsonEncode(entry.themes),
+          entry.summary,
+          entry.updatedAt.toIso8601String(),
+        ],
+      );
+    }
+  }
+
+  Future<List<TrainingKnowledgeEntry>> loadTrainingKnowledgeEntries({
+    required GamePhase phase,
+    List<String> preferredThemes = const <String>[],
+    int limit = 3,
+  }) async {
+    final profileId = await _currentProfileId();
+    if (profileId == null) {
+      return const <TrainingKnowledgeEntry>[];
+    }
+    final rows = await _executor.runSelect(
+      '''
+      SELECT source_id, scope, bucket_key, bucket_label, title, relative_path,
+             phase, themes_json, summary, updated_at
+      FROM training_knowledge_memory
+      WHERE profile_id = ?
+      ''',
+      <Object?>[profileId],
+    );
+    final entries = rows
+        .map(
+          (row) => TrainingKnowledgeEntry(
+            sourceId: row['source_id'] as String,
+            scope: row['scope'] as String? ?? 'shared',
+            bucketKey: row['bucket_key'] as String? ?? '',
+            bucketLabel: row['bucket_label'] as String? ?? '',
+            title: row['title'] as String? ?? 'Kaynak',
+            relativePath: row['relative_path'] as String? ?? '',
+            phase: GamePhase.values.byName(row['phase'] as String),
+            themes: List<String>.from(
+              jsonDecode(row['themes_json'] as String? ?? '[]') as List,
+            ),
+            summary: row['summary'] as String? ?? '',
+            updatedAt: DateTime.tryParse(row['updated_at'] as String? ?? '') ??
+                DateTime.now().toUtc(),
+          ),
+        )
+        .toList(growable: false);
+
+    final normalizedThemes = preferredThemes.map((tag) => tag.trim()).toSet();
+    final ranked = [...entries]..sort((a, b) {
+        final aPhase = a.phase == phase ? 1 : 0;
+        final bPhase = b.phase == phase ? 1 : 0;
+        if (aPhase != bPhase) {
+          return bPhase.compareTo(aPhase);
+        }
+        final aThemeHits = a.themes.where(normalizedThemes.contains).length;
+        final bThemeHits = b.themes.where(normalizedThemes.contains).length;
+        if (aThemeHits != bThemeHits) {
+          return bThemeHits.compareTo(aThemeHits);
+        }
+        return b.updatedAt.compareTo(a.updatedAt);
+      });
+    return ranked.take(limit).toList(growable: false);
   }
 }
 

@@ -3364,6 +3364,15 @@ class _AnalysisWorkspaceState extends ConsumerState<_AnalysisWorkspace> {
     final learnedMemoryAsync = ref.watch(
       learnedPositionMemoryProvider(analysisState.currentFen),
     );
+    final trainingPhase = _analysisPhaseForDesktop(
+      analysisState.currentPly,
+      annotations: analysisState.annotations,
+    );
+    final trainingKnowledgeAsync = ref.watch(
+      trainingKnowledgeRecommendationsProvider(
+        TrainingKnowledgeQuery(phase: trainingPhase),
+      ),
+    );
     final game = analysisState.game;
     final recentGames = widget.recentGames.valueOrNull ?? const <StoredGame>[];
     final analyzedGames =
@@ -3432,6 +3441,7 @@ class _AnalysisWorkspaceState extends ConsumerState<_AnalysisWorkspace> {
                               flipped: _boardFlipped,
                               quickStats: quickStats,
                               learnedMemoryAsync: learnedMemoryAsync,
+                              trainingKnowledgeAsync: trainingKnowledgeAsync,
                               topNotes: topNotes,
                               latestGame: latestGame,
                               currentPly: analysisState.currentPly,
@@ -3473,6 +3483,8 @@ class _AnalysisWorkspaceState extends ConsumerState<_AnalysisWorkspace> {
                                   flipped: _boardFlipped,
                                   quickStats: quickStats,
                                   learnedMemoryAsync: learnedMemoryAsync,
+                                  trainingKnowledgeAsync:
+                                      trainingKnowledgeAsync,
                                   topNotes: topNotes,
                                   latestGame: latestGame,
                                   currentPly: analysisState.currentPly,
@@ -3514,6 +3526,8 @@ class _AnalysisWorkspaceState extends ConsumerState<_AnalysisWorkspace> {
                                     flipped: _boardFlipped,
                                     quickStats: quickStats,
                                     learnedMemoryAsync: learnedMemoryAsync,
+                                    trainingKnowledgeAsync:
+                                        trainingKnowledgeAsync,
                                     topNotes: topNotes,
                                     latestGame: latestGame,
                                     currentPly: analysisState.currentPly,
@@ -3559,6 +3573,7 @@ class _AnalysisWorkspaceState extends ConsumerState<_AnalysisWorkspace> {
     required bool flipped,
     required List<({String label, String value})> quickStats,
     required AsyncValue<LearnedPositionMemory?> learnedMemoryAsync,
+    required AsyncValue<List<TrainingKnowledgeEntry>> trainingKnowledgeAsync,
     required List<String> topNotes,
     required StoredGame? latestGame,
     required int currentPly,
@@ -3774,6 +3789,72 @@ class _AnalysisWorkspaceState extends ConsumerState<_AnalysisWorkspace> {
                                           ? const Color(0xFFE8F5EC)
                                           : const Color(0xFF24543A),
                                     ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      );
+                    },
+                    loading: () => const SizedBox.shrink(),
+                    error: (_, __) => const SizedBox.shrink(),
+                  ),
+                  trainingKnowledgeAsync.when(
+                    data: (entries) {
+                      if (entries.isEmpty) {
+                        return const SizedBox.shrink();
+                      }
+                      return Padding(
+                        padding: const EdgeInsets.only(top: 10),
+                        child: Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 10,
+                          ),
+                          decoration: BoxDecoration(
+                            color: isDark
+                                ? const Color(0xFF2E2D3A)
+                                : const Color(0xFFF6F5FF),
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(
+                              color: isDark
+                                  ? const Color(0xFF4E4A68)
+                                  : const Color(0xFFDAD5FF),
+                            ),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: <Widget>[
+                              Text(
+                                'Ilgili egitim kaynaklari',
+                                style: FluentTheme.of(context)
+                                    .typography
+                                    .bodyStrong
+                                    ?.copyWith(
+                                      color: isDark
+                                          ? const Color(0xFFE6E3FF)
+                                          : const Color(0xFF4338A0),
+                                    ),
+                              ),
+                              const SizedBox(height: 6),
+                              ...entries.map(
+                                (entry) => Padding(
+                                  padding: const EdgeInsets.only(bottom: 6),
+                                  child: Text(
+                                    '${entry.title} • ${entry.bucketLabel}\n${entry.relativePath}',
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: FluentTheme.of(context)
+                                        .typography
+                                        .caption
+                                        ?.copyWith(
+                                          height: 1.3,
+                                          color: isDark
+                                              ? const Color(0xFFECEAFF)
+                                              : const Color(0xFF51459E),
+                                        ),
+                                  ),
+                                ),
                               ),
                             ],
                           ),
@@ -4165,6 +4246,23 @@ class _AnalysisWorkspaceState extends ConsumerState<_AnalysisWorkspace> {
     return value >= 0
         ? '+${value.toStringAsFixed(1)}'
         : value.toStringAsFixed(1);
+  }
+
+  GamePhase _analysisPhaseForDesktop(
+    int ply, {
+    required List<MoveAnnotation> annotations,
+  }) {
+    final selected = annotations.where((item) => item.ply == ply);
+    if (selected.isNotEmpty) {
+      return selected.first.phase;
+    }
+    if (ply <= 16) {
+      return GamePhase.opening;
+    }
+    if (ply >= 60) {
+      return GamePhase.endgame;
+    }
+    return GamePhase.middlegame;
   }
 
   List<StoredGame> _filterAnalyzedGames(

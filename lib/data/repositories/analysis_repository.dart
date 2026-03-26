@@ -38,6 +38,13 @@ abstract class AnalysisRepository {
   Future<void> saveLearnedPositionMemories(
       List<LearnedPositionMemory> memories);
   Future<LearnedPositionMemory?> loadLearnedPositionMemory(String fen);
+  Future<void> saveTrainingKnowledgeEntries(
+      List<TrainingKnowledgeEntry> entries);
+  Future<List<TrainingKnowledgeEntry>> loadTrainingKnowledgeEntries({
+    required GamePhase phase,
+    List<String> preferredThemes,
+    int limit,
+  });
 }
 
 class DriftAnalysisRepository implements AnalysisRepository {
@@ -151,6 +158,25 @@ class DriftAnalysisRepository implements AnalysisRepository {
   @override
   Future<LearnedPositionMemory?> loadLearnedPositionMemory(String fen) {
     return _database.loadLearnedPositionMemory(fen);
+  }
+
+  @override
+  Future<void> saveTrainingKnowledgeEntries(
+      List<TrainingKnowledgeEntry> entries) {
+    return _database.saveTrainingKnowledgeEntries(entries);
+  }
+
+  @override
+  Future<List<TrainingKnowledgeEntry>> loadTrainingKnowledgeEntries({
+    required GamePhase phase,
+    List<String> preferredThemes = const <String>[],
+    int limit = 3,
+  }) {
+    return _database.loadTrainingKnowledgeEntries(
+      phase: phase,
+      preferredThemes: preferredThemes,
+      limit: limit,
+    );
   }
 }
 
