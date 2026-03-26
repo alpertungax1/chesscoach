@@ -1,9 +1,11 @@
+import 'dart:io' as io;
 import 'dart:math' as math;
 
 import 'package:dartchess/dartchess.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import 'package:chesscoach/application/controllers/analysis_controller.dart';
 import 'package:chesscoach/application/providers.dart';
@@ -251,6 +253,44 @@ class _MobileAnalysisPageState extends ConsumerState<MobileAnalysisPage> {
     );
   }
 
+  String _resolveTrainingKnowledgePath(
+    TrainingKnowledgeEntry entry, {
+    String? rootPath,
+  }) {
+    final normalizedRelative =
+        entry.relativePath.replaceAll('/', io.Platform.pathSeparator);
+    final resolvedRoot = (rootPath == null || rootPath.trim().isEmpty)
+        ? '${io.Directory.current.path}${io.Platform.pathSeparator}training_data'
+        : rootPath;
+    return '$resolvedRoot${io.Platform.pathSeparator}$normalizedRelative';
+  }
+
+  Future<void> _openTrainingKnowledge(
+    TrainingKnowledgeEntry entry, {
+    String? rootPath,
+  }) async {
+    final path = _resolveTrainingKnowledgePath(entry, rootPath: rootPath);
+    final file = io.File(path);
+    if (await file.exists()) {
+      final opened = await launchUrl(Uri.file(path));
+      if (opened) {
+        return;
+      }
+    }
+    if (!mounted) {
+      return;
+    }
+    await Clipboard.setData(ClipboardData(text: path));
+    if (!mounted) {
+      return;
+    }
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('Kaynak acilamadi. Yol panoya kopyalandi: $path'),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(analysisProvider);
@@ -289,6 +329,8 @@ class _MobileAnalysisPageState extends ConsumerState<MobileAnalysisPage> {
     final learnedMemoryAsync = ref.watch(
       learnedPositionMemoryProvider(state.currentFen),
     );
+    final trainingDataSnapshot =
+        ref.watch(trainingDataIndexSnapshotProvider).valueOrNull;
     final trainingPhase =
         selectedAnnotation?.phase ?? _estimatedPhaseForPly(state.currentPly);
     final preferredThemes = _trainingThemeService.extractPreferredThemes(
@@ -768,21 +810,46 @@ class _MobileAnalysisPageState extends ConsumerState<MobileAnalysisPage> {
                               if (entries.isEmpty) {
                                 return const SizedBox.shrink();
                               }
-                              final lines = entries
-                                  .map(
-                                    (entry) => [
-                                      '${entry.title} • ${entry.bucketLabel}',
-                                      if (entry.themes.isNotEmpty)
-                                        'Tema: ${entry.themes.take(3).join(' • ')}',
-                                      entry.relativePath,
-                                    ].join('\n'),
-                                  )
-                                  .join('\n\n');
                               return Padding(
                                 padding: const EdgeInsets.only(top: 10),
-                                child: _InsightCard(
-                                  title: 'Ilgili egitim kaynaklari',
-                                  body: lines,
+                                child: Container(
+                                  width: double.infinity,
+                                  padding: const EdgeInsets.all(12),
+                                  decoration: BoxDecoration(
+                                    color: scheme.surfaceContainerHigh,
+                                    borderRadius: BorderRadius.circular(12),
+                                    border: Border.all(
+                                        color: scheme.outlineVariant),
+                                  ),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: <Widget>[
+                                      Text(
+                                        'Ilgili egitim kaynaklari',
+                                        style: TextStyle(
+                                          color: scheme.onSurface,
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 8),
+                                      ...entries.map(
+                                        (entry) => Padding(
+                                          padding:
+                                              const EdgeInsets.only(bottom: 8),
+                                          child: _TrainingKnowledgeTile(
+                                            entry: entry,
+                                            onTap: () => _openTrainingKnowledge(
+                                              entry,
+                                              rootPath: trainingDataSnapshot
+                                                  ?.rootPath,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
                                 ),
                               );
                             },
@@ -2435,6 +2502,111 @@ class _SelectedMoveMiniBar extends StatelessWidget {
                 ),
               ],
             ),
+    );
+  }
+}
+
+class _TrainingKnowledgeTile extends StatelessWidget {
+  const _TrainingKnowledgeTile({
+    required this.entry,
+    required this.onTap,
+  });
+
+  final TrainingKnowledgeEntry entry;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(12),
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(10),
+        decoration: BoxDecoration(
+          color: scheme.surface,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: scheme.outlineVariant),
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Container(
+              width: 34,
+              height: 34,
+              decoration: BoxDecoration(
+                color: scheme.primaryContainer,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Icon(
+                Icons.menu_book_rounded,
+                color: scheme.primary,
+                size: 18,
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text(
+                    entry.title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: scheme.onSurface,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    entry.bucketLabel,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: scheme.onSurfaceVariant,
+                      fontSize: 10,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  if (entry.themes.isNotEmpty) ...<Widget>[
+                    const SizedBox(height: 4),
+                    Text(
+                      'Tema: ${entry.themes.take(3).join(' • ')}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: scheme.primary,
+                        fontSize: 10,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 4),
+                  Text(
+                    entry.relativePath,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: scheme.onSurfaceVariant,
+                      fontSize: 10,
+                      height: 1.2,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            Icon(
+              Icons.open_in_new_rounded,
+              color: scheme.onSurfaceVariant,
+              size: 18,
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

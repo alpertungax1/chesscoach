@@ -7,6 +7,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:fluent_ui/fluent_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import 'package:chesscoach/application/controllers/analysis_controller.dart';
 import 'package:chesscoach/application/providers.dart';
@@ -3361,6 +3362,52 @@ class _AnalysisWorkspaceState extends ConsumerState<_AnalysisWorkspace> {
     return KeyEventResult.ignored;
   }
 
+  String _resolveTrainingKnowledgePath(
+    TrainingKnowledgeEntry entry, {
+    String? rootPath,
+  }) {
+    final normalizedRelative =
+        entry.relativePath.replaceAll('/', Platform.pathSeparator);
+    final resolvedRoot = (rootPath == null || rootPath.trim().isEmpty)
+        ? '${Directory.current.path}${Platform.pathSeparator}training_data'
+        : rootPath;
+    return '$resolvedRoot${Platform.pathSeparator}$normalizedRelative';
+  }
+
+  Future<void> _openTrainingKnowledge(
+    BuildContext context,
+    TrainingKnowledgeEntry entry, {
+    String? rootPath,
+  }) async {
+    final path = _resolveTrainingKnowledgePath(entry, rootPath: rootPath);
+    final file = File(path);
+    if (await file.exists()) {
+      final opened = await launchUrl(Uri.file(path));
+      if (opened) {
+        return;
+      }
+    }
+    await Clipboard.setData(ClipboardData(text: path));
+    if (!context.mounted) {
+      return;
+    }
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) {
+        return ContentDialog(
+          title: const Text('Kaynak acilamadi'),
+          content: Text('Dosya acilamadi. Yol panoya kopyalandi:\n$path'),
+          actions: <Widget>[
+            FilledButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: const Text('Tamam'),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final analysisState = widget.analysisState;
@@ -3390,6 +3437,8 @@ class _AnalysisWorkspaceState extends ConsumerState<_AnalysisWorkspace> {
         ),
       ),
     );
+    final trainingDataSnapshot =
+        ref.watch(trainingDataIndexSnapshotProvider).valueOrNull;
     final game = analysisState.game;
     final recentGames = widget.recentGames.valueOrNull ?? const <StoredGame>[];
     final analyzedGames =
@@ -3459,6 +3508,8 @@ class _AnalysisWorkspaceState extends ConsumerState<_AnalysisWorkspace> {
                               quickStats: quickStats,
                               learnedMemoryAsync: learnedMemoryAsync,
                               trainingKnowledgeAsync: trainingKnowledgeAsync,
+                              trainingDataRootPath:
+                                  trainingDataSnapshot?.rootPath,
                               topNotes: topNotes,
                               latestGame: latestGame,
                               currentPly: analysisState.currentPly,
@@ -3502,6 +3553,8 @@ class _AnalysisWorkspaceState extends ConsumerState<_AnalysisWorkspace> {
                                   learnedMemoryAsync: learnedMemoryAsync,
                                   trainingKnowledgeAsync:
                                       trainingKnowledgeAsync,
+                                  trainingDataRootPath:
+                                      trainingDataSnapshot?.rootPath,
                                   topNotes: topNotes,
                                   latestGame: latestGame,
                                   currentPly: analysisState.currentPly,
@@ -3545,6 +3598,8 @@ class _AnalysisWorkspaceState extends ConsumerState<_AnalysisWorkspace> {
                                     learnedMemoryAsync: learnedMemoryAsync,
                                     trainingKnowledgeAsync:
                                         trainingKnowledgeAsync,
+                                    trainingDataRootPath:
+                                        trainingDataSnapshot?.rootPath,
                                     topNotes: topNotes,
                                     latestGame: latestGame,
                                     currentPly: analysisState.currentPly,
@@ -3591,6 +3646,7 @@ class _AnalysisWorkspaceState extends ConsumerState<_AnalysisWorkspace> {
     required List<({String label, String value})> quickStats,
     required AsyncValue<LearnedPositionMemory?> learnedMemoryAsync,
     required AsyncValue<List<TrainingKnowledgeEntry>> trainingKnowledgeAsync,
+    required String? trainingDataRootPath,
     required List<String> topNotes,
     required StoredGame? latestGame,
     required int currentPly,
@@ -3857,24 +3913,65 @@ class _AnalysisWorkspaceState extends ConsumerState<_AnalysisWorkspace> {
                               ...entries.map(
                                 (entry) => Padding(
                                   padding: const EdgeInsets.only(bottom: 6),
-                                  child: Text(
-                                    [
-                                      '${entry.title} • ${entry.bucketLabel}',
-                                      if (entry.themes.isNotEmpty)
-                                        'Tema: ${entry.themes.take(3).join(' • ')}',
-                                      entry.relativePath,
-                                    ].join('\n'),
-                                    maxLines: 2,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: FluentTheme.of(context)
-                                        .typography
-                                        .caption
-                                        ?.copyWith(
-                                          height: 1.3,
-                                          color: isDark
-                                              ? const Color(0xFFECEAFF)
-                                              : const Color(0xFF51459E),
+                                  child: Button(
+                                    onPressed: () => _openTrainingKnowledge(
+                                      context,
+                                      entry,
+                                      rootPath: trainingDataRootPath,
+                                    ),
+                                    style: ButtonStyle(
+                                      padding: WidgetStateProperty.all(
+                                        const EdgeInsets.all(10),
+                                      ),
+                                      backgroundColor: WidgetStatePropertyAll(
+                                        isDark
+                                            ? const Color(0xFF36344A)
+                                            : const Color(0xFFFFFFFF),
+                                      ),
+                                      shape: WidgetStatePropertyAll(
+                                        RoundedRectangleBorder(
+                                          borderRadius:
+                                              BorderRadius.circular(10),
+                                          side: BorderSide(
+                                            color: isDark
+                                                ? const Color(0xFF59547A)
+                                                : const Color(0xFFDAD5FF),
+                                          ),
                                         ),
+                                      ),
+                                    ),
+                                    child: Row(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: <Widget>[
+                                        const Icon(
+                                          FluentIcons.open_file,
+                                          size: 14,
+                                        ),
+                                        const SizedBox(width: 8),
+                                        Expanded(
+                                          child: Text(
+                                            [
+                                              '${entry.title} • ${entry.bucketLabel}',
+                                              if (entry.themes.isNotEmpty)
+                                                'Tema: ${entry.themes.take(3).join(' • ')}',
+                                              entry.relativePath,
+                                            ].join('\n'),
+                                            maxLines: 3,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: FluentTheme.of(context)
+                                                .typography
+                                                .caption
+                                                ?.copyWith(
+                                                  height: 1.3,
+                                                  color: isDark
+                                                      ? const Color(0xFFECEAFF)
+                                                      : const Color(0xFF51459E),
+                                                ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
                                   ),
                                 ),
                               ),
