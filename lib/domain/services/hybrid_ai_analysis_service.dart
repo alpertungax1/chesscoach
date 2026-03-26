@@ -1,3 +1,4 @@
+import 'package:chesscoach/data/repositories/analysis_repository.dart';
 import 'package:chesscoach/domain/models/analysis_models.dart';
 import 'package:chesscoach/domain/services/cloud_eval_service.dart';
 import 'package:chesscoach/domain/services/opening_explorer_service.dart';
@@ -15,11 +16,13 @@ class HybridAnalysisResult {
 
 class HybridAiAnalysisService {
   const HybridAiAnalysisService({
+    required this.repository,
     required this.cloudEvalService,
     required this.tablebaseService,
     required this.openingExplorerService,
   });
 
+  final AnalysisRepository repository;
   final CloudEvalService cloudEvalService;
   final TablebaseService tablebaseService;
   final OpeningExplorerService openingExplorerService;
@@ -36,6 +39,26 @@ class HybridAiAnalysisService {
     bool preferOpeningBook = false,
     String? playerUsername,
   }) async {
+    final learned = await repository.loadLearnedPositionMemory(fen);
+    if (learned != null && learned.bestMove.trim().isNotEmpty) {
+      return HybridAnalysisResult(
+        analysis: PositionAnalysis(
+          fen: fen,
+          depth: 99,
+          lines: <EngineLine>[
+            EngineLine(
+              multiPv: 1,
+              depth: 99,
+              score: EngineScore(centipawns: learned.scoreCp),
+              principalVariation: <String>[learned.bestMove],
+            ),
+          ],
+          bestMove: learned.bestMove,
+        ),
+        source: '${learned.phase.name}-memory',
+      );
+    }
+
     if (preferOpeningBook) {
       final opening = await openingExplorerService.fetchBookAnalysis(
         fen: fen,

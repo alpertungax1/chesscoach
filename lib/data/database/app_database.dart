@@ -260,6 +260,22 @@ class AppDatabase {
       )
     ''');
 
+      await _executor.runCustom('''
+      CREATE TABLE IF NOT EXISTS learned_position_memory (
+        profile_id INTEGER NOT NULL,
+        fen TEXT NOT NULL,
+        phase TEXT NOT NULL,
+        best_move TEXT NOT NULL,
+        score_cp INTEGER NOT NULL DEFAULT 0,
+        source TEXT NOT NULL,
+        note TEXT,
+        hit_count INTEGER NOT NULL DEFAULT 1,
+        last_seen_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        PRIMARY KEY(profile_id, fen),
+        FOREIGN KEY(profile_id) REFERENCES profiles(id) ON DELETE CASCADE
+      )
+    ''');
+
       _initialized = true;
       await _bootstrapProfiles();
     } finally {
@@ -1735,6 +1751,77 @@ class AppDatabase {
     if (sessionRows.isEmpty && fallbackProfileId != null) {
       await setActiveProfile(fallbackProfileId);
     }
+  }
+
+  Future<void> saveLearnedPositionMemories(
+    List<LearnedPositionMemory> memories,
+  ) async {
+    if (memories.isEmpty) {
+      return;
+    }
+    final profileId = await _currentProfileId();
+    if (profileId == null) {
+      return;
+    }
+    for (final memory in memories) {
+      await _executor.runInsert(
+        '''
+        INSERT INTO learned_position_memory (
+          profile_id, fen, phase, best_move, score_cp, source, note, hit_count, last_seen_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ON CONFLICT(profile_id, fen) DO UPDATE SET
+          phase = excluded.phase,
+          best_move = excluded.best_move,
+          score_cp = excluded.score_cp,
+          source = excluded.source,
+          note = COALESCE(excluded.note, learned_position_memory.note),
+          hit_count = learned_position_memory.hit_count + 1,
+          last_seen_at = excluded.last_seen_at
+        ''',
+        <Object?>[
+          profileId,
+          memory.fen,
+          memory.phase.name,
+          memory.bestMove,
+          memory.scoreCp,
+          memory.source,
+          memory.note,
+          memory.hitCount,
+          memory.lastSeenAt.toIso8601String(),
+        ],
+      );
+    }
+  }
+
+  Future<LearnedPositionMemory?> loadLearnedPositionMemory(String fen) async {
+    final profileId = await _currentProfileId();
+    if (profileId == null) {
+      return null;
+    }
+    final rows = await _executor.runSelect(
+      '''
+      SELECT fen, phase, best_move, score_cp, source, note, hit_count, last_seen_at
+      FROM learned_position_memory
+      WHERE profile_id = ? AND fen = ?
+      LIMIT 1
+      ''',
+      <Object?>[profileId, fen],
+    );
+    if (rows.isEmpty) {
+      return null;
+    }
+    final row = rows.first;
+    return LearnedPositionMemory(
+      fen: row['fen'] as String,
+      phase: GamePhase.values.byName(row['phase'] as String),
+      bestMove: row['best_move'] as String,
+      scoreCp: (row['score_cp'] as int?) ?? 0,
+      source: row['source'] as String? ?? 'memory',
+      note: row['note'] as String?,
+      hitCount: (row['hit_count'] as int?) ?? 1,
+      lastSeenAt: DateTime.tryParse(row['last_seen_at'] as String? ?? '') ??
+          DateTime.now(),
+    );
   }
 }
 

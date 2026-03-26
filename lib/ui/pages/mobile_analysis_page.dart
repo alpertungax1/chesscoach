@@ -3016,6 +3016,8 @@ double _analysisScoreValue(PositionAnalysis? analysis) {
 String? _analysisSourceLabel(String? source) {
   return switch (source) {
     'opening-memory' => 'Acilis hafizasi',
+    'middlegame-memory' => 'Orta oyun hafizasi',
+    'endgame-memory' => 'Oyun sonu hafizasi',
     'tablebase' => 'Tablebase',
     'cloud' => 'Cloud',
     'local-engine' => 'Yerel motor',

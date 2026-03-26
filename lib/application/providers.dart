@@ -18,6 +18,7 @@ import 'package:chesscoach/domain/services/device_sync_service.dart';
 import 'package:chesscoach/domain/services/lichess_service.dart';
 import 'package:chesscoach/domain/services/lichess_broadcast_service.dart';
 import 'package:chesscoach/domain/services/lichess_puzzle_service.dart';
+import 'package:chesscoach/domain/services/learning_memory_service.dart';
 import 'package:chesscoach/domain/services/google_oauth_service.dart';
 import 'package:chesscoach/domain/services/gm_puzzle_service.dart';
 import 'package:chesscoach/domain/services/hybrid_ai_analysis_service.dart';
@@ -233,9 +234,14 @@ final openingExplorerServiceProvider = Provider<OpeningExplorerService>((ref) {
   return const OpeningExplorerService();
 });
 
+final learningMemoryServiceProvider = Provider<LearningMemoryService>((ref) {
+  return const LearningMemoryService();
+});
+
 final hybridAiAnalysisServiceProvider =
     Provider<HybridAiAnalysisService>((ref) {
   return HybridAiAnalysisService(
+    repository: ref.watch(analysisRepositoryProvider),
     cloudEvalService: ref.watch(cloudEvalServiceProvider),
     tablebaseService: ref.watch(tablebaseServiceProvider),
     openingExplorerService: ref.watch(openingExplorerServiceProvider),
@@ -257,6 +263,7 @@ final analysisProvider =
     tablebaseService: ref.watch(tablebaseServiceProvider),
     openingExplorerService: ref.watch(openingExplorerServiceProvider),
     hybridAiAnalysisService: ref.watch(hybridAiAnalysisServiceProvider),
+    learningMemoryService: ref.watch(learningMemoryServiceProvider),
     openingService: ref.watch(openingProvider),
     coachService: ref.watch(coachServiceProvider),
     onLibraryChanged: () async {

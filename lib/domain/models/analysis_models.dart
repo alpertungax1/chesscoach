@@ -192,6 +192,28 @@ class ParsedMove {
       );
 }
 
+class LearnedPositionMemory {
+  const LearnedPositionMemory({
+    required this.fen,
+    required this.phase,
+    required this.bestMove,
+    required this.scoreCp,
+    required this.source,
+    required this.hitCount,
+    required this.lastSeenAt,
+    this.note,
+  });
+
+  final String fen;
+  final GamePhase phase;
+  final String bestMove;
+  final int scoreCp;
+  final String source;
+  final int hitCount;
+  final DateTime lastSeenAt;
+  final String? note;
+}
+
 class MoveAnnotation {
   const MoveAnnotation({
     required this.ply,

@@ -35,6 +35,9 @@ abstract class AnalysisRepository {
     int? lichessMaxGames,
     int? chessComMaxGames,
   });
+  Future<void> saveLearnedPositionMemories(
+      List<LearnedPositionMemory> memories);
+  Future<LearnedPositionMemory?> loadLearnedPositionMemory(String fen);
 }
 
 class DriftAnalysisRepository implements AnalysisRepository {
@@ -137,6 +140,17 @@ class DriftAnalysisRepository implements AnalysisRepository {
       lichessMaxGames: lichessMaxGames,
       chessComMaxGames: chessComMaxGames,
     );
+  }
+
+  @override
+  Future<void> saveLearnedPositionMemories(
+      List<LearnedPositionMemory> memories) {
+    return _database.saveLearnedPositionMemories(memories);
+  }
+
+  @override
+  Future<LearnedPositionMemory?> loadLearnedPositionMemory(String fen) {
+    return _database.loadLearnedPositionMemory(fen);
   }
 }
 

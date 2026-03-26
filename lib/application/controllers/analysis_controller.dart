@@ -16,6 +16,7 @@ import 'package:chesscoach/domain/services/cloud_eval_service.dart';
 import 'package:chesscoach/domain/services/coach_service.dart';
 import 'package:chesscoach/domain/services/hybrid_ai_analysis_service.dart';
 import 'package:chesscoach/domain/services/lichess_service.dart';
+import 'package:chesscoach/domain/services/learning_memory_service.dart';
 import 'package:chesscoach/domain/services/opening_service.dart';
 import 'package:chesscoach/domain/services/opening_explorer_service.dart';
 import 'package:chesscoach/domain/services/pgn_service.dart';
@@ -37,6 +38,7 @@ class AnalysisController extends StateNotifier<AnalysisState> {
     required this.tablebaseService,
     required this.openingExplorerService,
     required this.hybridAiAnalysisService,
+    required this.learningMemoryService,
     required this.openingService,
     required this.coachService,
     required this.onLibraryChanged,
@@ -52,6 +54,7 @@ class AnalysisController extends StateNotifier<AnalysisState> {
   final TablebaseService tablebaseService;
   final OpeningExplorerService openingExplorerService;
   final HybridAiAnalysisService hybridAiAnalysisService;
+  final LearningMemoryService learningMemoryService;
   final OpeningService openingService;
   final CoachService coachService;
   final Future<void> Function() onLibraryChanged;
@@ -816,6 +819,14 @@ class AnalysisController extends StateNotifier<AnalysisState> {
           analyses: analyses,
           annotations: annotations,
           summary: summary,
+        );
+        await repository.saveLearnedPositionMemories(
+          learningMemoryService.buildMemories(
+            moves: game.moves,
+            analyses: analyses,
+            annotations: annotations,
+            source: 'game-analysis',
+          ),
         );
         await onLibraryChanged();
       }
