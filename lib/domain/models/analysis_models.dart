@@ -212,6 +212,30 @@ class LearnedPositionMemory {
   final int hitCount;
   final DateTime lastSeenAt;
   final String? note;
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        'fen': fen,
+        'phase': phase.name,
+        'bestMove': bestMove,
+        'scoreCp': scoreCp,
+        'source': source,
+        'hitCount': hitCount,
+        'lastSeenAt': lastSeenAt.toIso8601String(),
+        'note': note,
+      };
+
+  factory LearnedPositionMemory.fromJson(Map<String, dynamic> json) =>
+      LearnedPositionMemory(
+        fen: json['fen'] as String,
+        phase: GamePhase.values.byName(json['phase'] as String),
+        bestMove: json['bestMove'] as String,
+        scoreCp: (json['scoreCp'] as num?)?.toInt() ?? 0,
+        source: json['source'] as String? ?? 'memory',
+        hitCount: (json['hitCount'] as num?)?.toInt() ?? 1,
+        lastSeenAt: DateTime.tryParse(json['lastSeenAt'] as String? ?? '') ??
+            DateTime.now().toUtc(),
+        note: json['note'] as String?,
+      );
 }
 
 class MoveAnnotation {
@@ -553,11 +577,13 @@ class DeviceSyncBundle {
     required this.exportedAt,
     required this.profile,
     required this.games,
+    this.memories = const <LearnedPositionMemory>[],
   });
 
   final DateTime exportedAt;
   final AppProfile profile;
   final List<StoredAnalysisBundle> games;
+  final List<LearnedPositionMemory> memories;
 
   Map<String, dynamic> toJson() => <String, dynamic>{
         'exportedAt': exportedAt.toIso8601String(),
@@ -571,6 +597,7 @@ class DeviceSyncBundle {
           'email': profile.email,
         },
         'games': games.map((item) => item.toJson()).toList(),
+        'memories': memories.map((item) => item.toJson()).toList(),
       };
 
   factory DeviceSyncBundle.fromJson(Map<String, dynamic> json) {
@@ -594,6 +621,13 @@ class DeviceSyncBundle {
             ),
           )
           .toList(),
+      memories: (json['memories'] as List<dynamic>? ?? const <dynamic>[])
+          .map(
+            (item) => LearnedPositionMemory.fromJson(
+              Map<String, dynamic>.from(item as Map),
+            ),
+          )
+          .toList(),
     );
   }
 }
@@ -603,6 +637,8 @@ class DeviceSyncResult {
     required this.endpoint,
     required this.importedGames,
     required this.updatedGames,
+    required this.importedMemories,
+    required this.updatedMemories,
     required this.profileName,
     required this.completedAt,
   });
@@ -610,6 +646,8 @@ class DeviceSyncResult {
   final String endpoint;
   final int importedGames;
   final int updatedGames;
+  final int importedMemories;
+  final int updatedMemories;
   final String profileName;
   final DateTime completedAt;
 }

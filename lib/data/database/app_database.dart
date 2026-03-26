@@ -1468,10 +1468,12 @@ class AppDatabase {
         bundles.add(bundle);
       }
     }
+    final memories = await _loadAllLearnedPositionMemories();
     return DeviceSyncBundle(
       exportedAt: DateTime.now().toUtc(),
       profile: profile,
       games: bundles,
+      memories: memories,
     );
   }
 
@@ -1550,12 +1552,33 @@ class AppDatabase {
       }
     }
 
+    var importedMemories = 0;
+    var updatedMemories = 0;
+    final activeProfileId = activeProfile.id;
+    for (final memory in bundle.memories) {
+      final didExist = await _learnedMemoryExists(
+        profileId: activeProfileId,
+        fen: memory.fen,
+      );
+      await _upsertImportedLearnedPositionMemory(
+        profileId: activeProfileId,
+        memory: memory,
+      );
+      if (didExist) {
+        updatedMemories += 1;
+      } else {
+        importedMemories += 1;
+      }
+    }
+
     final completedAt = DateTime.now().toUtc();
     await markSyncCompleted(completedAt);
     return DeviceSyncResult(
       endpoint: endpoint,
       importedGames: importedGames,
       updatedGames: updatedGames,
+      importedMemories: importedMemories,
+      updatedMemories: updatedMemories,
       profileName: bundle.profile.displayName,
       completedAt: completedAt,
     );
@@ -1821,6 +1844,90 @@ class AppDatabase {
       hitCount: (row['hit_count'] as int?) ?? 1,
       lastSeenAt: DateTime.tryParse(row['last_seen_at'] as String? ?? '') ??
           DateTime.now(),
+    );
+  }
+
+  Future<List<LearnedPositionMemory>> _loadAllLearnedPositionMemories() async {
+    final profileId = await _currentProfileId();
+    if (profileId == null) {
+      return const <LearnedPositionMemory>[];
+    }
+    final rows = await _executor.runSelect(
+      '''
+      SELECT fen, phase, best_move, score_cp, source, note, hit_count, last_seen_at
+      FROM learned_position_memory
+      WHERE profile_id = ?
+      ORDER BY last_seen_at DESC
+      ''',
+      <Object?>[profileId],
+    );
+    return rows
+        .map(
+          (row) => LearnedPositionMemory(
+            fen: row['fen'] as String,
+            phase: GamePhase.values.byName(row['phase'] as String),
+            bestMove: row['best_move'] as String,
+            scoreCp: (row['score_cp'] as int?) ?? 0,
+            source: row['source'] as String? ?? 'memory',
+            note: row['note'] as String?,
+            hitCount: (row['hit_count'] as int?) ?? 1,
+            lastSeenAt:
+                DateTime.tryParse(row['last_seen_at'] as String? ?? '') ??
+                    DateTime.now().toUtc(),
+          ),
+        )
+        .toList(growable: false);
+  }
+
+  Future<bool> _learnedMemoryExists({
+    required int profileId,
+    required String fen,
+  }) async {
+    final rows = await _executor.runSelect(
+      '''
+      SELECT 1
+      FROM learned_position_memory
+      WHERE profile_id = ? AND fen = ?
+      LIMIT 1
+      ''',
+      <Object?>[profileId, fen],
+    );
+    return rows.isNotEmpty;
+  }
+
+  Future<void> _upsertImportedLearnedPositionMemory({
+    required int profileId,
+    required LearnedPositionMemory memory,
+  }) async {
+    await _executor.runInsert(
+      '''
+      INSERT INTO learned_position_memory (
+        profile_id, fen, phase, best_move, score_cp, source, note, hit_count, last_seen_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+      ON CONFLICT(profile_id, fen) DO UPDATE SET
+        phase = excluded.phase,
+        best_move = excluded.best_move,
+        score_cp = excluded.score_cp,
+        source = excluded.source,
+        note = COALESCE(excluded.note, learned_position_memory.note),
+        hit_count = learned_position_memory.hit_count + excluded.hit_count,
+        last_seen_at = CASE
+          WHEN learned_position_memory.last_seen_at > excluded.last_seen_at
+            THEN learned_position_memory.last_seen_at
+          ELSE excluded.last_seen_at
+        END
+      ''',
+      <Object?>[
+        profileId,
+        memory.fen,
+        memory.phase.name,
+        memory.bestMove,
+        memory.scoreCp,
+        memory.source,
+        memory.note,
+        memory.hitCount,
+        memory.lastSeenAt.toIso8601String(),
+      ],
     );
   }
 }

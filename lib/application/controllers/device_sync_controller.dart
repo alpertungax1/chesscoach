@@ -111,7 +111,7 @@ class DeviceSyncController extends StateNotifier<DeviceSyncState> {
         lastSyncAt: result.completedAt,
         savedEndpoint: target,
         message:
-            '${result.importedGames} yeni, ${result.updatedGames} guncel oyun esitlendi.',
+            '${result.importedGames} yeni oyun, ${result.updatedGames} guncel oyun, ${result.importedMemories} yeni egitim kaydi ve ${result.updatedMemories} guncel egitim kaydi esitlendi.',
       );
     } catch (error) {
       state = state.copyWith(
