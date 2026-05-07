@@ -320,7 +320,8 @@ class _MobileAnalysisPageState extends ConsumerState<MobileAnalysisPage> {
         : 'Hamle ${_formatHamleValue(state.currentPly)}  ${state.selectedMove!.san}';
     final selectedMoveCopyValue =
         state.selectedMove == null ? state.currentFen : state.selectedMove!.san;
-    final canSaveManualGame = state.manualLine.isNotEmpty ||
+    final isVariantEditing = state.manualLine.isNotEmpty;
+    final canSaveManualGame = isVariantEditing ||
         (game != null && game.id == null && game.moves.isNotEmpty);
     final scheme = Theme.of(context).colorScheme;
     final liveEvalText = _analysisScoreLabel(selectedAnalysis);
@@ -569,9 +570,13 @@ class _MobileAnalysisPageState extends ConsumerState<MobileAnalysisPage> {
                   Expanded(
                     child: _ActionButton(
                       icon: canSaveManualGame
-                          ? Icons.save_outlined
+                          ? (isVariantEditing
+                              ? Icons.alt_route_rounded
+                              : Icons.save_outlined)
                           : Icons.inventory_2_outlined,
-                      label: canSaveManualGame ? 'Kaydet' : 'Arsiv',
+                      label: canSaveManualGame
+                          ? (isVariantEditing ? 'Varyanti kaydet' : 'Kaydet')
+                          : 'Arsiv',
                       onPressed: canSaveManualGame
                           ? () async {
                               await _saveManualGame(context, controller, game);
@@ -623,48 +628,44 @@ class _MobileAnalysisPageState extends ConsumerState<MobileAnalysisPage> {
                               : controller.analyzeCurrentGame,
                     ),
                     const SizedBox(height: 8),
-                    SingleChildScrollView(
-                      scrollDirection: Axis.horizontal,
-                      child: Row(
+                    Container(
+                      padding: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(
+                        color: scheme.surfaceContainerHigh,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: scheme.outlineVariant),
+                      ),
+                      child: Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
                         children: <Widget>[
-                          _ActionButton(
-                            icon: Icons.format_list_numbered_rounded,
+                          _AnalysisTabChip(
                             label: 'Notasyon',
-                            onPressed: () async {
-                              setState(
-                                () => _tab = _MobileAnalysisTab.notation,
-                              );
-                            },
+                            selected: _tab == _MobileAnalysisTab.notation,
+                            onTap: () => setState(
+                              () => _tab = _MobileAnalysisTab.notation,
+                            ),
                           ),
-                          const SizedBox(width: 8),
-                          _ActionButton(
-                            icon: Icons.assessment_outlined,
+                          _AnalysisTabChip(
                             label: 'Rapor',
-                            onPressed: () async {
-                              setState(
-                                () => _tab = _MobileAnalysisTab.report,
-                              );
-                            },
+                            selected: _tab == _MobileAnalysisTab.report,
+                            onTap: () => setState(
+                              () => _tab = _MobileAnalysisTab.report,
+                            ),
                           ),
-                          const SizedBox(width: 8),
-                          _ActionButton(
-                            icon: Icons.forum_outlined,
+                          _AnalysisTabChip(
                             label: 'Koc',
-                            onPressed: () async {
-                              setState(
-                                () => _tab = _MobileAnalysisTab.coach,
-                              );
-                            },
+                            selected: _tab == _MobileAnalysisTab.coach,
+                            onTap: () => setState(
+                              () => _tab = _MobileAnalysisTab.coach,
+                            ),
                           ),
-                          const SizedBox(width: 8),
-                          _ActionButton(
-                            icon: Icons.inventory_2_outlined,
+                          _AnalysisTabChip(
                             label: 'Arsiv',
-                            onPressed: () async {
-                              setState(
-                                () => _tab = _MobileAnalysisTab.archive,
-                              );
-                            },
+                            selected: _tab == _MobileAnalysisTab.archive,
+                            onTap: () => setState(
+                              () => _tab = _MobileAnalysisTab.archive,
+                            ),
                           ),
                         ],
                       ),
@@ -677,6 +678,29 @@ class _MobileAnalysisPageState extends ConsumerState<MobileAnalysisPage> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: <Widget>[
+                          if (isVariantEditing) ...<Widget>[
+                            Container(
+                              width: double.infinity,
+                              padding: const EdgeInsets.all(10),
+                              decoration: BoxDecoration(
+                                color: scheme.primaryContainer.withValues(
+                                  alpha: 0.4,
+                                ),
+                                borderRadius: BorderRadius.circular(10),
+                                border:
+                                    Border.all(color: scheme.outlineVariant),
+                              ),
+                              child: Text(
+                                'Varyant modu acik. Secili konumdan farkli hamlelerle yeni bir cizgi oynuyorsunuz.',
+                                style: TextStyle(
+                                  color: scheme.onSurface,
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 10),
+                          ],
                           LayoutBuilder(
                             builder: (context, constraints) {
                               final boardSize = math.min(
@@ -937,11 +961,6 @@ class _MobileAnalysisPageState extends ConsumerState<MobileAnalysisPage> {
                             runSpacing: 8,
                             children: <Widget>[
                               _ActionButton(
-                                icon: Icons.folder_open_rounded,
-                                label: 'PGN Ac',
-                                onPressed: controller.pickAndImportPgn,
-                              ),
-                              _ActionButton(
                                 icon: state.isAnalyzing
                                     ? Icons.stop_circle_outlined
                                     : Icons.psychology_alt_outlined,
@@ -956,9 +975,9 @@ class _MobileAnalysisPageState extends ConsumerState<MobileAnalysisPage> {
                                         : controller.analyzeCurrentGame,
                               ),
                               _ActionButton(
-                                icon: Icons.sports_esports_rounded,
-                                label: 'Ornek oyun',
-                                onPressed: controller.loadDemoGame,
+                                icon: Icons.folder_open_rounded,
+                                label: 'PGN Ac',
+                                onPressed: controller.pickAndImportPgn,
                               ),
                             ],
                           ),
@@ -971,64 +990,6 @@ class _MobileAnalysisPageState extends ConsumerState<MobileAnalysisPage> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: <Widget>[
-                          Container(
-                            padding: const EdgeInsets.all(8),
-                            decoration: BoxDecoration(
-                              color: scheme.surfaceContainerLow,
-                              borderRadius: BorderRadius.circular(12),
-                              border: Border.all(color: scheme.outlineVariant),
-                            ),
-                            child: SingleChildScrollView(
-                              scrollDirection: Axis.horizontal,
-                              child: Row(
-                                children: <Widget>[
-                                  _TabButton(
-                                    label: 'Notasyon',
-                                    icon: Icons.format_list_numbered_rounded,
-                                    selected:
-                                        _tab == _MobileAnalysisTab.notation,
-                                    onTap: () => setState(
-                                      () => _tab = _MobileAnalysisTab.notation,
-                                    ),
-                                  ),
-                                  _TabButton(
-                                    label: 'Notlar',
-                                    icon: Icons.sticky_note_2_outlined,
-                                    selected: _tab == _MobileAnalysisTab.notes,
-                                    onTap: () => setState(
-                                      () => _tab = _MobileAnalysisTab.notes,
-                                    ),
-                                  ),
-                                  _TabButton(
-                                    label: 'Rapor',
-                                    icon: Icons.assessment_outlined,
-                                    selected: _tab == _MobileAnalysisTab.report,
-                                    onTap: () => setState(
-                                      () => _tab = _MobileAnalysisTab.report,
-                                    ),
-                                  ),
-                                  _TabButton(
-                                    label: 'Koc',
-                                    icon: Icons.forum_outlined,
-                                    selected: _tab == _MobileAnalysisTab.coach,
-                                    onTap: () => setState(
-                                      () => _tab = _MobileAnalysisTab.coach,
-                                    ),
-                                  ),
-                                  _TabButton(
-                                    label: 'Oyunlar',
-                                    icon: Icons.folder_open_rounded,
-                                    selected:
-                                        _tab == _MobileAnalysisTab.archive,
-                                    onTap: () => setState(
-                                      () => _tab = _MobileAnalysisTab.archive,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 14),
                           switch (_tab) {
                             _MobileAnalysisTab.notation => _NotationTab(
                                 game: game,
@@ -1036,7 +997,11 @@ class _MobileAnalysisPageState extends ConsumerState<MobileAnalysisPage> {
                                 annotations: annotations,
                                 selectedAnnotation: selectedAnnotation,
                                 selectedAnalysis: selectedAnalysis,
+                                moveTree: state.moveTree,
+                                manualLine: state.manualLine,
                                 onJumpToPly: controller.jumpToPly,
+                                onJumpToVariation:
+                                    controller.jumpToVariation,
                               ),
                             _MobileAnalysisTab.notes => _NotesTab(
                                 annotations: annotations,
@@ -1217,7 +1182,10 @@ class _NotationTab extends StatelessWidget {
     required this.annotations,
     required this.selectedAnnotation,
     required this.selectedAnalysis,
+    required this.moveTree,
+    required this.manualLine,
     required this.onJumpToPly,
+    required this.onJumpToVariation,
   });
 
   final StoredGame? game;
@@ -1225,7 +1193,11 @@ class _NotationTab extends StatelessWidget {
   final List<MoveAnnotation> annotations;
   final MoveAnnotation? selectedAnnotation;
   final PositionAnalysis? selectedAnalysis;
+  final Map<int, List<VariationNode>> moveTree;
+  final List<ParsedMove> manualLine;
   final void Function(int ply) onJumpToPly;
+  final void Function(int rootPly, List<ParsedMove> path, int manualPly)
+      onJumpToVariation;
 
   @override
   Widget build(BuildContext context) {
@@ -1351,39 +1323,64 @@ class _NotationTab extends StatelessWidget {
               final pair = entry.value;
               final white = pair.first;
               final black = pair.length > 1 ? pair[1] : null;
+              final whiteVariations = moveTree[white.ply] ?? const [];
+              final blackVariations =
+                  black == null ? const <VariationNode>[] : moveTree[black.ply] ?? const [];
               return Padding(
                 padding: EdgeInsets.only(
                   bottom: entry.key == rows.length - 1 ? 0 : 6,
                 ),
-                child: Row(
+                child: Column(
                   children: <Widget>[
-                    SizedBox(
-                      width: 28,
-                      child: Text(
-                        '$moveNumber.',
-                        style: TextStyle(
-                          color: scheme.onSurfaceVariant,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                    Expanded(
-                      child: _MoveCell(
-                        move: white,
-                        selected: currentPly == white.ply,
-                        onTap: () => onJumpToPly(white.ply),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: black == null
-                          ? const SizedBox.shrink()
-                          : _MoveCell(
-                              move: black,
-                              selected: currentPly == black.ply,
-                              onTap: () => onJumpToPly(black.ply),
+                    Row(
+                      children: <Widget>[
+                        SizedBox(
+                          width: 28,
+                          child: Text(
+                            '$moveNumber.',
+                            style: TextStyle(
+                              color: scheme.onSurfaceVariant,
+                              fontWeight: FontWeight.w700,
                             ),
+                          ),
+                        ),
+                        Expanded(
+                          child: _MoveCell(
+                            move: white,
+                            selected: currentPly == white.ply,
+                            onTap: () => onJumpToPly(white.ply),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: black == null
+                              ? const SizedBox.shrink()
+                              : _MoveCell(
+                                  move: black,
+                                  selected: currentPly == black.ply,
+                                  onTap: () => onJumpToPly(black.ply),
+                                ),
+                        ),
+                      ],
                     ),
+                    if (whiteVariations.isNotEmpty)
+                      _MobileVariationTree(
+                        title: 'Beyaz varyantlari',
+                        variations: whiteVariations,
+                        currentPath:
+                            currentPly == white.ply ? manualLine : const [],
+                        onNodeTap: (path, manualPly) =>
+                            onJumpToVariation(white.ply, path, manualPly),
+                      ),
+                    if (black != null && blackVariations.isNotEmpty)
+                      _MobileVariationTree(
+                        title: 'Siyah varyantlari',
+                        variations: blackVariations,
+                        currentPath:
+                            currentPly == black.ply ? manualLine : const [],
+                        onNodeTap: (path, manualPly) =>
+                            onJumpToVariation(black.ply, path, manualPly),
+                      ),
                   ],
                 ),
               );
@@ -1555,6 +1552,164 @@ class _NotesTab extends StatelessWidget {
               ),
         ],
       ],
+    );
+  }
+}
+
+class _MobileVariationTree extends StatelessWidget {
+  const _MobileVariationTree({
+    required this.title,
+    required this.variations,
+    required this.currentPath,
+    required this.onNodeTap,
+  });
+
+  final String title;
+  final List<VariationNode> variations;
+  final List<ParsedMove> currentPath;
+  final void Function(List<ParsedMove> path, int manualPly) onNodeTap;
+
+  bool _matchesPrefix(List<ParsedMove> path) {
+    if (path.length > currentPath.length) {
+      return false;
+    }
+    for (var index = 0; index < path.length; index++) {
+      if (path[index].uci != currentPath[index].uci) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  List<Widget> _buildInline(
+    BuildContext context,
+    List<VariationNode> nodes,
+    List<ParsedMove> prefix,
+  ) {
+    if (nodes.isEmpty) {
+      return const <Widget>[];
+    }
+
+    final scheme = Theme.of(context).colorScheme;
+    final widgets = <Widget>[];
+
+    for (var index = 0; index < nodes.length; index++) {
+      final node = nodes[index];
+      final path = [...prefix, node.move];
+      final isSelected =
+          _matchesPrefix(path) && currentPath.length == path.length;
+      final isInPath = _matchesPrefix(path);
+      final moveLabel =
+          '${node.move.whiteMove ? "${node.move.ply ~/ 2 + 1}." : ""} ${node.move.san}'
+              .trim();
+
+      if (index > 0) {
+        widgets.add(
+          Text(
+            '(',
+            style: TextStyle(
+              color: scheme.onSurfaceVariant,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        );
+      }
+
+      widgets.add(
+        GestureDetector(
+          onTap: () => onNodeTap(path, path.length),
+          child: Container(
+            margin: const EdgeInsets.symmetric(horizontal: 2, vertical: 2),
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+            decoration: BoxDecoration(
+              color: isSelected
+                  ? scheme.primaryContainer
+                  : (isInPath
+                      ? scheme.surfaceContainerHighest
+                      : scheme.surfaceContainerLow),
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(
+                color: isSelected ? scheme.primary : scheme.outlineVariant,
+              ),
+            ),
+            child: Text(
+              moveLabel,
+              style: TextStyle(
+                color: isSelected ? scheme.onPrimaryContainer : scheme.onSurface,
+                fontSize: 11,
+                fontWeight: isInPath ? FontWeight.w700 : FontWeight.w500,
+              ),
+            ),
+          ),
+        ),
+      );
+
+      if (node.variations.isNotEmpty) {
+        widgets.addAll(_buildInline(context, node.variations, path));
+      }
+
+      if (index > 0) {
+        widgets.add(
+          Text(
+            ')',
+            style: TextStyle(
+              color: scheme.onSurfaceVariant,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        );
+      }
+    }
+
+    return widgets;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (variations.isEmpty) {
+      return const SizedBox.shrink();
+    }
+
+    final scheme = Theme.of(context).colorScheme;
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.only(top: 6),
+      padding: const EdgeInsets.all(8),
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: scheme.outlineVariant),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Row(
+            children: <Widget>[
+              Icon(
+                Icons.alt_route_rounded,
+                size: 14,
+                color: scheme.primary,
+              ),
+              const SizedBox(width: 6),
+              Text(
+                title,
+                style: TextStyle(
+                  color: scheme.onSurface,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Wrap(
+            spacing: 2,
+            runSpacing: 2,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: _buildInline(context, variations, const <ParsedMove>[]),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -2192,10 +2347,10 @@ class _ActionButton extends StatelessWidget {
         backgroundColor: background,
         foregroundColor: foreground,
         side: BorderSide(color: border),
-        minimumSize: const Size(1, 34),
+        minimumSize: const Size(1, 32),
         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
         visualDensity: VisualDensity.compact,
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(8),
         ),
@@ -2208,12 +2363,51 @@ class _ActionButton extends StatelessWidget {
           Text(
             label,
             style: TextStyle(
-              fontSize: 11,
+              fontSize: 10.5,
               height: 1.0,
               fontWeight: primary ? FontWeight.w700 : FontWeight.w600,
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _AnalysisTabChip extends StatelessWidget {
+  const _AnalysisTabChip({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(10),
+      child: Ink(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        decoration: BoxDecoration(
+          color: selected ? scheme.primaryContainer : scheme.surface,
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(
+            color: selected ? scheme.primary : scheme.outlineVariant,
+          ),
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            color: selected ? scheme.primary : scheme.onSurface,
+            fontWeight: FontWeight.w700,
+            fontSize: 11,
+          ),
+        ),
       ),
     );
   }
@@ -2267,66 +2461,6 @@ class _StatusChip extends StatelessWidget {
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _TabButton extends StatelessWidget {
-  const _TabButton({
-    required this.label,
-    required this.icon,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final String label;
-  final IconData icon;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Padding(
-      padding: const EdgeInsets.only(right: 6),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(8),
-          onTap: onTap,
-          child: Ink(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-            decoration: BoxDecoration(
-              color: selected ? scheme.primary : scheme.surfaceContainerHighest,
-              borderRadius: BorderRadius.circular(8),
-              border: Border.all(
-                color: selected ? scheme.primary : scheme.outlineVariant,
-              ),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: <Widget>[
-                Icon(
-                  icon,
-                  size: 15,
-                  color: selected ? scheme.onPrimary : scheme.onSurfaceVariant,
-                ),
-                const SizedBox(width: 6),
-                Text(
-                  label,
-                  style: TextStyle(
-                    color:
-                        selected ? scheme.onPrimary : scheme.onSurfaceVariant,
-                    fontWeight: FontWeight.w700,
-                    fontSize: 11,
-                    height: 1.0,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
       ),
     );
   }
@@ -3030,6 +3164,15 @@ class MobileAnalysisBoard extends StatelessWidget {
     final squareSize = boardSize / 8;
     final pieceSize = squareSize * 0.94;
     final pieces = _parseBoardPieces(fen);
+    void submitMove(_BoardPiece piece, int file, int rank) {
+      if (onMove == null) {
+        return;
+      }
+      final fromSquare =
+          '${String.fromCharCode(97 + piece.file)}${8 - piece.rank}';
+      final toSquare = '${String.fromCharCode(97 + file)}${8 - rank}';
+      onMove!(NormalMove.fromUci('$fromSquare$toSquare'));
+    }
 
     return SizedBox(
       width: size,
@@ -3062,14 +3205,7 @@ class MobileAnalysisBoard extends StatelessWidget {
                       child: DragTarget<_BoardPiece>(
                         onWillAcceptWithDetails: (details) => onMove != null,
                         onAcceptWithDetails: (details) {
-                          if (onMove == null) {
-                            return;
-                          }
-                          final fromSquare =
-                              '${String.fromCharCode(97 + details.data.file)}${8 - details.data.rank}';
-                          final toSquare =
-                              '${String.fromCharCode(97 + file)}${8 - rank}';
-                          onMove!(NormalMove.fromUci('$fromSquare$toSquare'));
+                          submitMove(details.data, file, rank);
                         },
                         builder: (context, candidateData, rejectedData) {
                           return ColoredBox(
@@ -3090,24 +3226,15 @@ class MobileAnalysisBoard extends StatelessWidget {
                     ((flipped ? 7 - piece.rank : piece.rank) * squareSize),
                 width: squareSize,
                 height: squareSize,
-                child: Draggable<_BoardPiece>(
-                  data: piece,
-                  feedback: Transform.translate(
-                    offset: Offset(
-                      0,
-                      piece.kind.isPawn ? squareSize * 0.06 : 0,
-                    ),
-                    child: Image(
-                      image: piece.asset,
-                      width: pieceSize,
-                      height: pieceSize,
-                      fit: BoxFit.contain,
-                      filterQuality: FilterQuality.high,
-                    ),
-                  ),
-                  childWhenDragging: const SizedBox.shrink(),
-                  child: Center(
-                    child: Transform.translate(
+                child: DragTarget<_BoardPiece>(
+                  onWillAcceptWithDetails: (details) => onMove != null,
+                  onAcceptWithDetails: (details) {
+                    submitMove(details.data, piece.file, piece.rank);
+                  },
+                  builder: (context, candidateData, rejectedData) =>
+                      Draggable<_BoardPiece>(
+                    data: piece,
+                    feedback: Transform.translate(
                       offset: Offset(
                         0,
                         piece.kind.isPawn ? squareSize * 0.06 : 0,
@@ -3118,6 +3245,22 @@ class MobileAnalysisBoard extends StatelessWidget {
                         height: pieceSize,
                         fit: BoxFit.contain,
                         filterQuality: FilterQuality.high,
+                      ),
+                    ),
+                    childWhenDragging: const SizedBox.shrink(),
+                    child: Center(
+                      child: Transform.translate(
+                        offset: Offset(
+                          0,
+                          piece.kind.isPawn ? squareSize * 0.06 : 0,
+                        ),
+                        child: Image(
+                          image: piece.asset,
+                          width: pieceSize,
+                          height: pieceSize,
+                          fit: BoxFit.contain,
+                          filterQuality: FilterQuality.high,
+                        ),
                       ),
                     ),
                   ),

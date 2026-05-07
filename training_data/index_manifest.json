@@ -1,0 +1,346 @@
+{
+  "rootPath": "D:\\bot\\chessanti\\training_data",
+  "manifestPath": "D:\\bot\\chessanti\\training_data\\index_manifest.json",
+  "generatedAt": "2026-04-26T19:42:34.713220",
+  "sharedRootPath": "D:\\bot\\chessanti\\training_data\\shared",
+  "profileRootPath": "D:\\bot\\chessanti\\training_data\\users\\alpertunga",
+  "totalFiles": 9,
+  "sharedFiles": 9,
+  "profileFiles": 0,
+  "sharedBuckets": [
+    {
+      "key": "master_commentaries",
+      "label": "Usta oyuncu anlatimlari",
+      "fileCount": 0,
+      "formats": []
+    },
+    {
+      "key": "annotated_games",
+      "label": "Aciklamali oyunlar",
+      "fileCount": 0,
+      "formats": []
+    },
+    {
+      "key": "openings",
+      "label": "Acilisler",
+      "fileCount": 4,
+      "formats": [
+        ".pdf",
+        ".pgn",
+        ".txt"
+      ]
+    },
+    {
+      "key": "middlegame",
+      "label": "Orta oyun",
+      "fileCount": 0,
+      "formats": []
+    },
+    {
+      "key": "endgames",
+      "label": "Oyun sonlari",
+      "fileCount": 1,
+      "formats": [
+        ".pgn"
+      ]
+    },
+    {
+      "key": "tactics",
+      "label": "Taktikler",
+      "fileCount": 3,
+      "formats": [
+        ".pgn"
+      ]
+    },
+    {
+      "key": "coaching_style",
+      "label": "Antrenor uslubu",
+      "fileCount": 1,
+      "formats": [
+        ".md"
+      ]
+    },
+    {
+      "key": "reports",
+      "label": "Raporlar",
+      "fileCount": 0,
+      "formats": []
+    }
+  ],
+  "profileBuckets": [
+    {
+      "key": "player_profile",
+      "label": "Oyuncu profili",
+      "fileCount": 0,
+      "formats": []
+    },
+    {
+      "key": "annotated_games",
+      "label": "Kisisel aciklamali oyunlar",
+      "fileCount": 0,
+      "formats": []
+    },
+    {
+      "key": "reports",
+      "label": "Kisisel raporlar",
+      "fileCount": 0,
+      "formats": []
+    }
+  ],
+  "documents": [
+    {
+      "id": "shared/openings/Caro_cann_training.txt",
+      "scope": "shared",
+      "bucketKey": "openings",
+      "bucketLabel": "Acilisler",
+      "title": "Caro cann training",
+      "fileName": "Caro_cann_training.txt",
+      "relativePath": "shared\\openings\\Caro_cann_training.txt",
+      "extension": ".txt",
+      "sizeBytes": 12070251,
+      "modifiedAt": "2026-03-25T20:45:20.000",
+      "tags": [
+        "opening",
+        "defense",
+        "1851",
+        "adolf",
+        "anderssen",
+        "b14",
+        "berlin",
+        "cann",
+        "caro",
+        "dufresne"
+      ],
+      "preview": "Dufresne,Jean - Anderssen,Adolf [B14] Berlin m2 Berlin, 1851 [Petronijevic,Zoran] 1.e4 e6 2.d4 d5 3.exd5 exd5 4.c4 c6 5.Nc3 Be6 6.cxd5 cxd5 7.Nf3 Nc6 8.Bd3 Nf6 9.0-0 Be7 10.h3 0-0 11.Be3= [11.Re1;"
+    },
+    {
+      "id": "shared/openings/CaroCann.txt",
+      "scope": "shared",
+      "bucketKey": "openings",
+      "bucketLabel": "Acilisler",
+      "title": "CaroCann",
+      "fileName": "CaroCann.txt",
+      "relativePath": "shared\\openings\\CaroCann.txt",
+      "extension": ".txt",
+      "sizeBytes": 64298,
+      "modifiedAt": "2026-03-25T20:42:48.000",
+      "tags": [
+        "opening",
+        "middlegame",
+        "tactics",
+        "2005",
+        "advance",
+        "b12",
+        "bf5",
+        "black",
+        "caro",
+        "carocann"
+      ],
+      "preview": "Caro-Kann Advance 4.e3 - Introduction [B12] 2005 [Yelena Dembo] 1.e4 c6 2.d4 d5 3.e5 Bf5 Black has several other moves at his disposal here, but they are very rare and theoretically unchallenging.  White should be able to retain a plus with sensible play."
+    },
+    {
+      "id": "shared/coaching_style/feedback_style.md",
+      "scope": "shared",
+      "bucketKey": "coaching_style",
+      "bucketLabel": "Antrenor uslubu",
+      "title": "Istedigim Kocluk Tarzi Asagidaki alanlari kendinize gore doldurun. ## Ton - Kisa / Orta / Detayli:",
+      "fileName": "feedback_style.md",
+      "relativePath": "shared\\coaching_style\\feedback_style.md",
+      "extension": ".md",
+      "sizeBytes": 430,
+      "modifiedAt": "2026-03-19T23:06:39.000",
+      "tags": [
+        "alanlari",
+        "asagidaki",
+        "coaching_style",
+        "detayli",
+        "doldurun",
+        "feedback",
+        "istedigim",
+        "kendinize",
+        "kisa",
+        "kocluk"
+      ],
+      "preview": "# Istedigim Kocluk Tarzi Asagidaki alanlari kendinize gore doldurun. ## Ton - Kisa / Orta / Detayli:"
+    },
+    {
+      "id": "shared/tactics/ChessTraps.pgn",
+      "scope": "shared",
+      "bucketKey": "tactics",
+      "bucketLabel": "Taktikler",
+      "title": "Icerik okunamadi. Dosya var ama onizleme cikartilamadi.",
+      "fileName": "ChessTraps.pgn",
+      "relativePath": "shared\\tactics\\ChessTraps.pgn",
+      "extension": ".pgn",
+      "sizeBytes": 489195,
+      "modifiedAt": "2021-01-18T16:52:28.000",
+      "tags": [
+        "tactics",
+        "ama",
+        "chesstraps",
+        "cikartilamadi",
+        "okunamadi",
+        "onizleme",
+        "var"
+      ],
+      "preview": "Icerik okunamadi. Dosya var ama onizleme cikartilamadi."
+    },
+    {
+      "id": "shared/openings/SicilianDragonYugoslav.pgn",
+      "scope": "shared",
+      "bucketKey": "openings",
+      "bucketLabel": "Acilisler",
+      "title": "Rauzer, Vsevolod - Chekhover, Vitaly",
+      "fileName": "SicilianDragonYugoslav.pgn",
+      "relativePath": "shared\\openings\\SicilianDragonYugoslav.pgn",
+      "extension": ".pgn",
+      "sizeBytes": 9793768,
+      "modifiedAt": "2020-09-30T14:07:24.000",
+      "tags": [
+        "opening",
+        "chekhover",
+        "leningrad",
+        "openings",
+        "rauzer",
+        "siciliandragonyugoslav",
+        "vitaly",
+        "vsevolod"
+      ],
+      "preview": "Rauzer, Vsevolod - Chekhover, Vitaly | Leningrad"
+    },
+    {
+      "id": "shared/tactics/miniatures.pgn",
+      "scope": "shared",
+      "bucketKey": "tactics",
+      "bucketLabel": "Taktikler",
+      "title": "Lance Darling - Richard Wood",
+      "fileName": "miniatures.pgn",
+      "relativePath": "shared\\tactics\\miniatures.pgn",
+      "extension": ".pgn",
+      "sizeBytes": 12912993,
+      "modifiedAt": "2020-09-30T13:51:49.000",
+      "tags": [
+        "tactics",
+        "april",
+        "darling",
+        "lance",
+        "miniatures",
+        "nwc",
+        "richard",
+        "wood"
+      ],
+      "preview": "Lance Darling - Richard Wood | NWC April"
+    },
+    {
+      "id": "shared/endgames/endgames.pgn",
+      "scope": "shared",
+      "bucketKey": "endgames",
+      "bucketLabel": "Oyun sonlari",
+      "title": "Icerik okunamadi. Dosya var ama onizleme cikartilamadi.",
+      "fileName": "endgames.pgn",
+      "relativePath": "shared\\endgames\\endgames.pgn",
+      "extension": ".pgn",
+      "sizeBytes": 41706,
+      "modifiedAt": "2008-05-08T13:42:24.000",
+      "tags": [
+        "endgame",
+        "ama",
+        "cikartilamadi",
+        "endgames",
+        "okunamadi",
+        "onizleme",
+        "var"
+      ],
+      "preview": "Icerik okunamadi. Dosya var ama onizleme cikartilamadi."
+    },
+    {
+      "id": "shared/tactics/bestmat.pgn",
+      "scope": "shared",
+      "bucketKey": "tactics",
+      "bucketLabel": "Taktikler",
+      "title": "Icerik okunamadi. Dosya var ama onizleme cikartilamadi.",
+      "fileName": "bestmat.pgn",
+      "relativePath": "shared\\tactics\\bestmat.pgn",
+      "extension": ".pgn",
+      "sizeBytes": 6554,
+      "modifiedAt": "2008-05-06T17:56:08.000",
+      "tags": [
+        "tactics",
+        "ama",
+        "bestmat",
+        "cikartilamadi",
+        "okunamadi",
+        "onizleme",
+        "var"
+      ],
+      "preview": "Icerik okunamadi. Dosya var ama onizleme cikartilamadi."
+    },
+    {
+      "id": "shared/openings/Caro Kann 4 Be3 - TWIC Theory #10.pdf",
+      "scope": "shared",
+      "bucketKey": "openings",
+      "bucketLabel": "Acilisler",
+      "title": "Caro Kann 4 Be3 TWIC Theory #10",
+      "fileName": "Caro Kann 4 Be3 - TWIC Theory #10.pdf",
+      "relativePath": "shared\\openings\\Caro Kann 4 Be3 - TWIC Theory #10.pdf",
+      "extension": ".pdf",
+      "sizeBytes": 284599,
+      "modifiedAt": "2005-05-10T15:51:00.000",
+      "tags": [
+        "opening",
+        "#10",
+        "aciklama",
+        "baslik",
+        "be3",
+        "bolum",
+        "caro",
+        "dosyadan",
+        "kann",
+        "kaynagi"
+      ],
+      "preview": "PDF kaynagi. Baslik, bolum ve aciklama notlari bu dosyadan okunacak."
+    }
+  ],
+  "topTags": [
+    {
+      "tag": "opening",
+      "hits": 4
+    },
+    {
+      "tag": "tactics",
+      "hits": 4
+    },
+    {
+      "tag": "ama",
+      "hits": 3
+    },
+    {
+      "tag": "caro",
+      "hits": 3
+    },
+    {
+      "tag": "cikartilamadi",
+      "hits": 3
+    },
+    {
+      "tag": "okunamadi",
+      "hits": 3
+    },
+    {
+      "tag": "onizleme",
+      "hits": 3
+    },
+    {
+      "tag": "var",
+      "hits": 3
+    },
+    {
+      "tag": "#10",
+      "hits": 1
+    },
+    {
+      "tag": "1851",
+      "hits": 1
+    }
+  ]
+}

@@ -354,39 +354,56 @@ class _MobilePuzzlePageState extends ConsumerState<MobilePuzzlePage> {
                         padding: const EdgeInsets.fromLTRB(14, 12, 14, 8),
                         children: <Widget>[
                           Container(
-                            padding: const EdgeInsets.all(8),
+                            padding: const EdgeInsets.all(10),
                             decoration: BoxDecoration(
                               color: scheme.surfaceContainerHigh,
                               borderRadius: BorderRadius.circular(12),
                               border: Border.all(color: scheme.outlineVariant),
                             ),
-                            child: Wrap(
-                              spacing: 8,
-                              runSpacing: 8,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
                               children: <Widget>[
-                                _PuzzleToggleChip(
-                                  label: 'Kisisel',
-                                  selected:
-                                      _source == _PuzzleSourceTab.personal,
-                                  onTap: () =>
-                                      _selectSource(_PuzzleSourceTab.personal),
+                                Text(
+                                  'Kaynak',
+                                  style: TextStyle(
+                                    color: scheme.onSurface,
+                                    fontWeight: FontWeight.w700,
+                                    fontSize: 11,
+                                  ),
                                 ),
-                                _PuzzleToggleChip(
-                                  label: 'GM',
-                                  selected: _source == _PuzzleSourceTab.gm,
-                                  onTap: () =>
-                                      _selectSource(_PuzzleSourceTab.gm),
-                                ),
-                                _PuzzleToggleChip(
-                                  label: 'Online',
-                                  selected: _source == _PuzzleSourceTab.lichess,
-                                  onTap: () =>
-                                      _selectSource(_PuzzleSourceTab.lichess),
-                                ),
-                                _PuzzleToggleChip(
-                                  label: 'Sonraki',
-                                  selected: false,
-                                  onTap: _reloadLichessPuzzle,
+                                const SizedBox(height: 8),
+                                Wrap(
+                                  spacing: 8,
+                                  runSpacing: 8,
+                                  children: <Widget>[
+                                    _PuzzleToggleChip(
+                                      label: 'Kisisel',
+                                      selected:
+                                          _source == _PuzzleSourceTab.personal,
+                                      onTap: () => _selectSource(
+                                        _PuzzleSourceTab.personal,
+                                      ),
+                                    ),
+                                    _PuzzleToggleChip(
+                                      label: 'GM',
+                                      selected: _source == _PuzzleSourceTab.gm,
+                                      onTap: () =>
+                                          _selectSource(_PuzzleSourceTab.gm),
+                                    ),
+                                    _PuzzleToggleChip(
+                                      label: 'Online',
+                                      selected:
+                                          _source == _PuzzleSourceTab.lichess,
+                                      onTap: () => _selectSource(
+                                        _PuzzleSourceTab.lichess,
+                                      ),
+                                    ),
+                                    _PuzzleToggleChip(
+                                      label: 'Sonraki',
+                                      selected: false,
+                                      onTap: _reloadLichessPuzzle,
+                                    ),
+                                  ],
                                 ),
                               ],
                             ),
@@ -399,12 +416,21 @@ class _MobilePuzzlePageState extends ConsumerState<MobilePuzzlePage> {
                               borderRadius: BorderRadius.circular(12),
                               border: Border.all(color: scheme.outlineVariant),
                             ),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: <Widget>[
-                                SingleChildScrollView(
-                                  scrollDirection: Axis.horizontal,
-                                  child: Row(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: <Widget>[
+                                  Text(
+                                    'Tema secimi',
+                                    style: TextStyle(
+                                      color: scheme.onSurface,
+                                      fontWeight: FontWeight.w700,
+                                      fontSize: 11,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 8),
+                                  SingleChildScrollView(
+                                    scrollDirection: Axis.horizontal,
+                                    child: Row(
                                     children: LichessPuzzleService
                                         .supportedThemeGroups
                                         .map(

@@ -4,6 +4,8 @@ import 'package:chesscoach/domain/models/analysis_models.dart';
 abstract class AnalysisRepository {
   Future<void> init();
   Future<int> saveGame(StoredGame game);
+  Future<int> removeDuplicateGames();
+  Future<int> repairGameTextEncoding();
   Future<void> saveAnalysisBundle({
     required int gameId,
     required List<ParsedMove> moves,
@@ -76,6 +78,12 @@ class DriftAnalysisRepository implements AnalysisRepository {
 
   @override
   Future<int> saveGame(StoredGame game) => _database.insertGame(game);
+
+  @override
+  Future<int> removeDuplicateGames() => _database.removeDuplicateGames();
+
+  @override
+  Future<int> repairGameTextEncoding() => _database.repairGameTextEncoding();
 
   @override
   Future<void> saveAnalysisBundle({

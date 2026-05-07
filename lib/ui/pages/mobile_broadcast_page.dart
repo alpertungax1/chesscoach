@@ -99,7 +99,7 @@ class _MobileBroadcastPageState extends ConsumerState<MobileBroadcastPage> {
     final scheme = Theme.of(context).colorScheme;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Canli broadcast'),
+        title: const Text('Canli etkinlikler'),
         actions: <Widget>[
           IconButton(
             tooltip:
@@ -148,20 +148,20 @@ class _MobileBroadcastPageState extends ConsumerState<MobileBroadcastPage> {
           return Column(
             children: <Widget>[
               SizedBox(
-                height: 110,
+                height: 92,
                 child: ListView.separated(
-                  padding: const EdgeInsets.fromLTRB(12, 10, 12, 8),
+                  padding: const EdgeInsets.fromLTRB(12, 8, 12, 6),
                   scrollDirection: Axis.horizontal,
                   itemBuilder: (context, index) {
                     final tour = tours[index];
                     final selected = _selectedTour?.id == tour.id;
                     return SizedBox(
-                      width: 260,
+                      width: 216,
                       child: InkWell(
                         borderRadius: BorderRadius.circular(12),
                         onTap: () => _selectTour(tour),
                         child: Ink(
-                          padding: const EdgeInsets.all(10),
+                          padding: const EdgeInsets.all(9),
                           decoration: BoxDecoration(
                             color: selected
                                 ? scheme.primaryContainer
@@ -179,16 +179,17 @@ class _MobileBroadcastPageState extends ConsumerState<MobileBroadcastPage> {
                             children: <Widget>[
                               Text(
                                 tour.name,
-                                maxLines: 2,
+                                maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
                                   color: selected
                                       ? scheme.onPrimaryContainer
                                       : scheme.onSurface,
                                   fontWeight: FontWeight.w700,
+                                  fontSize: 13,
                                 ),
                               ),
-                              const SizedBox(height: 6),
+                              const SizedBox(height: 4),
                               Text(
                                 '${tour.rounds.length} round',
                                 style: TextStyle(
@@ -196,7 +197,7 @@ class _MobileBroadcastPageState extends ConsumerState<MobileBroadcastPage> {
                                       ? scheme.onPrimaryContainer
                                           .withValues(alpha: 0.8)
                                       : scheme.onSurfaceVariant,
-                                  fontSize: 12,
+                                  fontSize: 11,
                                 ),
                               ),
                             ],
@@ -249,7 +250,7 @@ class _MobileBroadcastPageState extends ConsumerState<MobileBroadcastPage> {
                               : '${((safePly + 1) ~/ 2)}. ${game.moves[safePly - 1].san}';
 
                           return ListView(
-                            padding: const EdgeInsets.fromLTRB(14, 6, 14, 14),
+                            padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
                             children: <Widget>[
                               Wrap(
                                 spacing: 8,
@@ -270,11 +271,11 @@ class _MobileBroadcastPageState extends ConsumerState<MobileBroadcastPage> {
                                   ),
                                 ],
                               ),
-                              const SizedBox(height: 10),
+                              const SizedBox(height: 8),
                               DropdownButtonFormField<int>(
                                 initialValue: safeGameIndex,
                                 decoration: const InputDecoration(
-                                  labelText: 'Canli masa secimi',
+                                  labelText: 'Masa secimi',
                                 ),
                                 items: List<DropdownMenuItem<int>>.generate(
                                   roundSnapshot.games.length,
@@ -299,11 +300,11 @@ class _MobileBroadcastPageState extends ConsumerState<MobileBroadcastPage> {
                                   });
                                 },
                               ),
-                              const SizedBox(height: 12),
+                              const SizedBox(height: 10),
                               LayoutBuilder(
                                 builder: (context, constraints) {
                                   final size =
-                                      math.min(constraints.maxWidth, 360.0);
+                                      math.min(constraints.maxWidth, 332.0);
                                   return Center(
                                     child: MobileAnalysisBoard(
                                       size: size,
@@ -320,10 +321,11 @@ class _MobileBroadcastPageState extends ConsumerState<MobileBroadcastPage> {
                                   style: TextStyle(
                                     color: scheme.onSurfaceVariant,
                                     fontWeight: FontWeight.w600,
+                                    fontSize: 12,
                                   ),
                                 ),
                               ),
-                              const SizedBox(height: 8),
+                              const SizedBox(height: 6),
                               Row(
                                 children: <Widget>[
                                   Expanded(
@@ -392,12 +394,28 @@ class _LiveChip extends StatelessWidget {
         borderRadius: BorderRadius.circular(10),
         border: Border.all(color: scheme.outlineVariant),
       ),
-      child: Text(
-        '$label: $value',
-        style: TextStyle(
-          color: scheme.onSurface,
-          fontWeight: FontWeight.w700,
-        ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Text(
+            label,
+            style: TextStyle(
+              color: scheme.onSurfaceVariant,
+              fontWeight: FontWeight.w600,
+              fontSize: 10,
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            value,
+            style: TextStyle(
+              color: scheme.onSurface,
+              fontWeight: FontWeight.w700,
+              fontSize: 12,
+            ),
+          ),
+        ],
       ),
     );
   }

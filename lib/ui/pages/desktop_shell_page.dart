@@ -10,6 +10,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'package:chesscoach/application/controllers/analysis_controller.dart';
+import 'package:chesscoach/application/controllers/device_sync_controller.dart';
 import 'package:chesscoach/application/providers.dart';
 import 'package:chesscoach/application/state/analysis_state.dart';
 import 'package:chesscoach/domain/models/analysis_models.dart';
@@ -28,6 +29,9 @@ enum _ShellSection {
   settings,
   profile,
 }
+
+enum _DesktopGameSearchField { all, white, black, opening, eco, tournament }
+enum _DesktopQuickDateFilter { last7Days, last30Days, thisMonth, clear }
 
 class _ManualGameStartRequest {
   const _ManualGameStartRequest({
@@ -486,6 +490,9 @@ class _DesktopShellPageState extends ConsumerState<DesktopShellPage> {
           importDebugInfo: analysisState.importDebugInfo,
           errorMessage: analysisState.error,
           onDismissImportMessage: _controller.dismissImportMessage,
+          onImportGames: _pickPgn,
+          onCleanupDuplicateGames: _cleanupDuplicateGames,
+          onRepairGameTextEncoding: _repairGameTextEncoding,
           onImportLichess: _importLichessGames,
           onImportChessCom: _importChessComGames,
           onSmartCloudSync: ({
@@ -531,7 +538,93 @@ class _DesktopShellPageState extends ConsumerState<DesktopShellPage> {
   Future<void> _pickPgn() async {
     await _controller.pickAndImportPgn();
     if (!mounted) return;
+    final currentState = ref.read(analysisProvider);
     setState(() => _section = _ShellSection.library);
+    if (currentState.importMessage != null &&
+        currentState.importMessage!.trim().isNotEmpty) {
+      await showDialog<void>(
+        context: context,
+        builder: (dialogContext) {
+          return ContentDialog(
+            title: const Text('Ice aktarma tamamlandi'),
+            content: Text(currentState.importMessage!),
+            actions: <Widget>[
+              FilledButton(
+                onPressed: () => Navigator.of(dialogContext).pop(),
+                child: const Text('Tamam'),
+              ),
+            ],
+          );
+        },
+      );
+    } else if (currentState.error != null &&
+        currentState.error!.trim().isNotEmpty) {
+      await showDialog<void>(
+        context: context,
+        builder: (dialogContext) {
+          return ContentDialog(
+            title: const Text('Ice aktarma hatasi'),
+            content: Text(currentState.error!),
+            actions: <Widget>[
+              FilledButton(
+                onPressed: () => Navigator.of(dialogContext).pop(),
+                child: const Text('Tamam'),
+              ),
+            ],
+          );
+        },
+      );
+    }
+  }
+
+  Future<void> _cleanupDuplicateGames() async {
+    final removedCount = await _controller.cleanupDuplicateGames();
+    if (!mounted) return;
+    setState(() => _section = _ShellSection.library);
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) {
+        return ContentDialog(
+          title: const Text('Tekrar oyun temizligi'),
+          content: Text(
+            removedCount == 0
+                ? 'Ayni oyun bulunamadi.'
+                : '$removedCount tekrar oyun silindi.',
+          ),
+          actions: <Widget>[
+            FilledButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: const Text('Tamam'),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  Future<void> _repairGameTextEncoding() async {
+    final repairedCount = await _controller.repairGameTextEncoding();
+    if (!mounted) return;
+    setState(() => _section = _ShellSection.library);
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) {
+        return ContentDialog(
+          title: const Text('Karakter duzeltmesi'),
+          content: Text(
+            repairedCount == 0
+                ? 'Karakter sorunu bulunan oyun bulunamadi.'
+                : '$repairedCount oyundaki metin duzeltildi.',
+          ),
+          actions: <Widget>[
+            FilledButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: const Text('Tamam'),
+            ),
+          ],
+        );
+      },
+    );
   }
 
   Future<void> _analyzeCurrentGame() async {
@@ -5588,6 +5681,9 @@ class _LibraryWorkspace extends ConsumerStatefulWidget {
     required this.importDebugInfo,
     required this.errorMessage,
     required this.onDismissImportMessage,
+    required this.onImportGames,
+    required this.onCleanupDuplicateGames,
+    required this.onRepairGameTextEncoding,
     required this.onImportLichess,
     required this.onImportChessCom,
     required this.onSmartCloudSync,
@@ -5603,6 +5699,9 @@ class _LibraryWorkspace extends ConsumerStatefulWidget {
   final String? importDebugInfo;
   final String? errorMessage;
   final VoidCallback onDismissImportMessage;
+  final Future<void> Function() onImportGames;
+  final Future<void> Function() onCleanupDuplicateGames;
+  final Future<void> Function() onRepairGameTextEncoding;
   final Future<int> Function(
     String username,
     int maxGames, {
@@ -5657,6 +5756,9 @@ class _LibraryWorkspaceState extends ConsumerState<_LibraryWorkspace> {
       TextEditingController();
   final TextEditingController _chessComToDateController =
       TextEditingController();
+  final TextEditingController _gamesSearchController = TextEditingController();
+  final TextEditingController _gamesFromDateController = TextEditingController();
+  final TextEditingController _gamesToDateController = TextEditingController();
   int _tabIndex = 0;
   int _localPageIndex = 0;
   int _lichessPageIndex = 0;
@@ -5673,11 +5775,31 @@ class _LibraryWorkspaceState extends ConsumerState<_LibraryWorkspace> {
   _BatchAnalysisPreset _batchPreset = _BatchAnalysisPreset.balanced;
   bool _onlyUnanalyzed = false;
   bool _protectSystem = true;
+  bool _showGameFilters = false;
+  bool _showBatchTools = false;
+  _DesktopGameSearchField _gameSearchField = _DesktopGameSearchField.all;
 
   @override
   void initState() {
     super.initState();
     Future<void>.microtask(_loadCloudDefaults);
+  }
+
+  @override
+  void didUpdateWidget(covariant _LibraryWorkspace oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final hasNewLocalImportMessage =
+        oldWidget.importMessage != widget.importMessage &&
+            (widget.importMessage ?? '').trim().isNotEmpty;
+    final hasNewLocalError =
+        oldWidget.errorMessage != widget.errorMessage &&
+            (widget.errorMessage ?? '').trim().isNotEmpty;
+    if (hasNewLocalImportMessage || hasNewLocalError) {
+      setState(() {
+        _tabIndex = 0;
+        _localPageIndex = 0;
+      });
+    }
   }
 
   @override
@@ -5690,6 +5812,9 @@ class _LibraryWorkspaceState extends ConsumerState<_LibraryWorkspace> {
     _lichessToDateController.dispose();
     _chessComFromDateController.dispose();
     _chessComToDateController.dispose();
+    _gamesSearchController.dispose();
+    _gamesFromDateController.dispose();
+    _gamesToDateController.dispose();
     super.dispose();
   }
 
@@ -6001,14 +6126,84 @@ class _LibraryWorkspaceState extends ConsumerState<_LibraryWorkspace> {
                         ),
                         const SizedBox(height: 12),
                       ],
-                      Button(
-                        onPressed: widget.onCreateManualGame,
-                        child: const Row(
-                          mainAxisSize: MainAxisSize.min,
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: FluentTheme.of(context).brightness ==
+                                  Brightness.dark
+                              ? Colors.white.withValues(alpha: 0.03)
+                              : const Color(0xFFF8FAFC),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color: FluentTheme.of(context).brightness ==
+                                    Brightness.dark
+                                ? Colors.white.withValues(alpha: 0.08)
+                                : const Color(0xFFD6DAE1),
+                          ),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Icon(FluentIcons.edit_create, size: 14),
-                            SizedBox(width: 8),
-                            Text('Tahtada oyna'),
+                            Wrap(
+                              spacing: 12,
+                              runSpacing: 8,
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              children: [
+                                SizedBox(
+                                  width: 520,
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      const Text(
+                                        'Yerel ice aktarma',
+                                        style: TextStyle(
+                                          fontSize: 15,
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 4),
+                                      Text(
+                                        'PGN veya CBH dosyalarini kutuphaneye al, istersen ayni yerden tahtada yeni oyun baslat.',
+                                        style: FluentTheme.of(context)
+                                            .typography
+                                            .body
+                                            ?.copyWith(
+                                              color: FluentTheme.of(context)
+                                                  .inactiveColor,
+                                            ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                FilledButton(
+                                  onPressed: widget.onImportGames,
+                                  child: const Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Icon(FluentIcons.folder_open, size: 14),
+                                      SizedBox(width: 8),
+                                      Text('PGN/CBH Ac'),
+                                    ],
+                                  ),
+                                ),
+                                Button(
+                                  onPressed: widget.onCreateManualGame,
+                                  child: const Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Icon(
+                                        FluentIcons.edit_create,
+                                        size: 14,
+                                      ),
+                                      SizedBox(width: 8),
+                                      Text('Tahtada oyna'),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
                           ],
                         ),
                       ),
@@ -6339,15 +6534,28 @@ class _LibraryWorkspaceState extends ConsumerState<_LibraryWorkspace> {
   }) {
     return gamesValue.when(
       data: (games) {
-        final filteredGames = localOnly
+        final searchQuery = _gamesSearchController.text.trim().toLowerCase();
+        final fromDate = _parseGameFilterDate(_gamesFromDateController.text);
+        final toDate = _parseGameFilterDate(_gamesToDateController.text);
+        final sourceFilteredGames = localOnly
             ? games
                 .where((game) => !game.isLichessGame && !game.isChessComGame)
                 .toList()
             : games;
-        if (filteredGames.isEmpty) {
-          return Center(child: Text(emptyText));
-        }
-        final totalPages = (filteredGames.length / _pageSize).ceil();
+        final filteredGames = sourceFilteredGames
+            .where(
+              (game) => _matchesGameSearch(
+                game,
+                query: searchQuery,
+                field: _gameSearchField,
+                fromDate: fromDate,
+                toDate: toDate,
+              ),
+            )
+            .toList();
+        final totalPages = filteredGames.isEmpty
+            ? 1
+            : (filteredGames.length / _pageSize).ceil();
         final pageIndex = _pageIndexForTab(tabIndex).clamp(0, totalPages - 1);
         if (pageIndex != _pageIndexForTab(tabIndex)) {
           WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -6369,50 +6577,29 @@ class _LibraryWorkspaceState extends ConsumerState<_LibraryWorkspace> {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Wrap(
-              spacing: 10,
-              runSpacing: 8,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                SizedBox(
-                  width: 176,
-                  child: ComboBox<_BatchAnalysisPreset>(
-                    value: _batchPreset,
-                    items: _BatchAnalysisPreset.values
-                        .map(
-                          (preset) => ComboBoxItem<_BatchAnalysisPreset>(
-                            value: preset,
-                            child: Text(
-                              '${preset.label} • ${preset.description}',
-                            ),
-                          ),
-                        )
-                        .toList(growable: false),
-                    onChanged: widget.analysisState.isAnalyzing
-                        ? null
-                        : (value) {
-                            if (value == null) {
-                              return;
-                            }
-                            setState(() => _batchPreset = value);
-                          },
-                  ),
+            SizedBox(
+              width: 420,
+              child: TextBox(
+                controller: _gamesSearchController,
+                placeholder:
+                    'Oyuncu, acilis, ECO, sonuc veya turnuvaya gore ara',
+                prefix: const Padding(
+                  padding: EdgeInsets.only(left: 10),
+                  child: Icon(FluentIcons.search),
                 ),
-                ToggleSwitch(
-                  checked: _onlyUnanalyzed,
-                  onChanged: widget.analysisState.isAnalyzing
-                      ? null
-                      : (value) => setState(() => _onlyUnanalyzed = value),
-                  content: const Text('Sadece analizsizler'),
-                ),
-                ToggleSwitch(
-                  checked: _protectSystem,
-                  onChanged: widget.analysisState.isAnalyzing
-                      ? null
-                      : (value) => setState(() => _protectSystem = value),
-                  content: const Text('Sistem korumasi'),
-                ),
-              ],
+                suffix: searchQuery.isEmpty
+                    ? null
+                    : IconButton(
+                        icon: const Icon(FluentIcons.chrome_close),
+                        onPressed: () => setState(() {
+                          _gamesSearchController.clear();
+                          _setPageIndexForTab(tabIndex, 0);
+                        }),
+                      ),
+                onChanged: (_) => setState(() {
+                  _setPageIndexForTab(tabIndex, 0);
+                }),
+              ),
             ),
             const SizedBox(height: 8),
             Wrap(
@@ -6423,8 +6610,196 @@ class _LibraryWorkspaceState extends ConsumerState<_LibraryWorkspace> {
                 Text(
                   'Toplam ${filteredGames.length} oyun • Sayfa ${pageIndex + 1}/$totalPages',
                 ),
+                if (searchQuery.isNotEmpty || fromDate != null || toDate != null)
+                  Text('Arama sonucu: ${filteredGames.length}'),
                 if (selectedFilteredCount > 0)
                   Text('$selectedFilteredCount oyun secili'),
+                Button(
+                  onPressed: () => setState(() {
+                    _showGameFilters = !_showGameFilters;
+                  }),
+                  child: Text(_showGameFilters
+                      ? 'Filtreleri gizle'
+                      : 'Filtreleri goster'),
+                ),
+                Button(
+                  onPressed: () => setState(() {
+                    _showBatchTools = !_showBatchTools;
+                  }),
+                  child: Text(_showBatchTools
+                      ? 'Toplu islemleri gizle'
+                      : 'Toplu islemleri goster'),
+                ),
+                Button(
+                  onPressed: tabIndex != 0 || widget.analysisState.isAnalyzing
+                      ? null
+                      : widget.onCleanupDuplicateGames,
+                  child: const Text('Ayni oyunlari temizle'),
+                ),
+                Button(
+                  onPressed: tabIndex != 0 || widget.analysisState.isAnalyzing
+                      ? null
+                      : widget.onRepairGameTextEncoding,
+                  child: const Text('Turkce karakterleri duzelt'),
+                ),
+              ],
+            ),
+            if (_showGameFilters) ...[
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: _DesktopGameSearchField.values
+                    .map(
+                      (field) => Button(
+                        onPressed: () => setState(() {
+                          _gameSearchField = field;
+                          _setPageIndexForTab(tabIndex, 0);
+                        }),
+                        style: ButtonStyle(
+                          backgroundColor: WidgetStatePropertyAll(
+                            _gameSearchField == field
+                                ? const Color(0xFF213836)
+                                : const Color(0xFF2A2A2A),
+                          ),
+                          foregroundColor: WidgetStatePropertyAll(
+                            _gameSearchField == field
+                                ? const Color(0xFFB7F0EA)
+                                : const Color(0xFFE8E8E8),
+                          ),
+                        ),
+                        child: Text(
+                          switch (field) {
+                            _DesktopGameSearchField.all => 'Tum alanlar',
+                            _DesktopGameSearchField.white => 'Beyaz',
+                            _DesktopGameSearchField.black => 'Siyah',
+                            _DesktopGameSearchField.opening => 'Acilis',
+                            _DesktopGameSearchField.eco => 'ECO',
+                            _DesktopGameSearchField.tournament => 'Turnuva',
+                          },
+                        ),
+                      ),
+                    )
+                    .toList(),
+              ),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  SizedBox(
+                    width: 170,
+                    child: TextBox(
+                      controller: _gamesFromDateController,
+                      placeholder: 'Tarih baslangic',
+                      onChanged: (_) => setState(() {
+                        _setPageIndexForTab(tabIndex, 0);
+                      }),
+                    ),
+                  ),
+                  SizedBox(
+                    width: 170,
+                    child: TextBox(
+                      controller: _gamesToDateController,
+                      placeholder: 'Tarih bitis',
+                      onChanged: (_) => setState(() {
+                        _setPageIndexForTab(tabIndex, 0);
+                      }),
+                    ),
+                  ),
+                  Button(
+                    onPressed: () => setState(
+                      () => _applyQuickDateFilter(
+                        _DesktopQuickDateFilter.last7Days,
+                        tabIndex,
+                      ),
+                    ),
+                    child: const Text('Son 7 gun'),
+                  ),
+                  Button(
+                    onPressed: () => setState(
+                      () => _applyQuickDateFilter(
+                        _DesktopQuickDateFilter.last30Days,
+                        tabIndex,
+                      ),
+                    ),
+                    child: const Text('Son 30 gun'),
+                  ),
+                  Button(
+                    onPressed: () => setState(
+                      () => _applyQuickDateFilter(
+                        _DesktopQuickDateFilter.thisMonth,
+                        tabIndex,
+                      ),
+                    ),
+                    child: const Text('Bu ay'),
+                  ),
+                  Button(
+                    onPressed: () => setState(
+                      () => _applyQuickDateFilter(
+                        _DesktopQuickDateFilter.clear,
+                        tabIndex,
+                      ),
+                    ),
+                    child: const Text('Temizle'),
+                  ),
+                ],
+              ),
+            ],
+            if (_showBatchTools) ...[
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 10,
+                runSpacing: 8,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  SizedBox(
+                    width: 176,
+                    child: ComboBox<_BatchAnalysisPreset>(
+                      value: _batchPreset,
+                      items: _BatchAnalysisPreset.values
+                          .map(
+                            (preset) => ComboBoxItem<_BatchAnalysisPreset>(
+                              value: preset,
+                              child: Text(
+                                '${preset.label} • ${preset.description}',
+                              ),
+                            ),
+                          )
+                          .toList(growable: false),
+                      onChanged: widget.analysisState.isAnalyzing
+                          ? null
+                          : (value) {
+                              if (value == null) {
+                                return;
+                              }
+                              setState(() => _batchPreset = value);
+                            },
+                    ),
+                  ),
+                  ToggleSwitch(
+                    checked: _onlyUnanalyzed,
+                    onChanged: widget.analysisState.isAnalyzing
+                        ? null
+                        : (value) => setState(() => _onlyUnanalyzed = value),
+                    content: const Text('Sadece analizsizler'),
+                  ),
+                  ToggleSwitch(
+                    checked: _protectSystem,
+                    onChanged: widget.analysisState.isAnalyzing
+                        ? null
+                        : (value) => setState(() => _protectSystem = value),
+                    content: const Text('Sistem korumasi'),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
                 Button(
                   onPressed:
                       filteredGames.isEmpty || widget.analysisState.isAnalyzing
@@ -6498,50 +6873,64 @@ class _LibraryWorkspaceState extends ConsumerState<_LibraryWorkspace> {
                         },
                   child: const Text('Secili ilk oyunu ac'),
                 ),
-              ],
-            ),
+                ],
+              ),
+            ],
             const SizedBox(height: 8),
             Expanded(
-              child: Container(
-                decoration: BoxDecoration(
-                  color: FluentTheme.of(context).brightness == Brightness.dark
-                      ? Colors.white.withValues(alpha: 0.02)
-                      : const Color(0xFFF8FAFC),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(
-                    color: FluentTheme.of(context).brightness == Brightness.dark
-                        ? Colors.white.withValues(alpha: 0.06)
-                        : const Color(0xFFD6DAE1),
-                  ),
-                ),
-                child: Column(
-                  children: [
-                    _GameTableHeader(showSourceDetails: showSourceDetails),
-                    Expanded(
-                      child: ListView.separated(
-                        physics: const ClampingScrollPhysics(),
-                        itemCount: visibleGames.length,
-                        separatorBuilder: (_, __) => const SizedBox.shrink(),
-                        itemBuilder: (context, index) {
-                          final game = visibleGames[index];
-                          return _GameTableRow(
-                            game: game,
-                            rowIndex: index,
-                            selected: _selectedGameIds.contains(
-                              _gameSelectionKey(game),
+              child: filteredGames.isEmpty
+                  ? Center(
+                      child: Text(
+                        searchQuery.isNotEmpty ||
+                                fromDate != null ||
+                                toDate != null
+                            ? 'Arama sonucu bulunamadi. Farkli bir oyuncu, acilis veya tarih araligi deneyin.'
+                            : emptyText,
+                      ),
+                    )
+                  : Container(
+                      decoration: BoxDecoration(
+                        color: FluentTheme.of(context).brightness ==
+                                Brightness.dark
+                            ? Colors.white.withValues(alpha: 0.02)
+                            : const Color(0xFFF8FAFC),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
+                          color:
+                              FluentTheme.of(context).brightness == Brightness.dark
+                                  ? Colors.white.withValues(alpha: 0.06)
+                                  : const Color(0xFFD6DAE1),
+                        ),
+                      ),
+                      child: Column(
+                        children: [
+                          _GameTableHeader(showSourceDetails: showSourceDetails),
+                          Expanded(
+                            child: ListView.separated(
+                              physics: const ClampingScrollPhysics(),
+                              itemCount: visibleGames.length,
+                              separatorBuilder: (_, __) =>
+                                  const SizedBox.shrink(),
+                              itemBuilder: (context, index) {
+                                final game = visibleGames[index];
+                                return _GameTableRow(
+                                  game: game,
+                                  rowIndex: index,
+                                  selected: _selectedGameIds.contains(
+                                    _gameSelectionKey(game),
+                                  ),
+                                  showSourceDetails: showSourceDetails,
+                                  onSelected: (value) => setState(
+                                    () => _toggleSelection(game, value),
+                                  ),
+                                  onOpen: () => widget.onOpenGame(game),
+                                );
+                              },
                             ),
-                            showSourceDetails: showSourceDetails,
-                            onSelected: (value) => setState(
-                              () => _toggleSelection(game, value),
-                            ),
-                            onOpen: () => widget.onOpenGame(game),
-                          );
-                        },
+                          ),
+                        ],
                       ),
                     ),
-                  ],
-                ),
-              ),
             ),
             const SizedBox(height: 12),
             Row(
@@ -6601,6 +6990,110 @@ class _LibraryWorkspaceState extends ConsumerState<_LibraryWorkspace> {
 
   int _gameSelectionKey(StoredGame game) =>
       game.id ?? Object.hash(game.title, game.createdAt?.toIso8601String());
+
+  DateTime? _parseGameFilterDate(String value) {
+    final trimmed = value.trim();
+    if (trimmed.isEmpty) {
+      return null;
+    }
+    final normalized = trimmed.replaceAll('/', '.').replaceAll('-', '.');
+    final parts = normalized.split('.');
+    if (parts.length != 3) {
+      return null;
+    }
+    final first = int.tryParse(parts[0]);
+    final second = int.tryParse(parts[1]);
+    final third = int.tryParse(parts[2]);
+    if (first == null || second == null || third == null) {
+      return null;
+    }
+    if (parts[0].length == 4) {
+      return DateTime(first, second, third);
+    }
+    return DateTime(third, second, first);
+  }
+
+  bool _matchesGameSearch(
+    StoredGame game, {
+    required String query,
+    required _DesktopGameSearchField field,
+    DateTime? fromDate,
+    DateTime? toDate,
+  }) {
+    final dateLabel = game.createdAt == null
+        ? ''
+        : '${game.createdAt!.day.toString().padLeft(2, '0')}.${game.createdAt!.month.toString().padLeft(2, '0')}.${game.createdAt!.year}';
+    if (fromDate != null &&
+        (game.createdAt == null ||
+            game.createdAt!.isBefore(
+              DateTime(fromDate.year, fromDate.month, fromDate.day),
+            ))) {
+      return false;
+    }
+    if (toDate != null &&
+        (game.createdAt == null ||
+            game.createdAt!.isAfter(
+              DateTime(toDate.year, toDate.month, toDate.day, 23, 59, 59),
+            ))) {
+      return false;
+    }
+    if (query.isEmpty) {
+      return true;
+    }
+    final haystack = switch (field) {
+      _DesktopGameSearchField.all => <String>[
+          game.localizedTitle,
+          game.whitePlayer,
+          game.blackPlayer,
+          game.result ?? '',
+          game.headers['Event'] ?? '',
+          game.headers['Site'] ?? '',
+          game.opening?.localizedDisplayName ?? '',
+          game.opening?.eco ?? '',
+          game.isLichessGame ? 'lichess' : '',
+          game.isChessComGame ? 'chess.com chesscom' : '',
+          dateLabel,
+        ].join(' '),
+      _DesktopGameSearchField.white => game.whitePlayer,
+      _DesktopGameSearchField.black => game.blackPlayer,
+      _DesktopGameSearchField.opening => game.opening?.localizedDisplayName ?? '',
+      _DesktopGameSearchField.eco => game.opening?.eco ?? '',
+      _DesktopGameSearchField.tournament => game.headers['Event'] ?? '',
+    }.toLowerCase();
+    return haystack.contains(query);
+  }
+
+  String _formatFilterDate(DateTime date) {
+    final day = date.day.toString().padLeft(2, '0');
+    final month = date.month.toString().padLeft(2, '0');
+    return '$day.$month.${date.year}';
+  }
+
+  void _applyQuickDateFilter(_DesktopQuickDateFilter filter, int tabIndex) {
+    final now = DateTime.now();
+    switch (filter) {
+      case _DesktopQuickDateFilter.last7Days:
+        _gamesFromDateController.text =
+            _formatFilterDate(now.subtract(const Duration(days: 7)));
+        _gamesToDateController.text = _formatFilterDate(now);
+        break;
+      case _DesktopQuickDateFilter.last30Days:
+        _gamesFromDateController.text =
+            _formatFilterDate(now.subtract(const Duration(days: 30)));
+        _gamesToDateController.text = _formatFilterDate(now);
+        break;
+      case _DesktopQuickDateFilter.thisMonth:
+        _gamesFromDateController.text =
+            _formatFilterDate(DateTime(now.year, now.month, 1));
+        _gamesToDateController.text = _formatFilterDate(now);
+        break;
+      case _DesktopQuickDateFilter.clear:
+        _gamesFromDateController.clear();
+        _gamesToDateController.clear();
+        break;
+    }
+    _setPageIndexForTab(tabIndex, 0);
+  }
 
   void _toggleSelection(StoredGame game, bool selected) {
     final key = _gameSelectionKey(game);
@@ -7160,6 +7653,158 @@ class _ProfileWorkspaceState extends ConsumerState<_ProfileWorkspace> {
     }
   }
 
+  String _formatTimestamp(DateTime value) {
+    final twoDigitMonth = value.month.toString().padLeft(2, '0');
+    final twoDigitDay = value.day.toString().padLeft(2, '0');
+    final twoDigitHour = value.hour.toString().padLeft(2, '0');
+    final twoDigitMinute = value.minute.toString().padLeft(2, '0');
+    return '$twoDigitDay.$twoDigitMonth.${value.year} $twoDigitHour:$twoDigitMinute';
+  }
+
+  Future<void> _editSyncEndpoint(DeviceSyncState syncState) async {
+    final controller = TextEditingController(text: syncState.savedEndpoint);
+    final saved = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) {
+        return ContentDialog(
+          title: const Text('Senkron adresi'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              const Text(
+                'Mobil cihazin baglanacagi masaustu adresini burada tutabilirsiniz.',
+              ),
+              const SizedBox(height: 12),
+              TextBox(
+                controller: controller,
+                placeholder: 'Ornek: http://192.168.1.50:8787/profile-sync',
+              ),
+            ],
+          ),
+          actions: <Widget>[
+            Button(
+              child: const Text('Iptal'),
+              onPressed: () => Navigator.of(dialogContext).pop(),
+            ),
+            FilledButton(
+              child: const Text('Kaydet'),
+              onPressed: () => Navigator.of(dialogContext).pop(controller.text),
+            ),
+          ],
+        );
+      },
+    );
+    if (!mounted || saved == null) {
+      return;
+    }
+    await ref.read(deviceSyncControllerProvider.notifier).saveEndpoint(saved);
+  }
+
+  Future<void> _syncNow() async {
+    try {
+      await ref.read(deviceSyncControllerProvider.notifier).syncNow();
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _successMessage = 'Cihaz verileri esitlenmistir.';
+        _errorMessage = null;
+      });
+    } catch (error) {
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _errorMessage = error.toString().replaceFirst('Bad state: ', '');
+        _successMessage = null;
+      });
+    }
+  }
+
+  Widget _buildDeviceSyncCard(BuildContext context, DeviceSyncState syncState) {
+    final hostStatus = syncState.hostStatus;
+    final statusText = hostStatus.running ? 'Hazir' : 'Bekliyor';
+    final lastSyncText = syncState.lastSyncAt == null
+        ? '-'
+        : _formatTimestamp(syncState.lastSyncAt!);
+    final message = (syncState.message ?? '').trim();
+
+    return _PanelCard(
+      title: 'Cihaz senkronu',
+      child: ListView(
+        physics: const ClampingScrollPhysics(),
+        children: <Widget>[
+          _SummaryLine(
+            label: 'Host durumu',
+            value: statusText,
+          ),
+          _SummaryLine(
+            label: 'Masaustu adresi',
+            value: hostStatus.localUrl,
+          ),
+          _SummaryLine(
+            label: 'Emulator adresi',
+            value: hostStatus.emulatorUrl,
+          ),
+          _SummaryLine(
+            label: 'Kayitli adres',
+            value:
+                syncState.savedEndpoint ?? 'http://10.0.2.2:8787/profile-sync',
+          ),
+          _SummaryLine(
+            label: 'Son esitleme',
+            value: lastSyncText,
+          ),
+          if (hostStatus.error != null && hostStatus.error!.trim().isNotEmpty)
+            _SummaryLine(
+              label: 'Host notu',
+              value: hostStatus.error!,
+            ),
+          if (message.isNotEmpty)
+            _SummaryLine(
+              label: 'Durum',
+              value: message,
+            ),
+          const SizedBox(height: 16),
+          Wrap(
+            spacing: 10,
+            runSpacing: 10,
+            children: <Widget>[
+              FilledButton(
+                onPressed: syncState.isSyncing ? null : _syncNow,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: <Widget>[
+                    if (syncState.isSyncing)
+                      const SizedBox(
+                        width: 14,
+                        height: 14,
+                        child: ProgressRing(strokeWidth: 2),
+                      )
+                    else
+                      const Icon(FluentIcons.sync, size: 14),
+                    const SizedBox(width: 8),
+                    Text(syncState.isSyncing ? 'Esitleniyor' : 'Simdi esitle'),
+                  ],
+                ),
+              ),
+              Button(
+                onPressed: () => _editSyncEndpoint(syncState),
+                child: const Text('Adres'),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Text(
+            'Mobilde masaustu ile veri esitlemek icin burada gorunen adresi telefondaki Ayar > Cihaz senkronu alanina girmeniz yeterli.',
+            style: FluentTheme.of(context).typography.caption,
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildTrainingDataCard(
     BuildContext context,
     TrainingDataIndexSnapshot snapshot,
@@ -7404,6 +8049,7 @@ class _ProfileWorkspaceState extends ConsumerState<_ProfileWorkspace> {
   Widget build(BuildContext context) {
     final profile = widget.profile;
     final trainingDataIndex = ref.watch(trainingDataIndexSnapshotProvider);
+    final syncState = ref.watch(deviceSyncControllerProvider);
     if (profile == null) {
       return const _PanelCard(
         child: Center(
@@ -7566,11 +8212,15 @@ class _ProfileWorkspaceState extends ConsumerState<_ProfileWorkspace> {
                 ),
               );
 
+              final syncCard = _buildDeviceSyncCard(context, syncState);
+
               if (constraints.maxWidth < 900) {
                 return ListView(
                   physics: const ClampingScrollPhysics(),
                   children: <Widget>[
                     SizedBox(height: 430, child: accountCard),
+                    const SizedBox(height: 12),
+                    SizedBox(height: 300, child: syncCard),
                     const SizedBox(height: 12),
                     SizedBox(height: 180, child: noteCard),
                   ],
@@ -7581,7 +8231,16 @@ class _ProfileWorkspaceState extends ConsumerState<_ProfileWorkspace> {
                 children: <Widget>[
                   Expanded(flex: 5, child: accountCard),
                   const SizedBox(width: 12),
-                  Expanded(flex: 3, child: noteCard),
+                  Expanded(
+                    flex: 3,
+                    child: Column(
+                      children: <Widget>[
+                        Expanded(flex: 4, child: syncCard),
+                        const SizedBox(height: 12),
+                        Expanded(flex: 5, child: noteCard),
+                      ],
+                    ),
+                  ),
                 ],
               );
             },

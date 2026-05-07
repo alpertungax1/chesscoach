@@ -1,10 +1,11 @@
-import 'dart:math' as math;
+﻿import 'dart:math' as math;
 import 'dart:convert';
 
 import 'package:drift/drift.dart';
 import 'package:drift_flutter/drift_flutter.dart';
 
 import 'package:chesscoach/domain/models/analysis_models.dart';
+import 'package:chesscoach/util/text_encoding_utils.dart';
 
 class AppDatabase {
   AppDatabase() : _executor = driftDatabase(name: 'chesscoach');
@@ -1191,29 +1192,34 @@ class AppDatabase {
       throw StateError('Oyun kaydetmek icin once bir profile giris yapin.');
     }
 
+    final normalizedGame = _normalizeStoredGame(game);
+
     final existing = await _executor.runSelect(
       'SELECT id FROM games WHERE profile_id = ? AND pgn = ? LIMIT 1',
-      <Object?>[activeProfileId, game.pgn],
+      <Object?>[activeProfileId, normalizedGame.pgn],
     );
     if (existing.isNotEmpty) {
-      final gameId = existing.first['id'] as int;
-      await _executor.runUpdate(
-        '''
-        UPDATE games
-        SET profile_id = ?, title = ?, headers_json = ?, result = ?, opening_json = ?
-        WHERE id = ?
-        ''',
-        <Object?>[
-          activeProfileId,
-          game.title,
-          jsonEncode(game.headers),
-          game.result,
-          game.opening == null ? null : jsonEncode(game.opening!.toJson()),
-          gameId,
-        ],
+      return _updateExistingGame(
+        profileId: activeProfileId,
+        gameId: existing.first['id'] as int,
+        game: normalizedGame,
       );
-      await _replaceMoves(gameId: gameId, moves: game.moves);
-      return gameId;
+    }
+
+    final incomingFingerprint = _gameFingerprint(normalizedGame);
+    final profileRows = await _executor.runSelect(
+      'SELECT * FROM games WHERE profile_id = ?',
+      <Object?>[activeProfileId],
+    );
+    for (final row in profileRows) {
+      final existingGame = _mapGameRow(row);
+      if (_gameFingerprint(existingGame) == incomingFingerprint) {
+        return _updateExistingGame(
+          profileId: activeProfileId,
+          gameId: row['id'] as int,
+          game: normalizedGame,
+        );
+      }
     }
 
     final gameId = await _executor.runInsert(
@@ -1231,17 +1237,129 @@ class AppDatabase {
       ''',
       <Object?>[
         activeProfileId,
-        game.title,
-        game.pgn,
-        jsonEncode(game.headers),
-        game.result,
-        game.opening == null ? null : jsonEncode(game.opening!.toJson()),
-        game.summary == null ? null : jsonEncode(game.summary!.toJson()),
+        normalizedGame.title,
+        normalizedGame.pgn,
+        jsonEncode(normalizedGame.headers),
+        normalizedGame.result,
+        normalizedGame.opening == null
+            ? null
+            : jsonEncode(normalizedGame.opening!.toJson()),
+        normalizedGame.summary == null
+            ? null
+            : jsonEncode(normalizedGame.summary!.toJson()),
       ],
     );
 
-    await _replaceMoves(gameId: gameId, moves: game.moves);
+    await _replaceMoves(gameId: gameId, moves: normalizedGame.moves);
     return gameId;
+  }
+
+  Future<int> removeDuplicateGames() async {
+    await init();
+    final activeProfileId = await _currentProfileId();
+    if (activeProfileId == null) {
+      throw StateError('Ayni oyunlari temizlemek icin once profile giris yapin.');
+    }
+
+    final rows = await _executor.runSelect(
+      'SELECT * FROM games WHERE profile_id = ? ORDER BY id ASC',
+      <Object?>[activeProfileId],
+    );
+    final games = rows.map(_mapGameRow).toList(growable: false);
+    final grouped = <String, List<StoredGame>>{};
+    for (final game in games) {
+      grouped.putIfAbsent(_gameFingerprint(game), () => <StoredGame>[]).add(game);
+    }
+
+    var removedCount = 0;
+    for (final group in grouped.values) {
+      if (group.length < 2) {
+        continue;
+      }
+      final keep = _preferredDuplicateGame(group);
+      for (final duplicate in group) {
+        if (duplicate.id == keep.id) {
+          continue;
+        }
+        await _executor.runDelete(
+          'DELETE FROM games WHERE id = ? AND profile_id = ?',
+          <Object?>[duplicate.id, activeProfileId],
+        );
+        removedCount++;
+      }
+    }
+
+    return removedCount;
+  }
+
+  Future<int> repairGameTextEncoding() async {
+    await init();
+    final activeProfileId = await _currentProfileId();
+    if (activeProfileId == null) {
+      throw StateError(
+          'Karakter duzeltmesi icin once profile giris yapin.');
+    }
+
+    final rows = await _executor.runSelect(
+      'SELECT * FROM games WHERE profile_id = ? ORDER BY id ASC',
+      <Object?>[activeProfileId],
+    );
+
+    var repairedCount = 0;
+    for (final row in rows) {
+      final rawTitle = row['title'] as String;
+      final rawPgn = row['pgn'] as String;
+      final rawHeaders = Map<String, String>.from(
+        jsonDecode(row['headers_json'] as String) as Map,
+      );
+      final rawResult = row['result'] as String?;
+
+      final fixedPgn = repairChessText(rawPgn);
+      final mergedHeaders = <String, String>{
+        ...rawHeaders,
+        ..._extractPgnHeaders(fixedPgn),
+      };
+      final fixedHeaders = repairChessHeaders(mergedHeaders);
+      final fixedTitle = _resolvedGameTitle(
+        fallbackTitle: repairChessText(rawTitle),
+        headers: fixedHeaders,
+      );
+      final fixedResult = repairChessText(
+        fixedHeaders['Result'] ?? rawResult ?? '',
+      ).trim();
+      final normalizedResult = fixedResult.isEmpty ? null : fixedResult;
+
+      final changed = looksCorruptedChessText(rawTitle) ||
+          looksCorruptedChessText(rawPgn) ||
+          rawHeaders.values.any(looksCorruptedChessText) ||
+          (rawResult != null && looksCorruptedChessText(rawResult)) ||
+          fixedTitle != rawTitle ||
+          fixedPgn != rawPgn ||
+          normalizedResult != rawResult ||
+          !_mapsEqual(rawHeaders, fixedHeaders);
+      if (!changed) {
+        continue;
+      }
+
+      await _executor.runUpdate(
+        '''
+        UPDATE games
+        SET title = ?, pgn = ?, headers_json = ?, result = ?
+        WHERE id = ? AND profile_id = ?
+        ''',
+        <Object?>[
+          fixedTitle,
+          fixedPgn,
+          jsonEncode(fixedHeaders),
+          normalizedResult,
+          row['id'] as int,
+          activeProfileId,
+        ],
+      );
+      repairedCount++;
+    }
+
+    return repairedCount;
   }
 
   Future<void> saveAnalysisBundle({
@@ -1698,16 +1816,147 @@ class AppDatabase {
     }
   }
 
+  Future<int> _updateExistingGame({
+    required int profileId,
+    required int gameId,
+    required StoredGame game,
+  }) async {
+    final normalizedGame = _normalizeStoredGame(game);
+    await _executor.runUpdate(
+      '''
+      UPDATE games
+      SET profile_id = ?, title = ?, pgn = ?, headers_json = ?, result = ?, opening_json = ?
+      WHERE id = ?
+      ''',
+      <Object?>[
+        profileId,
+        normalizedGame.title,
+        normalizedGame.pgn,
+        jsonEncode(normalizedGame.headers),
+        normalizedGame.result,
+        normalizedGame.opening == null
+            ? null
+            : jsonEncode(normalizedGame.opening!.toJson()),
+        gameId,
+      ],
+    );
+    await _replaceMoves(gameId: gameId, moves: normalizedGame.moves);
+    return gameId;
+  }
+
+  StoredGame _normalizeStoredGame(StoredGame game) {
+    final normalizedHeaders = repairChessHeaders(game.headers);
+    return game.copyWith(
+      title: _resolvedGameTitle(
+        fallbackTitle: repairChessText(game.title),
+        headers: normalizedHeaders,
+      ),
+      pgn: repairChessText(game.pgn),
+      headers: normalizedHeaders,
+      result: game.result == null ? null : repairChessText(game.result!),
+    );
+  }
+
+  String _resolvedGameTitle({
+    required String fallbackTitle,
+    required Map<String, String> headers,
+  }) {
+    final white = repairChessText(headers['White'] ?? '').trim();
+    final black = repairChessText(headers['Black'] ?? '').trim();
+    if (white.isNotEmpty && black.isNotEmpty) {
+      return '$white - $black';
+    }
+    return fallbackTitle;
+  }
+
+  Map<String, String> _extractPgnHeaders(String pgn) {
+    final headerPattern = RegExp(
+      r'^\[([^\s]+)\s+"([^"]*)"\]$',
+      multiLine: true,
+    );
+    final headers = <String, String>{};
+    for (final match in headerPattern.allMatches(pgn)) {
+      final key = match.group(1);
+      if (key == null || key.trim().isEmpty) {
+        continue;
+      }
+      headers[key] = match.group(2) ?? '';
+    }
+    return headers;
+  }
+
+  StoredGame _preferredDuplicateGame(List<StoredGame> games) {
+    final sorted = [...games]..sort((left, right) {
+      final leftAnalyzed = left.summary != null ? 1 : 0;
+      final rightAnalyzed = right.summary != null ? 1 : 0;
+      if (leftAnalyzed != rightAnalyzed) {
+        return rightAnalyzed.compareTo(leftAnalyzed);
+      }
+      final leftCreated =
+          left.createdAt?.millisecondsSinceEpoch ?? left.id ?? 0;
+      final rightCreated =
+          right.createdAt?.millisecondsSinceEpoch ?? right.id ?? 0;
+      return leftCreated.compareTo(rightCreated);
+    });
+    return sorted.first;
+  }
+
+  String _gameFingerprint(StoredGame game) {
+    String normalize(String? value) {
+      final collapsed = (value ?? '')
+          .trim()
+          .toLowerCase()
+          .replaceAll(RegExp(r'\s+'), ' ');
+      return collapsed;
+    }
+
+    final moveKey = game.moves.map((move) => move.uci.trim().toLowerCase()).join(' ');
+    return [
+      normalize(game.whitePlayer),
+      normalize(game.blackPlayer),
+      normalize(game.headers['Date']),
+      normalize(game.headers['Round']),
+      normalize(game.headers['Event']),
+      normalize(game.headers['Site']),
+      normalize(game.result),
+      normalize(game.initialFen),
+      moveKey,
+    ].join('|');
+  }
+
+  bool _mapsEqual(Map<String, String> left, Map<String, String> right) {
+    if (left.length != right.length) {
+      return false;
+    }
+    for (final entry in left.entries) {
+      if (right[entry.key] != entry.value) {
+        return false;
+      }
+    }
+    return true;
+  }
+
   StoredGame _mapGameRow(Map<String, Object?> row) {
+    final normalizedPgn = repairChessText(row['pgn'] as String);
+    final normalizedHeaders = repairChessHeaders(
+      <String, String>{
+        ...Map<String, String>.from(
+          jsonDecode(row['headers_json'] as String) as Map,
+        ),
+        ..._extractPgnHeaders(normalizedPgn),
+      },
+    );
     return StoredGame(
       id: row['id'] as int?,
-      title: row['title'] as String,
-      pgn: row['pgn'] as String,
-      moves: const <ParsedMove>[],
-      headers: Map<String, String>.from(
-        jsonDecode(row['headers_json'] as String) as Map,
+      title: _resolvedGameTitle(
+        fallbackTitle: repairChessText(row['title'] as String),
+        headers: normalizedHeaders,
       ),
-      result: row['result'] as String?,
+      pgn: normalizedPgn,
+      moves: const <ParsedMove>[],
+      headers: normalizedHeaders,
+      result:
+          row['result'] == null ? null : repairChessText(row['result'] as String),
       opening: row['opening_json'] == null
           ? null
           : OpeningMatch.fromJson(
@@ -2060,3 +2309,10 @@ class _DbUser implements QueryExecutorUser {
     OpeningDetails details,
   ) async {}
 }
+
+
+
+
+
+
+

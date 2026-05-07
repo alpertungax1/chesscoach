@@ -270,9 +270,9 @@ class _AnalysisPageState extends ConsumerState<AnalysisPage> {
     final selectedAnnotation = state.currentPly > 0
         ? _annotationForPly(state.annotations, state.currentPly)
         : null;
+    final isVariantEditing = state.manualLine.isNotEmpty;
     final canSaveManualGame = game != null &&
-        game.id == null &&
-        (game.moves.isNotEmpty || state.manualLine.isNotEmpty);
+        (isVariantEditing || (game.id == null && game.moves.isNotEmpty));
 
     return ScaffoldPage(
       header: PageHeader(
@@ -312,8 +312,10 @@ class _AnalysisPageState extends ConsumerState<AnalysisPage> {
               },
             ),
             CommandBarButton(
-              icon: const Icon(FluentIcons.save),
-              label: const Text('Oyunu kaydet'),
+              icon: Icon(
+                isVariantEditing ? FluentIcons.branch_merge : FluentIcons.save,
+              ),
+              label: Text(isVariantEditing ? 'Varyanti kaydet' : 'Oyunu kaydet'),
               onPressed: !canSaveManualGame
                   ? null
                   : () async {
@@ -396,6 +398,15 @@ class _AnalysisPageState extends ConsumerState<AnalysisPage> {
                 state: state,
                 onSelectGame: controller.selectBatchGame,
               ),
+            ],
+            if (isVariantEditing) ...[
+              InfoBar(
+                title: const Text(
+                  'Varyant modu acik. Secili konumdan yeni hamlelerle alternatif cizgi oynuyorsunuz.',
+                ),
+                severity: InfoBarSeverity.info,
+              ),
+              const SizedBox(height: 12),
             ],
             Expanded(
               child: state.error != null
@@ -2768,6 +2779,15 @@ class _AnalysisBoard extends StatelessWidget {
     final squareSize = boardSize / 8;
     final pieceSize = squareSize * 0.94;
     final pieces = _parseBoardPieces(fen);
+    void submitMove(_BoardPiece piece, int file, int rank) {
+      if (onMove == null) {
+        return;
+      }
+      final fromSquare =
+          '${String.fromCharCode(97 + piece.file)}${8 - piece.rank}';
+      final toSquare = '${String.fromCharCode(97 + file)}${8 - rank}';
+      onMove!(NormalMove.fromUci('$fromSquare$toSquare'));
+    }
 
     return SizedBox(
       width: size,
@@ -2800,13 +2820,7 @@ class _AnalysisBoard extends StatelessWidget {
                       child: DragTarget<_BoardPiece>(
                         onWillAcceptWithDetails: (details) => onMove != null,
                         onAcceptWithDetails: (details) {
-                          if (onMove != null) {
-                            final fromSquare =
-                                '${String.fromCharCode(97 + details.data.file)}${8 - details.data.rank}';
-                            final toSquare =
-                                '${String.fromCharCode(97 + file)}${8 - rank}';
-                            onMove!(NormalMove.fromUci('$fromSquare$toSquare'));
-                          }
+                          submitMove(details.data, file, rank);
                         },
                         builder: (context, candidateData, rejectedData) =>
                             ColoredBox(
@@ -2826,24 +2840,15 @@ class _AnalysisBoard extends StatelessWidget {
                     ((flipped ? 7 - piece.rank : piece.rank) * squareSize),
                 width: squareSize,
                 height: squareSize,
-                child: Draggable<_BoardPiece>(
-                  data: piece,
-                  feedback: Transform.translate(
-                    offset: Offset(
-                      0,
-                      piece.kind.isPawn ? squareSize * 0.06 : 0,
-                    ),
-                    child: Image(
-                      image: piece.asset,
-                      width: pieceSize,
-                      height: pieceSize,
-                      fit: BoxFit.contain,
-                      filterQuality: FilterQuality.high,
-                    ),
-                  ),
-                  childWhenDragging: const SizedBox.shrink(),
-                  child: Center(
-                    child: Transform.translate(
+                child: DragTarget<_BoardPiece>(
+                  onWillAcceptWithDetails: (details) => onMove != null,
+                  onAcceptWithDetails: (details) {
+                    submitMove(details.data, piece.file, piece.rank);
+                  },
+                  builder: (context, candidateData, rejectedData) =>
+                      Draggable<_BoardPiece>(
+                    data: piece,
+                    feedback: Transform.translate(
                       offset: Offset(
                         0,
                         piece.kind.isPawn ? squareSize * 0.06 : 0,
@@ -2854,6 +2859,22 @@ class _AnalysisBoard extends StatelessWidget {
                         height: pieceSize,
                         fit: BoxFit.contain,
                         filterQuality: FilterQuality.high,
+                      ),
+                    ),
+                    childWhenDragging: const SizedBox.shrink(),
+                    child: Center(
+                      child: Transform.translate(
+                        offset: Offset(
+                          0,
+                          piece.kind.isPawn ? squareSize * 0.06 : 0,
+                        ),
+                        child: Image(
+                          image: piece.asset,
+                          width: pieceSize,
+                          height: pieceSize,
+                          fit: BoxFit.contain,
+                          filterQuality: FilterQuality.high,
+                        ),
                       ),
                     ),
                   ),

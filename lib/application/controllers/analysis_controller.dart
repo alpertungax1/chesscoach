@@ -25,6 +25,7 @@ import 'package:chesscoach/engine/chess_engine.dart';
 import 'package:chesscoach/engine/desktop_stockfish.dart';
 import 'package:chesscoach/ui/notation_utils.dart';
 import 'package:chesscoach/ui/platform/platform_utils.dart';
+import 'package:chesscoach/util/text_encoding_utils.dart';
 
 class AnalysisController extends StateNotifier<AnalysisState> {
   AnalysisController({
@@ -1131,17 +1132,26 @@ class AnalysisController extends StateNotifier<AnalysisState> {
   }
 
   void playManualMove(Move move) {
-    final fen = state.currentFen;
-    final position = Chess.fromSetup(Setup.parseFen(fen));
+    var rootPly = state.currentPly;
+    var fen = state.currentFen;
+    var truncatedLine = state.manualLine.sublist(0, state.currentManualPly);
+    Position position = Chess.fromSetup(Setup.parseFen(fen));
 
-    if (!position.isLegal(move)) return;
+    if (!position.isLegal(move)) {
+      final fallback = _manualFallbackContextForFinishedPosition(move);
+      if (fallback == null) {
+        return;
+      }
+      rootPly = fallback.rootPly;
+      fen = fallback.fen;
+      truncatedLine = fallback.path;
+      position = fallback.position;
+    }
 
     final (nextPosition, san) = position.makeSan(move);
 
-    final truncatedLine = state.manualLine.sublist(0, state.currentManualPly);
-
     final newMove = ParsedMove(
-      ply: state.currentPly + truncatedLine.length + 1,
+      ply: rootPly + truncatedLine.length + 1,
       san: san,
       uci: move.uci,
       fenBefore: fen,
@@ -1150,17 +1160,18 @@ class AnalysisController extends StateNotifier<AnalysisState> {
     );
 
     // Ağaca ekleme veya ağaçta bulma mantığı
-    final currentTree = state.moveTree[state.currentPly] ?? [];
+    final currentTree = state.moveTree[rootPly] ?? [];
     final updatedTree = _insertIntoTree(currentTree, truncatedLine, 0, newMove);
 
     final newManualLine = [...truncatedLine, newMove];
     final liveRunId = ++_liveAnalysisSequence;
     state = state.copyWith(
+      currentPly: rootPly,
       manualLine: newManualLine,
       currentManualPly: newManualLine.length,
       moveTree: {
         ...state.moveTree,
-        state.currentPly: updatedTree,
+        rootPly: updatedTree,
       },
       liveAnalysisRunId: liveRunId,
       isLiveAnalyzing: true,
@@ -1168,6 +1179,47 @@ class AnalysisController extends StateNotifier<AnalysisState> {
       liveAnalysisSource: null,
     );
     unawaited(_evaluateManualPosition(nextPosition.fen, runId: liveRunId));
+  }
+
+  _ManualMoveContext? _manualFallbackContextForFinishedPosition(Move move) {
+    final currentPosition = Chess.fromSetup(Setup.parseFen(state.currentFen));
+    final noLegalMoves = currentPosition.legalMoves.isEmpty;
+    if (!noLegalMoves) {
+      return null;
+    }
+
+    if (state.currentManualPly > 0 && state.manualLine.isNotEmpty) {
+      final previousMove = state.manualLine[state.currentManualPly - 1];
+      final previousFen = previousMove.fenBefore;
+      final previousPosition = Chess.fromSetup(Setup.parseFen(previousFen));
+      if (!previousPosition.isLegal(move)) {
+        return null;
+      }
+      return _ManualMoveContext(
+        rootPly: state.currentPly,
+        fen: previousFen,
+        path: state.manualLine.sublist(0, state.currentManualPly - 1),
+        position: previousPosition,
+      );
+    }
+
+    final game = state.game;
+    if (game == null || state.currentPly <= 0 || game.moves.isEmpty) {
+      return null;
+    }
+
+    final previousMove = game.moves[state.currentPly - 1];
+    final previousFen = previousMove.fenBefore;
+    final previousPosition = Chess.fromSetup(Setup.parseFen(previousFen));
+    if (!previousPosition.isLegal(move)) {
+      return null;
+    }
+    return _ManualMoveContext(
+      rootPly: state.currentPly - 1,
+      fen: previousFen,
+      path: const <ParsedMove>[],
+      position: previousPosition,
+    );
   }
 
   Future<void> _evaluateManualPosition(
@@ -1757,6 +1809,32 @@ class AnalysisController extends StateNotifier<AnalysisState> {
     return importedCount;
   }
 
+  Future<int> cleanupDuplicateGames() async {
+    final removedCount = await repository.removeDuplicateGames();
+    await onLibraryChanged();
+    state = state.copyWith(
+      importMessage: removedCount == 0
+          ? 'Ayni oyun bulunamadi.'
+          : '$removedCount tekrar oyun temizlendi.',
+      clearError: true,
+      clearImportDebugInfo: true,
+    );
+    return removedCount;
+  }
+
+  Future<int> repairGameTextEncoding() async {
+    final repairedCount = await repository.repairGameTextEncoding();
+    await onLibraryChanged();
+    state = state.copyWith(
+      importMessage: repairedCount == 0
+          ? 'Karakter sorunu bulunan oyun bulunamadi.'
+          : '$repairedCount oyun metni duzeltildi.',
+      clearError: true,
+      clearImportDebugInfo: true,
+    );
+    return repairedCount;
+  }
+
   bool _isActiveRun(int runId) => state.analysisRunId == runId;
 
   bool _isActiveLiveRun(int runId) => state.liveAnalysisRunId == runId;
@@ -1893,19 +1971,22 @@ class AnalysisController extends StateNotifier<AnalysisState> {
 
   Future<String> _readPgnText(String filePath) async {
     final bytes = await io.File(filePath).readAsBytes();
-    final utf8Text = utf8.decode(bytes, allowMalformed: true);
-    final replacementCount = '�'.allMatches(utf8Text).length;
-    if (replacementCount == 0) {
-      return utf8Text;
-    }
-
-    final latinText = latin1.decode(bytes);
-    final utf8Events =
-        RegExp(r'^\[Event\s+"', multiLine: true).allMatches(utf8Text).length;
-    final latinEvents =
-        RegExp(r'^\[Event\s+"', multiLine: true).allMatches(latinText).length;
-    return latinEvents > utf8Events ? latinText : utf8Text;
+    return decodeChessTextBytes(bytes);
   }
+}
+
+class _ManualMoveContext {
+  const _ManualMoveContext({
+    required this.rootPly,
+    required this.fen,
+    required this.path,
+    required this.position,
+  });
+
+  final int rootPly;
+  final String fen;
+  final List<ParsedMove> path;
+  final Position position;
 }
 
 class SmartCloudSyncResult {

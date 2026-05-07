@@ -64,7 +64,6 @@ class _MobileAuthGatePageState extends ConsumerState<MobileAuthGatePage> {
 
   Widget _buildLoginView(BuildContext context, {String? errorText}) {
     final controller = ref.read(authProvider.notifier);
-    final modeLabel = _registerMode ? 'Kayit' : 'Giris';
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
 
@@ -75,35 +74,23 @@ class _MobileAuthGatePageState extends ConsumerState<MobileAuthGatePage> {
         elevation: 0,
         titleSpacing: 12,
         title: const _AuthBrand(),
-        actions: <Widget>[
-          Padding(
-            padding: const EdgeInsets.only(right: 12),
-            child: Center(
-              child: _HeaderChip(
-                label: 'Hatirla',
-                value: _rememberMe ? 'Acik' : 'Kapali',
-                accent: _rememberMe,
-              ),
-            ),
-          ),
-        ],
       ),
       body: Center(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 460),
             child: Container(
-              padding: const EdgeInsets.all(14),
+              padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
                 color: scheme.surfaceContainerHigh,
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(14),
                 border: Border.all(color: scheme.outlineVariant),
                 boxShadow: <BoxShadow>[
                   BoxShadow(
-                    color: scheme.shadow.withValues(alpha: 0.10),
-                    blurRadius: 10,
-                    offset: Offset(0, 4),
+                    color: scheme.shadow.withValues(alpha: 0.06),
+                    blurRadius: 8,
+                    offset: const Offset(0, 2),
                   ),
                 ],
               ),
@@ -122,30 +109,10 @@ class _MobileAuthGatePageState extends ConsumerState<MobileAuthGatePage> {
                     'Kimlik bilgileri kaydedildikten sonra masa, analiz ve arsiv ekranlari bu profile baglanir.',
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: scheme.onSurfaceVariant,
-                      height: 1.4,
+                      height: 1.35,
                     ),
                   ),
-                  const SizedBox(height: 12),
-                  Wrap(
-                    spacing: 6,
-                    runSpacing: 6,
-                    children: <Widget>[
-                      _HeaderChip(
-                        label: 'Auth',
-                        value: modeLabel,
-                        accent: true,
-                      ),
-                      const _HeaderChip(
-                        label: 'Ana sayfa',
-                        value: 'Masa',
-                      ),
-                      const _HeaderChip(
-                        label: 'Google',
-                        value: 'Hazir',
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 10),
                   if (_registerMode) ...<Widget>[
                     _ShellTextField(
                       controller: _displayNameController,
@@ -172,6 +139,15 @@ class _MobileAuthGatePageState extends ConsumerState<MobileAuthGatePage> {
                     title: Text(
                       'Beni hatirla',
                       style: TextStyle(color: scheme.onSurface),
+                    ),
+                    subtitle: Text(
+                      _rememberMe
+                          ? 'Profil bu cihazda acilis icin hazir tutulur.'
+                          : 'Her acilista giris istenir.',
+                      style: TextStyle(
+                        color: scheme.onSurfaceVariant,
+                        fontSize: 12,
+                      ),
                     ),
                     onChanged: (value) => setState(() => _rememberMe = value),
                   ),
@@ -326,56 +302,6 @@ class _AuthBrand extends StatelessWidget {
           ],
         ),
       ],
-    );
-  }
-}
-
-class _HeaderChip extends StatelessWidget {
-  const _HeaderChip({
-    required this.label,
-    required this.value,
-    this.accent = false,
-  });
-
-  final String label;
-  final String value;
-  final bool accent;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-      decoration: BoxDecoration(
-        color:
-            accent ? scheme.primaryContainer : scheme.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(
-          color: accent ? scheme.primary : scheme.outlineVariant,
-        ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: <Widget>[
-          Text(
-            label,
-            style: TextStyle(
-              color: scheme.onSurfaceVariant,
-              fontSize: 11,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-          const SizedBox(height: 2),
-          Text(
-            value,
-            style: TextStyle(
-              color: accent ? scheme.primary : scheme.onSurface,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-        ],
-      ),
     );
   }
 }

@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:archive/archive.dart';
 import 'package:flutter/services.dart';
+import 'package:chesscoach/util/text_encoding_utils.dart';
 
 class CbhImportService {
   const CbhImportService();
@@ -70,7 +71,7 @@ class CbhImportService {
 
     await _normalizePgn(outputFile);
 
-    final rawPgn = await outputFile.readAsString();
+    final rawPgn = decodeChessTextBytes(await outputFile.readAsBytes());
     if (rawPgn.trim().isEmpty) {
       throw const CbhImportException(
         'CBH dosyasi okundu ancak aktarilabilir oyun bulunamadi.',

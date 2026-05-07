@@ -27,6 +27,8 @@ enum _MobileShellSection { desk, batch, coach, games, puzzle, settings }
 enum _MobilePuzzleSource { personal, gm, online }
 
 enum _MobileGamesSource { local, lichess, chessCom }
+enum _MobileGameSearchField { all, white, black, opening, eco, tournament }
+enum _QuickDateFilter { last7Days, last30Days, thisMonth, clear }
 
 enum _MobileDashboardTab { progress, opening, plan, report, games }
 
@@ -120,13 +122,20 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
   _MobileBatchPreset _mobileBatchPreset = _MobileBatchPreset.balanced;
   bool _mobileOnlyUnanalyzed = false;
   bool _mobileProtectSystem = true;
-  bool _showImportDetails = false;
-  bool _showPuzzleDetails = false;
   bool _showTrainingDataDetails = false;
   bool _showSyncDetails = false;
   bool _showCoachDetails = false;
   bool _showBatchQueueDetails = false;
+  bool _showMobileGameFilters = false;
+  bool _showMobileGameBatchTools = false;
   bool _isRefreshingTrainingData = false;
+  final TextEditingController _mobileGamesSearchController =
+      TextEditingController();
+  final TextEditingController _mobileGamesFromDateController =
+      TextEditingController();
+  final TextEditingController _mobileGamesToDateController =
+      TextEditingController();
+  _MobileGameSearchField _mobileGameSearchField = _MobileGameSearchField.all;
   final Set<String> _mobileSelectedGameKeys = <String>{};
   int _mobileLocalGamesPageIndex = 0;
   int _mobileLichessGamesPageIndex = 0;
@@ -161,6 +170,14 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
       brandFgColor: Color(0xFFFFFFFF),
     ),
   ];
+
+  @override
+  void dispose() {
+    _mobileGamesSearchController.dispose();
+    _mobileGamesFromDateController.dispose();
+    _mobileGamesToDateController.dispose();
+    super.dispose();
+  }
 
   Future<_ManualGameStartRequest?> _showManualGameStartDialog(
     BuildContext context,
@@ -1285,7 +1302,7 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
       appBar: AppBar(
         backgroundColor: headerBackground,
         elevation: 0,
-        titleSpacing: 8,
+        titleSpacing: 12,
         title: _MobileShellBrand(displayName: currentProfile?.displayName),
         actions: <Widget>[
           IconButton(
@@ -1301,8 +1318,8 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
       bottomNavigationBar: NavigationBar(
         backgroundColor: scheme.surface,
         elevation: 0,
-        height: 66,
-        labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+        height: 62,
+        labelBehavior: NavigationDestinationLabelBehavior.onlyShowSelected,
         selectedIndex: _MobileShellSection.values.indexOf(_mobileSection),
         onDestinationSelected: (index) {
           setState(() {
@@ -1337,7 +1354,7 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
         ],
       ),
       body: Padding(
-        padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
+        padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
         child: ListView(
           padding: EdgeInsets.zero,
           children: <Widget>[
@@ -2511,6 +2528,15 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                     fontWeight: FontWeight.w700,
                   ),
                 ),
+                const SizedBox(height: 6),
+                Text(
+                  'Tek ekrandan oyun ekle, kaynagi sec ve arsivi ac.',
+                  style: TextStyle(
+                    color: scheme.onSurfaceVariant,
+                    fontSize: 12,
+                    height: 1.35,
+                  ),
+                ),
                 const SizedBox(height: 10),
                 Wrap(
                   spacing: 8,
@@ -2554,7 +2580,7 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                       },
                     ),
                     _MobileActionPill(
-                      label: 'Akilli senkron',
+                      label: 'Bulut senkron',
                       icon: Icons.sync_alt_rounded,
                       filled: true,
                       onTap: () async {
@@ -2565,7 +2591,7 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                       },
                     ),
                     _MobileActionPill(
-                      label: 'Hizli tekrar',
+                      label: 'Tekrar cek',
                       icon: Icons.history_toggle_off_rounded,
                       onTap: () async {
                         await _runSmartCloudSyncFromSaved(
@@ -2653,16 +2679,10 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                         ),
                         const SizedBox(height: 10),
                         _MobileInsightCard(
-                          title: 'Kutuphane hizi',
+                          title: 'Kutuphane ozeti',
                           body: games.isEmpty
-                              ? 'Kutuphane bos. Ilk oyunu ekledigimizde arsiv hizi burada gorunecek.'
-                              : 'Son oyun: ${games.first.localizedTitle}\nTempo: $analyzed/${games.length} analizli',
-                        ),
-                        const SizedBox(height: 10),
-                        _MobileInsightCard(
-                          title: 'Kaynak merkezi',
-                          body:
-                              'Yerel: ${games.length}\nLichess: $lichessCount\nChess.com: $chessComCount',
+                              ? 'Kutuphane bos. Ilk oyunu ekledigimizde son durum burada gorunecek.'
+                              : 'Son oyun: ${games.first.localizedTitle}\nYerel: ${games.length} • Lichess: $lichessCount • Chess.com: $chessComCount\nAnaliz durumu: $analyzed/${games.length}',
                         ),
                       ],
                     );
@@ -2672,51 +2692,6 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                     error.toString(),
                     style: TextStyle(color: scheme.error),
                   ),
-                ),
-                const SizedBox(height: 12),
-                Row(
-                  children: <Widget>[
-                    Text(
-                      'Kaynak detaylari',
-                      style: TextStyle(
-                        color: scheme.onSurface,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    const Spacer(),
-                    TextButton.icon(
-                      onPressed: () => setState(
-                        () => _showImportDetails = !_showImportDetails,
-                      ),
-                      icon: Icon(
-                        _showImportDetails
-                            ? Icons.expand_less_rounded
-                            : Icons.expand_more_rounded,
-                        size: 16,
-                      ),
-                      label: Text(
-                        _showImportDetails ? 'Gizle' : 'Goster',
-                      ),
-                    ),
-                  ],
-                ),
-                AnimatedCrossFade(
-                  duration: const Duration(milliseconds: 180),
-                  crossFadeState: _showImportDetails
-                      ? CrossFadeState.showFirst
-                      : CrossFadeState.showSecond,
-                  firstChild: Column(
-                    children: <Widget>[
-                      _buildMobileImportSourcesCard(
-                        context,
-                        controller: controller,
-                        recentLichessGames: recentLichessGames,
-                        recentChessComGames: recentChessComGames,
-                      ),
-                      const SizedBox(height: 12),
-                    ],
-                  ),
-                  secondChild: const SizedBox.shrink(),
                 ),
                 const SizedBox(height: 12),
                 Container(
@@ -2758,6 +2733,15 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                     ],
                   ),
                 ),
+                if (_mobileGamesSource != _MobileGamesSource.local) ...<Widget>[
+                  const SizedBox(height: 10),
+                  _buildMobileImportSourcesCard(
+                    context,
+                    controller: controller,
+                    recentLichessGames: recentLichessGames,
+                    recentChessComGames: recentChessComGames,
+                  ),
+                ],
               ],
             ),
           ),
@@ -2770,20 +2754,10 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
             chessComGames: recentChessComGames,
           ),
           const SizedBox(height: 12),
-          _MobilePanelCard(
-            child: _buildMobileDashboardPanel(
-              context,
-              progressSnapshot: progressSnapshot,
-              openingSnapshot: openingSnapshot,
-              weeklyPlan: weeklyPlan,
-              weeklyReport: weeklyReport,
-              puzzleFocusSnapshot: puzzleFocusSnapshot,
-              profileCoachSnapshot: profileCoachSnapshot,
-              gmPuzzleWorkspaceSnapshot: gmPuzzleWorkspaceSnapshot,
-              recentGames: recentGames,
-              selectedPeriod: selectedPeriod,
-              forcedTab: _MobileDashboardTab.games,
-            ),
+          _MobileInsightCard(
+            title: 'Hizli ipucu',
+            body:
+                'Kaynak seciminden sonra listedeki oyunu acip analiz veya varyant moduna gecebilirsiniz.',
           ),
         ];
       case _MobileShellSection.puzzle:
@@ -2850,31 +2824,6 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                   ),
                 ),
                 const SizedBox(height: 12),
-                Row(
-                  children: <Widget>[
-                    Text(
-                      'Puzzle detaylari',
-                      style: TextStyle(
-                        color: scheme.onSurface,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    const Spacer(),
-                    TextButton.icon(
-                      onPressed: () => setState(
-                        () => _showPuzzleDetails = !_showPuzzleDetails,
-                      ),
-                      icon: Icon(
-                        _showPuzzleDetails
-                            ? Icons.expand_less_rounded
-                            : Icons.expand_more_rounded,
-                        size: 16,
-                      ),
-                      label: Text(_showPuzzleDetails ? 'Gizle' : 'Goster'),
-                    ),
-                  ],
-                ),
-                if (_showPuzzleDetails) const SizedBox(height: 8),
                 if (_mobilePuzzleSource == _MobilePuzzleSource.personal)
                   puzzleFocusSnapshot.when(
                     data: (snapshot) {
@@ -2952,18 +2901,13 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                             body:
                                 'Kisisel puzzle odagi son analizlerden uretilir. Drill satiri dogrudan tekrar planina baglanir.',
                           ),
-                          if (_showPuzzleDetails) ...<Widget>[
-                            const SizedBox(height: 14),
-                            ...snapshot.items.take(2).map(
-                                  (item) => Padding(
-                                    padding: const EdgeInsets.only(bottom: 8),
-                                    child: _MobileInsightCard(
-                                      title:
-                                          '${item.title} • ${item.sampleMove}',
-                                      body: item.drill,
-                                    ),
-                                  ),
-                                ),
+                          if (snapshot.items.isNotEmpty) ...<Widget>[
+                            const SizedBox(height: 12),
+                            _MobileInsightCard(
+                              title:
+                                  '${snapshot.items.first.title} • ${snapshot.items.first.sampleMove}',
+                              body: snapshot.items.first.drill,
+                            ),
                           ],
                         ],
                       );
@@ -3029,19 +2973,12 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                             body:
                                 'Lichess GM havuzundan toplanan konumlar burada puzzle tekrarina doner.',
                           ),
-                          if (_showPuzzleDetails) ...<Widget>[
-                            const SizedBox(height: 12),
-                            ...snapshot.exercises.take(2).map(
-                                  (exercise) => Padding(
-                                    padding: const EdgeInsets.only(bottom: 8),
-                                    child: _MobileInsightCard(
-                                      title:
-                                          '${exercise.title} • ${exercise.expectedMove}',
-                                      body: exercise.prompt,
-                                    ),
-                                  ),
-                                ),
-                          ],
+                          const SizedBox(height: 12),
+                          _MobileInsightCard(
+                            title:
+                                '${snapshot.exercises.first.title} • ${snapshot.exercises.first.expectedMove}',
+                            body: snapshot.exercises.first.prompt,
+                          ),
                         ],
                       );
                     },
@@ -3070,15 +3007,13 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                         body:
                             'Lichess temalariyla canli puzzle cozebilir, yanlis hamlede yerel motor onerisi gorebilirsiniz.',
                       ),
-                      if (_showPuzzleDetails) ...<Widget>[
-                        const SizedBox(height: 8),
-                        _MobileInsightCard(
-                          title: 'Kullanim',
-                          tone: scheme.primary,
-                          body:
-                              'Seansi actiktan sonra Online sekmesini secerek Asamalar, Motifler, Matlar ve diger tema gruplarindan puzzle cekebilirsiniz.',
-                        ),
-                      ],
+                      const SizedBox(height: 8),
+                      _MobileInsightCard(
+                        title: 'Kullanim',
+                        tone: scheme.primary,
+                        body:
+                            'Seansi actiktan sonra Online sekmesinde tema grubunu secip yeni puzzle cekebilirsiniz.',
+                      ),
                     ],
                   ),
                 const SizedBox(height: 12),
@@ -3727,23 +3662,17 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
           ),
-          const SizedBox(height: 12),
-          _MobileMetricCard(
-            title: 'Masa ozeti',
+          const SizedBox(height: 10),
+          _MobileInsightCard(
+            title: 'Bugunluk odak',
             tone: scheme.secondary,
-            rows: <MapEntry<String, String>>[
-              MapEntry('Pencere', progress?.periodLabel ?? 'Tum zamanlar'),
-              MapEntry(
-                'Acilis odagi',
-                opening?.weakestOpening?.eco ?? '-',
-              ),
-              MapEntry(
-                'Sonraki adim',
-                progress?.recommendations.firstOrNull ??
-                    opening?.recommendations.firstOrNull ??
-                    'Bir model oyunu analiz et.',
-              ),
-            ],
+            body: [
+              'Pencere: ${progress?.periodLabel ?? 'Tum zamanlar'}',
+              'Acilis: ${opening?.weakestOpening?.eco ?? '-'}',
+              progress?.recommendations.firstOrNull ??
+                  opening?.recommendations.firstOrNull ??
+                  'Bir model oyunu analiz et.',
+            ].join('\n'),
           ),
           const SizedBox(height: 10),
           Wrap(
@@ -4204,7 +4133,7 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
             'Kartlardan birine dokunarak etkinligin canli tahtalarina gecis yapabilirsiniz.',
             style: TextStyle(
               color: scheme.onSurfaceVariant,
-              fontSize: 12,
+              fontSize: 11,
               height: 1.35,
             ),
           ),
@@ -4393,7 +4322,7 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
               }
 
               return Column(
-                children: visibleGames.take(6).map((game) {
+                children: visibleGames.take(4).map((game) {
                   final analyzed = game.summary != null;
                   return Padding(
                     key: ValueKey<String>(
@@ -4557,7 +4486,13 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     return gamesValue.when(
       data: (games) {
-        final filteredGames = _mobileGamesSource == _MobileGamesSource.local
+        final searchQuery =
+            _mobileGamesSearchController.text.trim().toLowerCase();
+        final fromDate =
+            _parseGameFilterDate(_mobileGamesFromDateController.text);
+        final toDate = _parseGameFilterDate(_mobileGamesToDateController.text);
+        final sourceFilteredGames =
+            _mobileGamesSource == _MobileGamesSource.local
             ? games.where((game) {
                 return switch (_recentFilter) {
                   _RecentFilter.all => true,
@@ -4566,6 +4501,170 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                 };
               }).toList()
             : games;
+        final filteredGames = sourceFilteredGames
+            .where(
+              (game) => _matchesGameSearch(
+                game,
+                query: searchQuery,
+                field: _mobileGameSearchField,
+                fromDate: fromDate,
+                toDate: toDate,
+              ),
+            )
+            .toList();
+
+        Widget buildSearchControls() {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              TextField(
+                controller: _mobileGamesSearchController,
+                onChanged: (_) => setState(() {
+                  _setPageIndexForMobileSource(_mobileGamesSource, 0);
+                }),
+                decoration: InputDecoration(
+                  hintText:
+                      'Oyuncu, acilis, ECO, sonuc veya turnuvaya gore ara',
+                  prefixIcon: const Icon(Icons.search_rounded),
+                  suffixIcon: searchQuery.isEmpty
+                      ? null
+                      : IconButton(
+                          tooltip: 'Temizle',
+                          onPressed: () => setState(() {
+                            _mobileGamesSearchController.clear();
+                            _setPageIndexForMobileSource(
+                              _mobileGamesSource,
+                              0,
+                            );
+                          }),
+                          icon: const Icon(Icons.close_rounded),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: <Widget>[
+                  _MobileDashboardTabButton(
+                    label: _showMobileGameFilters
+                        ? 'Filtreleri gizle'
+                        : 'Filtreleri goster',
+                    selected: _showMobileGameFilters,
+                    onTap: () => setState(
+                      () => _showMobileGameFilters = !_showMobileGameFilters,
+                    ),
+                  ),
+                  _MobileDashboardTabButton(
+                    label: _showMobileGameBatchTools
+                        ? 'Toplu islemleri gizle'
+                        : 'Toplu islemleri goster',
+                    selected: _showMobileGameBatchTools,
+                    onTap: () => setState(
+                      () => _showMobileGameBatchTools =
+                          !_showMobileGameBatchTools,
+                    ),
+                  ),
+                ],
+              ),
+              if (_showMobileGameFilters) ...<Widget>[
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: _MobileGameSearchField.values
+                      .map(
+                        (field) => _MobileDashboardTabButton(
+                          label: switch (field) {
+                            _MobileGameSearchField.all => 'Tum alanlar',
+                            _MobileGameSearchField.white => 'Beyaz',
+                            _MobileGameSearchField.black => 'Siyah',
+                            _MobileGameSearchField.opening => 'Acilis',
+                            _MobileGameSearchField.eco => 'ECO',
+                            _MobileGameSearchField.tournament => 'Turnuva',
+                          },
+                          selected: _mobileGameSearchField == field,
+                          onTap: () => setState(() {
+                            _mobileGameSearchField = field;
+                            _setPageIndexForMobileSource(
+                              _mobileGamesSource,
+                              0,
+                            );
+                          }),
+                        ),
+                      )
+                      .toList(),
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  children: <Widget>[
+                    Expanded(
+                      child: TextField(
+                        controller: _mobileGamesFromDateController,
+                        onChanged: (_) => setState(() {
+                          _setPageIndexForMobileSource(_mobileGamesSource, 0);
+                        }),
+                        decoration: const InputDecoration(
+                          labelText: 'Tarih baslangic',
+                          hintText: 'GG.AA.YYYY',
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: TextField(
+                        controller: _mobileGamesToDateController,
+                        onChanged: (_) => setState(() {
+                          _setPageIndexForMobileSource(_mobileGamesSource, 0);
+                        }),
+                        decoration: const InputDecoration(
+                          labelText: 'Tarih bitis',
+                          hintText: 'GG.AA.YYYY',
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: <Widget>[
+                    _MobileDashboardTabButton(
+                      label: 'Son 7 gun',
+                      selected: false,
+                      onTap: () => setState(
+                        () => _applyQuickDateFilter(_QuickDateFilter.last7Days),
+                      ),
+                    ),
+                    _MobileDashboardTabButton(
+                      label: 'Son 30 gun',
+                      selected: false,
+                      onTap: () => setState(
+                        () =>
+                            _applyQuickDateFilter(_QuickDateFilter.last30Days),
+                      ),
+                    ),
+                    _MobileDashboardTabButton(
+                      label: 'Bu ay',
+                      selected: false,
+                      onTap: () => setState(
+                        () => _applyQuickDateFilter(_QuickDateFilter.thisMonth),
+                      ),
+                    ),
+                    _MobileDashboardTabButton(
+                      label: 'Temizle',
+                      selected: false,
+                      onTap: () => setState(
+                        () => _applyQuickDateFilter(_QuickDateFilter.clear),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ],
+          );
+        }
 
         if (filteredGames.isEmpty) {
           final ctaLabel = switch (_mobileGamesSource) {
@@ -4576,9 +4675,15 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
+              buildSearchControls(),
+              const SizedBox(height: 10),
               _MobileInsightCard(
                 title: 'Henuz oyun yok',
-                body: emptyLabel,
+                body: (searchQuery.isNotEmpty ||
+                        fromDate != null ||
+                        toDate != null)
+                    ? 'Arama sonucu bulunamadi. Farkli bir oyuncu, acilis veya tarih araligi deneyin.'
+                    : emptyLabel,
                 tone: sourceTone,
               ),
               const SizedBox(height: 10),
@@ -4660,6 +4765,8 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
+            buildSearchControls(),
+            const SizedBox(height: 8),
             Wrap(
               spacing: 8,
               runSpacing: 8,
@@ -4672,6 +4779,11 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                   label: 'Sayfa',
                   value: '${pageIndex + 1}/$totalPages',
                 ),
+                if (searchQuery.isNotEmpty || fromDate != null || toDate != null)
+                  _ShellStatusChip(
+                    label: 'Arama',
+                    value: '${filteredGames.length}',
+                  ),
                 if (selectedFilteredCount > 0)
                   _ShellStatusChip(
                     label: 'Secili',
@@ -4680,91 +4792,172 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
               ],
             ),
             const SizedBox(height: 8),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: <Widget>[
-                _MobileActionPill(
-                  label: selectedFilteredCount == filteredGames.length
-                      ? 'Tum secimi kaldir'
-                      : 'Tumunu sec',
-                  icon: Icons.select_all_rounded,
-                  onTap: () => setState(
-                    () => _selectAllMobileGames(
-                      filteredGames,
-                      selectedFilteredCount != filteredGames.length,
+            if (_showMobileGameBatchTools) ...<Widget>[
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: _MobileBatchPreset.values
+                    .map(
+                      (preset) => _MobileDashboardTabButton(
+                        label: '${preset.label} • d${preset.depth} • pv${preset.multiPv}',
+                        selected: _mobileBatchPreset == preset,
+                        onTap: () =>
+                            setState(() => _mobileBatchPreset = preset),
+                      ),
+                    )
+                    .toList(),
+              ),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: <Widget>[
+                  FilterChip(
+                    label: const Text('Sadece analizsizler'),
+                    selected: _mobileOnlyUnanalyzed,
+                    onSelected: (value) =>
+                        setState(() => _mobileOnlyUnanalyzed = value),
+                  ),
+                  FilterChip(
+                    label: const Text('Sistem korumasi'),
+                    selected: _mobileProtectSystem,
+                    onSelected: (value) =>
+                        setState(() => _mobileProtectSystem = value),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: <Widget>[
+                  _MobileActionPill(
+                    label: selectedFilteredCount == filteredGames.length
+                        ? 'Tum secimi kaldir'
+                        : 'Tumunu sec',
+                    icon: Icons.select_all_rounded,
+                    onTap: () => setState(
+                      () => _selectAllMobileGames(
+                        filteredGames,
+                        selectedFilteredCount != filteredGames.length,
+                      ),
                     ),
                   ),
-                ),
-                _MobileActionPill(
-                  label: selectedVisibleCount == visibleGames.length
-                      ? 'Sayfa secimini kaldir'
-                      : 'Sayfadakileri sec',
-                  icon: Icons.checklist_rounded,
-                  onTap: () => setState(
-                    () => _selectVisibleMobileGames(
-                      visibleGames,
-                      selectedVisibleCount != visibleGames.length,
+                  _MobileActionPill(
+                    label: selectedVisibleCount == visibleGames.length
+                        ? 'Sayfa secimini kaldir'
+                        : 'Sayfadakileri sec',
+                    icon: Icons.checklist_rounded,
+                    onTap: () => setState(
+                      () => _selectVisibleMobileGames(
+                        visibleGames,
+                        selectedVisibleCount != visibleGames.length,
+                      ),
                     ),
                   ),
-                ),
-                _MobileActionPill(
-                  label: 'Analizsizleri sec',
-                  icon: Icons.rule_folder_outlined,
-                  onTap: () => setState(
-                    () => _selectAllMobileGames(
-                      filteredGames
-                          .where((game) => game.summary == null)
-                          .toList(),
-                      true,
+                  _MobileActionPill(
+                    label: 'Analizsizleri sec',
+                    icon: Icons.rule_folder_outlined,
+                    onTap: () => setState(
+                      () => _selectAllMobileGames(
+                        filteredGames
+                            .where((game) => game.summary == null)
+                            .toList(),
+                        true,
+                      ),
                     ),
                   ),
-                ),
-                OutlinedButton.icon(
-                  onPressed: _mobileSelectedGameKeys.isEmpty
-                      ? null
-                      : () => setState(_mobileSelectedGameKeys.clear),
-                  icon: const Icon(Icons.deselect_rounded, size: 16),
-                  label: const Text('Secimi temizle'),
-                ),
-                FilledButton.icon(
-                  onPressed: selectedFilteredCount == 0
-                      ? null
-                      : () async {
-                          final selected = filteredGames
-                              .where(
-                                (game) => _mobileSelectedGameKeys.contains(
-                                  _mobileGameSelectionKey(game),
+                  OutlinedButton.icon(
+                    onPressed: _mobileSelectedGameKeys.isEmpty
+                        ? null
+                        : () => setState(_mobileSelectedGameKeys.clear),
+                    icon: const Icon(Icons.deselect_rounded, size: 16),
+                    label: const Text('Secimi temizle'),
+                  ),
+                  OutlinedButton.icon(
+                    onPressed: _mobileGamesSource != _MobileGamesSource.local
+                        ? null
+                        : () async {
+                            final removedCount =
+                                await controller.cleanupDuplicateGames();
+                            if (!context.mounted) {
+                              return;
+                            }
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text(
+                                  removedCount == 0
+                                      ? 'Ayni oyun bulunamadi.'
+                                      : '$removedCount tekrar oyun silindi.',
                                 ),
-                              )
-                              .toList(growable: false);
-                          if (selected.isEmpty) {
-                            return;
-                          }
-                          await controller.analyzeGames(
-                            selected,
-                            depth: _mobileBatchPreset.depth,
-                            multiPv: _mobileBatchPreset.multiPv,
-                            onlyUnanalyzed: _mobileOnlyUnanalyzed,
-                            protectSystem: _mobileProtectSystem,
-                          );
-                          if (!context.mounted) {
-                            return;
-                          }
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              content: Text(
-                                'Toplu analiz basladi: ${selected.length} oyun',
                               ),
-                            ),
-                          );
-                        },
-                  icon: const Icon(Icons.batch_prediction_rounded, size: 16),
-                  label: const Text('Toplu analiz'),
-                ),
-              ],
-            ),
-            const SizedBox(height: 10),
+                            );
+                          },
+                    icon:
+                        const Icon(Icons.cleaning_services_rounded, size: 16),
+                    label: const Text('Ayni oyunlari temizle'),
+                  ),
+                  OutlinedButton.icon(
+                    onPressed: _mobileGamesSource != _MobileGamesSource.local
+                        ? null
+                        : () async {
+                            final repairedCount =
+                                await controller.repairGameTextEncoding();
+                            if (!context.mounted) {
+                              return;
+                            }
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text(
+                                  repairedCount == 0
+                                      ? 'Karakter sorunu bulunan oyun bulunamadi.'
+                                      : '$repairedCount oyundaki metin duzeltildi.',
+                                ),
+                              ),
+                            );
+                          },
+                    icon: const Icon(Icons.text_fields_rounded, size: 16),
+                    label: const Text('Turkce karakterleri duzelt'),
+                  ),
+                  FilledButton.icon(
+                    onPressed: selectedFilteredCount == 0
+                        ? null
+                        : () async {
+                            final selected = filteredGames
+                                .where(
+                                  (game) => _mobileSelectedGameKeys.contains(
+                                    _mobileGameSelectionKey(game),
+                                  ),
+                                )
+                                .toList(growable: false);
+                            if (selected.isEmpty) {
+                              return;
+                            }
+                            await controller.analyzeGames(
+                              selected,
+                              depth: _mobileBatchPreset.depth,
+                              multiPv: _mobileBatchPreset.multiPv,
+                              onlyUnanalyzed: _mobileOnlyUnanalyzed,
+                              protectSystem: _mobileProtectSystem,
+                            );
+                            if (!context.mounted) {
+                              return;
+                            }
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text(
+                                  'Toplu analiz basladi: ${selected.length} oyun',
+                                ),
+                              ),
+                            );
+                          },
+                    icon: const Icon(Icons.batch_prediction_rounded, size: 16),
+                    label: const Text('Toplu analiz'),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+            ],
             ...visibleGames.map((game) {
               final analyzed = game.summary != null;
               final isSelected = _mobileSelectedGameKeys
@@ -5098,6 +5291,102 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
 
   String _mobileGameSelectionKey(StoredGame game) {
     return '${game.id ?? '-'}|${game.title}|${game.createdAt?.toIso8601String() ?? '-'}';
+  }
+
+  DateTime? _parseGameFilterDate(String value) {
+    final trimmed = value.trim();
+    if (trimmed.isEmpty) {
+      return null;
+    }
+    final normalized = trimmed.replaceAll('/', '.').replaceAll('-', '.');
+    final parts = normalized.split('.');
+    if (parts.length != 3) {
+      return null;
+    }
+    final first = int.tryParse(parts[0]);
+    final second = int.tryParse(parts[1]);
+    final third = int.tryParse(parts[2]);
+    if (first == null || second == null || third == null) {
+      return null;
+    }
+    if (parts[0].length == 4) {
+      return DateTime(first, second, third);
+    }
+    return DateTime(third, second, first);
+  }
+
+  bool _matchesGameSearch(
+    StoredGame game, {
+    required String query,
+    required _MobileGameSearchField field,
+    DateTime? fromDate,
+    DateTime? toDate,
+  }) {
+    final dateLabel = game.createdAt == null
+        ? ''
+        : '${game.createdAt!.day.toString().padLeft(2, '0')}.${game.createdAt!.month.toString().padLeft(2, '0')}.${game.createdAt!.year}';
+    if (fromDate != null && (game.createdAt == null || game.createdAt!.isBefore(DateTime(fromDate.year, fromDate.month, fromDate.day)))) {
+      return false;
+    }
+    if (toDate != null && (game.createdAt == null || game.createdAt!.isAfter(DateTime(toDate.year, toDate.month, toDate.day, 23, 59, 59)))) {
+      return false;
+    }
+    if (query.isEmpty) {
+      return true;
+    }
+    final haystack = switch (field) {
+      _MobileGameSearchField.all => <String>[
+          game.localizedTitle,
+          game.whitePlayer,
+          game.blackPlayer,
+          game.result ?? '',
+          game.headers['Event'] ?? '',
+          game.headers['Site'] ?? '',
+          game.opening?.localizedDisplayName ?? '',
+          game.opening?.eco ?? '',
+          game.isLichessGame ? 'lichess' : '',
+          game.isChessComGame ? 'chess.com chesscom' : '',
+          dateLabel,
+        ].join(' '),
+      _MobileGameSearchField.white => game.whitePlayer,
+      _MobileGameSearchField.black => game.blackPlayer,
+      _MobileGameSearchField.opening => game.opening?.localizedDisplayName ?? '',
+      _MobileGameSearchField.eco => game.opening?.eco ?? '',
+      _MobileGameSearchField.tournament => game.headers['Event'] ?? '',
+    }.toLowerCase();
+    return haystack.contains(query);
+  }
+
+  String _formatFilterDate(DateTime date) {
+    final day = date.day.toString().padLeft(2, '0');
+    final month = date.month.toString().padLeft(2, '0');
+    return '$day.$month.${date.year}';
+  }
+
+  void _applyQuickDateFilter(_QuickDateFilter filter) {
+    final now = DateTime.now();
+    switch (filter) {
+      case _QuickDateFilter.last7Days:
+        _mobileGamesFromDateController.text =
+            _formatFilterDate(now.subtract(const Duration(days: 7)));
+        _mobileGamesToDateController.text = _formatFilterDate(now);
+        break;
+      case _QuickDateFilter.last30Days:
+        _mobileGamesFromDateController.text =
+            _formatFilterDate(now.subtract(const Duration(days: 30)));
+        _mobileGamesToDateController.text = _formatFilterDate(now);
+        break;
+      case _QuickDateFilter.thisMonth:
+        _mobileGamesFromDateController.text =
+            _formatFilterDate(DateTime(now.year, now.month, 1));
+        _mobileGamesToDateController.text = _formatFilterDate(now);
+        break;
+      case _QuickDateFilter.clear:
+        _mobileGamesFromDateController.clear();
+        _mobileGamesToDateController.clear();
+        break;
+    }
+    _setPageIndexForMobileSource(_mobileGamesSource, 0);
   }
 
   void _toggleMobileGameSelection(StoredGame game, bool selected) {
@@ -5484,15 +5773,13 @@ class _MobileShellBrand extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return Row(
-      mainAxisSize: MainAxisSize.max,
       children: <Widget>[
         Container(
-          width: 34,
-          height: 34,
+          width: 32,
+          height: 32,
           decoration: BoxDecoration(
             color: scheme.primaryContainer,
             borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: scheme.outlineVariant),
           ),
           child: Icon(
             Icons.sports_esports_rounded,
@@ -5500,18 +5787,38 @@ class _MobileShellBrand extends StatelessWidget {
             size: 16,
           ),
         ),
-        const SizedBox(width: 8),
+        const SizedBox(width: 10),
         Expanded(
-          child: Text(
-            displayName == null ? 'ChessCoach' : 'ChessCoach  ${displayName!}',
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              color: scheme.onSurface,
-              fontWeight: FontWeight.w700,
-              fontSize: 15,
-              height: 1.0,
-            ),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Text(
+                'ChessCoach',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: scheme.onSurface,
+                  fontWeight: FontWeight.w800,
+                  fontSize: 15,
+                  height: 1.0,
+                ),
+              ),
+              if (displayName != null && displayName!.trim().isNotEmpty) ...[
+                const SizedBox(height: 2),
+                Text(
+                  displayName!,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: scheme.onSurfaceVariant,
+                    fontWeight: FontWeight.w600,
+                    fontSize: 11,
+                    height: 1.0,
+                  ),
+                ),
+              ],
+            ],
           ),
         ),
       ],
@@ -5545,25 +5852,20 @@ class _MobilePanelCard extends StatelessWidget {
             scheme.outlineVariant,
           );
     return Container(
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
         color: cardColor,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(14),
         border: Border.all(color: borderColor),
         boxShadow: <BoxShadow>[
           BoxShadow(
-            color: scheme.shadow.withValues(alpha: 0.08),
-            blurRadius: 10,
-            offset: const Offset(0, 3),
+            color: scheme.shadow.withValues(alpha: 0.05),
+            blurRadius: 8,
+            offset: const Offset(0, 2),
           ),
         ],
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          child,
-        ],
-      ),
+      child: child,
     );
   }
 }
@@ -5585,7 +5887,7 @@ class _MobileActionPill extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return Padding(
-      padding: const EdgeInsets.only(right: 8),
+      padding: const EdgeInsets.only(right: 6, bottom: 6),
       child: OutlinedButton(
         style: OutlinedButton.styleFrom(
           foregroundColor: filled ? scheme.onPrimary : scheme.onSurface,
@@ -5594,10 +5896,10 @@ class _MobileActionPill extends StatelessWidget {
           side: BorderSide(
             color: filled ? scheme.primary : scheme.outlineVariant,
           ),
-          minimumSize: const Size(44, 44),
-          tapTargetSize: MaterialTapTargetSize.padded,
-          visualDensity: VisualDensity.standard,
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          minimumSize: const Size(40, 38),
+          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          visualDensity: VisualDensity.compact,
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(8),
           ),
@@ -5611,7 +5913,7 @@ class _MobileActionPill extends StatelessWidget {
             Text(
               label,
               style: TextStyle(
-                fontSize: 11,
+                fontSize: 10,
                 height: 1.0,
                 fontWeight: filled ? FontWeight.w700 : FontWeight.w600,
               ),
@@ -5761,36 +6063,21 @@ class _MobileMetricCard extends StatelessWidget {
   const _MobileMetricCard({
     required this.title,
     required this.rows,
-    this.tone,
   });
 
   final String title;
   final List<MapEntry<String, String>> rows;
-  final Color? tone;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final cardColor = tone == null
-        ? scheme.surfaceContainerHighest
-        : Color.alphaBlend(
-            tone!.withValues(alpha: isDark ? 0.16 : 0.09),
-            scheme.surfaceContainerHighest,
-          );
-    final borderColor = tone == null
-        ? scheme.outlineVariant
-        : Color.alphaBlend(
-            tone!.withValues(alpha: isDark ? 0.22 : 0.12),
-            scheme.outlineVariant,
-          );
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
-        color: cardColor,
+        color: scheme.surfaceContainerHighest,
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: borderColor),
+        border: Border.all(color: scheme.outlineVariant),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -5849,7 +6136,7 @@ class _MobileInsightCard extends StatelessWidget {
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
         color: cardColor,
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(10),
         border: Border.all(color: borderColor),
       ),
       child: Column(
@@ -5860,17 +6147,17 @@ class _MobileInsightCard extends StatelessWidget {
             style: TextStyle(
               color: scheme.onSurface,
               fontWeight: FontWeight.w700,
-              fontSize: 12,
+              fontSize: 11,
               height: 1.1,
             ),
           ),
-          const SizedBox(height: 3),
+          const SizedBox(height: 4),
           Text(
             body,
             style: TextStyle(
               color: scheme.onSurfaceVariant,
-              fontSize: 11,
-              height: 1.28,
+              fontSize: 10.5,
+              height: 1.34,
             ),
           ),
         ],
