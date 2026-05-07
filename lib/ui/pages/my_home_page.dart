@@ -299,26 +299,95 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
 
   @override
   Widget build(BuildContext context) {
+    AsyncValue<T> watchAsyncIfNeeded<T>(
+      bool enabled,
+      ProviderListenable<AsyncValue<T>> provider,
+    ) {
+      return enabled ? ref.watch(provider) : AsyncLoading<T>();
+    }
+
     final controller = ref.read(analysisProvider.notifier);
     final analysisState = ref.watch(analysisProvider);
     final currentProfile = ref.watch(authProvider).valueOrNull;
-    final recentGames = ref.watch(recentGamesProvider);
-    final selectedPeriod = ref.watch(selectedProgressPeriodProvider);
-    final progressSnapshot = ref.watch(progressSnapshotProvider);
-    final openingSnapshot = ref.watch(openingProfileSnapshotProvider);
-    final weeklyPlan = ref.watch(weeklyTrainingPlanProvider);
-    final weeklyReport = ref.watch(weeklyReportSnapshotProvider);
-    final puzzleFocusSnapshot = ref.watch(puzzleFocusSnapshotProvider);
-    final profileCoachSnapshot = ref.watch(profileCoachSnapshotProvider);
-    final gmPuzzleWorkspaceSnapshot =
-        ref.watch(gmPuzzleWorkspaceSnapshotProvider);
-    final recentLichessGames = ref.watch(recentLichessGamesProvider);
-    final recentChessComGames = ref.watch(recentChessComGamesProvider);
-    final trainingDataIndexSnapshot =
-        ref.watch(trainingDataIndexSnapshotProvider);
-    final syncState = ref.watch(deviceSyncControllerProvider);
     final themeMode = ref.watch(themeModeProvider);
-    final stockfishLocation = StockfishLocator.locate();
+    final needsRecentGames = switch (_mobileSection) {
+      _MobileShellSection.desk ||
+      _MobileShellSection.batch ||
+      _MobileShellSection.coach ||
+      _MobileShellSection.games => true,
+      _MobileShellSection.puzzle || _MobileShellSection.settings => false,
+    };
+    final needsProgressData = switch (_mobileSection) {
+      _MobileShellSection.desk || _MobileShellSection.coach => true,
+      _MobileShellSection.batch ||
+      _MobileShellSection.games ||
+      _MobileShellSection.puzzle ||
+      _MobileShellSection.settings => false,
+    };
+    final needsPuzzleData = switch (_mobileSection) {
+      _MobileShellSection.coach || _MobileShellSection.puzzle => true,
+      _MobileShellSection.desk ||
+      _MobileShellSection.batch ||
+      _MobileShellSection.games ||
+      _MobileShellSection.settings => false,
+    };
+    final needsCloudGameSources = _mobileSection == _MobileShellSection.games;
+    final needsSettingsData = _mobileSection == _MobileShellSection.settings;
+
+    final recentGames = watchAsyncIfNeeded(needsRecentGames, recentGamesProvider);
+    final selectedPeriod = needsProgressData
+        ? ref.watch(selectedProgressPeriodProvider)
+        : ProgressPeriod.allTime;
+    final progressSnapshot = watchAsyncIfNeeded(
+      needsProgressData,
+      progressSnapshotProvider,
+    );
+    final openingSnapshot = watchAsyncIfNeeded(
+      needsProgressData,
+      openingProfileSnapshotProvider,
+    );
+    final weeklyPlan = watchAsyncIfNeeded(
+      needsPuzzleData || _mobileSection == _MobileShellSection.coach,
+      weeklyTrainingPlanProvider,
+    );
+    final weeklyReport = watchAsyncIfNeeded(
+      _mobileSection == _MobileShellSection.coach,
+      weeklyReportSnapshotProvider,
+    );
+    final puzzleFocusSnapshot = watchAsyncIfNeeded(
+      needsPuzzleData,
+      puzzleFocusSnapshotProvider,
+    );
+    final profileCoachSnapshot = watchAsyncIfNeeded(
+      _mobileSection == _MobileShellSection.coach,
+      profileCoachSnapshotProvider,
+    );
+    final gmPuzzleWorkspaceSnapshot = watchAsyncIfNeeded(
+      needsPuzzleData,
+      gmPuzzleWorkspaceSnapshotProvider,
+    );
+    final recentLichessGames = watchAsyncIfNeeded(
+      needsCloudGameSources,
+      recentLichessGamesProvider,
+    );
+    final recentChessComGames = watchAsyncIfNeeded(
+      needsCloudGameSources,
+      recentChessComGamesProvider,
+    );
+    final trainingDataIndexSnapshot = watchAsyncIfNeeded(
+      needsSettingsData,
+      trainingDataIndexSnapshotProvider,
+    );
+    final syncState = needsSettingsData
+        ? ref.watch(deviceSyncControllerProvider)
+        : const DeviceSyncState();
+    final stockfishLocation = isMobilePlatform
+        ? const StockfishLocation(
+            expectedRelativePath: 'embedded-mobile-engine',
+            candidates: <String>[],
+            resolvedPath: 'embedded-mobile-engine',
+          )
+        : StockfishLocator.locate();
     final isEngineReady = isMobilePlatform || stockfishLocation.exists;
 
     if (isMobilePlatform) {
