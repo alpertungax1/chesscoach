@@ -506,6 +506,9 @@ class _MobilePuzzlePageState extends ConsumerState<MobilePuzzlePage> {
                                   size: boardSize,
                                   fen: boardFen,
                                   flipped: _boardFlipped,
+                                  onToggleOrientation: () => setState(
+                                    () => _boardFlipped = !_boardFlipped,
+                                  ),
                                   onMove: (move) =>
                                       _handleLichessMove(puzzle, move),
                                 ),
@@ -687,6 +690,9 @@ class _MobilePuzzlePageState extends ConsumerState<MobilePuzzlePage> {
                             size: boardSize,
                             fen: boardFen,
                             flipped: _boardFlipped,
+                            onToggleOrientation: () => setState(
+                              () => _boardFlipped = !_boardFlipped,
+                            ),
                             onMove: (move) => _handleMove(exercise, move),
                           ),
                         );

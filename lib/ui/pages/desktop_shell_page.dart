@@ -2765,6 +2765,8 @@ class _PuzzleWorkspaceState extends ConsumerState<_PuzzleWorkspace> {
                       fen: boardFen,
                       sourceFen: exercise.fen,
                       flipped: _boardFlipped,
+                      onToggleOrientation: () =>
+                          setState(() => _boardFlipped = !_boardFlipped),
                       selectedSquare: _selectedSquare,
                       targetSquares: _legalTargets,
                       moveFromSquare: moveSquares?.$1,
@@ -3808,6 +3810,9 @@ class _AnalysisWorkspaceState extends ConsumerState<_AnalysisWorkspace> {
                                 size: boardSize,
                                 fen: boardFen,
                                 flipped: flipped,
+                                onToggleOrientation: () => setState(
+                                  () => _boardFlipped = !_boardFlipped,
+                                ),
                               ),
                             ),
                           ),
@@ -5065,11 +5070,13 @@ class _WorkspaceBoardPreview extends StatelessWidget {
     required this.size,
     required this.fen,
     this.flipped = false,
+    this.onToggleOrientation,
   });
 
   final double size;
   final String fen;
   final bool flipped;
+  final VoidCallback? onToggleOrientation;
 
   @override
   Widget build(BuildContext context) {
@@ -5159,6 +5166,20 @@ class _WorkspaceBoardPreview extends StatelessWidget {
                         color: const Color(0xFFF7EEE0),
                         fontWeight: FontWeight.w700,
                       ),
+                ),
+              ),
+            if (onToggleOrientation != null)
+              Positioned(
+                top: 8,
+                right: 8,
+                child: Button(
+                  onPressed: onToggleOrientation,
+                  child: Icon(
+                    flipped
+                        ? FluentIcons.locale_language
+                        : FluentIcons.switch_widget,
+                    size: 14,
+                  ),
                 ),
               ),
           ],
@@ -5271,6 +5292,7 @@ class _PuzzleBoardPreview extends StatelessWidget {
     required this.fen,
     required this.sourceFen,
     this.flipped = false,
+    this.onToggleOrientation,
     required this.onSquareTap,
     this.onPieceDragStart,
     this.onPieceDrop,
@@ -5286,6 +5308,7 @@ class _PuzzleBoardPreview extends StatelessWidget {
   final String fen;
   final String sourceFen;
   final bool flipped;
+  final VoidCallback? onToggleOrientation;
   final void Function(String square) onSquareTap;
   final void Function(String square)? onPieceDragStart;
   final void Function(String fromSquare, String toSquare)? onPieceDrop;
@@ -5412,6 +5435,20 @@ class _PuzzleBoardPreview extends StatelessWidget {
                         color: const Color(0xFFF7EEE0),
                         fontWeight: FontWeight.w700,
                       ),
+                ),
+              ),
+            if (onToggleOrientation != null)
+              Positioned(
+                top: 8,
+                right: 8,
+                child: Button(
+                  onPressed: onToggleOrientation,
+                  child: Icon(
+                    flipped
+                        ? FluentIcons.locale_language
+                        : FluentIcons.switch_widget,
+                    size: 14,
+                  ),
                 ),
               ),
           ],

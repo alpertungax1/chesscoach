@@ -310,6 +310,9 @@ class _MobileBroadcastPageState extends ConsumerState<MobileBroadcastPage> {
                                       size: size,
                                       fen: fen,
                                       flipped: _flipped,
+                                      onToggleOrientation: () => setState(
+                                        () => _flipped = !_flipped,
+                                      ),
                                     ),
                                   );
                                 },

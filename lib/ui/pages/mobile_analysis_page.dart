@@ -731,6 +731,10 @@ class _MobileAnalysisPageState extends ConsumerState<MobileAnalysisPage> {
                                           fen: state.currentFen,
                                           flipped: _boardFlipped,
                                           onMove: controller.playManualMove,
+                                          onToggleOrientation: () => setState(
+                                            () => _boardFlipped =
+                                                !_boardFlipped,
+                                          ),
                                         ),
                                       ),
                                     ],
@@ -3150,12 +3154,14 @@ class MobileAnalysisBoard extends StatelessWidget {
     required this.fen,
     this.flipped = false,
     this.onMove,
+    this.onToggleOrientation,
   });
 
   final double size;
   final String fen;
   final bool flipped;
   final void Function(Move)? onMove;
+  final VoidCallback? onToggleOrientation;
 
   @override
   Widget build(BuildContext context) {
@@ -3287,6 +3293,32 @@ class MobileAnalysisBoard extends StatelessWidget {
                   style: const TextStyle(
                     color: Color(0xFFF7EEE0),
                     fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+            if (onToggleOrientation != null)
+              Positioned(
+                top: 8,
+                right: 8,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: const Color(0xCC1F1F1F),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: IconButton(
+                    tooltip: flipped ? 'Normal gorunum' : 'Tahtayi dondur',
+                    onPressed: onToggleOrientation,
+                    style: IconButton.styleFrom(
+                      foregroundColor: const Color(0xFFF7EEE0),
+                      padding: const EdgeInsets.all(8),
+                      visualDensity: VisualDensity.compact,
+                    ),
+                    icon: Icon(
+                      flipped
+                          ? Icons.screen_rotation_alt_rounded
+                          : Icons.sync_alt_rounded,
+                      size: 18,
+                    ),
                   ),
                 ),
               ),

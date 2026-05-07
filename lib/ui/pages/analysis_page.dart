@@ -473,6 +473,9 @@ class _AnalysisPageState extends ConsumerState<AnalysisPage> {
                             state: state,
                             controller: controller,
                             boardFlipped: _boardFlipped,
+                            onToggleBoardOrientation: () => setState(
+                              () => _boardFlipped = !_boardFlipped,
+                            ),
                             boardFen: boardFen,
                             selectedAnalysis: selectedAnalysis,
                             topMistakes: topMistakes,
@@ -586,6 +589,10 @@ class _AnalysisPageState extends ConsumerState<AnalysisPage> {
                                               fen: state.currentFen,
                                               flipped: _boardFlipped,
                                               onMove: controller.playManualMove,
+                                              onToggleOrientation: () =>
+                                                  setState(() =>
+                                                      _boardFlipped =
+                                                          !_boardFlipped),
                                             ),
                                           ),
                                           const SizedBox(height: 16),
@@ -1624,6 +1631,7 @@ class _AnalysisDesktopLayout extends StatelessWidget {
     required this.state,
     required this.controller,
     required this.boardFlipped,
+    required this.onToggleBoardOrientation,
     required this.boardFen,
     required this.selectedAnalysis,
     required this.topMistakes,
@@ -1647,6 +1655,7 @@ class _AnalysisDesktopLayout extends StatelessWidget {
   final AnalysisState state;
   final AnalysisController controller;
   final bool boardFlipped;
+  final VoidCallback onToggleBoardOrientation;
   final String boardFen;
   final PositionAnalysis? selectedAnalysis;
   final List<MoveAnnotation> topMistakes;
@@ -1984,6 +1993,7 @@ class _AnalysisDesktopLayout extends StatelessWidget {
                         fen: state.currentFen,
                         flipped: boardFlipped,
                         onMove: controller.playManualMove,
+                        onToggleOrientation: onToggleBoardOrientation,
                       ),
                     ),
                   ),
@@ -2765,12 +2775,14 @@ class _AnalysisBoard extends StatelessWidget {
     required this.fen,
     this.flipped = false,
     this.onMove,
+    this.onToggleOrientation,
   });
 
   final double size;
   final String fen;
   final bool flipped;
   final void Function(Move)? onMove;
+  final VoidCallback? onToggleOrientation;
 
   @override
   Widget build(BuildContext context) {
@@ -2902,6 +2914,20 @@ class _AnalysisBoard extends StatelessWidget {
                         color: const Color(0xFFF7EEE0),
                         fontWeight: FontWeight.w700,
                       ),
+                ),
+              ),
+            if (onToggleOrientation != null)
+              Positioned(
+                top: 8,
+                right: 8,
+                child: Button(
+                  onPressed: onToggleOrientation,
+                  child: Icon(
+                    flipped
+                        ? FluentIcons.locale_language
+                        : FluentIcons.switch_widget,
+                    size: 14,
+                  ),
                 ),
               ),
           ],
