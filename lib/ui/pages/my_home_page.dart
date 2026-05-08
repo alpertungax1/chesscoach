@@ -9,6 +9,7 @@ import 'package:fluent_ui/fluent_ui.dart' as fluent;
 import 'package:url_launcher/url_launcher.dart';
 
 import 'package:chesscoach/application/controllers/analysis_controller.dart';
+import 'package:chesscoach/application/controllers/cloud_backup_controller.dart';
 import 'package:chesscoach/application/controllers/device_sync_controller.dart';
 import 'package:chesscoach/application/providers.dart';
 import 'package:chesscoach/application/state/analysis_state.dart';
@@ -53,6 +54,8 @@ class _CloudImportRequest {
   final bool ratedOnly;
   final Set<String> timeClasses;
 }
+
+typedef _AnalysisControllerReader = AnalysisController Function();
 
 class _SmartCloudImportRequest {
   const _SmartCloudImportRequest({
@@ -306,8 +309,12 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
       return enabled ? ref.watch(provider) : AsyncLoading<T>();
     }
 
-    final controller = ref.read(analysisProvider.notifier);
-    final analysisState = ref.watch(analysisProvider);
+    AnalysisController readAnalysisController() =>
+        ref.read(analysisProvider.notifier);
+    final controller = isMobilePlatform ? null : ref.read(analysisProvider.notifier);
+    final analysisState = !isMobilePlatform
+        ? ref.watch(analysisProvider)
+        : const AnalysisState();
     final currentProfile = ref.watch(authProvider).valueOrNull;
     final themeMode = ref.watch(themeModeProvider);
     final needsRecentGames = switch (_mobileSection) {
@@ -374,13 +381,20 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
       needsCloudGameSources,
       recentChessComGamesProvider,
     );
-    final trainingDataIndexSnapshot = watchAsyncIfNeeded(
+    final AsyncValue<TrainingDataIndexSnapshot> trainingDataIndexSnapshot =
+        watchAsyncIfNeeded(
       needsSettingsData,
       trainingDataIndexSnapshotProvider,
     );
     final syncState = needsSettingsData
         ? ref.watch(deviceSyncControllerProvider)
         : const DeviceSyncState();
+    final cloudBackupState = needsSettingsData
+        ? ref.watch(cloudBackupControllerProvider)
+        : const CloudBackupState();
+    final mobileAnalysisState = _mobileSection == _MobileShellSection.batch
+        ? ref.watch(analysisProvider)
+        : const AnalysisState();
     final stockfishLocation = isMobilePlatform
         ? const StockfishLocation(
             expectedRelativePath: 'embedded-mobile-engine',
@@ -393,8 +407,8 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
     if (isMobilePlatform) {
       return _buildMobileShell(
         context,
-        controller: controller,
-        analysisState: analysisState,
+        controller: readAnalysisController,
+        analysisState: mobileAnalysisState,
         currentProfile: currentProfile,
         recentGames: recentGames,
         selectedPeriod: selectedPeriod,
@@ -409,6 +423,7 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
         recentChessComGames: recentChessComGames,
         trainingDataIndexSnapshot: trainingDataIndexSnapshot,
         syncState: syncState,
+        cloudBackupState: cloudBackupState,
         themeMode: themeMode,
         stockfishLocation: stockfishLocation,
         isEngineReady: isEngineReady,
@@ -522,7 +537,7 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                               icon: Icons.upload_file_rounded,
                               accent: Theme.of(context).colorScheme.primary,
                               onPressed: () async {
-                                await controller.pickAndImportPgn();
+                                await controller!.pickAndImportPgn();
                                 if (context.mounted &&
                                     ref.read(analysisProvider).game != null) {
                                   await Navigator.of(context).push(
@@ -545,7 +560,7 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                               onPressed: () async {
                                 await _runMobileMotorTest(
                                   context,
-                                  controller,
+                                  controller!,
                                   openAnalysisOnSuccess: true,
                                 );
                               },
@@ -558,7 +573,7 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                               icon: Icons.sports_esports_rounded,
                               accent: Theme.of(context).colorScheme.tertiary,
                               onPressed: () async {
-                                await controller.loadDemoGame();
+                                await controller!.loadDemoGame();
                                 if (context.mounted &&
                                     ref.read(analysisProvider).game != null) {
                                   await Navigator.of(context).push(
@@ -966,7 +981,7 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                                       const SizedBox(height: 8),
                                       FilledButton.icon(
                                         onPressed: isEngineReady
-                                            ? controller.analyzeCurrentGame
+                                            ? controller!.analyzeCurrentGame
                                             : null,
                                         icon: const Icon(
                                           Icons.psychology_alt_outlined,
@@ -1042,7 +1057,7 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                                             children: <Widget>[
                                               FilledButton.tonalIcon(
                                                 onPressed: () async {
-                                                  await controller
+                                                  await controller!
                                                       .loadDemoGame();
                                                   if (context.mounted &&
                                                       ref
@@ -1071,7 +1086,7 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                                               ),
                                               OutlinedButton.icon(
                                                 onPressed: () async {
-                                                  await controller
+                                                  await controller!
                                                       .pickAndImportPgn();
                                                   if (context.mounted &&
                                                       ref
@@ -1187,7 +1202,7 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                                       child: InkWell(
                                         borderRadius: BorderRadius.circular(20),
                                         onTap: () async {
-                                          await controller.loadGame(game);
+                                          await controller!.loadGame(game);
                                           if (context.mounted) {
                                             await Navigator.of(context).push(
                                               MaterialPageRoute<void>(
@@ -1339,7 +1354,7 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
 
   Widget _buildMobileShell(
     BuildContext context, {
-    required AnalysisController controller,
+    required _AnalysisControllerReader controller,
     required AnalysisState analysisState,
     required AppProfile? currentProfile,
     required AsyncValue<List<StoredGame>> recentGames,
@@ -1355,6 +1370,7 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
     required AsyncValue<List<StoredGame>> recentChessComGames,
     required AsyncValue<TrainingDataIndexSnapshot> trainingDataIndexSnapshot,
     required DeviceSyncState syncState,
+    required CloudBackupState cloudBackupState,
     required fluent.ThemeMode themeMode,
     required StockfishLocation stockfishLocation,
     required bool isEngineReady,
@@ -1453,6 +1469,7 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                       recentChessComGames: recentChessComGames,
                       trainingDataIndexSnapshot: trainingDataIndexSnapshot,
                       syncState: syncState,
+                      cloudBackupState: cloudBackupState,
                       themeMode: themeMode,
                       stockfishLocation: stockfishLocation,
                       isEngineReady: isEngineReady,
@@ -2367,7 +2384,7 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
 
   List<Widget> _buildMobileSectionContent(
     BuildContext context, {
-    required AnalysisController controller,
+    required _AnalysisControllerReader controller,
     required AnalysisState analysisState,
     required AsyncValue<List<StoredGame>> recentGames,
     required ProgressPeriod selectedPeriod,
@@ -2382,6 +2399,7 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
     required AsyncValue<List<StoredGame>> recentChessComGames,
     required AsyncValue<TrainingDataIndexSnapshot> trainingDataIndexSnapshot,
     required DeviceSyncState syncState,
+    required CloudBackupState cloudBackupState,
     required fluent.ThemeMode themeMode,
     required StockfishLocation stockfishLocation,
     required bool isEngineReady,
@@ -2620,7 +2638,7 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                         if (request == null) {
                           return;
                         }
-                        await controller.startManualGame(
+                        await controller().startManualGame(
                           whitePlayer: request.whitePlayer,
                           blackPlayer: request.blackPlayer,
                           initialFen: request.initialFen,
@@ -2639,7 +2657,7 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                       label: 'PGN ice aktar',
                       icon: Icons.upload_file_rounded,
                       onTap: () async {
-                        await controller.pickAndImportPgn();
+                        await controller().pickAndImportPgn();
                         if (!context.mounted) {
                           return;
                         }
@@ -2680,7 +2698,7 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                           context,
                           title: 'Lichess ice aktar',
                           hintText: 'Lichess kullanici adi',
-                          onImport: (request) => controller.importLichessGames(
+                          onImport: (request) => controller().importLichessGames(
                             username: request.username,
                             maxGames: request.maxGames,
                             fromDate: request.fromDate,
@@ -2703,7 +2721,7 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                           context,
                           title: 'Chess.com ice aktar',
                           hintText: 'Chess.com kullanici adi',
-                          onImport: (request) => controller.importChessComGames(
+                          onImport: (request) => controller().importChessComGames(
                             username: request.username,
                             maxGames: request.maxGames,
                             fromDate: request.fromDate,
@@ -3251,7 +3269,7 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                       label: 'Motor testi',
                       icon: Icons.memory_rounded,
                       onTap: () async =>
-                          _runMobileMotorTest(context, controller),
+                          _runMobileMotorTest(context, controller()),
                     ),
                     _MobileActionPill(
                       label: 'Ana sayfa',
@@ -3498,6 +3516,9 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                       'Son esitleme: ${syncState.lastSyncAt == null ? '-' : _formatTimestamp(syncState.lastSyncAt!)}',
                       if ((syncState.message ?? '').trim().isNotEmpty)
                         'Durum: ${syncState.message}',
+                      'Bulut yedegi: ${cloudBackupState.lastSyncedAt == null ? '-' : _formatTimestamp(cloudBackupState.lastSyncedAt!)}',
+                      if ((cloudBackupState.lastMessage ?? '').trim().isNotEmpty)
+                        'Bulut notu: ${cloudBackupState.lastMessage}',
                     ].join('\n'),
                   ),
                   const SizedBox(height: 12),
@@ -3619,6 +3640,52 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                         ),
                       ),
                     ),
+                    OutlinedButton.icon(
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: scheme.onSurface,
+                        backgroundColor: scheme.surfaceContainerHighest,
+                        side: BorderSide(color: scheme.outlineVariant),
+                        minimumSize: const Size(1, 36),
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        visualDensity: VisualDensity.compact,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 10,
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                      ),
+                      onPressed: cloudBackupState.isWorking
+                          ? null
+                          : () async {
+                              final message = await ref
+                                  .read(cloudBackupControllerProvider.notifier)
+                                  .backupNow();
+                              if (!context.mounted) {
+                                return;
+                              }
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(content: Text(message)),
+                              );
+                            },
+                      icon: cloudBackupState.isWorking
+                          ? const SizedBox(
+                              width: 14,
+                              height: 14,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Icon(Icons.cloud_upload_rounded, size: 16),
+                      label: Text(
+                        cloudBackupState.isWorking
+                            ? 'Yedekleniyor'
+                            : 'Buluta yedekle',
+                        style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
                   ],
                 ),
                 const SizedBox(height: 12),
@@ -3662,7 +3729,7 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
     required bool isEngineReady,
     required String headerTitle,
     required Color accent,
-    required AnalysisController controller,
+    required _AnalysisControllerReader controller,
     required StoredGame? activeGame,
   }) {
     final progress = progressSnapshot.valueOrNull;
@@ -3764,7 +3831,7 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                   ),
                   onPressed: () async {
                     if (activeGame == null) {
-                      await controller.loadDemoGame();
+                      await controller().loadDemoGame();
                     }
                     if (context.mounted &&
                         ref.read(analysisProvider).game != null) {
@@ -3792,7 +3859,7 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
 
   Widget _buildMobileBatchWorkspace(
     BuildContext context, {
-    required AnalysisController controller,
+    required _AnalysisControllerReader controller,
     required AnalysisState analysisState,
     required AsyncValue<List<StoredGame>> recentGames,
     required bool isEngineReady,
@@ -3994,11 +4061,11 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                             icon: Icons.play_circle_outline_rounded,
                             filled: true,
                             onTap: analysisState.isBatchAnalyzing
-                                ? () async => controller.stopActiveAnalysis()
+                                ? () async => controller().stopActiveAnalysis()
                                 : queue.isEmpty
                                     ? () {}
                                     : () async {
-                                        await controller.analyzeGames(
+                                        await controller().analyzeGames(
                                           queue,
                                           depth: _mobileBatchPreset.depth,
                                           multiPv: _mobileBatchPreset.multiPv,
@@ -4015,7 +4082,7 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                             icon: Icons.open_in_new_rounded,
                             onTap: () async {
                               if (activeGame == null) {
-                                await controller.loadDemoGame();
+                                await controller().loadDemoGame();
                               }
                               if (context.mounted &&
                                   ref.read(analysisProvider).game != null) {
@@ -4061,7 +4128,7 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                               padding: const EdgeInsets.only(bottom: 8),
                               child: GestureDetector(
                                 onTap: () async {
-                                  await controller.selectBatchGame(entry.key);
+                                  await controller().selectBatchGame(entry.key);
                                 },
                                 child: Container(
                                   padding: const EdgeInsets.symmetric(
@@ -4332,7 +4399,7 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
   Widget _buildMobileRecentGamesCard(
     BuildContext context, {
     required AsyncValue<List<StoredGame>> recentGames,
-    required AnalysisController controller,
+    required _AnalysisControllerReader controller,
     required Color accent,
   }) {
     final scheme = Theme.of(context).colorScheme;
@@ -4455,7 +4522,7 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                               backgroundColor: scheme.surfaceContainerHigh,
                             ),
                             onPressed: () async {
-                              await controller.loadGame(game);
+                              await controller().loadGame(game);
                               if (context.mounted) {
                                 await Navigator.of(context).push(
                                   MaterialPageRoute<void>(
@@ -4486,7 +4553,7 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
 
   Widget _buildMobileSourceGamesCard(
     BuildContext context, {
-    required AnalysisController controller,
+    required _AnalysisControllerReader controller,
     required Color accent,
     required AsyncValue<List<StoredGame>> localGames,
     required AsyncValue<List<StoredGame>> lichessGames,
@@ -4546,7 +4613,7 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
   Widget _buildMobileGamesList(
     BuildContext context, {
     required AsyncValue<List<StoredGame>> gamesValue,
-    required AnalysisController controller,
+    required _AnalysisControllerReader controller,
     required Color accent,
     required Color sourceTone,
     required String emptyLabel,
@@ -4768,7 +4835,7 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                     if (request == null) {
                       return;
                     }
-                    await controller.startManualGame(
+                    await controller().startManualGame(
                       whitePlayer: request.whitePlayer,
                       blackPlayer: request.blackPlayer,
                       initialFen: request.initialFen,
@@ -4793,7 +4860,7 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                         : 'Chess.com kullanici adi',
                     onImport: (request) =>
                         _mobileGamesSource == _MobileGamesSource.lichess
-                            ? controller.importLichessGames(
+                            ? controller().importLichessGames(
                                 username: request.username,
                                 maxGames: request.maxGames,
                                 fromDate: request.fromDate,
@@ -4801,7 +4868,7 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                                 ratedOnly: request.ratedOnly,
                                 timeClasses: request.timeClasses,
                               )
-                            : controller.importChessComGames(
+                            : controller().importChessComGames(
                                 username: request.username,
                                 maxGames: request.maxGames,
                                 fromDate: request.fromDate,
@@ -4948,7 +5015,7 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                         ? null
                         : () async {
                             final removedCount =
-                                await controller.cleanupDuplicateGames();
+                                await controller().cleanupDuplicateGames();
                             if (!context.mounted) {
                               return;
                             }
@@ -4971,7 +5038,7 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                         ? null
                         : () async {
                             final repairedCount =
-                                await controller.repairGameTextEncoding();
+                                await controller().repairGameTextEncoding();
                             if (!context.mounted) {
                               return;
                             }
@@ -5002,7 +5069,7 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                             if (selected.isEmpty) {
                               return;
                             }
-                            await controller.analyzeGames(
+                            await controller().analyzeGames(
                               selected,
                               depth: _mobileBatchPreset.depth,
                               multiPv: _mobileBatchPreset.multiPv,
@@ -5129,7 +5196,7 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                           ),
                         ),
                         onPressed: () async {
-                          await controller.loadGame(game);
+                          await controller().loadGame(game);
                           if (context.mounted) {
                             await Navigator.of(context).push(
                               MaterialPageRoute<void>(
@@ -5188,7 +5255,7 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
 
   Widget _buildMobileImportSourcesCard(
     BuildContext context, {
-    required AnalysisController controller,
+    required _AnalysisControllerReader controller,
     required AsyncValue<List<StoredGame>> recentLichessGames,
     required AsyncValue<List<StoredGame>> recentChessComGames,
   }) {
@@ -5268,7 +5335,7 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                     context,
                     title: 'Lichess ice aktar',
                     hintText: 'Lichess kullanici adi',
-                    onImport: (request) => controller.importLichessGames(
+                    onImport: (request) => controller().importLichessGames(
                       username: request.username,
                       maxGames: request.maxGames,
                       fromDate: request.fromDate,
@@ -5287,7 +5354,7 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                     context,
                     title: 'Chess.com ice aktar',
                     hintText: 'Chess.com kullanici adi',
-                    onImport: (request) => controller.importChessComGames(
+                    onImport: (request) => controller().importChessComGames(
                       username: request.username,
                       maxGames: request.maxGames,
                       fromDate: request.fromDate,
@@ -5303,7 +5370,7 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                   label: 'Son Lichess',
                   icon: Icons.open_in_new_rounded,
                   onTap: () async {
-                    await controller.loadGame(lastLichess);
+                    await controller().loadGame(lastLichess);
                     if (context.mounted) {
                       await Navigator.of(context).push(
                         MaterialPageRoute<void>(
@@ -5318,7 +5385,7 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                   label: 'Son Chess.com',
                   icon: Icons.open_in_new_rounded,
                   onTap: () async {
-                    await controller.loadGame(lastChessCom);
+                    await controller().loadGame(lastChessCom);
                     if (context.mounted) {
                       await Navigator.of(context).push(
                         MaterialPageRoute<void>(
@@ -5695,9 +5762,9 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
 
   Future<void> _showSmartCloudSyncDialog(
     BuildContext context, {
-    required AnalysisController controller,
+    required _AnalysisControllerReader controller,
   }) async {
-    final defaults = await controller.loadCloudImportPreferences();
+    final defaults = await controller().loadCloudImportPreferences();
     if (!context.mounted) {
       return;
     }
@@ -5786,7 +5853,7 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
         return;
       }
 
-      final result = await controller.runSmartCloudSync(
+      final result = await controller().runSmartCloudSync(
         lichessUsername: request.lichessUsername,
         chessComUsername: request.chessComUsername,
         lichessMaxGames: request.maxGames,
@@ -5810,10 +5877,10 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
 
   Future<void> _runSmartCloudSyncFromSaved(
     BuildContext context, {
-    required AnalysisController controller,
+    required _AnalysisControllerReader controller,
   }) async {
-    final defaults = await controller.loadCloudImportPreferences();
-    final result = await controller.runSmartCloudSyncWithSavedPreferences();
+    final defaults = await controller().loadCloudImportPreferences();
+    final result = await controller().runSmartCloudSyncWithSavedPreferences();
     if (!context.mounted) {
       return;
     }

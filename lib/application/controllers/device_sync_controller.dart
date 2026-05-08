@@ -122,15 +122,20 @@ class DeviceSyncController extends StateNotifier<DeviceSyncState> {
     }
   }
 
-  Future<void> syncAfterGoogleLogin() async {
+  Future<String?> syncAfterGoogleLogin() async {
     if (!isMobilePlatform) {
-      return;
+      return null;
     }
+    final hasSavedEndpoint = state.savedEndpoint?.trim().isNotEmpty == true;
     try {
       await syncNow();
+      return state.message ??
+          'Google girisi tamamlandi ve masaustu verileri bu cihaza esitlendi.';
     } catch (_) {
-      // Mobile login should remain successful even if the desktop host
-      // is unreachable; the user can retry from settings with a LAN IP.
+      if (hasSavedEndpoint) {
+        return 'Google girisi tamamlandi ancak kayitli masaustu adresine ulasilamadi. Ayar > Cihaz senkronu bolumunden adresi kontrol edip Simdi esitle ile tekrar deneyin.';
+      }
+      return 'Google girisi tamamlandi. Oyunlari geri getirmek icin Ayar > Cihaz senkronu bolumunde masaustu adresini girip Simdi esitle butonunu kullanin.';
     }
   }
 }

@@ -3,6 +3,7 @@ import 'package:fluent_ui/fluent_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:chesscoach/application/controllers/analysis_controller.dart';
+import 'package:chesscoach/application/controllers/cloud_backup_controller.dart';
 import 'package:chesscoach/application/state/analysis_state.dart';
 import 'package:chesscoach/application/controllers/device_sync_controller.dart';
 import 'package:chesscoach/data/database/app_database.dart';
@@ -20,6 +21,7 @@ import 'package:chesscoach/domain/services/lichess_broadcast_service.dart';
 import 'package:chesscoach/domain/services/lichess_puzzle_service.dart';
 import 'package:chesscoach/domain/services/learning_memory_service.dart';
 import 'package:chesscoach/domain/services/google_oauth_service.dart';
+import 'package:chesscoach/domain/services/google_drive_cloud_sync_service.dart';
 import 'package:chesscoach/domain/services/gm_puzzle_service.dart';
 import 'package:chesscoach/domain/services/hybrid_ai_analysis_service.dart';
 import 'package:chesscoach/domain/services/opening_service.dart';
@@ -68,7 +70,7 @@ final mobileEngineSettingsBootstrapProvider = FutureProvider<void>((ref) async {
   );
 });
 
-final authProvider =
+final StateNotifierProvider<AuthController, AsyncValue<AppProfile?>> authProvider =
     StateNotifierProvider<AuthController, AsyncValue<AppProfile?>>(
   (ref) {
     return AuthController(
@@ -153,6 +155,11 @@ final googleOAuthServiceProvider = Provider<GoogleOAuthService>((ref) {
   return GoogleOAuthService();
 });
 
+final googleDriveCloudSyncServiceProvider =
+    Provider<GoogleDriveCloudSyncService>((ref) {
+  return GoogleDriveCloudSyncService();
+});
+
 final deviceSyncServiceProvider = Provider<DeviceSyncService>((ref) {
   final service = DeviceSyncService();
   ref.onDispose(service.stopDesktopHost);
@@ -164,6 +171,34 @@ final deviceSyncControllerProvider =
   return DeviceSyncController(
     database: ref.watch(appDatabaseProvider),
     service: ref.watch(deviceSyncServiceProvider),
+    onDataChanged: () async {
+      ref.invalidate(recentGamesProvider);
+      ref.invalidate(recentLichessGamesProvider);
+      ref.invalidate(recentChessComGamesProvider);
+      ref.invalidate(progressSnapshotsProvider);
+      ref.invalidate(progressSnapshotProvider);
+      ref.invalidate(openingProfileSnapshotProvider);
+      ref.invalidate(weeklyTrainingPlanProvider);
+      ref.invalidate(puzzleFocusSnapshotProvider);
+      ref.invalidate(puzzleWorkspaceSnapshotProvider);
+      ref.invalidate(gmPuzzleWorkspaceSnapshotProvider);
+      ref.invalidate(weeklyReportSnapshotProvider);
+      ref.invalidate(profileCoachSnapshotProvider);
+      ref.invalidate(trainingDataIndexSnapshotProvider);
+      ref.invalidate(analysisProvider);
+      await ref.read(authProvider.notifier).refreshCurrentProfile();
+      ref.read(cloudBackupControllerProvider.notifier).backupNowSilently();
+    },
+  );
+});
+
+final StateNotifierProvider<CloudBackupController, CloudBackupState>
+    cloudBackupControllerProvider =
+    StateNotifierProvider<CloudBackupController, CloudBackupState>((ref) {
+  return CloudBackupController(
+    database: ref.watch(appDatabaseProvider),
+    oauthService: ref.watch(googleOAuthServiceProvider),
+    cloudSyncService: ref.watch(googleDriveCloudSyncServiceProvider),
     onDataChanged: () async {
       ref.invalidate(recentGamesProvider);
       ref.invalidate(recentLichessGamesProvider);
@@ -255,7 +290,7 @@ final hybridAiAnalysisServiceProvider =
   );
 });
 
-final analysisProvider =
+final StateNotifierProvider<AnalysisController, AnalysisState> analysisProvider =
     StateNotifierProvider<AnalysisController, AnalysisState>((ref) {
   final repository = ref.watch(analysisRepositoryProvider);
   repository.init();
@@ -283,6 +318,7 @@ final analysisProvider =
       ref.invalidate(profileCoachSnapshotProvider);
       ref.invalidate(puzzleWorkspaceSnapshotProvider);
       ref.invalidate(gmPuzzleWorkspaceSnapshotProvider);
+      ref.read(cloudBackupControllerProvider.notifier).backupNowSilently();
     },
   );
 });
@@ -425,7 +461,7 @@ final learnedPositionMemoryProvider =
   return repository.loadLearnedPositionMemory(fen);
 });
 
-final trainingDataIndexSnapshotProvider =
+final FutureProvider<TrainingDataIndexSnapshot> trainingDataIndexSnapshotProvider =
     FutureProvider<TrainingDataIndexSnapshot>((ref) async {
   final service = ref.watch(trainingDataIndexServiceProvider);
   final knowledgeService = ref.watch(trainingKnowledgeServiceProvider);

@@ -217,9 +217,27 @@ class _MobileAuthGatePageState extends ConsumerState<MobileAuthGatePage> {
                         await controller.loginWithGoogle(
                           rememberMe: _rememberMe,
                         );
-                        await ref
-                            .read(deviceSyncControllerProvider.notifier)
-                            .syncAfterGoogleLogin();
+                        final cloudResult = await ref
+                            .read(cloudBackupControllerProvider.notifier)
+                            .restoreAfterGoogleLogin();
+                        if (!context.mounted) {
+                          return;
+                        }
+                        String message = cloudResult.message;
+                        if (!cloudResult.restored && !cloudResult.backupFound) {
+                          final syncMessage = await ref
+                              .read(deviceSyncControllerProvider.notifier)
+                              .syncAfterGoogleLogin();
+                          message = syncMessage ?? cloudResult.message;
+                        }
+                        if (!context.mounted) {
+                          return;
+                        }
+                        if (message.trim().isNotEmpty) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(content: Text(message)),
+                          );
+                        }
                       },
                       child: const Text('Google hesabi ile giris'),
                     ),

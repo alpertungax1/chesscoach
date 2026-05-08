@@ -7761,11 +7761,13 @@ class _ProfileWorkspaceState extends ConsumerState<_ProfileWorkspace> {
 
   Widget _buildDeviceSyncCard(BuildContext context, DeviceSyncState syncState) {
     final hostStatus = syncState.hostStatus;
+    final cloudState = ref.watch(cloudBackupControllerProvider);
     final statusText = hostStatus.running ? 'Hazir' : 'Bekliyor';
     final lastSyncText = syncState.lastSyncAt == null
         ? '-'
         : _formatTimestamp(syncState.lastSyncAt!);
     final message = (syncState.message ?? '').trim();
+    final cloudMessage = (cloudState.lastMessage ?? '').trim();
 
     return _PanelCard(
       title: 'Cihaz senkronu',
@@ -7793,6 +7795,12 @@ class _ProfileWorkspaceState extends ConsumerState<_ProfileWorkspace> {
             label: 'Son esitleme',
             value: lastSyncText,
           ),
+          _SummaryLine(
+            label: 'Bulut yedegi',
+            value: cloudState.lastSyncedAt == null
+                ? '-'
+                : _formatTimestamp(cloudState.lastSyncedAt!),
+          ),
           if (hostStatus.error != null && hostStatus.error!.trim().isNotEmpty)
             _SummaryLine(
               label: 'Host notu',
@@ -7802,6 +7810,11 @@ class _ProfileWorkspaceState extends ConsumerState<_ProfileWorkspace> {
             _SummaryLine(
               label: 'Durum',
               value: message,
+            ),
+          if (cloudMessage.isNotEmpty)
+            _SummaryLine(
+              label: 'Bulut notu',
+              value: cloudMessage,
             ),
           const SizedBox(height: 16),
           Wrap(
@@ -7829,6 +7842,37 @@ class _ProfileWorkspaceState extends ConsumerState<_ProfileWorkspace> {
               Button(
                 onPressed: () => _editSyncEndpoint(syncState),
                 child: const Text('Adres'),
+              ),
+              Button(
+                onPressed: cloudState.isWorking
+                    ? null
+                    : () async {
+                        final message = await ref
+                            .read(cloudBackupControllerProvider.notifier)
+                            .backupNow();
+                        if (!context.mounted) {
+                          return;
+                        }
+                        await showDialog<void>(
+                          context: context,
+                          builder: (dialogContext) {
+                            return ContentDialog(
+                              title: const Text('Bulut yedegi'),
+                              content: Text(message),
+                              actions: <Widget>[
+                                FilledButton(
+                                  onPressed: () =>
+                                      Navigator.of(dialogContext).pop(),
+                                  child: const Text('Tamam'),
+                                ),
+                              ],
+                            );
+                          },
+                        );
+                      },
+                child: Text(
+                  cloudState.isWorking ? 'Yedekleniyor' : 'Buluta yedekle',
+                ),
               ),
             ],
           ),

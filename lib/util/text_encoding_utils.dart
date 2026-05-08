@@ -4,7 +4,11 @@
 bool looksCorruptedChessText(String value) {
   return value.contains('�') ||
       value.contains('ï¿½') ||
+      value.contains('ï') ||
+      value.contains('¿') ||
+      value.contains('½') ||
       value.contains('Ã') ||
+      value.contains('Â') ||
       value.contains('Ä') ||
       value.contains('Å') ||
       value.contains('Ð') ||
@@ -34,7 +38,21 @@ String decodeChessTextBytes(List<int> bytes) {
 }
 
 String repairChessText(String text) {
-  var value = _normalizeMojibakeSequences(text);
+  var value = text;
+
+  for (var pass = 0; pass < 3; pass++) {
+    final normalized = _normalizeMojibakeSequences(value);
+    final repairedUtf8 = _tryRepairUtf8Latin1(normalized);
+    final shouldUseRepaired = looksCorruptedChessText(normalized) &&
+            !looksCorruptedChessText(repairedUtf8) ||
+        _encodingScore(repairedUtf8) > _encodingScore(normalized);
+    final nextValue = shouldUseRepaired ? repairedUtf8 : normalized;
+    if (nextValue == value) {
+      value = nextValue;
+      break;
+    }
+    value = nextValue;
+  }
 
   // Repair common Windows-1254 bytes that were decoded as ISO-8859-1.
   value = value
@@ -45,32 +63,31 @@ String repairChessText(String text) {
       .replaceAll('\u00de', '\u015e')
       .replaceAll('\u00fe', '\u015f');
 
-  // Repair common UTF-8 mojibake when text was previously decoded as latin1.
-  // Some already-corrupted values can contain the replacement character,
-  // which latin1 cannot encode. In that case we keep the best safe value
-  // instead of crashing the whole library screen.
-  try {
-    final repairedUtf8 = utf8.decode(
-      latin1.encode(value),
-      allowMalformed: true,
-    );
-    if (_encodingScore(repairedUtf8) > _encodingScore(value)) {
-      value = repairedUtf8;
-    }
-  } on ArgumentError {
-    // Keep the current value when it cannot be represented as latin1.
-  }
-
   value = _repairReplacementCharacters(value);
   value = _normalizeTurkishLetters(value);
   return value;
 }
 
+String _tryRepairUtf8Latin1(String value) {
+  try {
+    return utf8.decode(
+      latin1.encode(value),
+      allowMalformed: true,
+    );
+  } on ArgumentError {
+    return value;
+  }
+}
 
 
 String _normalizeMojibakeSequences(String value) {
   return value
       .replaceAll('ï¿½', '�')
+      .replaceAll('\u00ef\u00bf\u00bd', '�')
+      .replaceAll('\u00ef', '�')
+      .replaceAll('\u00bf', '�')
+      .replaceAll('\u00bd', '�')
+      .replaceAll('Â', '')
       .replaceAll('Ã§', 'ç')
       .replaceAll('Ã‡', 'Ç')
       .replaceAll('Ã¶', 'ö')

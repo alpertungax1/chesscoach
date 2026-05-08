@@ -15,6 +15,8 @@ class GoogleOAuthService {
 
   static Future<void>? _mobileInitializeFuture;
   static String? _initializedServerClientId;
+  GoogleSignInAccount? _nativeAccount;
+  String? _browserAccessToken;
 
   Future<GoogleOAuthProfile> authenticate() async {
     if (isMobilePlatform) {
@@ -25,6 +27,8 @@ class GoogleOAuthService {
   }
 
   Future<void> signOut() async {
+    _nativeAccount = null;
+    _browserAccessToken = null;
     if (!isMobilePlatform) {
       return;
     }
@@ -50,6 +54,7 @@ class GoogleOAuthService {
 
     try {
       final account = await GoogleSignIn.instance.authenticate();
+      _nativeAccount = account;
       return GoogleOAuthProfile(
         email: account.email,
         displayName: account.displayName?.trim().isNotEmpty == true
@@ -123,7 +128,8 @@ class GoogleOAuthService {
         'client_id': clientId,
         'redirect_uri': redirectUri.toString(),
         'response_type': 'code',
-        'scope': 'openid email profile',
+        'scope':
+            'openid email profile https://www.googleapis.com/auth/drive.appdata',
         'access_type': 'offline',
         'prompt': 'select_account',
         'state': state,
@@ -153,6 +159,7 @@ class GoogleOAuthService {
         redirectUri: redirectUri,
         codeVerifier: verifier,
       );
+      _browserAccessToken = accessToken;
       return _fetchProfile(accessToken);
     } on SocketException {
       throw const GoogleOAuthException(
@@ -427,6 +434,34 @@ class GoogleOAuthService {
     } finally {
       client.close(force: true);
     }
+  }
+
+  Future<Map<String, String>?> authorizationHeadersForScopes(
+    List<String> scopes, {
+    bool promptIfNecessary = false,
+  }) async {
+    if (isMobilePlatform) {
+      final account = _nativeAccount ??
+          await GoogleSignIn.instance.attemptLightweightAuthentication(
+            reportAllExceptions: false,
+          );
+      if (account == null) {
+        return null;
+      }
+      _nativeAccount = account;
+      return account.authorizationClient.authorizationHeaders(
+        scopes,
+        promptIfNecessary: promptIfNecessary,
+      );
+    }
+
+    final accessToken = _browserAccessToken;
+    if (accessToken == null || accessToken.isEmpty) {
+      return null;
+    }
+    return <String, String>{
+      HttpHeaders.authorizationHeader: 'Bearer $accessToken',
+    };
   }
 
   String _createRandomToken({int length = 48}) {
