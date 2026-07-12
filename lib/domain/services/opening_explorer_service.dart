@@ -185,6 +185,7 @@ class OpeningExplorerService {
       depth: 60,
       lines: lines,
       bestMove: lines.first.principalVariation.first,
+      source: 'opening-explorer',
     );
   }
 

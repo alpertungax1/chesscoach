@@ -109,6 +109,7 @@ class PositionAnalysis {
     required this.depth,
     required this.lines,
     this.bestMove,
+    this.source,
   });
 
   final String fen;
@@ -116,12 +117,16 @@ class PositionAnalysis {
   final List<EngineLine> lines;
   final String? bestMove;
 
+  /// Origin of this analysis: engine, cloud, tablebase, opening-explorer, memory, …
+  final String? source;
+
   EngineLine? get primaryLine => lines.isEmpty ? null : lines.first;
 
   Map<String, dynamic> toJson() => <String, dynamic>{
         'fen': fen,
         'depth': depth,
         'bestMove': bestMove,
+        'source': source,
         'lines': lines.map((item) => item.toJson()).toList(),
       };
 
@@ -130,6 +135,7 @@ class PositionAnalysis {
         fen: json['fen'] as String,
         depth: json['depth'] as int,
         bestMove: json['bestMove'] as String?,
+        source: json['source'] as String?,
         lines: (json['lines'] as List<dynamic>)
             .map(
               (item) =>
@@ -137,6 +143,22 @@ class PositionAnalysis {
             )
             .toList(),
       );
+
+  PositionAnalysis copyWith({
+    String? fen,
+    int? depth,
+    List<EngineLine>? lines,
+    String? bestMove,
+    String? source,
+  }) {
+    return PositionAnalysis(
+      fen: fen ?? this.fen,
+      depth: depth ?? this.depth,
+      lines: lines ?? this.lines,
+      bestMove: bestMove ?? this.bestMove,
+      source: source ?? this.source,
+    );
+  }
 }
 
 class VariationNode {

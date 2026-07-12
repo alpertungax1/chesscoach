@@ -1,6 +1,7 @@
 import 'package:chesscoach/domain/models/analysis_models.dart';
 import 'package:chesscoach/domain/services/lichess_service.dart';
 import 'package:chesscoach/domain/services/pgn_service.dart';
+import 'package:chesscoach/util/chess_phase.dart';
 
 class GmPuzzleService {
   const GmPuzzleService();
@@ -116,7 +117,7 @@ class GmPuzzleService {
           .take(5)
           .map((entry) => entry.uci)
           .toList(growable: false);
-      final phase = _phaseForPly(move.ply);
+      final phase = _phaseForPly(move.ply, fen: move.fenBefore);
       candidates.add(
         _RankedPuzzleExercise(
           score: tacticalScore + (phase == GamePhase.middlegame ? 15 : 0),
@@ -161,15 +162,9 @@ class GmPuzzleService {
     return score;
   }
 
-  GamePhase _phaseForPly(int ply) {
-    final moveStep = ((ply + 1) ~/ 2);
-    if (moveStep <= 12) {
-      return GamePhase.opening;
-    }
-    if (moveStep <= 35) {
-      return GamePhase.middlegame;
-    }
-    return GamePhase.endgame;
+  GamePhase _phaseForPly(int ply, {String? fen}) {
+    // Prefer shared phase detector when FEN is available.
+    return ChessPhase.detect(fen: fen, ply: ply);
   }
 
   String _titleFor(ParsedMove move, GamePhase phase) {

@@ -1,7 +1,8 @@
 {
+  "server_client_id": "YOUR_WEB_CLIENT_ID.apps.googleusercontent.com",
   "installed": {
     "client_id": "YOUR_DESKTOP_APP_CLIENT_ID.apps.googleusercontent.com",
-    "client_secret": "YOUR_DESKTOP_APP_CLIENT_SECRET",
+    "client_secret": "",
     "auth_uri": "https://accounts.google.com/o/oauth2/v2/auth",
     "token_uri": "https://oauth2.googleapis.com/token"
   }

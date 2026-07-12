@@ -2,8 +2,32 @@
   {
     "eco": "C50",
     "name": "Italyan Oyunu",
-    "variation": "Sakin varyant",
+    "variation": "Giuoco Piano",
     "moves": ["e2e4", "e7e5", "g1f3", "b8c6", "f1c4", "f8c5"]
+  },
+  {
+    "eco": "C60",
+    "name": "Ispanyol Acilisi",
+    "variation": "Ruy Lopez",
+    "moves": ["e2e4", "e7e5", "g1f3", "b8c6", "f1b5"]
+  },
+  {
+    "eco": "C44",
+    "name": "Iskoç Acilisi",
+    "variation": "Scotch",
+    "moves": ["e2e4", "e7e5", "g1f3", "b8c6", "d2d4"]
+  },
+  {
+    "eco": "C41",
+    "name": "Philidor Savunmasi",
+    "variation": "Ana hat",
+    "moves": ["e2e4", "e7e5", "g1f3", "d7d6"]
+  },
+  {
+    "eco": "C42",
+    "name": "Rus Savunmasi",
+    "variation": "Petrov",
+    "moves": ["e2e4", "e7e5", "g1f3", "g8f6"]
   },
   {
     "eco": "B10",
@@ -12,10 +36,58 @@
     "moves": ["e2e4", "c7c6"]
   },
   {
+    "eco": "B12",
+    "name": "Caro-Kann Savunmasi",
+    "variation": "Advance",
+    "moves": ["e2e4", "c7c6", "d2d4", "d7d5", "e4e5"]
+  },
+  {
     "eco": "B20",
     "name": "Sicilya Savunmasi",
-    "variation": "Acik varyant",
+    "variation": "Temel",
     "moves": ["e2e4", "c7c5"]
+  },
+  {
+    "eco": "B90",
+    "name": "Sicilya Savunmasi",
+    "variation": "Najdorf",
+    "moves": ["e2e4", "c7c5", "g1f3", "d7d6", "d2d4", "c5d4", "f3d4", "g8f6", "b1c3", "a7a6"]
+  },
+  {
+    "eco": "B70",
+    "name": "Sicilya Savunmasi",
+    "variation": "Ejderha",
+    "moves": ["e2e4", "c7c5", "g1f3", "d7d6", "d2d4", "c5d4", "f3d4", "g8f6", "b1c3", "g7g6"]
+  },
+  {
+    "eco": "C00",
+    "name": "Fransiz Savunmasi",
+    "variation": "Temel",
+    "moves": ["e2e4", "e7e6"]
+  },
+  {
+    "eco": "C02",
+    "name": "Fransiz Savunmasi",
+    "variation": "Advance",
+    "moves": ["e2e4", "e7e6", "d2d4", "d7d5", "e4e5"]
+  },
+  {
+    "eco": "B01",
+    "name": "Iskandinav Savunmasi",
+    "variation": "Temel",
+    "moves": ["e2e4", "d7d5"]
+  },
+  {
+    "eco": "B07",
+    "name": "Pirc Savunmasi",
+    "variation": "Temel",
+    "moves": ["e2e4", "d7d6", "d2d4", "g8f6"]
+  },
+  {
+    "eco": "A40",
+    "name": "Modern Savunma",
+    "variation": "Temel",
+    "moves": ["e2e4", "g7g6"]
   },
   {
     "eco": "D02",
@@ -24,9 +96,87 @@
     "moves": ["d2d4", "d7d5", "c1f4"]
   },
   {
+    "eco": "D00",
+    "name": "Vezir piyonu oyunu",
+    "variation": "Jobava Londra",
+    "moves": ["d2d4", "d7d5", "b1c3", "g8f6", "c1f4"]
+  },
+  {
     "eco": "D06",
     "name": "Vezir Gambiti",
-    "variation": "Ana varyant",
+    "variation": "Temel",
     "moves": ["d2d4", "d7d5", "c2c4"]
+  },
+  {
+    "eco": "D35",
+    "name": "Vezir Gambiti",
+    "variation": "Exchange",
+    "moves": ["d2d4", "d7d5", "c2c4", "e7e6", "b1c3", "g8f6", "c4d5"]
+  },
+  {
+    "eco": "D20",
+    "name": "Kabul Edilen Vezir Gambiti",
+    "variation": "Temel",
+    "moves": ["d2d4", "d7d5", "c2c4", "d5c4"]
+  },
+  {
+    "eco": "E60",
+    "name": "Kral Hint Savunmasi",
+    "variation": "Temel",
+    "moves": ["d2d4", "g8f6", "c2c4", "g7g6"]
+  },
+  {
+    "eco": "E20",
+    "name": "Nimzo-Hint Savunmasi",
+    "variation": "Temel",
+    "moves": ["d2d4", "g8f6", "c2c4", "e7e6", "b1c3", "f8b4"]
+  },
+  {
+    "eco": "A45",
+    "name": "Trompowsky",
+    "variation": "Temel",
+    "moves": ["d2d4", "g8f6", "c1g5"]
+  },
+  {
+    "eco": "A10",
+    "name": "Ingiliz Acilisi",
+    "variation": "Temel",
+    "moves": ["c2c4"]
+  },
+  {
+    "eco": "A20",
+    "name": "Ingiliz Acilisi",
+    "variation": "e5 varyanti",
+    "moves": ["c2c4", "e7e5"]
+  },
+  {
+    "eco": "A04",
+    "name": "Reti Acilisi",
+    "variation": "Temel",
+    "moves": ["g1f3"]
+  },
+  {
+    "eco": "A00",
+    "name": "Bird Acilisi",
+    "variation": "Temel",
+    "moves": ["f2f4"]
+  },
+  {
+    "eco": "B00",
+    "name": "Nimzowitsch Savunmasi",
+    "variation": "Temel",
+    "moves": ["e2e4", "b8c6"]
+  },
+  {
+    "eco": "A80",
+    "name": "Hollandaca Savunma",
+    "variation": "Temel",
+    "moves": ["d2d4", "f7f5"]
+  },
+  {
+    "eco": "A40",
+    "name": "Englund Gambiti",
+    "variation": "Temel",
+    "moves": ["d2d4", "e7e5"]
   }
 ]

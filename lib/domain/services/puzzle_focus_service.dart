@@ -54,6 +54,7 @@ class PuzzleFocusService {
 
   String _inferTheme(MoveAnnotation annotation) {
     final note = annotation.note.toLowerCase();
+    final san = annotation.san.toLowerCase();
     if (note.contains('catal') || note.contains('fork')) {
       return 'Catal motifi';
     }
@@ -63,8 +64,16 @@ class PuzzleFocusService {
     if (note.contains('back rank') || note.contains('arka yatay')) {
       return 'Arka yatay zafiyeti';
     }
-    if (note.contains('sah') || note.contains('mate')) {
+    if (san.contains('#') ||
+        note.contains('mat') ||
+        (san.contains('+') && annotation.centipawnLoss >= 120)) {
       return 'Sah guvenligi';
+    }
+    if (san.contains('x') && annotation.centipawnLoss >= 120) {
+      return 'Malzeme/alma hesabi';
+    }
+    if (note.contains('motor tercihi') || note.contains('devam yolu')) {
+      return 'Aday hamle secimi';
     }
     return switch (annotation.phase) {
       GamePhase.opening => 'Acilista taktik farkindalik',

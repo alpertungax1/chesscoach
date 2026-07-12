@@ -85,12 +85,23 @@ class DeviceSyncController extends StateNotifier<DeviceSyncState> {
     );
   }
 
+  bool _hostBootstrapStarted = false;
+
+  /// Starts the desktop sync host once; avoids rebuild loops from state thrash.
   Future<void> ensureDesktopHost() async {
-    if (!isDesktopPlatform) {
+    if (!isDesktopPlatform || _hostBootstrapStarted) {
       return;
     }
+    _hostBootstrapStarted = true;
     final hostStatus = await service.ensureDesktopHost(database);
-    state = state.copyWith(hostStatus: hostStatus);
+    final previous = state.hostStatus;
+    final changed = previous.running != hostStatus.running ||
+        previous.port != hostStatus.port ||
+        previous.token != hostStatus.token ||
+        previous.error != hostStatus.error;
+    if (changed) {
+      state = state.copyWith(hostStatus: hostStatus);
+    }
   }
 
   Future<void> syncNow({String? endpoint}) async {

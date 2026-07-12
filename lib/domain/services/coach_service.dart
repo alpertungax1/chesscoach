@@ -1,6 +1,7 @@
 import 'package:collection/collection.dart';
 
 import 'package:chesscoach/domain/models/analysis_models.dart';
+import 'package:chesscoach/util/chess_phase.dart';
 
 abstract class CoachService {
   GameAnalysisSummary buildSummary({
@@ -23,10 +24,29 @@ class RuleBasedCoachService implements CoachService {
         groupBy<MoveAnnotation, GamePhase>(annotations, (item) => item.phase);
     final sorted = [...annotations]
       ..sort((a, b) => b.centipawnLoss.compareTo(a.centipawnLoss));
-    final topLosses = sorted.take(3).toList();
+    final topLosses = sorted
+        .where((item) => item.severity != AnnotationSeverity.good)
+        .take(3)
+        .toList();
     final blunderCount = annotations
         .where((item) => item.severity == AnnotationSeverity.blunder)
         .length;
+    final mistakeCount = annotations
+        .where((item) => item.severity == AnnotationSeverity.mistake)
+        .length;
+
+    final openingLosses = byPhase[GamePhase.opening]
+            ?.where((item) => item.severity != AnnotationSeverity.good)
+            .length ??
+        0;
+    final middlegameLosses = byPhase[GamePhase.middlegame]
+            ?.where((item) => item.severity != AnnotationSeverity.good)
+            .length ??
+        0;
+    final endgameLosses = byPhase[GamePhase.endgame]
+            ?.where((item) => item.severity != AnnotationSeverity.good)
+            .length ??
+        0;
 
     final insights = <CoachingInsight>[
       if (opening != null)
@@ -43,19 +63,40 @@ class RuleBasedCoachService implements CoachService {
               'Bu oyunda $blunderCount adet buyuk kirilim var. Hamle yapmadan once rakibin dogrudan tehdidini adlandirmak ciddi fayda saglayacak.',
           priority: 3,
         ),
-      if ((byPhase[GamePhase.opening]?.length ?? 0) > 0)
+      if (mistakeCount > 0 && blunderCount == 0)
+        CoachingInsight(
+          title: 'Orta seviye kayiplar',
+          body:
+              '$mistakeCount adet mistake tespit edildi. Aday hamle listesi ve 10 sn duraklama bu kayiplari azaltabilir.',
+          priority: 2,
+        ),
+      if (openingLosses > 0)
         CoachingInsight(
           title: 'Acilista ekonomi',
           body:
-              'Acilis evresindeki kayiplar tas gelisimi ve merkez gerilimi yonetiminde daha disiplinli olunmasi gerektigini gosteriyor.',
+              'Acilis evresinde $openingLosses hata var. Tas gelisimi, merkez ve sah guvenligi sirasini koru.',
           priority: 2,
         ),
-      if ((byPhase[GamePhase.middlegame]?.length ?? 0) > 0)
+      if (middlegameLosses > 0)
         CoachingInsight(
           title: 'Orta oyun plani',
           body:
-              'Orta oyunda degerlendirme dususleri plansizliktan geliyor olabilir. Taslarin en kotu tasini iyilestirmeyi birinci kontrol olarak kullan.',
+              'Orta oyunda $middlegameLosses kalite dususu var. En kotu tasini iyilestirmeyi ve rakip tehdidini birlestirerek plan kur.',
           priority: 2,
+        ),
+      if (endgameLosses > 0)
+        CoachingInsight(
+          title: 'Oyun sonu teknik',
+          body:
+              'Oyun sonunda $endgameLosses kayip var. Aktivite, piyon yapi ve sah aktivasyonu uzerine calis.',
+          priority: 2,
+        ),
+      if (topLosses.isNotEmpty)
+        CoachingInsight(
+          title: 'En pahali an',
+          body:
+              '${ChessPhase.moveStepFromPly(topLosses.first.ply)}. hamlede (${topLosses.first.san}) ${topLosses.first.centipawnLoss} cp kayip. Not: ${topLosses.first.note}',
+          priority: 3,
         ),
     ];
 
@@ -64,15 +105,20 @@ class RuleBasedCoachService implements CoachService {
       'Aday hamle secmeden once en az bir taktik tarama yap.',
       'Acilista ayni tasla ikinci kez oynamadan once bunun gerekcesini sorgula.',
       if (topLosses.isNotEmpty)
-        '${_moveStepFromPly(topLosses.first.ply)}. hamledeki kirilimi tekrar tahtada oyna.',
+        '${ChessPhase.moveStepFromPly(topLosses.first.ply)}. hamledeki kirilimi tekrar tahtada oyna.',
+      if (blunderCount >= 2)
+        'Buyuk hatalardan once 5 sn sah guvenligi kontrolu ekle.',
       'Avantajliyken zorunlu olmayan taktik karmasadan kac.',
     ];
 
     final trainingFocus = <String>[
-      'Gunde 15 dakika motif tabanli taktik',
-      'Bu oyunun en buyuk 3 degerlendirme dususunu yeniden oynama',
+      if (blunderCount > 0) 'Gunde 15 dakika motif tabanli taktik',
+      if (topLosses.isNotEmpty)
+        'Bu oyunun en buyuk ${topLosses.length} degerlendirme dususunu yeniden oynama',
       if (opening != null)
         '${opening.name} tipik planlari icin 20 dakika model oyun inceleme',
+      if (endgameLosses > middlegameLosses)
+        'Temel oyun sonu teknik (kale + piyon, karsi renkli fil)',
       'Sah guvenligi ve tas koordinasyonu uzerine not cikarma',
     ];
 
@@ -82,7 +128,7 @@ class RuleBasedCoachService implements CoachService {
 
     final summary = topLosses.isEmpty
         ? 'Buyuk kirilimdan cok kucuk dogruluk kayiplari one cikiyor.'
-        : 'En buyuk performans kaybi ${_moveStepFromPly(topLosses.first.ply)}. hamlede goruluyor. Oyun boyunca tekrar eden karar kalitesi dususleri var.';
+        : 'En buyuk performans kaybi ${ChessPhase.moveStepFromPly(topLosses.first.ply)}. hamlede (${topLosses.first.san}, ${topLosses.first.centipawnLoss} cp). Blunder: $blunderCount, mistake: $mistakeCount.';
 
     return GameAnalysisSummary(
       summary: summary,
@@ -93,5 +139,3 @@ class RuleBasedCoachService implements CoachService {
     );
   }
 }
-
-int _moveStepFromPly(int ply) => ((ply + 1) ~/ 2);

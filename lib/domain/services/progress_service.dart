@@ -1,4 +1,5 @@
 import 'package:chesscoach/domain/models/analysis_models.dart';
+import 'package:chesscoach/util/player_side_filter.dart';
 
 class ProgressService {
   const ProgressService();
@@ -6,6 +7,7 @@ class ProgressService {
   Map<ProgressPeriod, ProgressSnapshot?> buildSnapshots(
     List<StoredAnalysisBundle> bundles, {
     DateTime? now,
+    String? playerUsername,
   }) {
     final normalized = _normalizedBundles(bundles);
     final referenceTime = now ?? DateTime.now();
@@ -15,6 +17,7 @@ class ProgressService {
           normalized,
           period: period,
           now: referenceTime,
+          playerUsername: playerUsername,
         ),
     };
   }
@@ -23,6 +26,7 @@ class ProgressService {
     List<StoredAnalysisBundle> bundles, {
     required ProgressPeriod period,
     DateTime? now,
+    String? playerUsername,
   }) {
     final referenceTime = now ?? DateTime.now();
     final filteredBundles = _filterBundlesForPeriod(
@@ -34,8 +38,15 @@ class ProgressService {
       return null;
     }
 
-    final annotations =
-        filteredBundles.expand((bundle) => bundle.annotations).toList();
+    final annotations = filteredBundles
+        .expand(
+          (bundle) => PlayerSideFilter.filterAnnotations(
+            game: bundle.game,
+            annotations: bundle.annotations,
+            playerUsername: playerUsername,
+          ),
+        )
+        .toList();
     final totalMoves = annotations.length;
     if (totalMoves == 0) {
       return null;
@@ -57,14 +68,24 @@ class ProgressService {
         .toSet()
         .length;
 
-    final phaseAverages = <GamePhase, double>{
-      for (final phase in GamePhase.values)
-        phase: _averageCplForPhase(annotations, phase),
-    };
+    final phaseAverages = <GamePhase, double>{};
+    for (final phase in GamePhase.values) {
+      final average = _averageCplForPhase(annotations, phase);
+      if (average != null) {
+        phaseAverages[phase] = average;
+      }
+    }
+    if (phaseAverages.isEmpty) {
+      return null;
+    }
+
     final sortedPhases = phaseAverages.entries.toList()
       ..sort((a, b) => a.value.compareTo(b.value));
 
-    final trendMetrics = _computeTrendMetrics(filteredBundles);
+    final trendMetrics = _computeTrendMetrics(
+      filteredBundles,
+      playerUsername: playerUsername,
+    );
     final recommendations = _buildRecommendations(
       weakestPhase: sortedPhases.last.key,
       distinctOpenings: distinctOpenings,
@@ -95,7 +116,10 @@ class ProgressService {
         weakestPhase: sortedPhases.last.key,
       ),
       recommendations: recommendations,
-      trendPoints: _buildTrendPoints(filteredBundles),
+      trendPoints: _buildTrendPoints(
+        filteredBundles,
+        playerUsername: playerUsername,
+      ),
     );
   }
 
@@ -129,14 +153,15 @@ class ProgressService {
     }).toList();
   }
 
-  double _averageCplForPhase(
+  /// Returns null when the phase has no samples (avoids false "strongest").
+  double? _averageCplForPhase(
     List<MoveAnnotation> annotations,
     GamePhase phase,
   ) {
     final phaseMoves =
         annotations.where((item) => item.phase == phase).toList();
     if (phaseMoves.isEmpty) {
-      return 0;
+      return null;
     }
     final total = phaseMoves.fold<int>(
       0,
@@ -146,7 +171,9 @@ class ProgressService {
   }
 
   _TrendMetrics _computeTrendMetrics(
-      List<StoredAnalysisBundle> analyzedBundles) {
+    List<StoredAnalysisBundle> analyzedBundles, {
+    String? playerUsername,
+  }) {
     if (analyzedBundles.length < 4) {
       return const _TrendMetrics(cplDelta: 0, blunderDelta: 0);
     }
@@ -158,18 +185,33 @@ class ProgressService {
       return const _TrendMetrics(cplDelta: 0, blunderDelta: 0);
     }
 
-    final recentAverage = _averageBundleCpl(recent);
-    final previousAverage = _averageBundleCpl(previous);
-    final recentBlunderRate = _averageBlunderRate(recent);
-    final previousBlunderRate = _averageBlunderRate(previous);
+    final previousAverage =
+        _averageBundleCpl(previous, playerUsername: playerUsername);
+    final recentAverage =
+        _averageBundleCpl(recent, playerUsername: playerUsername);
+    final recentBlunderRate =
+        _averageBlunderRate(recent, playerUsername: playerUsername);
+    final previousBlunderRate =
+        _averageBlunderRate(previous, playerUsername: playerUsername);
     return _TrendMetrics(
       cplDelta: previousAverage - recentAverage,
       blunderDelta: previousBlunderRate - recentBlunderRate,
     );
   }
 
-  double _averageBundleCpl(List<StoredAnalysisBundle> bundles) {
-    final annotations = bundles.expand((bundle) => bundle.annotations).toList();
+  double _averageBundleCpl(
+    List<StoredAnalysisBundle> bundles, {
+    String? playerUsername,
+  }) {
+    final annotations = bundles
+        .expand(
+          (bundle) => PlayerSideFilter.filterAnnotations(
+            game: bundle.game,
+            annotations: bundle.annotations,
+            playerUsername: playerUsername,
+          ),
+        )
+        .toList();
     if (annotations.isEmpty) {
       return 0;
     }
@@ -180,34 +222,51 @@ class ProgressService {
     return total / annotations.length;
   }
 
-  double _averageBlunderRate(List<StoredAnalysisBundle> bundles) {
+  double _averageBlunderRate(
+    List<StoredAnalysisBundle> bundles, {
+    String? playerUsername,
+  }) {
     if (bundles.isEmpty) {
       return 0;
     }
     final totalRate = bundles.fold<double>(
       0,
-      (sum, bundle) => sum + _blunderRateForBundle(bundle),
+      (sum, bundle) =>
+          sum +
+          _blunderRateForBundle(bundle, playerUsername: playerUsername),
     );
     return totalRate / bundles.length;
   }
 
-  double _blunderRateForBundle(StoredAnalysisBundle bundle) {
-    if (bundle.annotations.isEmpty) {
+  double _blunderRateForBundle(
+    StoredAnalysisBundle bundle, {
+    String? playerUsername,
+  }) {
+    final annotations = PlayerSideFilter.filterAnnotations(
+      game: bundle.game,
+      annotations: bundle.annotations,
+      playerUsername: playerUsername,
+    );
+    if (annotations.isEmpty) {
       return 0;
     }
-    final blunders = bundle.annotations
+    final blunders = annotations
         .where((item) => item.severity == AnnotationSeverity.blunder)
         .length;
-    return blunders / bundle.annotations.length;
+    return blunders / annotations.length;
   }
 
   List<ProgressTrendPoint> _buildTrendPoints(
-      List<StoredAnalysisBundle> bundles) {
+    List<StoredAnalysisBundle> bundles, {
+    String? playerUsername,
+  }) {
     if (bundles.length <= 8) {
       return bundles
           .map(
-            (bundle) =>
-                _buildTrendPointForBucket(<StoredAnalysisBundle>[bundle]),
+            (bundle) => _buildTrendPointForBucket(
+              <StoredAnalysisBundle>[bundle],
+              playerUsername: playerUsername,
+            ),
           )
           .toList();
     }
@@ -218,13 +277,20 @@ class ProgressService {
       final end = (start + bucketSize) > bundles.length
           ? bundles.length
           : start + bucketSize;
-      trendPoints.add(_buildTrendPointForBucket(bundles.sublist(start, end)));
+      trendPoints.add(
+        _buildTrendPointForBucket(
+          bundles.sublist(start, end),
+          playerUsername: playerUsername,
+        ),
+      );
     }
     return trendPoints;
   }
 
   ProgressTrendPoint _buildTrendPointForBucket(
-      List<StoredAnalysisBundle> bucket) {
+    List<StoredAnalysisBundle> bucket, {
+    String? playerUsername,
+  }) {
     final firstGame = bucket.first.game;
     final lastGame = bucket.last.game;
     final firstDate =
@@ -235,8 +301,9 @@ class ProgressService {
       label: _buildBucketLabel(firstDate, lastDate),
       timestamp: lastDate,
       gamesCount: bucket.length,
-      averageCentipawnLoss: _averageBundleCpl(bucket),
-      blunderRate: _averageBlunderRate(bucket),
+      averageCentipawnLoss:
+          _averageBundleCpl(bucket, playerUsername: playerUsername),
+      blunderRate: _averageBlunderRate(bucket, playerUsername: playerUsername),
     );
   }
 

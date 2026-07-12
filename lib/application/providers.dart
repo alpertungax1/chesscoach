@@ -70,6 +70,11 @@ final mobileEngineSettingsBootstrapProvider = FutureProvider<void>((ref) async {
   );
 });
 
+/// One-shot desktop sync host bootstrap (avoids rebuild loops in [ChessCoachApp.build]).
+final desktopSyncHostBootstrapProvider = FutureProvider<void>((ref) async {
+  await ref.read(deviceSyncControllerProvider.notifier).ensureDesktopHost();
+});
+
 final StateNotifierProvider<AuthController, AsyncValue<AppProfile?>> authProvider =
     StateNotifierProvider<AuthController, AsyncValue<AppProfile?>>(
   (ref) {
@@ -360,9 +365,12 @@ final progressSnapshotsProvider =
     FutureProvider<Map<ProgressPeriod, ProgressSnapshot?>>((ref) async {
   final repository = ref.watch(analysisRepositoryProvider);
   final service = ref.watch(progressServiceProvider);
+  final profile = ref.watch(authProvider).valueOrNull;
   await repository.init();
+  final cloudPrefs = await repository.loadCloudImportPreferences();
+  final playerUsername = _resolvePlayerUsername(profile, cloudPrefs);
   final bundles = await repository.recentAnalysisBundles(limit: null);
-  return service.buildSnapshots(bundles);
+  return service.buildSnapshots(bundles, playerUsername: playerUsername);
 });
 
 final progressSnapshotProvider = FutureProvider<ProgressSnapshot?>((ref) async {
@@ -376,9 +384,16 @@ final openingProfileSnapshotProvider =
   final repository = ref.watch(analysisRepositoryProvider);
   final service = ref.watch(openingIntelligenceServiceProvider);
   final period = ref.watch(selectedProgressPeriodProvider);
+  final profile = ref.watch(authProvider).valueOrNull;
   await repository.init();
+  final cloudPrefs = await repository.loadCloudImportPreferences();
+  final playerUsername = _resolvePlayerUsername(profile, cloudPrefs);
   final bundles = await repository.recentAnalysisBundles(limit: null);
-  return service.buildSnapshot(bundles, period: period);
+  return service.buildSnapshot(
+    bundles,
+    period: period,
+    playerUsername: playerUsername,
+  );
 });
 
 final weeklyTrainingPlanProvider =
@@ -529,3 +544,34 @@ final trainingKnowledgeRecommendationsProvider =
     );
   },
 );
+
+/// Prefer cloud import usernames, then profile display/username for side filtering.
+String? _resolvePlayerUsername(
+  AppProfile? profile,
+  CloudImportPreferences prefs,
+) {
+  final lichess = prefs.lichessUsername?.trim();
+  if (lichess != null && lichess.isNotEmpty) {
+    return lichess;
+  }
+  final chessCom = prefs.chessComUsername?.trim();
+  if (chessCom != null && chessCom.isNotEmpty) {
+    return chessCom;
+  }
+  final email = profile?.googleEmail?.trim() ?? profile?.email?.trim();
+  if (email != null && email.isNotEmpty) {
+    return email.split('@').first;
+  }
+  final display = profile?.displayName.trim();
+  if (display != null && display.isNotEmpty) {
+    return display;
+  }
+  final username = profile?.username.trim();
+  if (username == null || username.isEmpty) {
+    return null;
+  }
+  if (username.startsWith('google:')) {
+    return username.substring('google:'.length).split('@').first;
+  }
+  return username;
+}

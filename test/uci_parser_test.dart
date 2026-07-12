@@ -19,5 +19,13 @@ void main() {
     final parser = UciParser();
     expect(parser.parseBestMove('bestmove e2e4 ponder e7e5'), 'e2e4');
   });
+
+  test('lowerbound skor satirini yok sayar', () {
+    final parser = UciParser();
+    final result = parser.parseInfo(
+      'info depth 18 multipv 1 score cp 40 lowerbound pv e2e4',
+    );
+    expect(result, isNull);
+  });
 }
 

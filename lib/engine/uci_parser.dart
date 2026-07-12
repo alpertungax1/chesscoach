@@ -25,6 +25,7 @@ class UciParser {
     var multiPv = 1;
     int? centipawns;
     int? mate;
+    var hasBound = false;
     final pv = <String>[];
 
     for (var i = 0; i < tokens.length; i++) {
@@ -46,7 +47,16 @@ class UciParser {
             } else if (kind == 'mate') {
               mate = value;
             }
+            // lowerbound / upperbound scores are incomplete; skip line.
+            if (i + 3 < tokens.length &&
+                (tokens[i + 3] == 'lowerbound' ||
+                    tokens[i + 3] == 'upperbound')) {
+              hasBound = true;
+            }
           }
+        case 'lowerbound':
+        case 'upperbound':
+          hasBound = true;
         case 'pv':
           pv
             ..clear()
@@ -55,7 +65,10 @@ class UciParser {
       }
     }
 
-    if (depth == 0 || pv.isEmpty || (centipawns == null && mate == null)) {
+    if (hasBound ||
+        depth == 0 ||
+        pv.isEmpty ||
+        (centipawns == null && mate == null)) {
       return null;
     }
 

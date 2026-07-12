@@ -100,11 +100,8 @@ cxb4 46. Ka5 b3 47. Kb4 b2 48. Nd2 Ne4 49. Nxe4+ Kxg4 50. Nxf2+ 1-0
       throw const PgnImportException('PGN dosyasi bos görünüyor.');
     }
 
-    final eventMatches = RegExp(
-      r'^\[Event\s+"',
-      multiLine: true,
-    ).allMatches(normalized).toList();
-    if (eventMatches.length <= 1) {
+    final chunks = _splitMultiGamePgn(normalized);
+    if (chunks.length <= 1) {
       return PgnImportBatchResult(
         games: <StoredGame>[importSingleGame(rawPgn)],
         detectedChunks: 1,
@@ -114,12 +111,7 @@ cxb4 46. Ka5 b3 47. Kb4 b2 48. Nd2 Ne4 49. Nxe4+ Kxg4 50. Nxf2+ 1-0
 
     final games = <StoredGame>[];
     var skippedChunks = 0;
-    for (var index = 0; index < eventMatches.length; index++) {
-      final start = eventMatches[index].start;
-      final end = index + 1 < eventMatches.length
-          ? eventMatches[index + 1].start
-          : normalized.length;
-      final chunk = normalized.substring(start, end).trim();
+    for (final chunk in chunks) {
       if (chunk.isEmpty) {
         continue;
       }
@@ -138,9 +130,44 @@ cxb4 46. Ka5 b3 47. Kb4 b2 48. Nd2 Ne4 49. Nxe4+ Kxg4 50. Nxf2+ 1-0
 
     return PgnImportBatchResult(
       games: games,
-      detectedChunks: eventMatches.length,
+      detectedChunks: chunks.length,
       skippedChunks: skippedChunks,
     );
+  }
+
+  /// Split multi-game PGN: prefer `[Event "`, else blank-line + tag blocks.
+  List<String> _splitMultiGamePgn(String normalized) {
+    final eventMatches = RegExp(
+      r'^\[Event\s+"',
+      multiLine: true,
+    ).allMatches(normalized).toList();
+
+    if (eventMatches.length > 1) {
+      final chunks = <String>[];
+      for (var index = 0; index < eventMatches.length; index++) {
+        final start = eventMatches[index].start;
+        final end = index + 1 < eventMatches.length
+            ? eventMatches[index + 1].start
+            : normalized.length;
+        final chunk = normalized.substring(start, end).trim();
+        if (chunk.isNotEmpty) {
+          chunks.add(chunk);
+        }
+      }
+      return chunks;
+    }
+
+    // No/multiple Event tags: split on blank lines before a tag block.
+    final blankSplit = normalized
+        .split(RegExp(r'\n[ \t]*\n(?=\[)'))
+        .map((part) => part.trim())
+        .where((part) => part.isNotEmpty && part.startsWith('['))
+        .toList();
+    if (blankSplit.length > 1) {
+      return blankSplit;
+    }
+
+    return <String>[normalized];
   }
 
   List<StoredGame> importGames(String rawPgn) {

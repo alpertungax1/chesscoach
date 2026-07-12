@@ -196,13 +196,12 @@ class GoogleOAuthService {
     }
 
     final clientId = installed['client_id'] as String?;
-    final clientSecret = installed['client_secret'] as String?;
+    // client_secret is optional with PKCE; never require packaging secrets in assets.
+    final clientSecret = (installed['client_secret'] as String?)?.trim();
     final authUri = installed['auth_uri'] as String?;
     final tokenUri = installed['token_uri'] as String?;
     if (clientId == null ||
         clientId.isEmpty ||
-        clientSecret == null ||
-        clientSecret.isEmpty ||
         authUri == null ||
         authUri.isEmpty ||
         tokenUri == null ||
@@ -214,7 +213,8 @@ class GoogleOAuthService {
 
     return GoogleOAuthConfig(
       clientId: clientId,
-      clientSecret: clientSecret,
+      clientSecret:
+          (clientSecret == null || clientSecret.isEmpty) ? null : clientSecret,
       authUri: authUri,
       tokenUri: tokenUri,
       serverClientId: serverClientId,
@@ -222,16 +222,18 @@ class GoogleOAuthService {
   }
 
   Future<String> _loadConfigRaw() async {
+    // Prefer on-disk config so secrets are not baked into APK/exe assets.
     final configFile = await _findConfigFile();
     if (await configFile.exists()) {
       return configFile.readAsString();
     }
 
     try {
+      // Asset fallback should only hold public client ids (no client_secret).
       return await rootBundle.loadString('google_oauth_client.json');
     } catch (_) {
       throw const GoogleOAuthException(
-        'Google girisi icin google_oauth_client.json dosyasini proje kokune ekleyin veya asset olarak paketleyin.',
+        'Google girisi icin google_oauth_client.json dosyasini proje kokune ekleyin (ornek: google_oauth_client.example.json).',
       );
     }
   }
@@ -343,8 +345,7 @@ class GoogleOAuthService {
   }) async {
     final tokenUri = config.tokenUri;
     final clientId = config.clientId;
-    final clientSecret = config.clientSecret;
-    if (tokenUri == null || clientId == null || clientSecret == null) {
+    if (tokenUri == null || clientId == null) {
       throw const GoogleOAuthException(
         'Masaustu Google token istegi icin OAuth bilgileri eksik.',
       );
@@ -357,18 +358,19 @@ class GoogleOAuthService {
         'x-www-form-urlencoded',
         charset: 'utf-8',
       );
-      request.write(
-        Uri(
-          queryParameters: <String, String>{
-            'client_id': clientId,
-            'client_secret': clientSecret,
-            'code': code,
-            'code_verifier': codeVerifier,
-            'grant_type': 'authorization_code',
-            'redirect_uri': redirectUri.toString(),
-          },
-        ).query,
-      );
+      final params = <String, String>{
+        'client_id': clientId,
+        'code': code,
+        'code_verifier': codeVerifier,
+        'grant_type': 'authorization_code',
+        'redirect_uri': redirectUri.toString(),
+      };
+      // Optional secret for legacy installed clients; PKCE works without it.
+      final clientSecret = config.clientSecret;
+      if (clientSecret != null && clientSecret.isNotEmpty) {
+        params['client_secret'] = clientSecret;
+      }
+      request.write(Uri(queryParameters: params).query);
       final response = await request.close();
       final body = await response.transform(utf8.decoder).join();
       if (response.statusCode != 200) {

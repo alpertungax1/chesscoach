@@ -19,7 +19,10 @@ class MobileStockfish implements ChessEngine {
   StreamSubscription<String>? _stdoutSubscription;
   Completer<void>? _readyCompleter;
   Completer<PositionAnalysis>? _analysisCompleter;
+  Completer<void>? _searchIdleCompleter;
   String _currentFen = kStartFen;
+  int _searchGeneration = 0;
+  bool _awaitingBestmove = false;
 
   @override
   Stream<PositionAnalysis> get analysisStream => _analysisController.stream;
@@ -27,17 +30,33 @@ class MobileStockfish implements ChessEngine {
   @override
   Future<PositionAnalysis> analyze({int depth = 18, int multiPv = 3}) async {
     await start();
+    await _waitForSearchIdle();
     _pendingLines.clear();
     _completeAnalysisWithCancellation();
+    final generation = ++_searchGeneration;
     _analysisCompleter = Completer<PositionAnalysis>();
+    _awaitingBestmove = true;
+    _searchIdleCompleter = Completer<void>();
     _send('setoption name MultiPV value $multiPv');
     _send('go depth $depth');
-    return _analysisCompleter!.future.timeout(const Duration(seconds: 120));
+    try {
+      final result = await _analysisCompleter!.future.timeout(
+        const Duration(seconds: 120),
+      );
+      if (generation != _searchGeneration) {
+        throw const AnalysisCancelledException();
+      }
+      return result.copyWith(source: result.source ?? 'local-engine');
+    } on TimeoutException {
+      _send('stop');
+      _completeAnalysisWithCancellation();
+      rethrow;
+    }
   }
 
   @override
   Future<void> cancelAnalysis() async {
-    if (_analysisCompleter == null) {
+    if (_analysisCompleter == null && !_awaitingBestmove) {
       return;
     }
     _send('stop');
@@ -47,8 +66,11 @@ class MobileStockfish implements ChessEngine {
   @override
   Future<void> newGame() async {
     await start();
+    await _waitForSearchIdle();
     _send('ucinewgame');
+    _readyCompleter = Completer<void>();
     _send('isready');
+    await _readyCompleter!.future.timeout(const Duration(seconds: 20));
   }
 
   @override
@@ -57,6 +79,7 @@ class MobileStockfish implements ChessEngine {
     List<String> moves = const <String>[],
   }) async {
     await start();
+    await _waitForSearchIdle();
     _currentFen = fen ?? kStartFen;
     final suffix = moves.isEmpty ? '' : ' moves ${moves.join(' ')}';
     if (_currentFen == kStartFen) {
@@ -93,8 +116,28 @@ class MobileStockfish implements ChessEngine {
     }
     _completeAnalysisWithCancellation();
     await _stdoutSubscription?.cancel();
+    _stdoutSubscription = null;
     _engine?.dispose();
     _engine = null;
+    _awaitingBestmove = false;
+    _completeSearchIdle();
+  }
+
+  Future<void> _waitForSearchIdle() async {
+    if (!_awaitingBestmove) {
+      return;
+    }
+    final idle = _searchIdleCompleter;
+    if (idle == null) {
+      _awaitingBestmove = false;
+      return;
+    }
+    try {
+      await idle.future.timeout(const Duration(seconds: 5));
+    } on TimeoutException {
+      _awaitingBestmove = false;
+      _completeSearchIdle();
+    }
   }
 
   void _handleLine(String line) {
@@ -112,7 +155,15 @@ class MobileStockfish implements ChessEngine {
     }
 
     final bestMove = _parser.parseBestMove(line);
-    if (bestMove == null || _analysisCompleter == null) {
+    if (bestMove == null) {
+      return;
+    }
+
+    _awaitingBestmove = false;
+    _completeSearchIdle();
+
+    final completer = _analysisCompleter;
+    if (completer == null || completer.isCompleted) {
       return;
     }
 
@@ -126,6 +177,7 @@ class MobileStockfish implements ChessEngine {
         (current, item) => item.depth > current ? item.depth : current,
       ),
       bestMove: bestMove,
+      source: 'local-engine',
       lines: lines
           .map(
             (item) => EngineLine(
@@ -138,10 +190,10 @@ class MobileStockfish implements ChessEngine {
           .toList(),
     );
 
-    _analysisController.add(analysis);
-    if (_analysisCompleter != null && !_analysisCompleter!.isCompleted) {
-      _analysisCompleter!.complete(analysis);
+    if (!_analysisController.isClosed) {
+      _analysisController.add(analysis);
     }
+    completer.complete(analysis);
     _analysisCompleter = null;
   }
 
@@ -154,6 +206,14 @@ class MobileStockfish implements ChessEngine {
       StackTrace.current,
     );
     _analysisCompleter = null;
+  }
+
+  void _completeSearchIdle() {
+    final idle = _searchIdleCompleter;
+    if (idle != null && !idle.isCompleted) {
+      idle.complete();
+    }
+    _searchIdleCompleter = null;
   }
 
   void _send(String command) {

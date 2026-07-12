@@ -30,7 +30,16 @@ class CloudEvalService {
       minDepth: minDepth,
     );
     if (cached != null) {
-      return cached;
+      return cached.copyWith(source: cached.source ?? 'cloud');
+    }
+
+    // Shallow cache hit: do not re-hit the network every ply.
+    final knownShallow = await _database.loadCloudEvalCache(
+      fen: normalizedFen,
+      multiPv: multiPv,
+    );
+    if (knownShallow != null && knownShallow.depth < minDepth) {
+      return null;
     }
 
     final remote = await _enqueueSingleRequest(
@@ -42,11 +51,12 @@ class CloudEvalService {
     if (remote == null) {
       return null;
     }
+    final tagged = remote.copyWith(source: remote.source ?? 'cloud');
     await _database.saveCloudEvalCache(
-      analysis: remote,
+      analysis: tagged,
       multiPv: multiPv,
     );
-    return remote.depth >= minDepth ? remote : null;
+    return tagged.depth >= minDepth ? tagged : null;
   }
 
   Future<PositionAnalysis?> _enqueueSingleRequest(
@@ -55,7 +65,7 @@ class CloudEvalService {
     final completer = Completer<PositionAnalysis?>();
     _serialQueue = _serialQueue.then((_) async {
       try {
-        final result = await action();
+        final result = await action().timeout(const Duration(seconds: 20));
         completer.complete(result);
       } catch (_) {
         completer.complete(null);

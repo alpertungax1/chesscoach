@@ -18,7 +18,8 @@ class PuzzleSessionService {
     final exercises = <_RankedExercise>[];
     for (final bundle in filtered) {
       for (final annotation in bundle.annotations) {
-        if (annotation.severity == AnnotationSeverity.good) {
+        if (annotation.severity == AnnotationSeverity.good ||
+            annotation.centipawnLoss < 60) {
           continue;
         }
 
@@ -34,6 +35,10 @@ class PuzzleSessionService {
         final expectedMove =
             analysis.bestMove ?? analysis.primaryLine?.principalVariation.first;
         if (expectedMove == null || expectedMove.isEmpty) {
+          continue;
+        }
+        // Skip if played move already was best (noise from old abs() CPL).
+        if (expectedMove == annotation.uci) {
           continue;
         }
 

@@ -12,18 +12,21 @@ class TrainingPlanService {
     }
 
     final primaryFocus = _buildPrimaryFocus(progress, opening);
+    final blunderHeavy = (progress?.blunderRate ?? 0) >= 0.10;
     final sessions = <TrainingPlanSession>[
       TrainingPlanSession(
         title: 'Oturum 1',
         focus: _phaseFocus(progress),
-        durationMinutes: 35,
+        durationMinutes: blunderHeavy ? 40 : 35,
         drill: _phaseDrill(progress),
       ),
       TrainingPlanSession(
         title: 'Oturum 2',
-        focus: _openingFocus(opening),
-        durationMinutes: 30,
-        drill: _openingDrill(opening),
+        focus: blunderHeavy ? 'Taktik motif tekrari' : _openingFocus(opening),
+        durationMinutes: blunderHeavy ? 35 : 30,
+        drill: blunderHeavy
+            ? 'Puzzle focus listesinden 12 pozisyon coz; her hatada motif notu yaz.'
+            : _openingDrill(opening),
       ),
       TrainingPlanSession(
         title: 'Oturum 3',
@@ -34,7 +37,9 @@ class TrainingPlanService {
       TrainingPlanSession(
         title: 'Oturum 4',
         focus: 'Uygulama oyunu',
-        durationMinutes: 30,
+        durationMinutes: progress != null && progress.averageCentipawnLoss > 80
+            ? 25
+            : 30,
         drill:
             '15+10 tempoda 1 oyun oyna ve bitince sadece en kritik 3 hamleyi tekrar incele.',
       ),

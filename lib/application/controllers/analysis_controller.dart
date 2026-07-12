@@ -1,8 +1,8 @@
 import 'dart:async';
-import 'dart:convert';
 import 'dart:io' as io;
 import 'dart:math' as math;
 
+import 'package:collection/collection.dart';
 import 'package:dartchess/dartchess.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -25,6 +25,8 @@ import 'package:chesscoach/engine/chess_engine.dart';
 import 'package:chesscoach/engine/desktop_stockfish.dart';
 import 'package:chesscoach/ui/notation_utils.dart';
 import 'package:chesscoach/ui/platform/platform_utils.dart';
+import 'package:chesscoach/util/centipawn_loss.dart';
+import 'package:chesscoach/util/chess_phase.dart';
 import 'package:chesscoach/util/text_encoding_utils.dart';
 
 class AnalysisController extends StateNotifier<AnalysisState> {
@@ -731,39 +733,56 @@ class AnalysisController extends StateNotifier<AnalysisState> {
       final explorerUser = cloudPrefs.lichessUsername?.trim();
       final analyses = <PositionAnalysis>[];
       var enginePrepared = false;
-      for (var index = 0; index < game.moves.length; index++) {
+      // N moves need N+1 position evals so the last move gets a real after-score.
+      final positionCount =
+          game.moves.isEmpty ? 0 : game.moves.length + 1;
+      for (var index = 0; index < positionCount; index++) {
         if (!_isActiveRun(runId)) {
           return;
         }
-        final move = game.moves[index];
+        final isFinalPosition = index == game.moves.length;
+        final fen = isFinalPosition
+            ? game.moves.last.fenAfter
+            : game.moves[index].fenBefore;
+        final plyHint =
+            isFinalPosition ? game.moves.last.ply : game.moves[index].ply;
         state = state.copyWith(
           analysisStepLabel: _analysisLabel(
             batchCurrentGame: batchCurrentGame,
             batchTotalGames: batchTotalGames,
-            detail: '${((move.ply + 1) ~/ 2)}. hamle analiz ediliyor',
+            detail: isFinalPosition
+                ? 'Son pozisyon degerlendiriliyor'
+                : '${((plyHint + 1) ~/ 2)}. hamle analiz ediliyor',
           ),
           analysisCurrentStep: index,
-          analysisTotalSteps: game.moves.length,
+          analysisTotalSteps: positionCount,
         );
         PositionAnalysis? analysis;
-        if (move.ply <= 15) {
+        // Opening explorer is theory-only (not used alone for CPL). Prefer real eval.
+        if (!isFinalPosition && plyHint <= 15) {
           analysis = await _tryOpeningBook(
-            move.fenBefore,
+            fen,
             multiPv: multiPv,
             playerUsername: (explorerUser == null || explorerUser.isEmpty)
                 ? null
                 : explorerUser,
           );
         }
-        analysis ??= await _tryRemoteEval(
-          move.fenBefore,
+        // Prefer engine/cloud/tablebase over book for annotation accuracy.
+        final realEval = await _tryRemoteEval(
+          fen,
           depth: depth,
           multiPv: multiPv,
         );
+        if (realEval != null) {
+          analysis = realEval;
+        }
         if (!_isActiveRun(runId)) {
           return;
         }
-        if (analysis == null) {
+        if (analysis == null ||
+            CentipawnLoss.isBookOrTheorySource(analysis.source)) {
+          // Book/theory alone is not enough for CPL — prefer local engine.
           if (!enginePrepared) {
             await engine.start();
             if (!_isActiveRun(runId)) {
@@ -775,11 +794,13 @@ class AnalysisController extends StateNotifier<AnalysisState> {
             }
             enginePrepared = true;
           }
-          await engine.setPosition(fen: move.fenBefore);
+          await engine.setPosition(fen: fen);
           if (!_isActiveRun(runId)) {
             return;
           }
-          analysis = await engine.analyze(depth: depth, multiPv: multiPv);
+          final engineAnalysis =
+              await engine.analyze(depth: depth, multiPv: multiPv);
+          analysis = engineAnalysis;
         }
         analyses.add(analysis);
         if (!_isActiveRun(runId)) {
@@ -787,7 +808,7 @@ class AnalysisController extends StateNotifier<AnalysisState> {
         }
         state = state.copyWith(
           analysisCurrentStep: index + 1,
-          analysisTotalSteps: game.moves.length,
+          analysisTotalSteps: positionCount,
         );
         if (protectSystem && (index + 1) % 4 == 0) {
           await Future<void>.delayed(const Duration(milliseconds: 35));
@@ -1418,62 +1439,98 @@ class AnalysisController extends StateNotifier<AnalysisState> {
   ) {
     final results = <MoveAnnotation>[];
     for (var i = 0; i < moves.length; i++) {
-      final before = analyses[i]
-              .primaryLine
-              ?.score
-              .toWhitePerspective(moves[i].whiteMove) ??
+      if (i >= analyses.length) {
+        break;
+      }
+      final move = moves[i];
+      final beforeAnalysis = analyses[i];
+      final afterAnalysis =
+          i + 1 < analyses.length ? analyses[i + 1] : null;
+
+      final before = beforeAnalysis.primaryLine?.score
+              .toWhitePerspective(move.whiteMove) ??
           0;
-      final after = i + 1 < analyses.length
-          ? analyses[i + 1]
-                  .primaryLine
-                  ?.score
-                  .toWhitePerspective(!moves[i].whiteMove) ??
-              before
-          : before;
-      final loss = (before - after).abs();
-      final severity = switch (loss) {
-        >= 250 => AnnotationSeverity.blunder,
-        >= 120 => AnnotationSeverity.mistake,
-        >= 60 => AnnotationSeverity.inaccuracy,
-        _ => AnnotationSeverity.good,
-      };
+      final after = afterAnalysis?.primaryLine?.score
+              .toWhitePerspective(!move.whiteMove) ??
+          before;
+
+      final bestMove = beforeAnalysis.bestMove ??
+          beforeAnalysis.primaryLine?.principalVariation.firstOrNull;
+      final playedIsBest = bestMove != null &&
+          bestMove.isNotEmpty &&
+          bestMove == move.uci;
+
+      // Skip CPL when mixing book/theory scores with real evals.
+      final mixedBookSources =
+          CentipawnLoss.isBookOrTheorySource(beforeAnalysis.source) ||
+              CentipawnLoss.isBookOrTheorySource(afterAnalysis?.source);
+
+      int loss;
+      AnnotationSeverity severity;
+      if (playedIsBest || mixedBookSources) {
+        loss = 0;
+        severity = AnnotationSeverity.good;
+      } else {
+        loss = CentipawnLoss.compute(
+          evalBeforeWhite: before,
+          evalAfterWhite: after,
+          whiteMoved: move.whiteMove,
+        );
+        severity = CentipawnLoss.severityFor(loss);
+      }
 
       results.add(
         MoveAnnotation(
-          ply: moves[i].ply,
-          san: moves[i].san,
-          uci: moves[i].uci,
-          phase: _phaseForPly(moves[i].ply),
+          ply: move.ply,
+          san: move.san,
+          uci: move.uci,
+          phase: ChessPhase.detect(fen: move.fenBefore, ply: move.ply),
           severity: severity,
           evalBefore: before,
           evalAfter: after,
           centipawnLoss: loss,
-          note: _noteFor(severity, moves[i].whiteMove),
+          note: _noteFor(
+            severity: severity,
+            whiteMove: move.whiteMove,
+            playedUci: move.uci,
+            bestUci: bestMove,
+            san: move.san,
+          ),
         ),
       );
     }
     return results;
   }
 
-  GamePhase _phaseForPly(int ply) {
-    if (ply <= 16) {
-      return GamePhase.opening;
-    }
-    if (ply <= 60) {
-      return GamePhase.middlegame;
-    }
-    return GamePhase.endgame;
-  }
-
-  String _noteFor(AnnotationSeverity severity, bool whiteMove) {
+  String _noteFor({
+    required AnnotationSeverity severity,
+    required bool whiteMove,
+    required String playedUci,
+    required String? bestUci,
+    required String san,
+  }) {
     final side = whiteMove ? 'Beyaz' : 'Siyah';
+    final bestHint = (bestUci != null &&
+            bestUci.isNotEmpty &&
+            bestUci != playedUci)
+        ? ' Motor tercihi: $bestUci.'
+        : '';
+    final tactical = san.contains('#')
+        ? ' Mat tehdidi/hamlesi soz konusu.'
+        : san.contains('+')
+            ? ' Sah verildi.'
+            : san.contains('x')
+                ? ' Alma (capture) iceriyor.'
+                : '';
     return switch (severity) {
-      AnnotationSeverity.good => '$side kabul edilebilir kaliteyi korudu.',
+      AnnotationSeverity.good =>
+        '$side kabul edilebilir kaliteyi korudu.$tactical',
       AnnotationSeverity.inaccuracy =>
-        '$side daha etkin bir devam yolu kacirdi.',
-      AnnotationSeverity.mistake => '$side burada somut eval kaybi verdi.',
+        '$side daha etkin bir devam yolu kacirdi.$bestHint$tactical',
+      AnnotationSeverity.mistake =>
+        '$side burada somut eval kaybi verdi.$bestHint$tactical',
       AnnotationSeverity.blunder =>
-        '$side kritik bir taktik veya savunma fikrini atladi.',
+        '$side kritik bir taktik veya savunma fikrini atladi.$bestHint$tactical',
     };
   }
 
@@ -1855,8 +1912,25 @@ class AnalysisController extends StateNotifier<AnalysisState> {
     final moves = <ParsedMove>[];
 
     for (var index = 0; index < game.uciMoves.length; index++) {
-      final uci = game.uciMoves[index];
-      final move = NormalMove.fromUci(uci);
+      final uci = game.uciMoves[index].trim();
+      if (uci.isEmpty) {
+        throw CbhImportException(
+          'CBH oyunu ${index + 1}. hamlede bos UCI iceriyor.',
+        );
+      }
+      final Move move;
+      try {
+        move = NormalMove.fromUci(uci);
+      } catch (_) {
+        throw CbhImportException(
+          'CBH oyunu ${index + 1}. hamlede gecersiz UCI: $uci',
+        );
+      }
+      if (!position.isLegal(move)) {
+        throw CbhImportException(
+          'CBH oyunu ${index + 1}. hamlede yasadisi UCI: $uci',
+        );
+      }
       final fenBefore = position.fen;
       final (nextPosition, san) = position.makeSan(move);
       moves.add(

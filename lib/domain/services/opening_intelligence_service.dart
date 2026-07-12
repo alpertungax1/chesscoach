@@ -1,4 +1,5 @@
 import 'package:chesscoach/domain/models/analysis_models.dart';
+import 'package:chesscoach/util/player_side_filter.dart';
 
 class OpeningIntelligenceService {
   const OpeningIntelligenceService();
@@ -7,6 +8,7 @@ class OpeningIntelligenceService {
     List<StoredAnalysisBundle> bundles, {
     required ProgressPeriod period,
     DateTime? now,
+    String? playerUsername,
   }) {
     final referenceTime = now ?? DateTime.now();
     final filtered = _filterBundlesForPeriod(
@@ -27,8 +29,17 @@ class OpeningIntelligenceService {
 
     final entries = grouped.entries.map((entry) {
       final first = entry.value.first.game.opening!;
-      final annotations =
-          entry.value.expand((bundle) => bundle.annotations).toList();
+      // Only opening-phase moves count toward opening strength.
+      final annotations = entry.value
+          .expand(
+            (bundle) => PlayerSideFilter.filterAnnotations(
+              game: bundle.game,
+              annotations: bundle.annotations,
+              playerUsername: playerUsername,
+            ),
+          )
+          .where((item) => item.phase == GamePhase.opening)
+          .toList();
       final totalCpl =
           annotations.fold<int>(0, (sum, item) => sum + item.centipawnLoss);
       final totalMoves = annotations.length;

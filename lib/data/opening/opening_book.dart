@@ -31,13 +31,20 @@ class OpeningBook {
 
   final List<OpeningBookEntry> entries;
 
+  /// Compact built-in fallback when asset load fails (full set lives in JSON).
   static const OpeningBook builtIn = OpeningBook(
     <OpeningBookEntry>[
       OpeningBookEntry(
         eco: 'C50',
         name: 'Italyan Oyunu',
-        variation: 'Sakin varyant',
+        variation: 'Giuoco Piano',
         moves: <String>['e2e4', 'e7e5', 'g1f3', 'b8c6', 'f1c4', 'f8c5'],
+      ),
+      OpeningBookEntry(
+        eco: 'C60',
+        name: 'Ispanyol Acilisi',
+        variation: 'Ruy Lopez',
+        moves: <String>['e2e4', 'e7e5', 'g1f3', 'b8c6', 'f1b5'],
       ),
       OpeningBookEntry(
         eco: 'B10',
@@ -48,8 +55,14 @@ class OpeningBook {
       OpeningBookEntry(
         eco: 'B20',
         name: 'Sicilya Savunmasi',
-        variation: 'Acik varyant',
+        variation: 'Temel',
         moves: <String>['e2e4', 'c7c5'],
+      ),
+      OpeningBookEntry(
+        eco: 'C00',
+        name: 'Fransiz Savunmasi',
+        variation: 'Temel',
+        moves: <String>['e2e4', 'e7e6'],
       ),
       OpeningBookEntry(
         eco: 'D02',
@@ -60,8 +73,20 @@ class OpeningBook {
       OpeningBookEntry(
         eco: 'D06',
         name: 'Vezir Gambiti',
-        variation: 'Ana varyant',
+        variation: 'Temel',
         moves: <String>['d2d4', 'd7d5', 'c2c4'],
+      ),
+      OpeningBookEntry(
+        eco: 'E60',
+        name: 'Kral Hint Savunmasi',
+        variation: 'Temel',
+        moves: <String>['d2d4', 'g8f6', 'c2c4', 'g7g6'],
+      ),
+      OpeningBookEntry(
+        eco: 'A10',
+        name: 'Ingiliz Acilisi',
+        variation: 'Temel',
+        moves: <String>['c2c4'],
       ),
     ],
   );
@@ -90,21 +115,31 @@ class OpeningBook {
     OpeningBookEntry? best;
     var bestDepth = 0;
     for (final entry in entries) {
-      if (moves.length < entry.moves.length) {
+      // Longest matching prefix (entry may be longer than played moves).
+      final maxCompare = moves.length < entry.moves.length
+          ? moves.length
+          : entry.moves.length;
+      if (maxCompare == 0) {
         continue;
       }
 
-      var matched = true;
-      for (var i = 0; i < entry.moves.length; i++) {
+      var matchedDepth = 0;
+      for (var i = 0; i < maxCompare; i++) {
         if (entry.moves[i] != moves[i]) {
-          matched = false;
           break;
         }
+        matchedDepth = i + 1;
       }
 
-      if (matched && entry.moves.length > bestDepth) {
+      // Require the full entry OR a meaningful prefix of at least 2 plies
+      // when the game is still shorter than the entry.
+      final fullMatch = matchedDepth == entry.moves.length;
+      final partialOk = moves.length < entry.moves.length &&
+          matchedDepth == moves.length &&
+          matchedDepth >= 2;
+      if ((fullMatch || partialOk) && matchedDepth > bestDepth) {
         best = entry;
-        bestDepth = entry.moves.length;
+        bestDepth = matchedDepth;
       }
     }
 

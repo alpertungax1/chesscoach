@@ -43,8 +43,8 @@ class ChessCoachApp extends ConsumerWidget {
       );
     }
 
-    ref.watch(deviceSyncControllerProvider);
-    ref.read(deviceSyncControllerProvider.notifier).ensureDesktopHost();
+    // Bootstrap once via provider — do not call ensureDesktopHost on every build.
+    ref.watch(desktopSyncHostBootstrapProvider);
 
     return fluent.FluentApp(
       title: 'ChessCoach',

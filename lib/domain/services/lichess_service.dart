@@ -186,6 +186,13 @@ class LichessService {
       }
 
       if (pgns.isEmpty) {
+        // Cursor/smart sync with sinceMs: empty means "no new games", not an error.
+        if (sinceMs != null && sinceMs > 0) {
+          return LichessUserGamesResponse(
+            pgns: const <String>[],
+            newestCreatedAtMs: newestCreatedAtMs,
+          );
+        }
         throw LichessImportException(
           '`$trimmedUsername` icin uygun oyun bulunamadi.',
         );

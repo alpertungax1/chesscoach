@@ -5,12 +5,14 @@ import 'package:drift/drift.dart';
 import 'package:drift_flutter/drift_flutter.dart';
 
 import 'package:chesscoach/domain/models/analysis_models.dart';
+import 'package:chesscoach/util/password_hasher.dart';
 import 'package:chesscoach/util/text_encoding_utils.dart';
 
 class AppDatabase {
   AppDatabase() : _executor = driftDatabase(name: 'chesscoach');
 
   final QueryExecutor _executor;
+  final PasswordHasher _passwordHasher = const PasswordHasher();
   bool _initialized = false;
   Future<void>? _initFuture;
 
@@ -330,7 +332,7 @@ class AppDatabase {
       ''',
       <Object?>[
         normalizedUsername,
-        password,
+        _passwordHasher.hash(password),
         displayName?.trim().isNotEmpty == true
             ? displayName!.trim()
             : normalizedUsername,
@@ -364,8 +366,17 @@ class AppDatabase {
     }
 
     final row = rows.first;
-    if ((row['password'] as String?) != password) {
+    final storedPassword = row['password'] as String?;
+    if (!_passwordHasher.verify(password, storedPassword)) {
       throw StateError('Sifre hatali.');
+    }
+
+    // Migrate legacy plaintext passwords on successful login.
+    if (!_passwordHasher.isHashed(storedPassword)) {
+      await _executor.runUpdate(
+        'UPDATE profiles SET password = ? WHERE id = ?',
+        <Object?>[_passwordHasher.hash(password), row['id']],
+      );
     }
 
     final profile = _mapProfileRow(row);
@@ -512,6 +523,8 @@ class AppDatabase {
     return rows.isEmpty ? null : rows.first;
   }
 
+  /// Only link local profiles that already store the verified Google email.
+  /// Username / display-name heuristics are intentionally not used (account takeover risk).
   Future<Map<String, Object?>?> _findLocalProfileForGoogleLink({
     required String normalizedEmail,
     required String resolvedDisplayName,
@@ -529,34 +542,6 @@ class AppDatabase {
     if (emailRows.isNotEmpty) {
       return emailRows.first;
     }
-
-    final usernameRows = await _executor.runSelect(
-      '''
-      SELECT *
-      FROM profiles
-      WHERE auth_provider = 'local' AND lower(username) = lower(?)
-      ORDER BY id DESC
-      LIMIT 1
-      ''',
-      <Object?>[normalizedEmail.split('@').first],
-    );
-    if (usernameRows.isNotEmpty) {
-      return usernameRows.first;
-    }
-
-    final displayRows = await _executor.runSelect(
-      '''
-      SELECT *
-      FROM profiles
-      WHERE auth_provider = 'local' AND lower(display_name) = lower(?)
-      ORDER BY id DESC
-      ''',
-      <Object?>[resolvedDisplayName],
-    );
-    if (displayRows.length == 1) {
-      return displayRows.first;
-    }
-
     return null;
   }
 
@@ -1825,7 +1810,7 @@ class AppDatabase {
     await _executor.runUpdate(
       '''
       UPDATE games
-      SET profile_id = ?, title = ?, pgn = ?, headers_json = ?, result = ?, opening_json = ?
+      SET profile_id = ?, title = ?, pgn = ?, headers_json = ?, result = ?, opening_json = ?, summary_json = NULL
       WHERE id = ?
       ''',
       <Object?>[

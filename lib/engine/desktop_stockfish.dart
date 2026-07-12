@@ -17,9 +17,14 @@ class DesktopStockfish implements ChessEngine {
 
   Process? _process;
   StreamSubscription<String>? _stdoutSubscription;
+  StreamSubscription<String>? _stderrSubscription;
+  StreamSubscription<int>? _exitSubscription;
   Completer<void>? _readyCompleter;
   Completer<PositionAnalysis>? _analysisCompleter;
+  Completer<void>? _searchIdleCompleter;
   String _currentFen = kStartFen;
+  int _searchGeneration = 0;
+  bool _awaitingBestmove = false;
 
   @override
   Stream<PositionAnalysis> get analysisStream => _analysisController.stream;
@@ -41,10 +46,14 @@ class DesktopStockfish implements ChessEngine {
         .transform(const LineSplitter())
         .listen(_handleLine);
 
-    _process!.stderr
+    _stderrSubscription = _process!.stderr
         .transform(utf8.decoder)
         .transform(const LineSplitter())
         .listen((_) {});
+
+    _exitSubscription = _process!.exitCode.asStream().listen((_) {
+      _onProcessExited();
+    });
 
     _readyCompleter = Completer<void>();
     _send('uci');
@@ -65,15 +74,29 @@ class DesktopStockfish implements ChessEngine {
     _completeAnalysisWithCancellation();
     _send('quit');
     await _stdoutSubscription?.cancel();
+    await _stderrSubscription?.cancel();
+    await _exitSubscription?.cancel();
+    _stdoutSubscription = null;
+    _stderrSubscription = null;
+    _exitSubscription = null;
     _process?.kill();
     _process = null;
+    _awaitingBestmove = false;
+    _completeSearchIdle();
+    if (!_analysisController.isClosed) {
+      // Keep stream usable across restarts by not closing broadcast permanently
+      // if consumers are still attached; only cancel active analysis.
+    }
   }
 
   @override
   Future<void> newGame() async {
     await start();
+    await _waitForSearchIdle();
     _send('ucinewgame');
+    _readyCompleter = Completer<void>();
     _send('isready');
+    await _readyCompleter!.future.timeout(const Duration(seconds: 10));
   }
 
   @override
@@ -82,6 +105,7 @@ class DesktopStockfish implements ChessEngine {
     List<String> moves = const <String>[],
   }) async {
     await start();
+    await _waitForSearchIdle();
     _currentFen = fen ?? kStartFen;
     final suffix = moves.isEmpty ? '' : ' moves ${moves.join(' ')}';
     if (_currentFen == kStartFen) {
@@ -94,26 +118,63 @@ class DesktopStockfish implements ChessEngine {
   @override
   Future<PositionAnalysis> analyze({int depth = 18, int multiPv = 3}) async {
     await start();
+    await _waitForSearchIdle();
     _pendingLines.clear();
     _completeAnalysisWithCancellation();
+    final generation = ++_searchGeneration;
     _analysisCompleter = Completer<PositionAnalysis>();
+    _awaitingBestmove = true;
+    _searchIdleCompleter = Completer<void>();
     _send('setoption name MultiPV value $multiPv');
     _send('go depth $depth');
-    return _analysisCompleter!.future.timeout(const Duration(seconds: 30));
+    try {
+      final result = await _analysisCompleter!.future.timeout(
+        const Duration(seconds: 30),
+      );
+      if (generation != _searchGeneration) {
+        throw const AnalysisCancelledException();
+      }
+      return result.copyWith(source: result.source ?? 'local-engine');
+    } on TimeoutException {
+      _send('stop');
+      _completeAnalysisWithCancellation();
+      rethrow;
+    }
   }
 
   @override
   Future<void> cancelAnalysis() async {
-    if (_analysisCompleter == null) {
+    if (_analysisCompleter == null && !_awaitingBestmove) {
       return;
     }
     _send('stop');
     _completeAnalysisWithCancellation();
+    // Keep _awaitingBestmove true until bestmove arrives so the next go waits.
+  }
+
+  Future<void> _waitForSearchIdle() async {
+    if (!_awaitingBestmove) {
+      return;
+    }
+    final idle = _searchIdleCompleter;
+    if (idle == null) {
+      _awaitingBestmove = false;
+      return;
+    }
+    try {
+      await idle.future.timeout(const Duration(seconds: 5));
+    } on TimeoutException {
+      _awaitingBestmove = false;
+      _completeSearchIdle();
+    }
   }
 
   void _handleLine(String line) {
     if (line == 'readyok') {
-      _readyCompleter?.complete();
+      final ready = _readyCompleter;
+      if (ready != null && !ready.isCompleted) {
+        ready.complete();
+      }
       return;
     }
 
@@ -124,7 +185,16 @@ class DesktopStockfish implements ChessEngine {
     }
 
     final bestMove = _parser.parseBestMove(line);
-    if (bestMove == null || _analysisCompleter == null) {
+    if (bestMove == null) {
+      return;
+    }
+
+    // Always clear search-busy state on bestmove (including after cancel).
+    _awaitingBestmove = false;
+    _completeSearchIdle();
+
+    final completer = _analysisCompleter;
+    if (completer == null || completer.isCompleted) {
       return;
     }
 
@@ -138,6 +208,7 @@ class DesktopStockfish implements ChessEngine {
         (current, item) => item.depth > current ? item.depth : current,
       ),
       bestMove: bestMove,
+      source: 'local-engine',
       lines: lines
           .map(
             (item) => EngineLine(
@@ -150,8 +221,10 @@ class DesktopStockfish implements ChessEngine {
           .toList(),
     );
 
-    _analysisController.add(analysis);
-    _analysisCompleter?.complete(analysis);
+    if (!_analysisController.isClosed) {
+      _analysisController.add(analysis);
+    }
+    completer.complete(analysis);
     _analysisCompleter = null;
   }
 
@@ -164,6 +237,34 @@ class DesktopStockfish implements ChessEngine {
       StackTrace.current,
     );
     _analysisCompleter = null;
+  }
+
+  void _completeSearchIdle() {
+    final idle = _searchIdleCompleter;
+    if (idle != null && !idle.isCompleted) {
+      idle.complete();
+    }
+    _searchIdleCompleter = null;
+  }
+
+  void _onProcessExited() {
+    _process = null;
+    _awaitingBestmove = false;
+    _completeSearchIdle();
+    if (_analysisCompleter != null && !_analysisCompleter!.isCompleted) {
+      _analysisCompleter!.completeError(
+        StateError('Stockfish process exited unexpectedly.'),
+        StackTrace.current,
+      );
+      _analysisCompleter = null;
+    }
+    if (_readyCompleter != null && !_readyCompleter!.isCompleted) {
+      _readyCompleter!.completeError(
+        StateError('Stockfish process exited unexpectedly.'),
+        StackTrace.current,
+      );
+      _readyCompleter = null;
+    }
   }
 
   void _send(String command) {

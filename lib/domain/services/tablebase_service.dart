@@ -40,7 +40,7 @@ class TablebaseService {
     final completer = Completer<PositionAnalysis?>();
     _serialQueue = _serialQueue.then((_) async {
       try {
-        final result = await action();
+        final result = await action().timeout(const Duration(seconds: 15));
         completer.complete(result);
       } catch (_) {
         completer.complete(null);

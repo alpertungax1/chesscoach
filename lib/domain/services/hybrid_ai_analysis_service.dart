@@ -27,6 +27,8 @@ class HybridAiAnalysisService {
   final TablebaseService tablebaseService;
   final OpeningExplorerService openingExplorerService;
 
+  /// Waterfall: opening (optional) → tablebase → cloud → local → memory fallback.
+  /// Learned memory is no longer a hard override.
   Future<HybridAnalysisResult?> analyzePosition({
     required String fen,
     required int depth,
@@ -39,26 +41,6 @@ class HybridAiAnalysisService {
     bool preferOpeningBook = false,
     String? playerUsername,
   }) async {
-    final learned = await repository.loadLearnedPositionMemory(fen);
-    if (learned != null && learned.bestMove.trim().isNotEmpty) {
-      return HybridAnalysisResult(
-        analysis: PositionAnalysis(
-          fen: fen,
-          depth: 99,
-          lines: <EngineLine>[
-            EngineLine(
-              multiPv: 1,
-              depth: 99,
-              score: EngineScore(centipawns: learned.scoreCp),
-              principalVariation: <String>[learned.bestMove],
-            ),
-          ],
-          bestMove: learned.bestMove,
-        ),
-        source: '${learned.phase.name}-memory',
-      );
-    }
-
     if (preferOpeningBook) {
       final opening = await openingExplorerService.fetchBookAnalysis(
         fen: fen,
@@ -67,8 +49,8 @@ class HybridAiAnalysisService {
       );
       if (opening != null) {
         return HybridAnalysisResult(
-          analysis: opening,
-          source: 'opening-memory',
+          analysis: opening.copyWith(source: opening.source ?? 'opening-explorer'),
+          source: 'opening-explorer',
         );
       }
     }
@@ -79,7 +61,7 @@ class HybridAiAnalysisService {
     );
     if (tablebase != null) {
       return HybridAnalysisResult(
-        analysis: tablebase,
+        analysis: tablebase.copyWith(source: tablebase.source ?? 'tablebase'),
         source: 'tablebase',
       );
     }
@@ -91,7 +73,7 @@ class HybridAiAnalysisService {
     );
     if (cloud != null) {
       return HybridAnalysisResult(
-        analysis: cloud,
+        analysis: cloud.copyWith(source: cloud.source ?? 'cloud'),
         source: 'cloud',
       );
     }
@@ -103,9 +85,34 @@ class HybridAiAnalysisService {
     );
     if (local != null) {
       return HybridAnalysisResult(
-        analysis: local,
+        analysis: local.copyWith(source: local.source ?? 'local-engine'),
         source: 'local-engine',
       );
+    }
+
+    // Soft fallback only when stronger sources failed.
+    final learned = await repository.loadLearnedPositionMemory(fen);
+    if (learned != null && learned.bestMove.trim().isNotEmpty) {
+      // Require repeated exposure before trusting memory alone.
+      if (learned.hitCount >= 2) {
+        return HybridAnalysisResult(
+          analysis: PositionAnalysis(
+            fen: fen,
+            depth: 1,
+            source: 'memory-fallback',
+            lines: <EngineLine>[
+              EngineLine(
+                multiPv: 1,
+                depth: 1,
+                score: EngineScore(centipawns: learned.scoreCp),
+                principalVariation: <String>[learned.bestMove],
+              ),
+            ],
+            bestMove: learned.bestMove,
+          ),
+          source: '${learned.phase.name}-memory',
+        );
+      }
     }
 
     return null;
