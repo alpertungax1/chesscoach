@@ -73,8 +73,8 @@ dart run tool/chessbase_verify.dart `
 | Chess960 oyunu | 0 |
 | Toplam ply | 93.113.930 |
 | Ana hat ply | 83.382.093 |
-| Süre | 102.978 ms |
-| Hız | ~9.811 oyun/sn |
+| Süre | 97.069 ms |
+| Hız | ~10.408 oyun/sn |
 
 Bu sayılar, referans JavaScript çözücüsünün daha önce aynı veritabanı için
 ürettiği `1010341/1010341`, `93113930` ply ve `0` recovery sonuçlarıyla
