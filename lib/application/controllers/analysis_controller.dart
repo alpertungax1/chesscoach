@@ -11,6 +11,7 @@ import 'package:chesscoach/application/state/analysis_state.dart';
 import 'package:chesscoach/data/repositories/analysis_repository.dart';
 import 'package:chesscoach/domain/models/analysis_models.dart';
 import 'package:chesscoach/domain/services/cbh_import_service.dart';
+import 'package:chesscoach/domain/services/cbh_game_mapper.dart';
 import 'package:chesscoach/domain/services/chesscom_service.dart';
 import 'package:chesscoach/domain/services/cloud_eval_service.dart';
 import 'package:chesscoach/domain/services/coach_service.dart';
@@ -112,6 +113,7 @@ class AnalysisController extends StateNotifier<AnalysisState> {
       String raw;
       String? exportedPgnPath;
       List<StoredGame>? cbhGames;
+      CbhImportStats? cbhStats;
       PgnImportBatchResult? pgnBatchResult;
       final looksBinary = await _looksLikeBinaryFile(filePath);
       importDebugLines.add('Binary dosya: ${looksBinary ? 'evet' : 'hayir'}');
@@ -134,12 +136,24 @@ class AnalysisController extends StateNotifier<AnalysisState> {
         final conversion = await cbhImportService.convertCbvToPgn(filePath);
         raw = conversion.rawPgn;
         exportedPgnPath = conversion.exportedPgnPath;
-        cbhGames = conversion.games
-            .map(_buildStoredGameFromCbhGame)
-            .toList(growable: false);
+        cbhStats = conversion.stats;
+        cbhGames = storedGamesFromCbhGames(
+          conversion.games,
+          debugLines: importDebugLines,
+        );
         importDebugLines.add(
           'CBV donusumu tamamlandi: ${conversion.games.length} oyun',
         );
+        importDebugLines.add('CBV istatistik: ${conversion.stats.summary}');
+        importDebugLines.add(
+          'CBV PGN boyutu: ${conversion.stats.outputBytes} bayt',
+        );
+        if (conversion.rawPgnOmitted) {
+          importDebugLines.add('CBV rawPgn bellek siniri nedeniyle kirpildi.');
+        }
+        for (final warning in conversion.warnings.take(5)) {
+          importDebugLines.add('CBV uyari: $warning');
+        }
         importDebugLines.add('PGN cikti yolu: $exportedPgnPath');
       } else if (preferStructuredImport) {
         final family = await cbhImportService.inspectDatabaseFamily(filePath);
@@ -152,15 +166,34 @@ class AnalysisController extends StateNotifier<AnalysisState> {
         importDebugLines.add(
           'CBH ilgili dosyalar: ${family.relatedFiles.isEmpty ? '-' : family.relatedFiles.join(', ')}',
         );
+        importDebugLines.add('CBH tahmini oyun sayisi: ${family.gameCount}');
+        if (family.gameCount > 50000) {
+          importDebugLines.add(
+            'CBH uyari: veritabani buyuk; ice aktarma uzun surebilir ve '
+            'yuksek bellek kullanabilir.',
+          );
+        }
         final conversion = await cbhImportService.convertToPgn(filePath);
         raw = conversion.rawPgn;
         exportedPgnPath = conversion.exportedPgnPath;
-        cbhGames = conversion.games
-            .map(_buildStoredGameFromCbhGame)
-            .toList(growable: false);
+        cbhStats = conversion.stats;
+        cbhGames = storedGamesFromCbhGames(
+          conversion.games,
+          debugLines: importDebugLines,
+        );
         importDebugLines.add(
           'CBH donusumu tamamlandi: ${conversion.games.length} oyun',
         );
+        importDebugLines.add('CBH istatistik: ${conversion.stats.summary}');
+        importDebugLines.add(
+          'CBH PGN boyutu: ${conversion.stats.outputBytes} bayt',
+        );
+        if (conversion.rawPgnOmitted) {
+          importDebugLines.add('CBH rawPgn bellek siniri nedeniyle kirpildi.');
+        }
+        for (final warning in conversion.warnings.take(5)) {
+          importDebugLines.add('CBH uyari: $warning');
+        }
         importDebugLines.add('PGN cikti yolu: $exportedPgnPath');
       } else {
         raw = await _readPgnText(filePath);
@@ -198,9 +231,12 @@ class AnalysisController extends StateNotifier<AnalysisState> {
         game: latestImported,
         importMessage: switch (extension) {
           'cbh' =>
-            '${importedGames.length} oyun CBH veritabanindan ice aktarildi. PGN cikti: $exportedPgnPath',
-          'cbv' =>
-            '${importedGames.length} oyun CBV arsivinden ice aktarildi. PGN cikti: $exportedPgnPath',
+            '${importedGames.length} oyun CBH veritabanindan ice aktarildi. '
+                '${cbhStats == null ? '' : '${cbhStats.summary}. '}'
+                'PGN cikti: $exportedPgnPath',
+          'cbv' => '${importedGames.length} oyun CBV arsivinden ice aktarildi. '
+              '${cbhStats == null ? '' : '${cbhStats.summary}. '}'
+              'PGN cikti: $exportedPgnPath',
           _ => '${importedGames.length} oyun PGN dosyasindan ice aktarildi.'
               '${(pgnBatchResult?.skippedChunks ?? 0) > 0 ? ' ${pgnBatchResult!.skippedChunks} blok atlandi.' : ''}',
         },
@@ -734,8 +770,7 @@ class AnalysisController extends StateNotifier<AnalysisState> {
       final analyses = <PositionAnalysis>[];
       var enginePrepared = false;
       // N moves need N+1 position evals so the last move gets a real after-score.
-      final positionCount =
-          game.moves.isEmpty ? 0 : game.moves.length + 1;
+      final positionCount = game.moves.isEmpty ? 0 : game.moves.length + 1;
       for (var index = 0; index < positionCount; index++) {
         if (!_isActiveRun(runId)) {
           return;
@@ -1444,8 +1479,7 @@ class AnalysisController extends StateNotifier<AnalysisState> {
       }
       final move = moves[i];
       final beforeAnalysis = analyses[i];
-      final afterAnalysis =
-          i + 1 < analyses.length ? analyses[i + 1] : null;
+      final afterAnalysis = i + 1 < analyses.length ? analyses[i + 1] : null;
 
       final before = beforeAnalysis.primaryLine?.score
               .toWhitePerspective(move.whiteMove) ??
@@ -1456,9 +1490,8 @@ class AnalysisController extends StateNotifier<AnalysisState> {
 
       final bestMove = beforeAnalysis.bestMove ??
           beforeAnalysis.primaryLine?.principalVariation.firstOrNull;
-      final playedIsBest = bestMove != null &&
-          bestMove.isNotEmpty &&
-          bestMove == move.uci;
+      final playedIsBest =
+          bestMove != null && bestMove.isNotEmpty && bestMove == move.uci;
 
       // Skip CPL when mixing book/theory scores with real evals.
       final mixedBookSources =
@@ -1510,11 +1543,10 @@ class AnalysisController extends StateNotifier<AnalysisState> {
     required String san,
   }) {
     final side = whiteMove ? 'Beyaz' : 'Siyah';
-    final bestHint = (bestUci != null &&
-            bestUci.isNotEmpty &&
-            bestUci != playedUci)
-        ? ' Motor tercihi: $bestUci.'
-        : '';
+    final bestHint =
+        (bestUci != null && bestUci.isNotEmpty && bestUci != playedUci)
+            ? ' Motor tercihi: $bestUci.'
+            : '';
     final tactical = san.contains('#')
         ? ' Mat tehdidi/hamlesi soz konusu.'
         : san.contains('+')
@@ -1903,59 +1935,6 @@ class AnalysisController extends StateNotifier<AnalysisState> {
     );
   }
 
-  StoredGame _buildStoredGameFromCbhGame(CbhStructuredGame game) {
-    final headers = Map<String, String>.from(game.headers);
-    final setup = headers['FEN'] != null
-        ? Setup.parseFen(headers['FEN']!)
-        : Setup.parseFen(kStartFen);
-    Position position = Chess.fromSetup(setup);
-    final moves = <ParsedMove>[];
-
-    for (var index = 0; index < game.uciMoves.length; index++) {
-      final uci = game.uciMoves[index].trim();
-      if (uci.isEmpty) {
-        throw CbhImportException(
-          'CBH oyunu ${index + 1}. hamlede bos UCI iceriyor.',
-        );
-      }
-      final Move move;
-      try {
-        move = NormalMove.fromUci(uci);
-      } catch (_) {
-        throw CbhImportException(
-          'CBH oyunu ${index + 1}. hamlede gecersiz UCI: $uci',
-        );
-      }
-      if (!position.isLegal(move)) {
-        throw CbhImportException(
-          'CBH oyunu ${index + 1}. hamlede yasadisi UCI: $uci',
-        );
-      }
-      final fenBefore = position.fen;
-      final (nextPosition, san) = position.makeSan(move);
-      moves.add(
-        ParsedMove(
-          ply: index + 1,
-          san: san,
-          uci: uci,
-          fenBefore: fenBefore,
-          fenAfter: nextPosition.fen,
-          whiteMove: position.turn == Side.white,
-        ),
-      );
-      position = nextPosition;
-    }
-
-    return StoredGame(
-      id: null,
-      title: '${headers['White'] ?? 'Beyaz'} - ${headers['Black'] ?? 'Siyah'}',
-      pgn: game.pgn,
-      moves: moves,
-      headers: headers,
-      result: headers['Result'],
-    );
-  }
-
   String _detectFileExtension({
     required String filePath,
     required String fileName,
@@ -2001,9 +1980,13 @@ class AnalysisController extends StateNotifier<AnalysisState> {
       debugLines.add(
         'Fallback CBH donusumu tamamlandi: ${conversion.games.length} oyun',
       );
-      return conversion.games
-          .map(_buildStoredGameFromCbhGame)
-          .toList(growable: false);
+      debugLines.add(
+        'Fallback CBH istatistik: ${conversion.stats.summary}',
+      );
+      for (final warning in conversion.warnings.take(5)) {
+        debugLines.add('Fallback CBH uyari: $warning');
+      }
+      return storedGamesFromCbhGames(conversion.games, debugLines: debugLines);
     }
   }
 

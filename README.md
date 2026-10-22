@@ -5,6 +5,7 @@ Offline Flutter tabanli satranc analiz uygulamasi.
 ## MVP
 
 - PGN ice aktarma
+- ChessBase (`.cbh` + `.cbg`) ve `.cbv` ice aktarma (Python gerektirmez)
 - Stockfish analizi
 - MultiPV 3 varyant
 - Eval/CPL gorunumu
@@ -25,3 +26,32 @@ Offline Flutter tabanli satranc analiz uygulamasi.
 - `flutter build windows` ve `flutter run -d windows` plugin kullanan projelerde symlink desteği ister.
 - Gerekirse Windows Developer Mode'u acin.
 - Stockfish binary beklenen yol: `stockfish/stockfish-windows-x86-64-avx2.exe`
+
+## ChessBase yerel ice aktarma
+
+`.cbh` + `.cbg` veritabanlari ve `.cbv` arsivleri saf Dart ile okunur; Python,
+`python-chess`, `pip` veya CBase16.exe gerekmez. Ana hat ve varyantlar PGN'e
+yazilir; oyuncu/turnuva/yer adlari, ozel baslangic konumlari ve Chess960
+baslangic blogu desteklenir. Ayrintili teknik notlar:
+[docs/CHESSBASE-NATIVE-IMPORT.md](docs/CHESSBASE-NATIVE-IMPORT.md).
+
+`Database2022` (1.010.341 oyun) uzerinde tam dogrulama: **1.010.341/1.010.341
+oyun**, **93.113.930 ply**, **0 recovery**, kaydi tam tuketen **%100**. Olcum
+ciktisi: [docs/chessbase-verification-database2022.json](docs/chessbase-verification-database2022.json).
+
+Komut satiri dogrulama:
+
+```powershell
+dart run tool/chessbase_verify.dart "C:\...\Bases\Database2022" --json
+```
+
+Testler:
+
+```powershell
+flutter test
+flutter analyze
+```
+
+Bilinen sinirlar: `.cba` yorumlari yalnizca metin olarak cikarilir (hamleye
+baglanmaz); `.cbj/.cbtt/.cko` alanlari cozulmez; Chess960 blogu statik olarak
+dogrulandi ancak ornek veritabaninda gercek Chess960 oyunu yok.

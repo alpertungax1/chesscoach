@@ -211,6 +211,14 @@ Remote depth `< minDepth` olsa bile cache’e yazılıyor; `loadCloudEvalCache` 
 **Etki:** Kısmen bozuk CBH ailesinde tüm import fail.  
 **Öneri:** `isLegal` kontrolü; hatalı hamlede oyunu atla veya satır bilgili exception.
 
+**Durum (22.10.2026): Düzeltildi.** `CbhImportService` artık yerel Dart
+çözücüden gelen her ana hattı `dartchess` ile doğruluyor; geçersiz bir oyun
+`_buildStoredGamesFromCbhGames` tarafından atlanıyor, import günlüğüne oyun
+numarası ve neden yazılıyor. En az bir oyun geçerliyse içe aktarma devam ediyor;
+hiçbiri geçerli değilse anlaşılır bir `CbhImportException` üretiliyor. Test:
+`test/chessbase_format_test.dart` (dartchess ana hat yeniden oynatma ve
+`CBH game mapper` geçersiz oyun atlama testi).
+
 ---
 
 ### CODE-016 — Medium

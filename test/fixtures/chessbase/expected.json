@@ -1,0 +1,776 @@
+{
+  "source": "Database2022 (ChessBase sample database)",
+  "note": "Small self-contained fixture: four real games, names remapped into trimmed tables.",
+  "games": [
+    {
+      "fixtureIndex": 0,
+      "originalIndex": 0,
+      "ok": true,
+      "white": "Bird, Henry Edward",
+      "black": "Anderssen, Adolf",
+      "tournament": "London2",
+      "place": "London",
+      "annotator": "Bird, Henry Edward",
+      "source": "US of America",
+      "result": "1-0",
+      "date": {
+        "year": 1851,
+        "month": 0,
+        "day": 0
+      },
+      "round": 0,
+      "subRound": 0,
+      "eco": "C66",
+      "whiteElo": 0,
+      "blackElo": 0,
+      "variationCount": 0,
+      "size": 92,
+      "consumed": 92,
+      "plies": 87,
+      "mainPlies": 87,
+      "startFen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+      "uciMoves": [
+        "e2e4",
+        "e7e5",
+        "g1f3",
+        "b8c6",
+        "f1b5",
+        "g8f6",
+        "d2d4",
+        "c6d4",
+        "f3d4",
+        "e5d4",
+        "e4e5",
+        "f6e4",
+        "e1g1",
+        "d8h4",
+        "g2g3",
+        "h4h3",
+        "b5e2",
+        "d7d5",
+        "e5d6",
+        "f8d6",
+        "d1d4",
+        "c8f5",
+        "b1c3",
+        "e8c8",
+        "d4a7",
+        "e4c3",
+        "b2c3",
+        "c7c6",
+        "c1e3",
+        "f5e4",
+        "a7a8",
+        "c8d7",
+        "a8b7",
+        "d7e8",
+        "f2f3",
+        "d6g3",
+        "f1f2",
+        "g3f2",
+        "e3f2",
+        "e4d5",
+        "c3c4",
+        "d5e6",
+        "b7c6",
+        "e8e7",
+        "f2c5",
+        "e7f6",
+        "c6c7",
+        "f6g6",
+        "g1h1",
+        "h7h6",
+        "a1g1",
+        "g6h7",
+        "g1g3",
+        "h3h5",
+        "e2d3",
+        "e6f5",
+        "c7e5",
+        "g7g6",
+        "e5f6",
+        "h8g8",
+        "f6f7",
+        "g8g7",
+        "f7f6",
+        "d8d7",
+        "c5d4",
+        "d7e7",
+        "c4c5",
+        "f5d3",
+        "c2d3",
+        "g6g5",
+        "c5c6",
+        "e7e1",
+        "d4g1",
+        "g7f7",
+        "f6d8",
+        "f7f3",
+        "c6c7",
+        "f3g3",
+        "d8d7",
+        "h7g6",
+        "d7d6",
+        "g6f7",
+        "d6g3",
+        "e1e8",
+        "g3f2",
+        "f7g8",
+        "f2f5"
+      ],
+      "variationLines": [],
+      "pgn": "[Event \"London2\"]\n[Site \"London\"]\n[Date \"1851.??.??\"]\n[Round \"?\"]\n[White \"Bird, Henry Edward\"]\n[Black \"Anderssen, Adolf\"]\n[Result \"1-0\"]\n[ECO \"C66\"]\n[Annotator \"Bird, Henry Edward\"]\n[Source \"US of America\"]\n[PlyCount \"87\"]\n[GameIndex \"0\"]\n\n1. e4 e5 2. Nf3 Nc6 3. Bb5 Nf6 4. d4 Nxd4 5. Nxd4 exd4 6. e5 Ne4 7. O-O Qh4 8.\ng3 Qh3 9. Be2 d5 10. exd6 Bxd6 11. Qxd4 Bf5 12. Nc3 O-O-O 13. Qxa7 Nxc3 14. bxc3\nc6 15. Be3 Be4 16. Qa8+ Kd7 17. Qxb7+ Ke8 18. f3 Bxg3 19. Rf2 Bxf2+ 20. Bxf2 Bd5\n21. c4 Be6 22. Qxc6+ Ke7 23. Bc5+ Kf6 24. Qc7 Kg6 25. Kh1 h6 26. Rg1+ Kh7 27.\nRg3 Qh5 28. Bd3+ Bf5 29. Qe5 g6 30. Qf6 Rhg8 31. Qxf7+ Rg7 32. Qf6 Rdd7 33. Bd4\nRde7 34. c5 Bxd3 35. cxd3 g5 36. c6 Re1+ 37. Bg1 Rf7 38. Qd8 Rxf3 39. c7 Rxg3\n40. Qd7+ Kg6 41. Qd6+ Kf7 42. Qxg3 Re8 43. Qf2+ Kg8 44. Qf5 1-0\n"
+    },
+    {
+      "fixtureIndex": 1,
+      "originalIndex": 7,
+      "ok": true,
+      "white": "Morphy, Paul",
+      "black": "Paulsen, Louis",
+      "tournament": "USA-01 Congress Grand Tournament",
+      "place": "New York",
+      "annotator": "Anderssen, Adolf",
+      "source": "England",
+      "result": "1-0",
+      "date": {
+        "year": 1857,
+        "month": 10,
+        "day": 29
+      },
+      "round": 4,
+      "subRound": 1,
+      "eco": "B41",
+      "whiteElo": 0,
+      "blackElo": 0,
+      "variationCount": 13,
+      "size": 307,
+      "consumed": 307,
+      "plies": 246,
+      "mainPlies": 72,
+      "startFen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+      "uciMoves": [
+        "e2e4",
+        "c7c5",
+        "d2d4",
+        "c5d4",
+        "g1f3",
+        "e7e6",
+        "f3d4",
+        "f8c5",
+        "d4b3",
+        "c5b6",
+        "b1c3",
+        "g8e7",
+        "c1f4",
+        "e8g8",
+        "f4d6",
+        "f7f5",
+        "e4e5",
+        "a7a6",
+        "f1e2",
+        "b8c6",
+        "e1g1",
+        "f8f7",
+        "g1h1",
+        "f5f4",
+        "c3e4",
+        "e7f5",
+        "e2h5",
+        "g7g6",
+        "h5g4",
+        "f5g7",
+        "d1f3",
+        "h7h5",
+        "g4h3",
+        "d8h4",
+        "e4f6",
+        "g8h8",
+        "f3e4",
+        "h4g5",
+        "g2g3",
+        "f4f3",
+        "b3d2",
+        "b6d8",
+        "d2f3",
+        "g5h6",
+        "f1g1",
+        "d8f6",
+        "e5f6",
+        "g7e8",
+        "d6f4",
+        "e8f6",
+        "e4c6",
+        "h6f4",
+        "c6c8",
+        "a8c8",
+        "g3f4",
+        "c8c2",
+        "a1c1",
+        "c2f2",
+        "c1c8",
+        "f6g8",
+        "f3e5",
+        "f7g7",
+        "e5g6",
+        "h8h7",
+        "g6f8",
+        "h7h6",
+        "f8d7",
+        "g7d7",
+        "c8g8",
+        "f2f4",
+        "h3e6",
+        "d7e7"
+      ],
+      "variationLines": [
+        {
+          "startPly": 8,
+          "moves": [
+            "b1c3",
+            "d8b6"
+          ]
+        },
+        {
+          "startPly": 13,
+          "moves": [
+            "d7d5",
+            "e4d5",
+            "e6d5"
+          ]
+        },
+        {
+          "startPly": 23,
+          "moves": [
+            "b6a7",
+            "f2f4",
+            "g7g5",
+            "f4g5",
+            "e7g6",
+            "d1d2",
+            "c6e5",
+            "a1d1"
+          ]
+        },
+        {
+          "startPly": 24,
+          "moves": [
+            "g7g5",
+            "c3a4",
+            "b6c7",
+            "d6c7",
+            "d8c7",
+            "d1d6",
+            "e7d5",
+            "d6c7",
+            "d5c7",
+            "e2h5",
+            "f7g7",
+            "a4b6"
+          ]
+        },
+        {
+          "startPly": 24,
+          "moves": [
+            "b3d2",
+            "e7g6",
+            "d2f3"
+          ]
+        },
+        {
+          "startPly": 25,
+          "moves": [
+            "e2d3",
+            "b6c7",
+            "b3d2",
+            "c6e5",
+            "d3h7",
+            "g8h7",
+            "d1h5",
+            "h7g8",
+            "h5e5",
+            "c7d6",
+            "e5d6"
+          ]
+        },
+        {
+          "startPly": 25,
+          "moves": [
+            "b6c7",
+            "d6c7",
+            "d8c7",
+            "d1d6",
+            "c7d6",
+            "e5d6",
+            "e7f5"
+          ]
+        },
+        {
+          "startPly": 26,
+          "moves": [
+            "e7g6",
+            "e2h5",
+            "f7f5",
+            "h5g6",
+            "h7g6",
+            "c2c4",
+            "c6e5",
+            "g2g4",
+            "f4g3",
+            "e4g3",
+            "e5c4",
+            "g3f5",
+            "g6f5",
+            "a1c1",
+            "c4d6",
+            "d1d6",
+            "b6a7",
+            "c1c3",
+            "b7b5"
+          ]
+        },
+        {
+          "startPly": 28,
+          "moves": [
+            "c2c4",
+            "g6e5"
+          ]
+        },
+        {
+          "startPly": 27,
+          "moves": [
+            "f5d6",
+            "e4d6",
+            "f7f8",
+            "d1e2",
+            "d8g5",
+            "a1d1",
+            "c6e5"
+          ]
+        },
+        {
+          "startPly": 33,
+          "moves": [
+            "f1e1",
+            "g5h4"
+          ]
+        },
+        {
+          "startPly": 28,
+          "moves": [
+            "h5f3",
+            "f5d6",
+            "e4d6",
+            "f7f8",
+            "f3c6",
+            "b7c6",
+            "b3d2",
+            "d8g5",
+            "d2c4",
+            "b6c7",
+            "f1e1"
+          ]
+        },
+        {
+          "startPly": 32,
+          "moves": [
+            "c6e5",
+            "d6f7",
+            "g8f7",
+            "d1e2"
+          ]
+        },
+        {
+          "startPly": 29,
+          "moves": [
+            "f5d6",
+            "e5d6",
+            "b6a7",
+            "g4f3",
+            "b7b6",
+            "b3d4",
+            "c8b7"
+          ]
+        },
+        {
+          "startPly": 31,
+          "moves": [
+            "e4d6",
+            "f7f8",
+            "d1e2",
+            "d8g5",
+            "f1e1",
+            "c6e5",
+            "e2e5",
+            "g5g4",
+            "f2f3"
+          ]
+        },
+        {
+          "startPly": 30,
+          "moves": [
+            "d1e2"
+          ]
+        },
+        {
+          "startPly": 36,
+          "moves": [
+            "f3d3",
+            "h4g5",
+            "b3d2"
+          ]
+        },
+        {
+          "startPly": 37,
+          "moves": [
+            "b3d2",
+            "b6d4",
+            "d2c4",
+            "c6e5",
+            "d6e5",
+            "d4e5",
+            "f6d7"
+          ]
+        },
+        {
+          "startPly": 39,
+          "moves": [
+            "b6d8",
+            "f3d3",
+            "h4g5",
+            "d2e4"
+          ]
+        },
+        {
+          "startPly": 41,
+          "moves": [
+            "b7b5",
+            "c4a5"
+          ]
+        },
+        {
+          "startPly": 39,
+          "moves": [
+            "f4g3",
+            "f2g3",
+            "b6d8",
+            "f6e8",
+            "f7f1",
+            "a1f1",
+            "g7f5",
+            "d6c5",
+            "b7b6",
+            "e8d6",
+            "h8g7",
+            "c5b4",
+            "f5d6",
+            "b4d6",
+            "c8b7",
+            "h3g2",
+            "d8e7",
+            "d6e7",
+            "g5e7",
+            "f1f6"
+          ]
+        },
+        {
+          "startPly": 41,
+          "moves": [
+            "g5d2",
+            "e4g6"
+          ]
+        },
+        {
+          "startPly": 45,
+          "moves": [
+            "g7f5",
+            "h3f5",
+            "g6f5",
+            "e4f4",
+            "h6f4",
+            "g3f4",
+            "d8f6",
+            "e5f6",
+            "f7f6",
+            "g1g5"
+          ]
+        },
+        {
+          "startPly": 47,
+          "moves": [
+            "f7f6",
+            "d6f4",
+            "h6h7",
+            "a1d1"
+          ]
+        },
+        {
+          "startPly": 59,
+          "moves": [
+            "h8h7",
+            "f3g5"
+          ]
+        },
+        {
+          "startPly": 60,
+          "moves": [
+            "h8g7",
+            "f3e5"
+          ]
+        },
+        {
+          "startPly": 69,
+          "moves": [
+            "d7d2",
+            "g8h8"
+          ]
+        },
+        {
+          "startPly": 71,
+          "moves": [
+            "d7e7",
+            "g8g6",
+            "h6h7",
+            "e6g8",
+            "h7h8",
+            "g6h6",
+            "e7h7",
+            "h6h7"
+          ]
+        }
+      ],
+      "pgn": "[Event \"USA-01 Congress Grand Tournament\"]\n[Site \"New York\"]\n[Date \"1857.10.29\"]\n[Round \"4.1\"]\n[White \"Morphy, Paul\"]\n[Black \"Paulsen, Louis\"]\n[Result \"1-0\"]\n[ECO \"B41\"]\n[Annotator \"Anderssen, Adolf\"]\n[Source \"England\"]\n[PlyCount \"246\"]\n[GameIndex \"1\"]\n\n1. e4 c5 2. d4 cxd4 3. Nf3 e6 4. Nxd4 Bc5 5. Nb3 (5. Nc3 Qb6) Bb6 6. Nc3 Ne7 7.\nBf4 O-O (7... d5 8. exd5 exd5) 8. Bd6 f5 9. e5 a6 10. Be2 Nbc6 11. O-O Rf7 12.\nKh1 f4 (12... Ba7 (12... g5 13. Na4 Bc7 14. Bxc7 Qxc7 15. Qd6 Nd5 16. Qxc7 Nxc7\n17. Bh5 Rg7 18. Nb6) 13. f4 g5 14. fxg5 Ng6 15. Qd2 Ncxe5 16. Rad1) 13. Ne4 (13.\nNd2 (13. Bd3 Bc7 14. Nd2 Nxe5 15. Bxh7+ Kxh7 16. Qh5+ Kg8 17. Qxe5 Bxd6 18.\nQxd6) Ng6 14. Nf3) Nf5 (13... Bc7 (13... Ng6 14. Bh5 (14. c4 Ngxe5) Rf5 15. Bxg6\nhxg6 16. c4 Nxe5 17. g4 fxg3 18. Nxg3 Nxc4 19. Nxf5 gxf5 20. Rc1 Nxd6 21. Qxd6\nBa7 22. Rc3 b5) 14. Bxc7 Qxc7 15. Qd6 Qxd6 16. exd6 Nf5) 14. Bh5 g6 (14... Nxd6\n15. Nxd6 Rf8 16. Qe2 Qg5 17. Rad1 (17. Rfe1 Qh4) Nxe5) 15. Bg4 (15. Bf3 Nxd6 16.\nNxd6 Rf8 (16... Nxe5 17. Nxf7 Kxf7 18. Qe2) 17. Bxc6 bxc6 18. Nd2 Qg5 19. N2c4\nBc7 20. Re1) Ng7 (15... Nxd6 16. exd6 (16. Nxd6 Rf8 17. Qe2 Qg5 18. Rfe1 Nxe5\n19. Qxe5 Qxg4 20. f3) Ba7 17. Bf3 b6 18. Nd4 Bb7) 16. Qf3 (16. Qe2) h5 17. Bh3\nQh4 18. Nf6+ Kh8 19. Qe4 (19. Qd3 (19. Nd2 Bd4 (19... Bd8 20. Qd3 Qg5 21. Nde4)\n20. Nc4 Nxe5 (20... b5 21. Na5) 21. Bxe5 Bxe5 22. Nxd7) Qg5 20. Nd2) Qg5 20. g3\nf3 (20... fxg3 21. fxg3 Bd8 22. Ne8 Rxf1+ 23. Rxf1 Nf5 24. Bc5 b6 25. Nd6 Kg7\n26. Bb4 Nxd6 27. Bxd6 Bb7 28. Bg2 Be7 29. Bxe7 Qxe7 30. Rf6) 21. Nd2 Bd8 (21...\nQxd2 22. Qxg6) 22. Nxf3 Qh6 23. Rg1 Bxf6 (23... Nf5 24. Bxf5 gxf5 25. Qf4 Qxf4\n26. gxf4 Bxf6 27. exf6 Rxf6 28. Rg5) 24. exf6 Ne8 (24... Rxf6 25. Bf4 Qh7 26.\nRad1) 25. Bf4 Nxf6 26. Qxc6 Qxf4 27. Qxc8+ Rxc8 28. gxf4 Rxc2 29. Rac1 Rxf2 30.\nRc8+ Ng8 (30... Kh7 (30... Kg7 31. Ne5) 31. Ng5+) 31. Ne5 Rg7 32. Nxg6+ Kh7 33.\nNf8+ Kh6 34. Nxd7 Rxd7 35. Rcxg8 Rxf4 (35... Rdd2 36. Rh8#) 36. Bxe6 Re7 (36...\nRe7 37. R8g6+ Kh7 38. Bg8+ Kh8 39. Rh6+ Rh7 40. Rxh7#) 1-0\n"
+    },
+    {
+      "fixtureIndex": 2,
+      "originalIndex": 689,
+      "ok": true,
+      "white": "Bird, Henry Edward",
+      "black": "Burn, Amos",
+      "tournament": "Counties CA-16 Masters",
+      "place": "Nottingham",
+      "annotator": "Paulsen, Louis",
+      "source": "Great Britain",
+      "result": "1/2-1/2",
+      "date": {
+        "year": 1886,
+        "month": 8,
+        "day": 4
+      },
+      "round": 3,
+      "subRound": 0,
+      "eco": "A00",
+      "whiteElo": 0,
+      "blackElo": 0,
+      "variationCount": 8,
+      "size": 125,
+      "consumed": 125,
+      "plies": 76,
+      "mainPlies": 34,
+      "startFen": "8/8/p2p4/P2P3k/3KPpRp/5Pn1/8/8 w - - 0 47",
+      "uciMoves": [
+        "g4f4",
+        "h4h3",
+        "f4f8",
+        "h5h4",
+        "f8h8",
+        "g3h5",
+        "h8b8",
+        "h3h2",
+        "b8b1",
+        "h5g3",
+        "d4e3",
+        "h2h1q",
+        "b1h1",
+        "g3h1",
+        "e4e5",
+        "h1g3",
+        "e3f4",
+        "g3e2",
+        "f4e3",
+        "e2g3",
+        "e3f4",
+        "g3e2",
+        "f4f5",
+        "e2d4",
+        "f5e4",
+        "d6e5",
+        "d5d6",
+        "h4g3",
+        "d6d7",
+        "d4c6",
+        "e4d5",
+        "c6d8",
+        "d5e5",
+        "g3f3"
+      ],
+      "variationLines": [
+        {
+          "startPly": 0,
+          "moves": [
+            "e4e5"
+          ]
+        },
+        {
+          "startPly": 10,
+          "moves": [
+            "e4e5"
+          ]
+        },
+        {
+          "startPly": 11,
+          "moves": [
+            "d4c4",
+            "h4h3",
+            "e4e5",
+            "g3f5",
+            "e5d6",
+            "f5d6",
+            "c4c5"
+          ]
+        },
+        {
+          "startPly": 14,
+          "moves": [
+            "f3f4",
+            "h1g3",
+            "e3f3",
+            "g3h5",
+            "e4e5",
+            "d6e5",
+            "f4e5",
+            "h4g5",
+            "d5d6",
+            "h5g7",
+            "f3e4",
+            "g5g6",
+            "e4d5",
+            "g6f5",
+            "d6d7",
+            "g7e6",
+            "d5d6",
+            "e6d8"
+          ]
+        },
+        {
+          "startPly": 27,
+          "moves": [
+            "d4c6",
+            "d6d7",
+            "h4g3",
+            "e4d5",
+            "c6d8",
+            "d5e5"
+          ]
+        },
+        {
+          "startPly": 28,
+          "moves": [
+            "e4d5",
+            "d4f3",
+            "d6d7",
+            "e5e4",
+            "d7d8q",
+            "e4e3",
+            "d8d6",
+            "g3f2",
+            "d6b6"
+          ]
+        }
+      ],
+      "pgn": "[Event \"Counties CA-16 Masters\"]\n[Site \"Nottingham\"]\n[Date \"1886.08.04\"]\n[Round \"3\"]\n[White \"Bird, Henry Edward\"]\n[Black \"Burn, Amos\"]\n[Result \"1/2-1/2\"]\n[ECO \"A00\"]\n[Annotator \"Paulsen, Louis\"]\n[Source \"Great Britain\"]\n[PlyCount \"76\"]\n[SetUp \"1\"]\n[FEN \"8/8/p2p4/P2P3k/3KPpRp/5Pn1/8/8 w - - 0 47\"]\n[GameIndex \"2\"]\n\n1. Rxf4 (1. e5) h3 2. Rf8 Kh4 3. Rh8+ Nh5 4. Rb8 h2 5. Rb1 Ng3 6. Ke3 (6. e5 (6.\nKc4 Kh3 7. e5 Nf5 8. exd6 Nxd6+ 9. Kc5)) h1=Q 7. Rxh1+ Nxh1 8. e5 (8. f4 Ng3 9.\nKf3 Nh5 10. e5 dxe5 11. fxe5 Kg5 12. d6 Ng7 13. Ke4 Kg6 14. Kd5 Kf5 15. d7 Ne6\n16. Kd6 Nd8) Ng3 9. Kf4 Ne2+ 10. Ke3 Ng3 11. Kf4 Ne2+ 12. Kf5 Nd4+ 13. Ke4 dxe5\n14. d6 Kg3 (14... Nc6 15. d7 Kg3 16. Kd5 Nd8 17. Kxe5) 15. d7 (15. Kd5 Nxf3 16.\nd7 e4 17. d8=Q e3 18. Qd6+ Kf2 19. Qb6) Nc6 16. Kd5 Nd8 17. Kxe5 Kxf3 1/2-1/2\n"
+    },
+    {
+      "fixtureIndex": 3,
+      "originalIndex": 938,
+      "ok": true,
+      "white": "Pillsbury, Harry Nelson",
+      "black": "Steinitz, William",
+      "tournament": "Boston Handicap m",
+      "place": "Boston",
+      "annotator": "Lasker, Emanuel",
+      "source": "Czechoslovakia",
+      "result": "1-0",
+      "date": {
+        "year": 1892,
+        "month": 4,
+        "day": 4
+      },
+      "round": 2,
+      "subRound": 0,
+      "eco": "A00",
+      "whiteElo": 0,
+      "blackElo": 0,
+      "variationCount": 0,
+      "size": 94,
+      "consumed": 94,
+      "plies": 61,
+      "mainPlies": 61,
+      "startFen": "rnbqkbnr/ppppp1pp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+      "uciMoves": [
+        "e2e4",
+        "d7d6",
+        "d2d4",
+        "g8f6",
+        "b1c3",
+        "b8c6",
+        "c1e3",
+        "e7e5",
+        "d4d5",
+        "c6e7",
+        "d1d2",
+        "e7g6",
+        "e1c1",
+        "f8e7",
+        "h2h4",
+        "e8g8",
+        "g2g3",
+        "f6g4",
+        "f2f3",
+        "g4e3",
+        "d2e3",
+        "e7f6",
+        "c1b1",
+        "c7c5",
+        "d5c6",
+        "b7c6",
+        "f1c4",
+        "g8h8",
+        "h4h5",
+        "g6e7",
+        "e3d3",
+        "d6d5",
+        "e4d5",
+        "c8f5",
+        "d3e2",
+        "a8b8",
+        "d5d6",
+        "e7c8",
+        "h5h6",
+        "g7g6",
+        "g3g4",
+        "f5d7",
+        "c3e4",
+        "c8b6",
+        "c4b3",
+        "a7a5",
+        "a2a4",
+        "c6c5",
+        "e4c5",
+        "e5e4",
+        "f3e4",
+        "d8e8",
+        "c5d7",
+        "e8d7",
+        "e4e5",
+        "f8e8",
+        "e5e6",
+        "d7d8",
+        "g1f3",
+        "b6a4",
+        "f3e5"
+      ],
+      "variationLines": [],
+      "pgn": "[Event \"Boston Handicap m\"]\n[Site \"Boston\"]\n[Date \"1892.04.04\"]\n[Round \"2\"]\n[White \"Pillsbury, Harry Nelson\"]\n[Black \"Steinitz, William\"]\n[Result \"1-0\"]\n[ECO \"A00\"]\n[Annotator \"Lasker, Emanuel\"]\n[Source \"Czechoslovakia\"]\n[PlyCount \"61\"]\n[SetUp \"1\"]\n[FEN \"rnbqkbnr/ppppp1pp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1\"]\n[GameIndex \"3\"]\n\n1. e4 d6 2. d4 Nf6 3. Nc3 Nc6 4. Be3 e5 5. d5 Ne7 6. Qd2 Ng6 7. O-O-O Be7 8. h4\nO-O 9. g3 Ng4 10. f3 Nxe3 11. Qxe3 Bf6 12. Kb1 c5 13. dxc6 bxc6 14. Bc4+ Kh8 15.\nh5 Ne7 16. Qd3 d5 17. exd5 Bf5 18. Qe2 Rb8 19. d6 Nc8 20. h6 g6 21. g4 Bd7 22.\nNe4 Nb6 23. Bb3 a5 24. a4 c5 25. Nxc5 e4 26. fxe4 Qe8 27. Nxd7 Qxd7 28. e5 Rfe8\n29. e6 Qd8 30. Nf3 Nxa4 31. Ne5 1-0\n"
+    }
+  ]
+}

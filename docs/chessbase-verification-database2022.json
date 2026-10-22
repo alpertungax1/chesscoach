@@ -1,0 +1,20 @@
+{
+  "basePath": "C:\\Users\\ozugu\\Documents\\ChessBase\\Bases\\Database2022",
+  "games": 1010341,
+  "examined": 1010341,
+  "ok": 1010341,
+  "failed": 0,
+  "recovered": 0,
+  "fullyConsumed": 1010341,
+  "variationGames": 61498,
+  "chess960Games": 0,
+  "totalPlies": 93113930,
+  "mainPlies": 83382093,
+  "maxNodes": 40195,
+  "elapsedMs": 102978,
+  "gamesPerSecond": 9811.231525180136,
+  "failures": [],
+  "decoder": "chessanti/lib/data/chessbase (Dart port of chessbase-format)",
+  "command": "dart run tool/chessbase_verify.dart \"C:\\\\Users\\\\ozugu\\\\Documents\\\\ChessBase\\\\Bases\\\\Database2022\" --json",
+  "note": "Run on the local Database2022 sample database. The counts match the reference JavaScript decoder exactly (1010341 ok, 93113930 plies, 0 recovery)."
+}
