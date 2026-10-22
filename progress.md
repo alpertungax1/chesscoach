@@ -183,6 +183,39 @@ Hedef:
 - daha once ogrenilen pozisyonlar tekrar kullanilsin
 - acilis / orta oyun / oyun sonu bilgisini kalici hafizaya yazmak
 
+### 3.13 ChessBase yerel ice aktarma
+
+ChessBase `.cbh` + `.cbg` veritabanlari ve `.cbv` arsivleri artik Python /
+`python-chess` olmadan, saf Dart ile okunuyor.
+
+Eklenenler:
+
+- `.cbh` basligi, `.cbg` kayit cercevesi, hamle token'lari ve varyantlar
+- dosya-oncelikli yuva (slot) modeli ve piyon kimligi
+- `.cbp/.cbt/.cbe` ad tablolari (Windows-1252)
+- ozel baslangic FEN'i ve Chess960 baslangic blogu
+- `.cbv` arsiv cikarma (path-traversal korumasi)
+- isolate icinde ice aktarma, parca parca PGN yazimi ve istatistikler
+- gecersiz oyunu atlayip gunluge yazan `storedGamesFromCbhGames`
+  (HATA_RAPORU CODE-015)
+
+Ana dosyalar:
+
+- `lib/data/chessbase/`
+- `lib/domain/services/cbh_import_service.dart`
+- `lib/domain/services/cbh_game_mapper.dart`
+- `test/chessbase_format_test.dart`
+- `tool/chessbase_verify.dart`
+- `docs/CHESSBASE-NATIVE-IMPORT.md`
+
+Dogrulama:
+
+- `Database2022`: 1.010.341/1.010.341 oyun, 93.113.930 ply, 0 recovery,
+  kaydi tam tuketen %100.
+- 205 oyunluk PGN orneklemi: 205/205 birebir.
+- `flutter analyze` temiz; 37 test geciyor.
+- Windows release yeniden derlendi ve runtime dosyalari senkronlandi.
+
 ## 4. Son Donem Commit Trendi
 
 Son commitler agirlikli olarak su alanlara odaklandi:

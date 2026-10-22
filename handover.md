@@ -182,6 +182,39 @@ Goal:
 - reuse previously learned positions
 - persist opening / middlegame / endgame knowledge gradually
 
+### 3.13 Native ChessBase import
+
+ChessBase `.cbh` + `.cbg` databases and `.cbv` archives are now decoded in
+pure Dart, without Python / `python-chess`.
+
+Added:
+
+- `.cbh` header, `.cbg` record framing, move tokens and variations
+- file-major slot model and stable pawn identity
+- `.cbp/.cbt/.cbe` name tables (Windows-1252)
+- custom start FEN and the Chess960 start block
+- `.cbv` extraction with path-traversal protection
+- isolate-based import, chunked PGN writes and import statistics
+- `storedGamesFromCbhGames`, which skips malformed games and logs them
+  (HATA_RAPORU CODE-015)
+
+Main files:
+
+- `lib/data/chessbase/`
+- `lib/domain/services/cbh_import_service.dart`
+- `lib/domain/services/cbh_game_mapper.dart`
+- `test/chessbase_format_test.dart`
+- `tool/chessbase_verify.dart`
+- `docs/CHESSBASE-NATIVE-IMPORT.md`
+
+Validation:
+
+- `Database2022`: 1,010,341/1,010,341 games, 93,113,930 plies, 0 recovery,
+  100% fully consumed.
+- 205-game PGN sample: 205/205 exact matches.
+- `flutter analyze` clean; 37 tests passing.
+- Windows release rebuilt and runtime files synchronized.
+
 ## 4. Recent Commit Pattern
 
 Recent work has focused on:
