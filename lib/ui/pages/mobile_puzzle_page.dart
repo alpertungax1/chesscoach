@@ -29,6 +29,7 @@ class _MobilePuzzlePageState extends ConsumerState<MobilePuzzlePage> {
   _PuzzleSourceTab _source = _PuzzleSourceTab.personal;
   int _selectedIndex = 0;
   bool _revealed = false;
+  String? _attemptUci;
   bool _boardFlipped = false;
   String? _feedback;
   String? _attemptFen;
@@ -73,6 +74,7 @@ class _MobilePuzzlePageState extends ConsumerState<MobilePuzzlePage> {
     _revealed = false;
     _feedback = null;
     _attemptFen = null;
+    _attemptUci = null;
     _attemptCorrect = null;
     _localBestHint = null;
     _lastScoreDelta = null;
@@ -133,6 +135,7 @@ class _MobilePuzzlePageState extends ConsumerState<MobilePuzzlePage> {
     );
     setState(() {
       _attemptFen = attemptedFen;
+      _attemptUci = attemptedMove;
       _attemptCorrect = correct;
       _feedback = correct
           ? 'Dogru hamle bulundu.'
@@ -181,6 +184,7 @@ class _MobilePuzzlePageState extends ConsumerState<MobilePuzzlePage> {
     }
     setState(() {
       _attemptFen = attemptedFen;
+      _attemptUci = attemptedMove;
       _attemptCorrect = correct;
       _localBestHint = localHint;
       _feedback = correct
@@ -416,21 +420,21 @@ class _MobilePuzzlePageState extends ConsumerState<MobilePuzzlePage> {
                               borderRadius: BorderRadius.circular(12),
                               border: Border.all(color: scheme.outlineVariant),
                             ),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: <Widget>[
-                                  Text(
-                                    'Tema secimi',
-                                    style: TextStyle(
-                                      color: scheme.onSurface,
-                                      fontWeight: FontWeight.w700,
-                                      fontSize: 11,
-                                    ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: <Widget>[
+                                Text(
+                                  'Tema secimi',
+                                  style: TextStyle(
+                                    color: scheme.onSurface,
+                                    fontWeight: FontWeight.w700,
+                                    fontSize: 11,
                                   ),
-                                  const SizedBox(height: 8),
-                                  SingleChildScrollView(
-                                    scrollDirection: Axis.horizontal,
-                                    child: Row(
+                                ),
+                                const SizedBox(height: 8),
+                                SingleChildScrollView(
+                                  scrollDirection: Axis.horizontal,
+                                  child: Row(
                                     children: LichessPuzzleService
                                         .supportedThemeGroups
                                         .map(
@@ -506,11 +510,16 @@ class _MobilePuzzlePageState extends ConsumerState<MobilePuzzlePage> {
                                   size: boardSize,
                                   fen: boardFen,
                                   flipped: _boardFlipped,
+                                  lastMoveUci: _revealed
+                                      ? puzzle.solution.first
+                                      : _attemptUci,
                                   onToggleOrientation: () => setState(
                                     () => _boardFlipped = !_boardFlipped,
                                   ),
-                                  onMove: (move) =>
-                                      _handleLichessMove(puzzle, move),
+                                  onMove: _revealed || _attemptCorrect != null
+                                      ? null
+                                      : (move) =>
+                                          _handleLichessMove(puzzle, move),
                                 ),
                               );
                             },
@@ -690,10 +699,14 @@ class _MobilePuzzlePageState extends ConsumerState<MobilePuzzlePage> {
                             size: boardSize,
                             fen: boardFen,
                             flipped: _boardFlipped,
+                            lastMoveUci:
+                                _revealed ? exercise.expectedMove : _attemptUci,
                             onToggleOrientation: () => setState(
                               () => _boardFlipped = !_boardFlipped,
                             ),
-                            onMove: (move) => _handleMove(exercise, move),
+                            onMove: _revealed || _attemptCorrect != null
+                                ? null
+                                : (move) => _handleMove(exercise, move),
                           ),
                         );
                       },

@@ -1,4 +1,5 @@
 import 'package:chesscoach/domain/models/analysis_models.dart';
+import 'package:chesscoach/domain/services/cbh_catalog.dart';
 
 class AnalysisState {
   const AnalysisState({
@@ -29,6 +30,7 @@ class AnalysisState {
     this.livePositionAnalysis,
     this.liveAnalysisSource,
     this.isLiveAnalyzing = false,
+    this.cbhBrowser,
   });
 
   final bool isLoading;
@@ -58,6 +60,7 @@ class AnalysisState {
   final PositionAnalysis? livePositionAnalysis;
   final String? liveAnalysisSource;
   final bool isLiveAnalyzing;
+  final CbhBrowserSession? cbhBrowser;
 
   AnalysisState copyWith({
     bool? isLoading,
@@ -93,6 +96,8 @@ class AnalysisState {
     String? liveAnalysisSource,
     bool? isLiveAnalyzing,
     bool clearLiveAnalysis = false,
+    CbhBrowserSession? cbhBrowser,
+    bool clearCbhBrowser = false,
   }) {
     return AnalysisState(
       isLoading: isLoading ?? this.isLoading,
@@ -148,6 +153,7 @@ class AnalysisState {
           : liveAnalysisSource ?? this.liveAnalysisSource,
       isLiveAnalyzing:
           clearLiveAnalysis ? false : isLiveAnalyzing ?? this.isLiveAnalyzing,
+      cbhBrowser: clearCbhBrowser ? null : cbhBrowser ?? this.cbhBrowser,
     );
   }
 

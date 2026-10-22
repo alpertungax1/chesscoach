@@ -46,6 +46,47 @@ String cbNormalizeBasePath(String path) {
   return path;
 }
 
+/// Header fields needed to list a game without decoding its moves.
+class CbCatalogEntry {
+  const CbCatalogEntry({
+    required this.index,
+    required this.white,
+    required this.black,
+    required this.event,
+    required this.site,
+    required this.result,
+    required this.date,
+    required this.eco,
+    required this.whiteElo,
+    required this.blackElo,
+    required this.round,
+    required this.fullMoves,
+    required this.variationCount,
+    required this.hasAnnotation,
+  });
+
+  final int index;
+  final String white;
+  final String black;
+  final String event;
+  final String site;
+  final String result;
+  final String date;
+  final String eco;
+  final int whiteElo;
+  final int blackElo;
+  final String round;
+  final int fullMoves;
+  final int variationCount;
+  final bool hasAnnotation;
+
+  String get title {
+    final left = white.isEmpty ? '?' : white;
+    final right = black.isEmpty ? '?' : black;
+    return '$left - $right';
+  }
+}
+
 class CbDatabaseInfo {
   const CbDatabaseInfo({
     required this.basePath,
@@ -133,6 +174,30 @@ class CbDatabase {
     bool recover = true,
     int maxNodes = 300000,
   }) {
+    final opened = CbDatabase.openIndex(
+      path,
+      recover: recover,
+      maxNodes: maxNodes,
+    );
+    final gameFile = File('${opened.basePath}.cbg');
+    return CbDatabase._(
+      opened.basePath,
+      opened.cbh,
+      gameFile.readAsBytesSync(),
+      recover: recover,
+      maxNodes: maxNodes,
+    );
+  }
+
+  /// Opens the header and name tables only.
+  ///
+  /// Game records are read from `.cbg` one at a time. This is the path used by
+  /// the database browser so a million-game file is not copied into memory.
+  factory CbDatabase.openIndex(
+    String path, {
+    bool recover = true,
+    int maxNodes = 300000,
+  }) {
     final basePath = cbNormalizeBasePath(path);
     final headerFile = File('$basePath.cbh');
     final gameFile = File('$basePath.cbg');
@@ -151,7 +216,7 @@ class CbDatabase {
     return CbDatabase._(
       basePath,
       headerFile.readAsBytesSync(),
-      gameFile.readAsBytesSync(),
+      null,
       recover: recover,
       maxNodes: maxNodes,
     );
@@ -159,7 +224,9 @@ class CbDatabase {
 
   final String basePath;
   final Uint8List cbh;
-  final Uint8List cbg;
+
+  /// Null when the database was opened with [CbDatabase.openIndex].
+  final Uint8List? cbg;
   final bool recover;
   final int maxNodes;
   final int count;
@@ -182,6 +249,27 @@ class CbDatabase {
         recover: recover,
         maxNodes: maxNodes,
       );
+
+  /// One header row, without decoding the move record.
+  CbCatalogEntry catalogEntry(int index) {
+    final header = this.header(index);
+    return CbCatalogEntry(
+      index: index,
+      white: playerName(header.white),
+      black: playerName(header.black),
+      event: tournamentName(header.tournament),
+      site: placeName(header.tournament),
+      result: header.result,
+      date: cbFormatDate(header.date),
+      eco: header.eco.code,
+      whiteElo: header.whiteElo,
+      blackElo: header.blackElo,
+      round: cbFormatRound(header),
+      fullMoves: header.moveCount,
+      variationCount: header.variationCount,
+      hasAnnotation: header.annotationOffset != 0,
+    );
+  }
 
   CbGameHeader header(int index) => cbReadHeader(cbh, index);
 
@@ -246,9 +334,19 @@ class CbDatabase {
 
   CbGame game(int index) {
     final header = this.header(index);
+    final storedMoves = cbg;
+    final Uint8List buffer;
+    final int offset;
+    if (storedMoves == null) {
+      buffer = _readGameRecord(header.gameOffset);
+      offset = 0;
+    } else {
+      buffer = storedMoves;
+      offset = header.gameOffset;
+    }
     final decoded = cbDecodeGameRecord(
-      cbg,
-      header.gameOffset,
+      buffer,
+      offset,
       recover: recover,
       maxNodes: maxNodes,
     );
@@ -325,11 +423,44 @@ class CbDatabase {
     );
   }
 
+  Uint8List _readGameRecord(int gameOffset) {
+    final file = File('$basePath.cbg');
+    final handle = file.openSync();
+    try {
+      if (gameOffset < 0 || gameOffset + 4 > handle.lengthSync()) {
+        throw FormatException('CBG kayit ofseti gecersiz: $gameOffset');
+      }
+      handle.setPositionSync(gameOffset);
+      final wordBytes = handle.readSync(4);
+      if (wordBytes.length < 4) {
+        throw const FormatException('CBG kayit basligi okunamadi.');
+      }
+      final word = (wordBytes[0] << 24) |
+          (wordBytes[1] << 16) |
+          (wordBytes[2] << 8) |
+          wordBytes[3];
+      final size = word & 0x3FFFFFFF;
+      if (size < 4 || size > 4 * 1024 * 1024) {
+        throw FormatException('CBG kayit boyu gecersiz: $size');
+      }
+      handle.setPositionSync(gameOffset);
+      final record = handle.readSync(size);
+      if (record.length != size) {
+        throw FormatException(
+          'CBG kaydi kisa: ${record.length}/$size bayt',
+        );
+      }
+      return Uint8List.fromList(record);
+    } finally {
+      handle.closeSync();
+    }
+  }
+
   Uint8List? _loadAnnotations() {
     if (_annotations != null) {
       return _annotations;
     }
-    if (basePath.isEmpty) {
+    if (basePath.isEmpty || cbg == null) {
       return null;
     }
     final file = File('$basePath.cba');
@@ -341,6 +472,41 @@ class CbDatabase {
       return _annotations;
     } catch (_) {
       return null;
+    }
+  }
+
+  List<CbAnnotationText> _annotationsFromRange(int index) {
+    final offset = header(index).annotationOffset;
+    if (offset == 0 || basePath.isEmpty) {
+      return const <CbAnnotationText>[];
+    }
+    final end = _nextAnnotationOffset(index);
+    if (end <= offset) {
+      return const <CbAnnotationText>[];
+    }
+    final file = File('$basePath.cba');
+    if (!file.existsSync()) {
+      return const <CbAnnotationText>[];
+    }
+    final length = end - offset;
+    if (length > 1024 * 1024) {
+      return const <CbAnnotationText>[];
+    }
+    RandomAccessFile? handle;
+    try {
+      handle = file.openSync();
+      if (offset + length > handle.lengthSync()) {
+        return const <CbAnnotationText>[];
+      }
+      handle.setPositionSync(offset);
+      final slice = handle.readSync(length);
+      final padded = Uint8List(slice.length + 1);
+      padded.setRange(1, padded.length, slice);
+      return readCbAnnotationText(padded, 1, padded.length);
+    } catch (_) {
+      return const <CbAnnotationText>[];
+    } finally {
+      handle?.closeSync();
     }
   }
 
@@ -378,6 +544,9 @@ class CbDatabase {
     if (offset == 0) {
       return const <CbAnnotationText>[];
     }
+    if (cbg == null) {
+      return _annotationsFromRange(index);
+    }
     final cba = _loadAnnotations();
     if (cba == null) {
       return const <CbAnnotationText>[];
@@ -409,7 +578,10 @@ class CbDatabase {
       basePath: basePath,
       games: count,
       headerBytes: cbh.length,
-      gameFileBytes: cbg.length,
+      gameFileBytes: cbg?.length ??
+          (basePath.isEmpty
+              ? 0
+              : File('$basePath.cbg').lengthSync()),
       dbHeader: cbh.sublist(0, cbh.length < 46 ? cbh.length : 46),
       players: names.players?.count ?? 0,
       tournaments: names.tournaments?.count ?? 0,

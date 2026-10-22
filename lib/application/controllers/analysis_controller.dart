@@ -10,8 +10,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:chesscoach/application/state/analysis_state.dart';
 import 'package:chesscoach/data/repositories/analysis_repository.dart';
 import 'package:chesscoach/domain/models/analysis_models.dart';
+import 'package:chesscoach/domain/services/cbh_catalog.dart';
 import 'package:chesscoach/domain/services/cbh_import_service.dart';
 import 'package:chesscoach/domain/services/cbh_game_mapper.dart';
+import 'package:chesscoach/domain/services/pgn_variation_tree.dart';
 import 'package:chesscoach/domain/services/chesscom_service.dart';
 import 'package:chesscoach/domain/services/cloud_eval_service.dart';
 import 'package:chesscoach/domain/services/coach_service.dart';
@@ -63,6 +65,8 @@ class AnalysisController extends StateNotifier<AnalysisState> {
   final CoachService coachService;
   final Future<void> Function() onLibraryChanged;
   int _analysisSequence = 0;
+
+  bool get hasCbhBrowser => state.cbhBrowser != null;
   int _liveAnalysisSequence = 0;
 
   Future<void> stopActiveAnalysis() async {
@@ -81,9 +85,7 @@ class AnalysisController extends StateNotifier<AnalysisState> {
     state = state.copyWith(isLoading: true, clearError: true);
     final importDebugLines = <String>[];
     try {
-      final allowedExtensions = isMobilePlatform
-          ? const <String>['pgn']
-          : const <String>['pgn', 'cbh', 'cbv'];
+      const allowedExtensions = <String>['pgn', 'cbh', 'cbv'];
       final result = await FilePicker.platform.pickFiles(
         type: FileType.custom,
         allowedExtensions: allowedExtensions,
@@ -104,11 +106,6 @@ class AnalysisController extends StateNotifier<AnalysisState> {
         fileName: pickedFile.name,
         pickerExtension: pickedFile.extension,
       );
-      if (isMobilePlatform && extension != 'pgn') {
-        throw const FormatException(
-          'Mobil surumde su an sadece PGN dosyalari destekleniyor.',
-        );
-      }
       importDebugLines.add('Algilanan uzanti: $extension');
       String raw;
       String? exportedPgnPath;
@@ -124,56 +121,36 @@ class AnalysisController extends StateNotifier<AnalysisState> {
       importDebugLines.add(
         'Secilen import modu: ${preferStructuredImport ? extension : 'pgn'}',
       );
-      if (preferStructuredImport && extension == 'cbv') {
-        importDebugLines.add('CBV arsivi aciliyor');
-        final inspection = await cbhImportService.inspectCbvArchive(filePath);
-        importDebugLines.add(
-          'CBV cikti uzantilari: ${inspection.extractedExtensions.isEmpty ? '-' : inspection.extractedExtensions.join(', ')}',
-        );
-        importDebugLines.add(
-          'CBV cikti dosyalari: ${inspection.extractedFiles.isEmpty ? '-' : inspection.extractedFiles.join(', ')}',
-        );
-        final conversion = await cbhImportService.convertCbvToPgn(filePath);
-        raw = conversion.rawPgn;
-        exportedPgnPath = conversion.exportedPgnPath;
-        cbhStats = conversion.stats;
-        cbhGames = storedGamesFromCbhGames(
-          conversion.games,
-          debugLines: importDebugLines,
-        );
-        importDebugLines.add(
-          'CBV donusumu tamamlandi: ${conversion.games.length} oyun',
-        );
-        importDebugLines.add('CBV istatistik: ${conversion.stats.summary}');
-        importDebugLines.add(
-          'CBV PGN boyutu: ${conversion.stats.outputBytes} bayt',
-        );
-        if (conversion.rawPgnOmitted) {
-          importDebugLines.add('CBV rawPgn bellek siniri nedeniyle kirpildi.');
+      if (preferStructuredImport) {
+        if (extension == 'cbv') {
+          importDebugLines.add('CBV arsivi aciliyor');
         }
-        for (final warning in conversion.warnings.take(5)) {
-          importDebugLines.add('CBV uyari: $warning');
-        }
-        importDebugLines.add('PGN cikti yolu: $exportedPgnPath');
-      } else if (preferStructuredImport) {
-        final family = await cbhImportService.inspectDatabaseFamily(filePath);
+        final located = await cbhImportService.locateCbhFile(filePath);
+        importDebugLines.add('CBH dosyasi: $located');
+        final family = await cbhImportService.inspectDatabaseFamily(located);
         importDebugLines.add(
           'CBH ailesi uzantilari: ${family.existingExtensions.isEmpty ? '-' : family.existingExtensions.join(', ')}',
         );
         importDebugLines.add(
           'CBH eksik uzantilari: ${family.missingExtensions.isEmpty ? '-' : family.missingExtensions.join(', ')}',
         );
-        importDebugLines.add(
-          'CBH ilgili dosyalar: ${family.relatedFiles.isEmpty ? '-' : family.relatedFiles.join(', ')}',
-        );
         importDebugLines.add('CBH tahmini oyun sayisi: ${family.gameCount}');
-        if (family.gameCount > 50000) {
+        if (family.gameCount > cbhDirectImportLimit) {
           importDebugLines.add(
-            'CBH uyari: veritabani buyuk; ice aktarma uzun surebilir ve '
-            'yuksek bellek kullanabilir.',
+            'CBH tarayici acildi. ${family.gameCount} oyun tek seferde '
+            'kutuphaneye yazilmaz.',
           );
+          final page = await cbhImportService.readCatalog(located);
+          state = state.copyWith(
+            isLoading: false,
+            cbhBrowser: CbhBrowserSession(page: page),
+            importDebugInfo: importDebugLines.join('\n'),
+            clearError: true,
+            clearImportMessage: true,
+          );
+          return;
         }
-        final conversion = await cbhImportService.convertToPgn(filePath);
+        final conversion = await cbhImportService.convertToPgn(located);
         raw = conversion.rawPgn;
         exportedPgnPath = conversion.exportedPgnPath;
         cbhStats = conversion.stats;
@@ -229,6 +206,12 @@ class AnalysisController extends StateNotifier<AnalysisState> {
       state = state.copyWith(
         isLoading: false,
         game: latestImported,
+        manualLine: const <ParsedMove>[],
+        currentManualPly: 0,
+        moveTree: latestImported == null
+            ? const <int, List<VariationNode>>{}
+            : variationTreeFromPgn(latestImported.pgn),
+        clearCbhBrowser: true,
         importMessage: switch (extension) {
           'cbh' =>
             '${importedGames.length} oyun CBH veritabanindan ice aktarildi. '
@@ -591,6 +574,9 @@ class AnalysisController extends StateNotifier<AnalysisState> {
       analyses: analyses,
       annotations: annotations,
       summary: summary ?? game.summary,
+      manualLine: const <ParsedMove>[],
+      currentManualPly: 0,
+      moveTree: variationTreeFromPgn(game.pgn),
       clearError: true,
       clearImportMessage: true,
       clearAnalysisProgress: true,
@@ -1933,6 +1919,239 @@ class AnalysisController extends StateNotifier<AnalysisState> {
       clearImportMessage: true,
       clearImportDebugInfo: true,
     );
+  }
+
+  void dismissCbhBrowser() {
+    state = state.copyWith(clearCbhBrowser: true);
+  }
+
+  Future<void> searchCbhBrowser({
+    String? query,
+    String? result,
+    String? eco,
+    int? page,
+  }) async {
+    final session = state.cbhBrowser;
+    if (session == null) {
+      return;
+    }
+    final current = session.page;
+    state = state.copyWith(
+      cbhBrowser: session.copyWith(isBusy: true, clearStatus: true),
+    );
+    try {
+      final next = await cbhImportService.readCatalog(
+        current.path,
+        query: query ?? current.query,
+        result: result ?? current.result,
+        eco: eco ?? current.eco,
+        page: page ?? 0,
+      );
+      final latest = state.cbhBrowser;
+      if (latest == null) {
+        return;
+      }
+      state = state.copyWith(
+        cbhBrowser: latest.copyWith(
+          page: next,
+          selectedIndexes: const <int>[],
+          isBusy: false,
+          clearStatus: true,
+        ),
+        clearError: true,
+      );
+    } catch (error) {
+      final latest = state.cbhBrowser;
+      state = state.copyWith(
+        cbhBrowser: latest?.copyWith(
+          isBusy: false,
+          status: _friendlyError(error),
+        ),
+        error: _friendlyError(error),
+      );
+    }
+  }
+
+  void toggleCbhBrowserSelection(int index) {
+    final session = state.cbhBrowser;
+    if (session == null) {
+      return;
+    }
+    final selected = List<int>.from(session.selectedIndexes);
+    if (!selected.remove(index)) {
+      selected.add(index);
+    }
+    selected.sort();
+    state = state.copyWith(
+      cbhBrowser: session.copyWith(selectedIndexes: selected),
+    );
+  }
+
+  Future<void> openCbhBrowserGame(int index) async {
+    final session = state.cbhBrowser;
+    if (session == null) {
+      return;
+    }
+    state = state.copyWith(
+      cbhBrowser: session.copyWith(isBusy: true, clearStatus: true),
+      isLoading: true,
+      clearError: true,
+    );
+    try {
+      final batch = await cbhImportService.readGames(
+        session.page.path,
+        <int>[index],
+        includeAnnotations: true,
+      );
+      final stored = storedGamesFromCbhGames(batch.games);
+      final opening = openingService.detect(
+        stored.first.moves.map((move) => move.uci).toList(),
+      );
+      final enriched = stored.first.copyWith(opening: opening);
+      final id = await repository.saveGame(enriched);
+      final saved = enriched.copyWith(id: id);
+      await onLibraryChanged();
+      state = state.copyWith(
+        isLoading: false,
+        game: saved,
+        currentPly: 0,
+        analyses: const <PositionAnalysis>[],
+        annotations: const <MoveAnnotation>[],
+        summary: null,
+        manualLine: const <ParsedMove>[],
+        currentManualPly: 0,
+        moveTree: variationTreeFromPgn(saved.pgn),
+        clearCbhBrowser: true,
+        clearLiveAnalysis: true,
+        clearAnalysisProgress: true,
+        importMessage:
+            '${saved.localizedTitle} acildi ve kutuphaneye eklendi.',
+        clearError: true,
+      );
+    } catch (error) {
+      final latest = state.cbhBrowser;
+      state = state.copyWith(
+        isLoading: false,
+        cbhBrowser: latest?.copyWith(
+          isBusy: false,
+          status: _friendlyError(error),
+        ),
+        error: _friendlyError(error),
+      );
+    }
+  }
+
+  Future<int> importCbhBrowserGames(List<int> indexes) async {
+    final session = state.cbhBrowser;
+    if (session == null) {
+      return 0;
+    }
+    if (indexes.isEmpty) {
+      state = state.copyWith(
+        isLoading: false,
+        cbhBrowser: session.copyWith(
+          isBusy: false,
+          status: 'Bu filtreyle aktarilacak oyun yok.',
+        ),
+      );
+      return 0;
+    }
+    final capped = indexes.take(cbhImportBatchLimit).toList(growable: false);
+    state = state.copyWith(
+      cbhBrowser: session.copyWith(isBusy: true, clearStatus: true),
+      isLoading: true,
+      clearError: true,
+    );
+    try {
+      final batch = await cbhImportService.readGames(
+        session.page.path,
+        capped,
+      );
+      final stored = storedGamesFromCbhGames(batch.games);
+      StoredGame? latest;
+      for (final game in stored) {
+        final opening = openingService.detect(
+          game.moves.map((move) => move.uci).toList(),
+        );
+        final enriched = game.copyWith(opening: opening);
+        final id = await repository.saveGame(enriched);
+        latest = enriched.copyWith(id: id);
+      }
+      await onLibraryChanged();
+      final skippedNote = batch.skippedGames == 0
+          ? ''
+          : ' ${batch.skippedGames} kayit atlandi.';
+      state = state.copyWith(
+        isLoading: false,
+        game: latest,
+        currentPly: 0,
+        analyses: const <PositionAnalysis>[],
+        annotations: const <MoveAnnotation>[],
+        summary: null,
+        manualLine: const <ParsedMove>[],
+        currentManualPly: 0,
+        moveTree: latest == null
+            ? const <int, List<VariationNode>>{}
+            : variationTreeFromPgn(latest.pgn),
+        clearCbhBrowser: true,
+        clearLiveAnalysis: true,
+        clearAnalysisProgress: true,
+        importMessage:
+            '${stored.length} oyun ChessBase tarayicisindan kutuphaneye alindi.$skippedNote',
+        clearError: true,
+      );
+      return stored.length;
+    } catch (error) {
+      final latest = state.cbhBrowser;
+      state = state.copyWith(
+        isLoading: false,
+        cbhBrowser: latest?.copyWith(
+          isBusy: false,
+          status: _friendlyError(error),
+        ),
+        error: _friendlyError(error),
+      );
+      return 0;
+    }
+  }
+
+  Future<void> importSelectedCbhGames() async {
+    final session = state.cbhBrowser;
+    if (session == null || session.selectedIndexes.isEmpty) {
+      return;
+    }
+    await importCbhBrowserGames(session.selectedIndexes);
+  }
+
+  Future<void> importMatchingCbhGames() async {
+    final session = state.cbhBrowser;
+    if (session == null) {
+      return;
+    }
+    final page = session.page;
+    state = state.copyWith(
+      cbhBrowser: session.copyWith(isBusy: true, status: 'Eslesen oyunlar araniyor'),
+    );
+    try {
+      final indexes = await cbhImportService.findCatalogIndexes(
+        page.path,
+        query: page.query,
+        result: page.result,
+        eco: page.eco,
+        limit: cbhImportBatchLimit,
+      );
+      await importCbhBrowserGames(indexes);
+    } catch (error) {
+      final latest = state.cbhBrowser;
+      state = state.copyWith(
+        isLoading: false,
+        cbhBrowser: latest?.copyWith(
+          isBusy: false,
+          status: _friendlyError(error),
+        ),
+        error: _friendlyError(error),
+      );
+    }
   }
 
   String _detectFileExtension({

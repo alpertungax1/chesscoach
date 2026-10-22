@@ -17,7 +17,10 @@ import 'package:chesscoach/domain/models/analysis_models.dart';
 import 'package:chesscoach/engine/stockfish_locator.dart';
 import 'package:chesscoach/domain/services/training_theme_service.dart';
 import 'package:chesscoach/ui/board_piece_assets.dart';
+import 'package:chesscoach/ui/coach_board.dart';
 import 'package:chesscoach/ui/notation_utils.dart';
+import 'package:chesscoach/ui/cbh/cbh_browser_outcome.dart';
+import 'package:chesscoach/ui/cbh/show_cbh_browser.dart';
 import 'package:chesscoach/ui/pages/analysis_page.dart';
 
 enum _ShellSection {
@@ -31,6 +34,7 @@ enum _ShellSection {
 }
 
 enum _DesktopGameSearchField { all, white, black, opening, eco, tournament }
+
 enum _DesktopQuickDateFilter { last7Days, last30Days, thisMonth, clear }
 
 class _ManualGameStartRequest {
@@ -536,8 +540,12 @@ class _DesktopShellPageState extends ConsumerState<DesktopShellPage> {
   }
 
   Future<void> _pickPgn() async {
-    await _controller.pickAndImportPgn();
+    final outcome = await importChessFile(context, _controller);
     if (!mounted) return;
+    if (outcome == CbhBrowserOutcome.opened) {
+      setState(() => _section = _ShellSection.analysis);
+      return;
+    }
     final currentState = ref.read(analysisProvider);
     setState(() => _section = _ShellSection.library);
     if (currentState.importMessage != null &&
@@ -2793,7 +2801,7 @@ class _PuzzleWorkspaceState extends ConsumerState<_PuzzleWorkspace> {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Icon(FluentIcons.switch_widget, size: 14),
+                  const Icon(FluentIcons.sync, size: 14),
                   const SizedBox(width: 8),
                   Text(_boardFlipped ? 'Normal gorunum' : 'Tahtayi dondur'),
                 ],
@@ -3547,7 +3555,7 @@ class _AnalysisWorkspaceState extends ConsumerState<_AnalysisWorkspace> {
         : (recentGames.isNotEmpty ? recentGames.first : null);
     final annotations = analysisState.annotations.take(12).toList();
     final topNotes = analysisState.summary?.trainingFocus ?? const <String>[];
-    final boardFen = analysisState.currentFen.split(' ').first;
+    final boardFen = analysisState.currentFen;
     final maxPly = game?.moves.length ?? 0;
     final quickStats = <({String label, String value})>[
       (
@@ -3792,8 +3800,7 @@ class _AnalysisWorkspaceState extends ConsumerState<_AnalysisWorkspace> {
                               child: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  const Icon(FluentIcons.switch_widget,
-                                      size: 14),
+                                  const Icon(FluentIcons.sync, size: 14),
                                   const SizedBox(width: 8),
                                   Text(flipped
                                       ? 'Normal gorunum'
@@ -3806,10 +3813,11 @@ class _AnalysisWorkspaceState extends ConsumerState<_AnalysisWorkspace> {
                           Center(
                             child: Padding(
                               padding: const EdgeInsets.only(bottom: 10),
-                              child: _WorkspaceBoardPreview(
+                              child: CoachBoard(
                                 size: boardSize,
                                 fen: boardFen,
                                 flipped: flipped,
+                                lastMoveUci: selectedMove?.uci,
                                 onToggleOrientation: () => setState(
                                   () => _boardFlipped = !_boardFlipped,
                                 ),
@@ -5065,130 +5073,6 @@ class _DesktopInsightPill extends StatelessWidget {
   }
 }
 
-class _WorkspaceBoardPreview extends StatelessWidget {
-  const _WorkspaceBoardPreview({
-    required this.size,
-    required this.fen,
-    this.flipped = false,
-    this.onToggleOrientation,
-  });
-
-  final double size;
-  final String fen;
-  final bool flipped;
-  final VoidCallback? onToggleOrientation;
-
-  @override
-  Widget build(BuildContext context) {
-    final boardPadding = math.max(10.0, size * 0.04);
-    final boardSize = size - (boardPadding * 2);
-    final squareSize = boardSize / 8;
-    final pieceSize = squareSize * 0.94;
-    final pieces = _parseWorkspaceBoardPieces(fen);
-
-    return SizedBox(
-      width: size,
-      height: size,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: const Color(0xFF8E6442),
-          borderRadius: BorderRadius.circular(18),
-          boxShadow: const <BoxShadow>[
-            BoxShadow(
-              color: Color(0x22000000),
-              blurRadius: 18,
-              offset: Offset(0, 10),
-            ),
-          ],
-        ),
-        child: Stack(
-          children: <Widget>[
-            for (var rank = 0; rank < 8; rank++)
-              for (var file = 0; file < 8; file++)
-                Positioned(
-                  left:
-                      boardPadding + ((flipped ? 7 - file : file) * squareSize),
-                  top:
-                      boardPadding + ((flipped ? 7 - rank : rank) * squareSize),
-                  width: squareSize,
-                  height: squareSize,
-                  child: ColoredBox(
-                    color: (rank + file).isEven
-                        ? const Color(0xFFE6D1AE)
-                        : const Color(0xFFB98B63),
-                  ),
-                ),
-            for (final piece in pieces)
-              Positioned(
-                left: boardPadding +
-                    ((flipped ? 7 - piece.file : piece.file) * squareSize),
-                top: boardPadding +
-                    ((flipped ? 7 - piece.rank : piece.rank) * squareSize),
-                width: squareSize,
-                height: squareSize,
-                child: Center(
-                  child: Transform.translate(
-                    offset: Offset(
-                        0,
-                        piece.kind == PieceKind.blackPawn ||
-                                piece.kind == PieceKind.whitePawn
-                            ? squareSize * 0.06
-                            : 0),
-                    child: Image(
-                      image: piece.asset,
-                      width: pieceSize,
-                      height: pieceSize,
-                      fit: BoxFit.contain,
-                      filterQuality: FilterQuality.high,
-                    ),
-                  ),
-                ),
-              ),
-            for (var file = 0; file < 8; file++)
-              Positioned(
-                left: boardPadding + (file * squareSize) + 6,
-                bottom: 4,
-                child: Text(
-                  String.fromCharCode(97 + (flipped ? 7 - file : file)),
-                  style: FluentTheme.of(context).typography.caption?.copyWith(
-                        color: const Color(0xFFF7EEE0),
-                        fontWeight: FontWeight.w700,
-                      ),
-                ),
-              ),
-            for (var rank = 0; rank < 8; rank++)
-              Positioned(
-                right: 6,
-                top: boardPadding + (rank * squareSize) + 4,
-                child: Text(
-                  '${flipped ? rank + 1 : 8 - rank}',
-                  style: FluentTheme.of(context).typography.caption?.copyWith(
-                        color: const Color(0xFFF7EEE0),
-                        fontWeight: FontWeight.w700,
-                      ),
-                ),
-              ),
-            if (onToggleOrientation != null)
-              Positioned(
-                top: 8,
-                right: 8,
-                child: Button(
-                  onPressed: onToggleOrientation,
-                  child: Icon(
-                    flipped
-                        ? FluentIcons.locale_language
-                        : FluentIcons.switch_widget,
-                    size: 14,
-                  ),
-                ),
-              ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
 class _PuzzleTopTabButton extends StatelessWidget {
   const _PuzzleTopTabButton({
     required this.label,
@@ -5413,41 +5297,31 @@ class _PuzzleBoardPreview extends StatelessWidget {
                     ),
                   ),
                 ),
-            for (var file = 0; file < 8; file++)
-              Positioned(
-                left: boardPadding + (file * squareSize) + 6,
-                bottom: 4,
-                child: Text(
-                  String.fromCharCode(97 + (flipped ? 7 - file : file)),
-                  style: FluentTheme.of(context).typography.caption?.copyWith(
-                        color: const Color(0xFFF7EEE0),
-                        fontWeight: FontWeight.w700,
-                      ),
-                ),
-              ),
             for (var rank = 0; rank < 8; rank++)
-              Positioned(
-                right: 6,
-                top: boardPadding + (rank * squareSize) + 4,
-                child: Text(
-                  '${flipped ? rank + 1 : 8 - rank}',
-                  style: FluentTheme.of(context).typography.caption?.copyWith(
-                        color: const Color(0xFFF7EEE0),
-                        fontWeight: FontWeight.w700,
-                      ),
+              for (var file = 0; file < 8; file++)
+                Positioned(
+                  left:
+                      boardPadding + ((flipped ? 7 - file : file) * squareSize),
+                  top:
+                      boardPadding + ((flipped ? 7 - rank : rank) * squareSize),
+                  width: squareSize,
+                  height: squareSize,
+                  child: CoachSquareLabels(
+                    file: file,
+                    fenRank: rank,
+                    flipped: flipped,
+                    squareSize: squareSize,
+                  ),
                 ),
-              ),
             if (onToggleOrientation != null)
               Positioned(
-                top: 8,
-                right: 8,
-                child: Button(
-                  onPressed: onToggleOrientation,
-                  child: Icon(
-                    flipped
-                        ? FluentIcons.locale_language
-                        : FluentIcons.switch_widget,
-                    size: 14,
+                top: 4,
+                right: 4,
+                child: Tooltip(
+                  message: 'Tahtayi dondur',
+                  child: IconButton(
+                    icon: const Icon(FluentIcons.sync, size: 14),
+                    onPressed: onToggleOrientation,
                   ),
                 ),
               ),
@@ -5794,7 +5668,8 @@ class _LibraryWorkspaceState extends ConsumerState<_LibraryWorkspace> {
   final TextEditingController _chessComToDateController =
       TextEditingController();
   final TextEditingController _gamesSearchController = TextEditingController();
-  final TextEditingController _gamesFromDateController = TextEditingController();
+  final TextEditingController _gamesFromDateController =
+      TextEditingController();
   final TextEditingController _gamesToDateController = TextEditingController();
   int _tabIndex = 0;
   int _localPageIndex = 0;
@@ -5828,9 +5703,8 @@ class _LibraryWorkspaceState extends ConsumerState<_LibraryWorkspace> {
     final hasNewLocalImportMessage =
         oldWidget.importMessage != widget.importMessage &&
             (widget.importMessage ?? '').trim().isNotEmpty;
-    final hasNewLocalError =
-        oldWidget.errorMessage != widget.errorMessage &&
-            (widget.errorMessage ?? '').trim().isNotEmpty;
+    final hasNewLocalError = oldWidget.errorMessage != widget.errorMessage &&
+        (widget.errorMessage ?? '').trim().isNotEmpty;
     if (hasNewLocalImportMessage || hasNewLocalError) {
       setState(() {
         _tabIndex = 0;
@@ -6647,7 +6521,9 @@ class _LibraryWorkspaceState extends ConsumerState<_LibraryWorkspace> {
                 Text(
                   'Toplam ${filteredGames.length} oyun • Sayfa ${pageIndex + 1}/$totalPages',
                 ),
-                if (searchQuery.isNotEmpty || fromDate != null || toDate != null)
+                if (searchQuery.isNotEmpty ||
+                    fromDate != null ||
+                    toDate != null)
                   Text('Arama sonucu: ${filteredGames.length}'),
                 if (selectedFilteredCount > 0)
                   Text('$selectedFilteredCount oyun secili'),
@@ -6837,79 +6713,79 @@ class _LibraryWorkspaceState extends ConsumerState<_LibraryWorkspace> {
                 runSpacing: 8,
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
-                Button(
-                  onPressed:
-                      filteredGames.isEmpty || widget.analysisState.isAnalyzing
-                          ? null
-                          : () => setState(
-                                () => _selectAllGames(
-                                  filteredGames,
-                                  selectedFilteredCount != filteredGames.length,
-                                ),
+                  Button(
+                    onPressed: filteredGames.isEmpty ||
+                            widget.analysisState.isAnalyzing
+                        ? null
+                        : () => setState(
+                              () => _selectAllGames(
+                                filteredGames,
+                                selectedFilteredCount != filteredGames.length,
                               ),
-                  child: Text(
-                    selectedFilteredCount == filteredGames.length
-                        ? 'Tumunu kaldir'
-                        : 'Tumunu sec',
+                            ),
+                    child: Text(
+                      selectedFilteredCount == filteredGames.length
+                          ? 'Tumunu kaldir'
+                          : 'Tumunu sec',
+                    ),
                   ),
-                ),
-                Button(
-                  onPressed:
-                      visibleGames.isEmpty || widget.analysisState.isAnalyzing
-                          ? null
-                          : () => setState(
-                                () => _selectVisibleGames(
-                                  visibleGames,
-                                  selectedVisibleCount != visibleGames.length,
+                  Button(
+                    onPressed:
+                        visibleGames.isEmpty || widget.analysisState.isAnalyzing
+                            ? null
+                            : () => setState(
+                                  () => _selectVisibleGames(
+                                    visibleGames,
+                                    selectedVisibleCount != visibleGames.length,
+                                  ),
                                 ),
-                              ),
-                  child: Text(
-                    selectedVisibleCount == visibleGames.length
-                        ? 'Sayfadakileri kaldir'
-                        : 'Sayfadakileri sec',
+                    child: Text(
+                      selectedVisibleCount == visibleGames.length
+                          ? 'Sayfadakileri kaldir'
+                          : 'Sayfadakileri sec',
+                    ),
                   ),
-                ),
-                Button(
-                  onPressed: _selectedGameIds.isEmpty ||
-                          widget.analysisState.isAnalyzing
-                      ? null
-                      : () => setState(_selectedGameIds.clear),
-                  child: const Text('Secimi temizle'),
-                ),
-                Button(
-                  onPressed: selectedFilteredCount == 0 ||
-                          widget.analysisState.isAnalyzing
-                      ? null
-                      : () async {
-                          final selected = filteredGames
-                              .where((game) => _selectedGameIds.contains(
-                                    _gameSelectionKey(game),
-                                  ))
-                              .toList();
-                          if (selected.isEmpty) {
-                            return;
-                          }
-                          await _runBatchAnalysis(selected);
-                        },
-                  child: const Text('Secili oyunlari analiz et'),
-                ),
-                Button(
-                  onPressed: selectedFilteredCount == 0 ||
-                          widget.analysisState.isAnalyzing
-                      ? null
-                      : () async {
-                          final selected = filteredGames
-                              .where((game) => _selectedGameIds.contains(
-                                    _gameSelectionKey(game),
-                                  ))
-                              .toList();
-                          if (selected.isEmpty) {
-                            return;
-                          }
-                          await widget.onOpenGame(selected.first);
-                        },
-                  child: const Text('Secili ilk oyunu ac'),
-                ),
+                  Button(
+                    onPressed: _selectedGameIds.isEmpty ||
+                            widget.analysisState.isAnalyzing
+                        ? null
+                        : () => setState(_selectedGameIds.clear),
+                    child: const Text('Secimi temizle'),
+                  ),
+                  Button(
+                    onPressed: selectedFilteredCount == 0 ||
+                            widget.analysisState.isAnalyzing
+                        ? null
+                        : () async {
+                            final selected = filteredGames
+                                .where((game) => _selectedGameIds.contains(
+                                      _gameSelectionKey(game),
+                                    ))
+                                .toList();
+                            if (selected.isEmpty) {
+                              return;
+                            }
+                            await _runBatchAnalysis(selected);
+                          },
+                    child: const Text('Secili oyunlari analiz et'),
+                  ),
+                  Button(
+                    onPressed: selectedFilteredCount == 0 ||
+                            widget.analysisState.isAnalyzing
+                        ? null
+                        : () async {
+                            final selected = filteredGames
+                                .where((game) => _selectedGameIds.contains(
+                                      _gameSelectionKey(game),
+                                    ))
+                                .toList();
+                            if (selected.isEmpty) {
+                              return;
+                            }
+                            await widget.onOpenGame(selected.first);
+                          },
+                    child: const Text('Secili ilk oyunu ac'),
+                  ),
                 ],
               ),
             ],
@@ -6933,15 +6809,16 @@ class _LibraryWorkspaceState extends ConsumerState<_LibraryWorkspace> {
                             : const Color(0xFFF8FAFC),
                         borderRadius: BorderRadius.circular(12),
                         border: Border.all(
-                          color:
-                              FluentTheme.of(context).brightness == Brightness.dark
-                                  ? Colors.white.withValues(alpha: 0.06)
-                                  : const Color(0xFFD6DAE1),
+                          color: FluentTheme.of(context).brightness ==
+                                  Brightness.dark
+                              ? Colors.white.withValues(alpha: 0.06)
+                              : const Color(0xFFD6DAE1),
                         ),
                       ),
                       child: Column(
                         children: [
-                          _GameTableHeader(showSourceDetails: showSourceDetails),
+                          _GameTableHeader(
+                              showSourceDetails: showSourceDetails),
                           Expanded(
                             child: ListView.separated(
                               physics: const ClampingScrollPhysics(),
@@ -7093,10 +6970,12 @@ class _LibraryWorkspaceState extends ConsumerState<_LibraryWorkspace> {
         ].join(' '),
       _DesktopGameSearchField.white => game.whitePlayer,
       _DesktopGameSearchField.black => game.blackPlayer,
-      _DesktopGameSearchField.opening => game.opening?.localizedDisplayName ?? '',
+      _DesktopGameSearchField.opening =>
+        game.opening?.localizedDisplayName ?? '',
       _DesktopGameSearchField.eco => game.opening?.eco ?? '',
       _DesktopGameSearchField.tournament => game.headers['Event'] ?? '',
-    }.toLowerCase();
+    }
+        .toLowerCase();
     return haystack.contains(query);
   }
 

@@ -5,6 +5,7 @@ import 'package:archive/archive.dart';
 import 'package:chesscoach/data/chessbase/cb_database.dart';
 import 'package:chesscoach/data/chessbase/cb_game.dart';
 import 'package:chesscoach/data/chessbase/cb_pgn.dart';
+import 'package:chesscoach/domain/services/cbh_catalog.dart';
 
 /// Native ChessBase (`.cbh` + `.cbg`) importer.
 ///
@@ -78,53 +79,119 @@ class CbhImportService {
   }
 
   Future<CbhImportResult> convertCbvToPgn(String cbvPath) async {
-    final inputFile = File(cbvPath);
-    if (!await inputFile.exists()) {
-      throw const CbhImportException('Secilen CBV dosyasi bulunamadi.');
-    }
-    if (!cbvPath.toLowerCase().endsWith('.cbv')) {
-      throw const CbhImportException(
-        'CBV ice aktarma icin .cbv dosyasi secin.',
-      );
-    }
-
-    final inspection = await inspectCbvArchive(inputFile.path);
-    final cbhFiles = inspection.extractedFiles
-        .where((path) => path.toLowerCase().endsWith('.cbh'))
-        .toList();
-    if (cbhFiles.isEmpty) {
-      throw const CbhImportException(
-        'CBV arsivi acildi ancak icinde bir CBH veritabani bulunamadi.',
-      );
-    }
-
-    final baseDirectory = Directory(inspection.extractionDirectoryPath);
-    String? selected;
-    var selectedGames = -1;
-    for (final relative in cbhFiles) {
-      final file = File(
-        '${baseDirectory.path}${Platform.pathSeparator}'
-        '${relative.replaceAll('/', Platform.pathSeparator)}',
-      );
-      final companion = File(
-        '${file.path.substring(0, file.path.length - 4)}.cbg',
-      );
-      if (!companion.existsSync()) {
-        continue;
-      }
-      final count = ((file.lengthSync() - cbDatabaseHeaderSize) ~/ cbRecordSize)
-          .clamp(0, 1 << 30);
-      if (count > selectedGames) {
-        selectedGames = count;
-        selected = file.path;
-      }
-    }
-    if (selected == null) {
-      throw const CbhImportException(
-        'CBV arsivi icinde .cbg hamle dosyasi olan bir CBH bulunamadi.',
-      );
-    }
+    final selected = await locateCbhFile(cbvPath);
     return convertToPgn(selected);
+  }
+
+  /// Returns a `.cbh` that has a sibling `.cbg`.
+  ///
+  /// A `.cbv` archive is extracted first and the database with the most games
+  /// is chosen. A plain `.cbh` is returned after the companion check.
+  Future<String> locateCbhFile(String path) async {
+    if (path.toLowerCase().endsWith('.cbv')) {
+      final inputFile = File(path);
+      if (!await inputFile.exists()) {
+        throw const CbhImportException('Secilen CBV dosyasi bulunamadi.');
+      }
+      final inspection = await inspectCbvArchive(inputFile.path);
+      final cbhFiles = inspection.extractedFiles
+          .where((entry) => entry.toLowerCase().endsWith('.cbh'))
+          .toList();
+      if (cbhFiles.isEmpty) {
+        throw const CbhImportException(
+          'CBV arsivi acildi ancak icinde bir CBH veritabani bulunamadi.',
+        );
+      }
+      final baseDirectory = Directory(inspection.extractionDirectoryPath);
+      String? selected;
+      var selectedGames = -1;
+      for (final relative in cbhFiles) {
+        final file = File(
+          '${baseDirectory.path}${Platform.pathSeparator}'
+          '${relative.replaceAll('/', Platform.pathSeparator)}',
+        );
+        final companion = File(
+          '${file.path.substring(0, file.path.length - 4)}.cbg',
+        );
+        if (!companion.existsSync()) {
+          continue;
+        }
+        final count =
+            ((file.lengthSync() - cbDatabaseHeaderSize) ~/ cbRecordSize)
+                .clamp(0, 1 << 30);
+        if (count > selectedGames) {
+          selectedGames = count;
+          selected = file.path;
+        }
+      }
+      if (selected == null) {
+        throw const CbhImportException(
+          'CBV arsivi icinde .cbg hamle dosyasi olan bir CBH bulunamadi.',
+        );
+      }
+      return selected;
+    }
+
+    final family = await inspectDatabaseFamily(path);
+    _validateDatabaseFamily(family);
+    return path;
+  }
+
+  /// Header page for the database browser. Does not decode move records.
+  Future<CbhCatalogPage> readCatalog(
+    String cbhPath, {
+    String query = '',
+    String result = '',
+    String eco = '',
+    int page = 0,
+    int pageSize = cbhBrowserPageSize,
+  }) {
+    return Isolate.run(
+      () => readCbCatalogSync(
+        cbhPath: cbhPath,
+        query: query,
+        result: result,
+        eco: eco,
+        page: page,
+        pageSize: pageSize,
+      ),
+    );
+  }
+
+  /// First matching game indexes, capped so a large database cannot be
+  /// imported by accident.
+  Future<List<int>> findCatalogIndexes(
+    String cbhPath, {
+    String query = '',
+    String result = '',
+    String eco = '',
+    int limit = cbhImportBatchLimit,
+  }) {
+    return Isolate.run(
+      () => findCbCatalogIndexesSync(
+        cbhPath: cbhPath,
+        query: query,
+        result: result,
+        eco: eco,
+        limit: limit,
+      ),
+    );
+  }
+
+  /// Decode only the requested games. Records are read one by one.
+  Future<CbhGameBatch> readGames(
+    String cbhPath,
+    List<int> indexes, {
+    bool includeAnnotations = false,
+  }) {
+    final unique = indexes.toSet().toList()..sort();
+    return Isolate.run(
+      () => _readGamesSync(
+        cbhPath: cbhPath,
+        indexes: unique,
+        includeAnnotations: includeAnnotations,
+      ),
+    );
   }
 
   Future<CbvArchiveInspection> inspectCbvArchive(String cbvPath) async {
@@ -406,6 +473,20 @@ class CbhDatabaseFamily {
   final int gameCount;
 }
 
+class CbhGameBatch {
+  const CbhGameBatch({
+    required this.games,
+    required this.warnings,
+    required this.exportedPgnPath,
+    required this.skippedGames,
+  });
+
+  final List<CbhStructuredGame> games;
+  final List<String> warnings;
+  final String exportedPgnPath;
+  final int skippedGames;
+}
+
 class CbvArchiveInspection {
   const CbvArchiveInspection({
     required this.extractionDirectoryPath,
@@ -419,6 +500,124 @@ class CbvArchiveInspection {
 }
 
 const int _rawPgnLimit = 4 * 1024 * 1024;
+
+CbhGameBatch _readGamesSync({
+  required String cbhPath,
+  required List<int> indexes,
+  required bool includeAnnotations,
+}) {
+  final database = CbDatabase.openIndex(cbhPath);
+  final games = <CbhStructuredGame>[];
+  final warnings = <String>[];
+  final pgn = StringBuffer();
+  var skipped = 0;
+
+  for (final index in indexes) {
+    if (index < 0 || index >= database.count) {
+      skipped++;
+      if (warnings.length < 20) {
+        warnings.add('#$index aralik disi');
+      }
+      continue;
+    }
+    final structured = _tryStructuredGame(
+      database,
+      index,
+      includeAnnotations: includeAnnotations,
+      warnings: warnings,
+    );
+    if (structured == null) {
+      skipped++;
+      continue;
+    }
+    games.add(structured);
+    pgn.write(structured.pgn);
+    pgn.write('\n');
+  }
+
+  if (games.isEmpty) {
+    throw CbhImportException(
+      'Secilen CBH oyunlari okunamadi.'
+      '${warnings.isEmpty ? '' : ' ${warnings.first}'}',
+    );
+  }
+
+  final directory = Directory(
+    '${Directory.systemTemp.path}${Platform.pathSeparator}chesscoach_exports',
+  )..createSync(recursive: true);
+  final name = Uri.file(database.basePath)
+      .pathSegments
+      .last
+      .replaceAll(RegExp(r'[^A-Za-z0-9_-]'), '_');
+  final output = File(
+    '${directory.path}${Platform.pathSeparator}'
+    '${name}_${DateTime.now().millisecondsSinceEpoch}.pgn',
+  );
+  output.writeAsStringSync(pgn.toString(), flush: true);
+  return CbhGameBatch(
+    games: games,
+    warnings: warnings,
+    exportedPgnPath: output.path,
+    skippedGames: skipped,
+  );
+}
+
+CbhStructuredGame? _tryStructuredGame(
+  CbDatabase database,
+  int index, {
+  required bool includeAnnotations,
+  required List<String> warnings,
+}) {
+  final CbGame game;
+  try {
+    game = database.game(index);
+  } catch (error) {
+    if (warnings.length < 20) {
+      warnings.add('#$index okunamadi: $error');
+    }
+    return null;
+  }
+  if (!game.ok || game.moves == null || game.moves!.isEmpty) {
+    if (warnings.length < 20) {
+      warnings.add(
+        '#$index cozulemedi: ${game.reason ?? 'hamle yok'}',
+      );
+    }
+    return null;
+  }
+
+  var pgn = database.pgnForGame(game);
+  final annotationTexts = includeAnnotations
+      ? database
+          .annotations(index)
+          .map((annotation) => annotation.text)
+          .where((text) => text.trim().isNotEmpty)
+          .toList(growable: false)
+      : const <String>[];
+  if (annotationTexts.isNotEmpty) {
+    final note = annotationTexts
+        .map((text) => text.replaceAll(RegExp(r'[{}]'), ''))
+        .join('\n\n');
+    pgn = pgn.replaceFirst('\n\n', '\n\n{ $note }\n');
+  }
+  final uciLines = cbToUciLines(game.moves!);
+  return CbhStructuredGame(
+    headers: _headersFor(game),
+    uciMoves: uciLines.isEmpty ? const <String>[] : uciLines.first.moves,
+    pgn: pgn,
+    variations: <CbhVariationLine>[
+      for (final line in uciLines.skip(1))
+        CbhVariationLine(startPly: line.startPly, uciMoves: line.moves),
+    ],
+    annotationTexts: annotationTexts,
+    startFen: game.hasCustomStart ? game.startFen : null,
+    chess960: game.isChess960,
+    plyCount: game.plies,
+    mainPlyCount: game.mainPlies,
+    recovered: game.recovered,
+    index: index,
+  );
+}
 
 CbhImportResult _convertCbhSync({
   required String cbhPath,

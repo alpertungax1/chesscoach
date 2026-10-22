@@ -1,0 +1,52 @@
+import 'package:dartchess/dartchess.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'package:chesscoach/ui/coach_board.dart';
+
+void main() {
+  const startFen = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
+
+  test('square names and edge labels follow the board orientation', () {
+    expect(coachSquareName(0, 0), 'a8');
+    expect(coachSquareName(7, 7), 'h1');
+    expect(coachSquareIsLight(0, 0), isTrue);
+    expect(coachSquareIsLight(0, 7), isFalse);
+
+    expect(coachShowsFileLabel(fenRank: 7, flipped: false), isTrue);
+    expect(coachShowsFileLabel(fenRank: 0, flipped: false), isFalse);
+    expect(coachShowsFileLabel(fenRank: 0, flipped: true), isTrue);
+    expect(coachShowsRankLabel(file: 0, flipped: false), isTrue);
+    expect(coachShowsRankLabel(file: 7, flipped: false), isFalse);
+    expect(coachShowsRankLabel(file: 7, flipped: true), isTrue);
+  });
+
+  test('legal targets stay on the side to move', () {
+    final position = coachPosition(startFen);
+    expect(position, isNotNull);
+    expect(
+      coachLegalTargetNames(position!, 'e2'),
+      containsAll(<String>['e3', 'e4']),
+    );
+    expect(coachLegalTargetNames(position, 'e2'), isNot(contains('e5')));
+    expect(coachPieceCanMove(position, 'e2'), isTrue);
+    expect(coachPieceCanMove(position, 'e7'), isFalse);
+    expect(coachPromotionRoles(position, 'e2', 'e4'), isEmpty);
+  });
+
+  test('promotion lists every legal piece and check marks the king', () {
+    final promotion = coachPosition('8/4P3/8/8/8/8/8/4K2k w - - 0 1');
+    expect(promotion, isNotNull);
+    expect(
+      coachPromotionRoles(promotion!, 'e7', 'e8'),
+      <Role>[Role.queen, Role.rook, Role.bishop, Role.knight],
+    );
+
+    final checked = coachPosition('4k3/8/8/8/8/8/4Q3/4K3 b - - 0 1');
+    expect(checked, isNotNull);
+    expect(coachCheckedSquare(checked!), 'e8');
+    expect(coachLastMoveSquares('e7e8q'), (from: 'e7', to: 'e8'));
+    expect(coachLastMoveSquares('0000'), isNull);
+    expect(coachPosition('not-a-fen'), isNull);
+    expect(coachPiecesBySquare(startFen), contains('e2'));
+  });
+}

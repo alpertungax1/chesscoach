@@ -10,7 +10,7 @@ import 'package:chesscoach/application/controllers/analysis_controller.dart';
 import 'package:chesscoach/application/providers.dart';
 import 'package:chesscoach/application/state/analysis_state.dart';
 import 'package:chesscoach/domain/models/analysis_models.dart';
-import 'package:chesscoach/ui/board_piece_assets.dart';
+import 'package:chesscoach/ui/coach_board.dart';
 import 'package:chesscoach/ui/notation_utils.dart';
 
 enum _SeverityFilter { all, blunder, mistake, inaccuracy }
@@ -315,7 +315,8 @@ class _AnalysisPageState extends ConsumerState<AnalysisPage> {
               icon: Icon(
                 isVariantEditing ? FluentIcons.branch_merge : FluentIcons.save,
               ),
-              label: Text(isVariantEditing ? 'Varyanti kaydet' : 'Oyunu kaydet'),
+              label:
+                  Text(isVariantEditing ? 'Varyanti kaydet' : 'Oyunu kaydet'),
               onPressed: !canSaveManualGame
                   ? null
                   : () async {
@@ -340,11 +341,7 @@ class _AnalysisPageState extends ConsumerState<AnalysisPage> {
                     },
             ),
             CommandBarButton(
-              icon: Icon(
-                _boardFlipped
-                    ? FluentIcons.locale_language
-                    : FluentIcons.switch_widget,
-              ),
+              icon: const Icon(FluentIcons.sync),
               label: const Text('Tahtayi dondur'),
               onPressed: () => setState(() => _boardFlipped = !_boardFlipped),
             ),
@@ -584,15 +581,16 @@ class _AnalysisPageState extends ConsumerState<AnalysisPage> {
                                       child: Column(
                                         children: <Widget>[
                                           Center(
-                                            child: _AnalysisBoard(
+                                            child: CoachBoard(
                                               size: boardSize - 32,
                                               fen: state.currentFen,
                                               flipped: _boardFlipped,
+                                              lastMoveUci:
+                                                  state.selectedMove?.uci,
                                               onMove: controller.playManualMove,
                                               onToggleOrientation: () =>
-                                                  setState(() =>
-                                                      _boardFlipped =
-                                                          !_boardFlipped),
+                                                  setState(() => _boardFlipped =
+                                                      !_boardFlipped),
                                             ),
                                           ),
                                           const SizedBox(height: 16),
@@ -1988,10 +1986,11 @@ class _AnalysisDesktopLayout extends StatelessWidget {
                     child: SizedBox(
                       width: fittedBoardSize,
                       height: fittedBoardSize,
-                      child: _AnalysisBoard(
+                      child: CoachBoard(
                         size: fittedBoardSize,
                         fen: state.currentFen,
                         flipped: boardFlipped,
+                        lastMoveUci: state.selectedMove?.uci,
                         onMove: controller.playManualMove,
                         onToggleOrientation: onToggleBoardOrientation,
                       ),
@@ -2767,238 +2766,6 @@ class _MoveRow {
   final MoveAnnotation? blackAnnotation;
   final List<VariationNode>? whiteVariations;
   final List<VariationNode>? blackVariations;
-}
-
-class _AnalysisBoard extends StatelessWidget {
-  const _AnalysisBoard({
-    required this.size,
-    required this.fen,
-    this.flipped = false,
-    this.onMove,
-    this.onToggleOrientation,
-  });
-
-  final double size;
-  final String fen;
-  final bool flipped;
-  final void Function(Move)? onMove;
-  final VoidCallback? onToggleOrientation;
-
-  @override
-  Widget build(BuildContext context) {
-    final boardPadding = math.max(12.0, size * 0.045);
-    final boardSize = size - (boardPadding * 2);
-    final squareSize = boardSize / 8;
-    final pieceSize = squareSize * 0.94;
-    final pieces = _parseBoardPieces(fen);
-    void submitMove(_BoardPiece piece, int file, int rank) {
-      if (onMove == null) {
-        return;
-      }
-      final fromSquare =
-          '${String.fromCharCode(97 + piece.file)}${8 - piece.rank}';
-      final toSquare = '${String.fromCharCode(97 + file)}${8 - rank}';
-      onMove!(NormalMove.fromUci('$fromSquare$toSquare'));
-    }
-
-    return SizedBox(
-      width: size,
-      height: size,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: const Color(0xFF8E6442),
-          borderRadius: BorderRadius.circular(18),
-          boxShadow: const <BoxShadow>[
-            BoxShadow(
-              color: Color(0x22000000),
-              blurRadius: 18,
-              offset: Offset(0, 10),
-            ),
-          ],
-        ),
-        child: Stack(
-          children: <Widget>[
-            for (var rank = 0; rank < 8; rank++)
-              for (var file = 0; file < 8; file++)
-                Builder(
-                  builder: (context) {
-                    final displayFile = flipped ? 7 - file : file;
-                    final displayRank = flipped ? 7 - rank : rank;
-                    return Positioned(
-                      left: boardPadding + (displayFile * squareSize),
-                      top: boardPadding + (displayRank * squareSize),
-                      width: squareSize,
-                      height: squareSize,
-                      child: DragTarget<_BoardPiece>(
-                        onWillAcceptWithDetails: (details) => onMove != null,
-                        onAcceptWithDetails: (details) {
-                          submitMove(details.data, file, rank);
-                        },
-                        builder: (context, candidateData, rejectedData) =>
-                            ColoredBox(
-                          color: (rank + file).isEven
-                              ? const Color(0xFFE6D1AE)
-                              : const Color(0xFFB98B63),
-                        ),
-                      ),
-                    );
-                  },
-                ),
-            for (final piece in pieces)
-              Positioned(
-                left: boardPadding +
-                    ((flipped ? 7 - piece.file : piece.file) * squareSize),
-                top: boardPadding +
-                    ((flipped ? 7 - piece.rank : piece.rank) * squareSize),
-                width: squareSize,
-                height: squareSize,
-                child: DragTarget<_BoardPiece>(
-                  onWillAcceptWithDetails: (details) => onMove != null,
-                  onAcceptWithDetails: (details) {
-                    submitMove(details.data, piece.file, piece.rank);
-                  },
-                  builder: (context, candidateData, rejectedData) =>
-                      Draggable<_BoardPiece>(
-                    data: piece,
-                    feedback: Transform.translate(
-                      offset: Offset(
-                        0,
-                        piece.kind.isPawn ? squareSize * 0.06 : 0,
-                      ),
-                      child: Image(
-                        image: piece.asset,
-                        width: pieceSize,
-                        height: pieceSize,
-                        fit: BoxFit.contain,
-                        filterQuality: FilterQuality.high,
-                      ),
-                    ),
-                    childWhenDragging: const SizedBox.shrink(),
-                    child: Center(
-                      child: Transform.translate(
-                        offset: Offset(
-                          0,
-                          piece.kind.isPawn ? squareSize * 0.06 : 0,
-                        ),
-                        child: Image(
-                          image: piece.asset,
-                          width: pieceSize,
-                          height: pieceSize,
-                          fit: BoxFit.contain,
-                          filterQuality: FilterQuality.high,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            for (var file = 0; file < 8; file++)
-              Positioned(
-                left: boardPadding + (file * squareSize) + 6,
-                bottom: 4,
-                child: Text(
-                  String.fromCharCode(97 + (flipped ? 7 - file : file)),
-                  style: FluentTheme.of(context).typography.caption?.copyWith(
-                        color: const Color(0xFFF7EEE0),
-                        fontWeight: FontWeight.w700,
-                      ),
-                ),
-              ),
-            for (var rank = 0; rank < 8; rank++)
-              Positioned(
-                right: 6,
-                top: boardPadding + (rank * squareSize) + 4,
-                child: Text(
-                  '${flipped ? rank + 1 : 8 - rank}',
-                  style: FluentTheme.of(context).typography.caption?.copyWith(
-                        color: const Color(0xFFF7EEE0),
-                        fontWeight: FontWeight.w700,
-                      ),
-                ),
-              ),
-            if (onToggleOrientation != null)
-              Positioned(
-                top: 8,
-                right: 8,
-                child: Button(
-                  onPressed: onToggleOrientation,
-                  child: Icon(
-                    flipped
-                        ? FluentIcons.locale_language
-                        : FluentIcons.switch_widget,
-                    size: 14,
-                  ),
-                ),
-              ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-List<_BoardPiece> _parseBoardPieces(String fen) {
-  final placement = fen.split('/');
-  final pieces = <_BoardPiece>[];
-
-  for (var rank = 0; rank < placement.length && rank < 8; rank++) {
-    var file = 0;
-    for (final symbol in placement[rank].split('')) {
-      final skip = int.tryParse(symbol);
-      if (skip != null) {
-        file += skip;
-        continue;
-      }
-
-      final kind = switch (symbol) {
-        'p' => PieceKind.blackPawn,
-        'n' => PieceKind.blackKnight,
-        'b' => PieceKind.blackBishop,
-        'r' => PieceKind.blackRook,
-        'q' => PieceKind.blackQueen,
-        'k' => PieceKind.blackKing,
-        'P' => PieceKind.whitePawn,
-        'N' => PieceKind.whiteKnight,
-        'B' => PieceKind.whiteBishop,
-        'R' => PieceKind.whiteRook,
-        'Q' => PieceKind.whiteQueen,
-        'K' => PieceKind.whiteKing,
-        _ => null,
-      };
-
-      if (kind != null && file < 8) {
-        pieces.add(
-          _BoardPiece(
-            file: file,
-            rank: rank,
-            kind: kind,
-            asset: centeredCburnettPieceAssets[kind]!,
-          ),
-        );
-      }
-      file += 1;
-    }
-  }
-
-  return pieces;
-}
-
-class _BoardPiece {
-  const _BoardPiece({
-    required this.file,
-    required this.rank,
-    required this.kind,
-    required this.asset,
-  });
-
-  final int file;
-  final int rank;
-  final PieceKind kind;
-  final AssetImage asset;
-}
-
-extension on PieceKind {
-  bool get isPawn => this == PieceKind.blackPawn || this == PieceKind.whitePawn;
 }
 
 List<_VariationRow> _buildVariationRows({

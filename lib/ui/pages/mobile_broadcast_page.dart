@@ -310,6 +310,9 @@ class _MobileBroadcastPageState extends ConsumerState<MobileBroadcastPage> {
                                       size: size,
                                       fen: fen,
                                       flipped: _flipped,
+                                      lastMoveUci: safePly == 0
+                                          ? null
+                                          : game.moves[safePly - 1].uci,
                                       onToggleOrientation: () => setState(
                                         () => _flipped = !_flipped,
                                       ),

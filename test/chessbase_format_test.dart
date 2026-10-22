@@ -7,8 +7,10 @@ import 'package:chesscoach/data/chessbase/cb_game.dart';
 import 'package:chesscoach/data/chessbase/cb_names.dart';
 import 'package:chesscoach/data/chessbase/cb_position.dart';
 import 'package:chesscoach/data/chessbase/cb_tables.dart';
+import 'package:chesscoach/domain/services/cbh_catalog.dart';
 import 'package:chesscoach/domain/services/cbh_game_mapper.dart';
 import 'package:chesscoach/domain/services/cbh_import_service.dart';
+import 'package:chesscoach/domain/services/pgn_variation_tree.dart';
 import 'package:dartchess/dartchess.dart' as chess;
 import 'package:flutter_test/flutter_test.dart';
 
@@ -276,6 +278,77 @@ void main() {
       } finally {
         await _deleteTemp(temp);
       }
+    });
+  });
+
+  group('ChessBase catalog', () {
+    test('lists headers and filters without decoding every move', () async {
+      final page = readCbCatalogSync(
+        cbhPath: '$fixtureBase.cbh',
+        pageSize: 10,
+      );
+      expect(page.gameCount, 4);
+      expect(page.matchCount, 4);
+      expect(page.entries, hasLength(4));
+      expect(page.entries.first.white, 'Bird, Henry Edward');
+      expect(page.entries.first.eco, 'C66');
+      expect(page.entries.first.fullMoves, greaterThan(0));
+
+      final filtered = readCbCatalogSync(
+        cbhPath: '$fixtureBase.cbh',
+        query: 'Anderssen',
+        result: '1-0',
+      );
+      expect(filtered.matchCount, 1);
+      expect(filtered.entries.single.black, 'Anderssen, Adolf');
+
+      final eco = readCbCatalogSync(
+        cbhPath: '$fixtureBase.cbh',
+        eco: 'B',
+      );
+      expect(eco.entries, isNotEmpty);
+      expect(
+        eco.entries.every((entry) => entry.eco.startsWith('B')),
+        isTrue,
+      );
+    });
+
+    test('reads one record from disk and keeps the main line', () async {
+      final indexed = CbDatabase.openIndex('$fixtureBase.cbh');
+      final full = CbDatabase.open('$fixtureBase.cbh');
+      final fromDisk = indexed.game(1);
+      final fromMemory = full.game(1);
+      expect(fromDisk.ok, isTrue);
+      expect(fromDisk.plies, fromMemory.plies);
+      expect(fromDisk.mainPlies, fromMemory.mainPlies);
+      expect(
+        cbMovesToUci(fromDisk.moves!),
+        cbMovesToUci(fromMemory.moves!),
+      );
+
+      const service = CbhImportService();
+      final batch = await service.readGames(
+        '$fixtureBase.cbh',
+        const <int>[1],
+        includeAnnotations: true,
+      );
+      expect(batch.games, hasLength(1));
+      expect(batch.games.single.uciMoves, hasLength(72));
+      expect(batch.games.single.variations, isNotEmpty);
+      expect(File(batch.exportedPgnPath).existsSync(), isTrue);
+    });
+
+    test('builds a variation tree from the decoded PGN', () {
+      final database = CbDatabase.open('$fixtureBase.cbh');
+      final tree = variationTreeFromPgn(database.pgn(1));
+      expect(tree, isNotEmpty);
+      expect(
+        tree.values.every((nodes) => nodes.isNotEmpty),
+        isTrue,
+      );
+      final flat = tree.values.expand((nodes) => nodes).first.move;
+      expect(flat.san, isNotEmpty);
+      expect(flat.uci, isNotEmpty);
     });
   });
 

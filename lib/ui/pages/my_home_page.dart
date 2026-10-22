@@ -16,6 +16,8 @@ import 'package:chesscoach/application/state/analysis_state.dart';
 import 'package:chesscoach/domain/models/analysis_models.dart';
 import 'package:chesscoach/engine/engine_factory.dart';
 import 'package:chesscoach/engine/stockfish_locator.dart';
+import 'package:chesscoach/ui/cbh/cbh_browser_outcome.dart';
+import 'package:chesscoach/ui/cbh/show_cbh_browser.dart';
 import 'package:chesscoach/ui/pages/mobile_analysis_page.dart';
 import 'package:chesscoach/ui/pages/mobile_broadcast_page.dart';
 import 'package:chesscoach/ui/pages/mobile_puzzle_page.dart';
@@ -532,12 +534,12 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                             _ActionCard(
                               title: 'Yeni analiz',
                               subtitle:
-                                  'PGN dosyasi sec ve oyunu analiz ekranina tasi.',
-                              actionLabel: 'PGN sec',
+                                  'PGN veya ChessBase dosyasi sec ve oyunu analiz ekranina tasi.',
+                              actionLabel: 'Dosya sec',
                               icon: Icons.upload_file_rounded,
                               accent: Theme.of(context).colorScheme.primary,
                               onPressed: () async {
-                                await controller!.pickAndImportPgn();
+                                await importChessFile(context, controller!);
                                 if (context.mounted &&
                                     ref.read(analysisProvider).game != null) {
                                   await Navigator.of(context).push(
@@ -1086,8 +1088,10 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                                               ),
                                               OutlinedButton.icon(
                                                 onPressed: () async {
-                                                  await controller!
-                                                      .pickAndImportPgn();
+                                                  await importChessFile(
+                                                    context,
+                                                    controller!,
+                                                  );
                                                   if (context.mounted &&
                                                       ref
                                                               .read(
@@ -2654,11 +2658,22 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
                       },
                     ),
                     _MobileActionPill(
-                      label: 'PGN ice aktar',
+                      label: 'PGN/CBH al',
                       icon: Icons.upload_file_rounded,
                       onTap: () async {
-                        await controller().pickAndImportPgn();
+                        final outcome = await importChessFile(
+                          context,
+                          controller(),
+                        );
                         if (!context.mounted) {
+                          return;
+                        }
+                        if (outcome == CbhBrowserOutcome.opened) {
+                          await Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) => const MobileAnalysisPage(),
+                            ),
+                          );
                           return;
                         }
                         setState(
