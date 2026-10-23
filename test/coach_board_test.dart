@@ -1,4 +1,6 @@
 import 'package:dartchess/dartchess.dart';
+import 'package:flutter/gestures.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:chesscoach/ui/coach_board.dart';
@@ -96,5 +98,46 @@ void main() {
     expect(coachLastMoveSquares('0000'), isNull);
     expect(coachPosition('not-a-fen'), isNull);
     expect(coachPiecesBySquare(startFen), contains('e2'));
+  });
+
+  testWidgets('mouse wheel asks for the next or previous ply', (tester) async {
+    final steps = <int>[];
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Center(
+          child: CoachBoard(size: 320, fen: startFen, onStep: steps.add),
+        ),
+      ),
+    );
+
+    final pointer = TestPointer(1, PointerDeviceKind.mouse);
+    await tester.sendEventToBinding(
+      pointer.hover(tester.getCenter(find.byType(CoachBoard))),
+    );
+    await tester.sendEventToBinding(pointer.scroll(const Offset(0, 120)));
+    await tester.pump();
+    expect(steps, <int>[1]);
+
+    await tester.sendEventToBinding(pointer.scroll(const Offset(0, -120)));
+    await tester.pump();
+    expect(steps, <int>[1, -1]);
+  });
+
+  testWidgets('coordinate labels can be hidden', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Center(
+          child: CoachBoard(size: 320, fen: startFen, showCoordinates: false),
+        ),
+      ),
+    );
+    expect(find.byType(CoachSquareLabels), findsNothing);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Center(child: CoachBoard(size: 320, fen: startFen)),
+      ),
+    );
+    expect(find.byType(CoachSquareLabels), findsWidgets);
   });
 }
