@@ -232,7 +232,6 @@ class CbDatabase {
   final int count;
 
   _CbNames? _names;
-  Uint8List? _annotations;
   List<int>? _annotationOffsets;
 
   static CbDatabase fromBytes({
@@ -456,53 +455,36 @@ class CbDatabase {
     }
   }
 
-  Uint8List? _loadAnnotations() {
-    if (_annotations != null) {
-      return _annotations;
-    }
-    if (basePath.isEmpty || cbg == null) {
-      return null;
-    }
-    final file = File('$basePath.cba');
-    if (!file.existsSync()) {
-      return null;
-    }
-    try {
-      _annotations = file.readAsBytesSync();
-      return _annotations;
-    } catch (_) {
-      return null;
-    }
-  }
-
   List<CbAnnotationText> _annotationsFromRange(int index) {
     final offset = header(index).annotationOffset;
     if (offset == 0 || basePath.isEmpty) {
       return const <CbAnnotationText>[];
     }
-    final end = _nextAnnotationOffset(index);
-    if (end <= offset) {
-      return const <CbAnnotationText>[];
-    }
     final file = File('$basePath.cba');
     if (!file.existsSync()) {
-      return const <CbAnnotationText>[];
-    }
-    final length = end - offset;
-    if (length > 1024 * 1024) {
       return const <CbAnnotationText>[];
     }
     RandomAccessFile? handle;
     try {
       handle = file.openSync();
-      if (offset + length > handle.lengthSync()) {
+      final fileLength = handle.lengthSync();
+      final end = _nextAnnotationOffset(index) ?? fileLength;
+      final length = end - offset;
+      if (length <= 0 || length > 1024 * 1024 || end > fileLength) {
         return const <CbAnnotationText>[];
       }
       handle.setPositionSync(offset);
       final slice = handle.readSync(length);
       final padded = Uint8List(slice.length + 1);
       padded.setRange(1, padded.length, slice);
-      return readCbAnnotationText(padded, 1, padded.length);
+      return <CbAnnotationText>[
+        for (final annotation in readCbAnnotationText(padded, 1, padded.length))
+          CbAnnotationText(
+            offset: offset + annotation.offset - 1,
+            raw: annotation.raw,
+            text: annotation.text,
+          ),
+      ];
     } catch (_) {
       return const <CbAnnotationText>[];
     } finally {
@@ -510,7 +492,7 @@ class CbDatabase {
     }
   }
 
-  int _nextAnnotationOffset(int index) {
+  int? _nextAnnotationOffset(int index) {
     final current = header(index).annotationOffset;
     final offsets = _annotationOffsets ??= () {
       final list = <int>[];
@@ -536,22 +518,11 @@ class CbDatabase {
     if (low < offsets.length) {
       return offsets[low];
     }
-    return _loadAnnotations()?.length ?? 0;
+    return null;
   }
 
   List<CbAnnotationText> annotations(int index) {
-    final offset = header(index).annotationOffset;
-    if (offset == 0) {
-      return const <CbAnnotationText>[];
-    }
-    if (cbg == null) {
-      return _annotationsFromRange(index);
-    }
-    final cba = _loadAnnotations();
-    if (cba == null) {
-      return const <CbAnnotationText>[];
-    }
-    return readCbAnnotationText(cba, offset, _nextAnnotationOffset(index));
+    return _annotationsFromRange(index);
   }
 
   Iterable<CbGame> games({int from = 0, int? limit}) sync* {
@@ -579,9 +550,7 @@ class CbDatabase {
       games: count,
       headerBytes: cbh.length,
       gameFileBytes: cbg?.length ??
-          (basePath.isEmpty
-              ? 0
-              : File('$basePath.cbg').lengthSync()),
+          (basePath.isEmpty ? 0 : File('$basePath.cbg').lengthSync()),
       dbHeader: cbh.sublist(0, cbh.length < 46 ? cbh.length : 46),
       players: names.players?.count ?? 0,
       tournaments: names.tournaments?.count ?? 0,

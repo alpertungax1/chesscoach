@@ -89,14 +89,33 @@ Fixture testleri dört gerçek oyunu kapsar:
 - eksik piyonlu başlangıç konumlu oyun (61 ply).
 
 Testler PGN metnini referans çözücünün çıktısıyla **birebir** karşılaştırır,
-ardından `dartchess` ile her ana hattı yeniden oynatır.
+özel başlangıç konumlarında ise referanstaki 1'den başlayan numaraları FEN'e
+göre düzeltir. Ardından `dartchess` ile her ana hattı yeniden oynatır.
+
+### Referans incelemesi sonrası düzeltmeler (23 Ekim 2026)
+
+- PGN hamle numaraları özel başlangıç konumunun FEN'indeki hamle sayısı ve
+  sıradaki renkten başlar. Örneğin siyahın oynadığı 47. hamle `47...` olarak
+  yazılır; varyantlar da aynı başlangıcı korur.
+- Toplu dönüşüm de katalogdan seçili oyun aktarımı gibi `.cbg` kayıtlarını
+  diskten tek tek okur; hamle dosyasının tamamı RAM'e yüklenmez.
+- İki aktarım yolu aynı oyun dönüştürme kodunu kullanır. Yorumlar açıldığında
+  metinler hem yapılandırılmış oyunda hem çıktı PGN'sinde oyun başı not olarak
+  korunur; bilinmeyen hamle bağlantıları tahmin edilmez.
+- `.cba` okumaları yalnızca ilgili blokla sınırlıdır (en fazla 1 MiB).
+  Son blok dosya sonuna kadar okunur; ortak ve sırasız başlık ofsetleri
+  desteklenir. Döndürülen metin ofsetleri özgün `.cba` dosyasını işaret eder.
+- Ek regresyon testleri: siyahla başlayan FEN ve varyant numaraları, son/ortak/
+  sırasız yorum blokları, eksik `.cba`, toplu ve seçili PGN çıktısının tutarlılığı,
+  bozuk kayıt sonrası aktarımın devam etmesi.
 
 ```powershell
 flutter test
 flutter analyze
 ```
 
-Son durum: 37 test geçiyor, `flutter analyze` temiz.
+ChessBase test dosyasında 19 test bulunur; toplam test sayısı proje geliştikçe
+değişir.
 
 ## Sınırlar ve açık noktalar
 

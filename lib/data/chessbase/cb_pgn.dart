@@ -6,6 +6,7 @@
 library;
 
 import 'package:chesscoach/data/chessbase/cb_game.dart';
+import 'package:chesscoach/data/chessbase/cb_tables.dart';
 
 String _escapeTag(String value) =>
     value.replaceAll('\\', '\\\\').replaceAll('"', '\\"');
@@ -68,7 +69,7 @@ String cbMovetext(
   int startPly = 0,
 }) {
   final output = <String>[];
-  _renderList(moves, output, false, withSuffix, startPly);
+  _renderList(moves, output, true, withSuffix, startPly);
   return output.join(' ');
 }
 
@@ -104,8 +105,14 @@ String cbBuildPgn({
 }) {
   final head =
       tags.map((tag) => '[${tag.key} "${_escapeTag(tag.value)}"]').join('\n');
+  // Stream plies include variations. PGN numbering starts at the FEN's
+  // fullmove number and side to move, then follows the depth of each branch.
+  final start = moves != null && moves.isNotEmpty ? moves.first.before : null;
+  final startPly = start == null
+      ? 0
+      : (start.fullMove - 1) * 2 + (start.turn == cbBlack ? 1 : 0);
   final body = moves != null && moves.isNotEmpty
-      ? '${cbMovetext(moves)} $result'
+      ? '${cbMovetext(moves, startPly: startPly)} $result'
       : result;
   return '$head\n\n${cbWrap(body, width: width)}\n';
 }

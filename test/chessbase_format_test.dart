@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'package:chesscoach/data/chessbase/cb_database.dart';
 import 'package:chesscoach/data/chessbase/cb_game.dart';
 import 'package:chesscoach/data/chessbase/cb_names.dart';
+import 'package:chesscoach/data/chessbase/cb_pgn.dart';
 import 'package:chesscoach/data/chessbase/cb_position.dart';
 import 'package:chesscoach/data/chessbase/cb_tables.dart';
 import 'package:chesscoach/domain/services/cbh_catalog.dart';
@@ -82,9 +83,23 @@ void main() {
           );
         }
 
+        // The reference starts numbering custom positions at 1. Preserve the
+        // reference's SAN/tree golden while correcting that numbering from FEN.
+        var expectedPgn = item['pgn'] as String;
+        if (game.hasCustomStart) {
+          final parts = expectedPgn.split('\n\n');
+          final start = CbPosition(game.startFen);
+          final body = parts[1].replaceAllMapped(
+            RegExp(r'\b(\d+)(\.{1,3})'),
+            (match) =>
+                '${int.parse(match[1]!) + start.fullMove - 1}${match[2]}',
+          );
+          expectedPgn =
+              '${parts[0]}\n\n${cbWrap(body.replaceAll('\n', ' ').trim())}\n';
+        }
         expect(
           database.pgn(index),
-          item['pgn'],
+          expectedPgn,
           reason: 'PGN of game $index',
         );
       }
@@ -123,6 +138,35 @@ void main() {
       expect(game.startFen, isNot(cbStartFen));
       expect(game.plies, 76);
       expect(game.mainPlies, 34);
+      expect(database.pgn(2).split('\n\n').last, startsWith('47.'));
+    });
+
+    test('PGN numbers a black-to-move start and its variation from FEN', () {
+      final before = CbPosition(
+        'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 47',
+      );
+      final move = CbMoveNode(
+        move: const CbMove(from: 52, to: 36),
+        before: before,
+        ply: 0,
+        streamOffset: 0,
+        hasVariations: true,
+      );
+      move.variations = <CbMoveNode>[
+        CbMoveNode(
+          move: const CbMove(from: 50, to: 34),
+          before: before,
+          ply: 99, // Stream offset must not affect move numbering.
+          streamOffset: 1,
+          hasVariations: false,
+        ),
+      ];
+      final pgn = cbBuildPgn(
+        tags: const <MapEntry<String, String>>[],
+        moves: <CbMoveNode>[move],
+        result: '*',
+      );
+      expect(pgn.trim(), '47... e5 (47... c5) *');
     });
 
     test('slot order is file-major and pawn slots are stable', () {
@@ -208,6 +252,81 @@ void main() {
   });
 
   group('CbhImportService', () {
+    test('reads final, shared and out-of-order annotation blocks in both modes',
+        () async {
+      final temp = _annotatedFixture(fixtureDirectory);
+      try {
+        final base = '${temp.path}/sample';
+        for (final database in <CbDatabase>[
+          CbDatabase.open(base),
+          CbDatabase.openIndex(base),
+        ]) {
+          expect(database.annotations(1), isEmpty);
+          expect(database.annotations(2).single.text, 'Earlier comment');
+          for (final index in <int>[0, 3]) {
+            final annotation = database.annotations(index).single;
+            expect(annotation.text, 'Final {comment}');
+            expect(annotation.offset, 65);
+          }
+        }
+        File('$base.cba').deleteSync();
+        expect(CbDatabase.openIndex(base).annotations(3), isEmpty);
+      } finally {
+        await _deleteTemp(temp);
+      }
+    });
+
+    test('preserves annotations consistently in batch and full PGN exports',
+        () async {
+      final temp = _annotatedFixture(fixtureDirectory);
+      try {
+        const service = CbhImportService();
+        final path = '${temp.path}/sample.cbh';
+        final result =
+            await service.convertToPgn(path, includeAnnotations: true);
+        final batch = await service.readGames(
+          path,
+          const <int>[0, 1, 2, 3],
+          includeAnnotations: true,
+        );
+        expect(result.stats.annotationBlocks, 3);
+        for (var index = 0; index < 4; index++) {
+          expect(result.games[index].pgn, batch.games[index].pgn);
+          expect(result.games[index].annotationTexts,
+              batch.games[index].annotationTexts);
+        }
+        expect(result.rawPgn, contains('{ Final comment }'));
+        expect(File(result.exportedPgnPath).readAsStringSync(), result.rawPgn);
+        final parsed = chess.PgnGame.parsePgn(result.games.last.pgn);
+        expect(parsed.moves.children, isNotEmpty);
+        final withoutNotes = await service.convertToPgn(path);
+        expect(withoutNotes.stats.annotationBlocks, 0);
+        expect(withoutNotes.rawPgn, isNot(contains('Final comment')));
+      } finally {
+        await _deleteTemp(temp);
+      }
+    });
+
+    test('skips a broken disk record and continues exporting later games',
+        () async {
+      final temp = _annotatedFixture(fixtureDirectory);
+      try {
+        final headerFile = File('${temp.path}/sample.cbh');
+        final bytes = headerFile.readAsBytesSync();
+        ByteData.sublistView(bytes).setUint32(47, 0x3fffffff);
+        headerFile.writeAsBytesSync(bytes);
+        final result =
+            await const CbhImportService().convertToPgn(headerFile.path);
+        expect(result.games.map((game) => game.index), <int>[1, 2, 3]);
+        expect(result.stats.skippedGames, 1);
+        expect(result.warnings.single, contains('#0 okunamadi'));
+        expect(File(result.exportedPgnPath).readAsStringSync(),
+            contains('[GameIndex "3"]'));
+      } finally {
+        await _deleteTemp(temp);
+      }
+    });
+
     test('imports the fixture natively and writes a PGN file', () async {
       final temp = Directory.systemTemp.createTempSync('chesscoach_cb_');
       try {
@@ -410,6 +529,30 @@ Future<void> _deleteTemp(Directory directory) async {
       await Future<void>.delayed(const Duration(milliseconds: 100));
     }
   }
+}
+
+Directory _annotatedFixture(Directory fixtures) {
+  final temp = Directory.systemTemp.createTempSync('chesscoach_cba_');
+  for (final extension in <String>['cbh', 'cbg', 'cbp', 'cbt', 'cbe']) {
+    File('${fixtures.path}/fixture.$extension')
+        .copySync('${temp.path}/sample.$extension');
+  }
+  final headerFile = File('${temp.path}/sample.cbh');
+  final headers = headerFile.readAsBytesSync();
+  final data = ByteData.sublistView(headers);
+  const offsets = <int>[64, 0, 16, 64];
+  for (var index = 0; index < offsets.length; index++) {
+    data.setUint32(
+        cbDatabaseHeaderSize + index * cbRecordSize + 5, offsets[index]);
+  }
+  headerFile.writeAsBytesSync(headers);
+  final annotations = Uint8List(96);
+  final earlier = latin1.encode('Earlier comment');
+  final last = latin1.encode('Final {comment}');
+  annotations.setRange(17, 17 + earlier.length, earlier);
+  annotations.setRange(65, 65 + last.length, last);
+  File('${temp.path}/sample.cba').writeAsBytesSync(annotations);
+  return temp;
 }
 
 Uint8List _packBoard(String placement) {

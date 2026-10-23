@@ -626,7 +626,7 @@ CbhImportResult _convertCbhSync({
   required bool includeAnnotations,
 }) {
   final stopwatch = Stopwatch()..start();
-  final database = CbDatabase.open(cbhPath, recover: recover);
+  final database = CbDatabase.openIndex(cbhPath, recover: recover);
   final info = database.info();
   final outputPath = _chooseOutputPath(database.basePath);
   final outputFile = File(outputPath);
@@ -666,82 +666,39 @@ CbhImportResult _convertCbhSync({
 
   try {
     for (var index = 0; index < limit; index++) {
-      CbGame game;
-      try {
-        game = database.game(index);
-      } catch (error) {
+      final game = _tryStructuredGame(
+        database,
+        index,
+        includeAnnotations: includeAnnotations,
+        warnings: warnings,
+      );
+      if (game == null) {
         skipped++;
-        if (warnings.length < 20) {
-          warnings.add('#$index okunamadi: $error');
-        }
-        continue;
-      }
-      if (!game.ok) {
-        skipped++;
-        if (warnings.length < 20) {
-          warnings.add('#$index cozulemedi: ${game.reason ?? 'bilinmeyen'}');
-        }
-        continue;
-      }
-      final moves = game.moves;
-      if (moves == null || moves.isEmpty) {
-        skipped++;
-        if (warnings.length < 20) {
-          warnings.add('#$index hamle icermiyor');
-        }
         continue;
       }
 
-      final pgn = database.pgnForGame(game);
+      final pgn = game.pgn;
       writeBuffer.write(pgn);
       writeBuffer.write('\n');
       if (writeBuffer.length >= 2 * 1024 * 1024) {
         flushWrites();
       }
 
-      final headers = _headersFor(game);
-      final uciLines = cbToUciLines(moves);
-      final variationLines = <CbhVariationLine>[
-        for (final line in uciLines.skip(1))
-          CbhVariationLine(
-            startPly: line.startPly,
-            uciMoves: line.moves,
-          ),
-      ];
-      final annotationTexts = includeAnnotations
-          ? database
-              .annotations(index)
-              .map((annotation) => annotation.text)
-              .toList(growable: false)
-          : const <String>[];
-
-      games.add(CbhStructuredGame(
-        headers: headers,
-        uciMoves: uciLines.isEmpty ? const <String>[] : uciLines.first.moves,
-        pgn: pgn,
-        variations: variationLines,
-        annotationTexts: annotationTexts,
-        startFen: game.hasCustomStart ? game.startFen : null,
-        chess960: game.isChess960,
-        plyCount: game.plies,
-        mainPlyCount: game.mainPlies,
-        recovered: game.recovered,
-        index: index,
-      ));
+      games.add(game);
 
       imported++;
       if (game.recovered) {
         recovered++;
       }
-      if (game.isChess960) {
+      if (game.chess960) {
         chess960++;
       }
-      if (variationLines.isNotEmpty || game.header.variationCount > 0) {
+      if (game.variations.isNotEmpty) {
         withVariations++;
       }
-      annotationBlocks += annotationTexts.length;
-      totalPlies += game.plies;
-      mainPlies += game.mainPlies;
+      annotationBlocks += game.annotationTexts.length;
+      totalPlies += game.plyCount;
+      mainPlies += game.mainPlyCount;
 
       if (!rawPgnOmitted) {
         if (rawPgn.length + pgn.length > _rawPgnLimit) {
