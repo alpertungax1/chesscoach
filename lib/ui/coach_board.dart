@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:dartchess/dartchess.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 
 import 'package:chesscoach/ui/board_piece_assets.dart';
@@ -145,6 +146,39 @@ Map<String, CoachPiece> coachPiecesBySquare(String fen) {
   return pieces;
 }
 
+class CoachArrow {
+  const CoachArrow({
+    required this.from,
+    required this.to,
+    this.color = coachLastMove,
+  });
+
+  final String from;
+  final String to;
+  final Color color;
+}
+
+/// Pixel centre of [square] inside a board that is [boardPadding] away from
+/// the widget edge. [flipped] mirrors both axes for the black perspective.
+Offset? coachSquareCenter(
+  String square, {
+  required double boardPadding,
+  required double squareSize,
+  required bool flipped,
+}) {
+  if (Square.parse(square) == null || square.length < 2) {
+    return null;
+  }
+  final file = square.codeUnitAt(0) - 97;
+  final fenRank = 8 - int.parse(square[1]);
+  final column = flipped ? 7 - file : file;
+  final row = flipped ? 7 - fenRank : fenRank;
+  return Offset(
+    boardPadding + ((column + 0.5) * squareSize),
+    boardPadding + ((row + 0.5) * squareSize),
+  );
+}
+
 class CoachSquareLabels extends StatelessWidget {
   const CoachSquareLabels({
     super.key,
@@ -205,16 +239,24 @@ class CoachBoard extends StatefulWidget {
     required this.fen,
     this.flipped = false,
     this.lastMoveUci,
+    this.showCoordinates = true,
+    this.showLastMoveArrow = true,
+    this.arrows = const <CoachArrow>[],
     this.onMove,
     this.onToggleOrientation,
+    this.onStep,
   });
 
   final double size;
   final String fen;
   final bool flipped;
   final String? lastMoveUci;
+  final bool showCoordinates;
+  final bool showLastMoveArrow;
+  final List<CoachArrow> arrows;
   final void Function(Move)? onMove;
   final VoidCallback? onToggleOrientation;
+  final ValueChanged<int>? onStep;
 
   @override
   State<CoachBoard> createState() => _CoachBoardState();
@@ -319,6 +361,20 @@ class _CoachBoardState extends State<CoachBoard> {
     widget.onMove?.call(move);
   }
 
+  void _onPointerSignal(PointerSignalEvent event) {
+    final onStep = widget.onStep;
+    if (onStep == null || event is! PointerScrollEvent) {
+      return;
+    }
+    final delta = event.scrollDelta.dy;
+    if (delta == 0) {
+      return;
+    }
+    GestureBinding.instance.pointerSignalResolver.register(event, (_) {
+      onStep(delta > 0 ? 1 : -1);
+    });
+  }
+
   void _commitPromotion(Role role) {
     final pending = _promotion;
     final position = coachPosition(widget.fen);
@@ -349,63 +405,85 @@ class _CoachBoardState extends State<CoachBoard> {
     final pieces = coachPiecesBySquare(widget.fen);
     final lastMove = coachLastMoveSquares(widget.lastMoveUci);
     final checked = position == null ? null : coachCheckedSquare(position);
+    final arrows = <CoachArrow>[
+      if (widget.showLastMoveArrow && lastMove != null)
+        CoachArrow(from: lastMove.from, to: lastMove.to),
+      ...widget.arrows,
+    ];
 
     return Semantics(
       label: 'Satranc tahtasi',
       child: SizedBox(
         width: widget.size,
         height: widget.size,
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            color: coachFrame,
-            borderRadius: BorderRadius.circular(18),
-            boxShadow: const <BoxShadow>[
-              BoxShadow(
-                color: Color(0x22000000),
-                blurRadius: 18,
-                offset: Offset(0, 10),
-              ),
-            ],
-          ),
-          child: Stack(
-            children: <Widget>[
-              for (var fenRank = 0; fenRank < 8; fenRank++)
-                for (var file = 0; file < 8; file++)
-                  Positioned(
-                    left: boardPadding +
-                        ((widget.flipped ? 7 - file : file) * squareSize),
-                    top: boardPadding +
-                        ((widget.flipped ? 7 - fenRank : fenRank) * squareSize),
-                    width: squareSize,
-                    height: squareSize,
-                    child: _square(
-                      file: file,
-                      fenRank: fenRank,
-                      squareSize: squareSize,
-                      position: position,
-                      piece: pieces[coachSquareName(file, fenRank)],
-                      lastMove: lastMove,
-                      checkedSquare: checked,
+        child: Listener(
+          onPointerSignal: _onPointerSignal,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: coachFrame,
+              borderRadius: BorderRadius.circular(18),
+              boxShadow: const <BoxShadow>[
+                BoxShadow(
+                  color: Color(0x22000000),
+                  blurRadius: 18,
+                  offset: Offset(0, 10),
+                ),
+              ],
+            ),
+            child: Stack(
+              children: <Widget>[
+                for (var fenRank = 0; fenRank < 8; fenRank++)
+                  for (var file = 0; file < 8; file++)
+                    Positioned(
+                      left: boardPadding +
+                          ((widget.flipped ? 7 - file : file) * squareSize),
+                      top: boardPadding +
+                          ((widget.flipped ? 7 - fenRank : fenRank) *
+                              squareSize),
+                      width: squareSize,
+                      height: squareSize,
+                      child: _square(
+                        file: file,
+                        fenRank: fenRank,
+                        squareSize: squareSize,
+                        position: position,
+                        piece: pieces[coachSquareName(file, fenRank)],
+                        lastMove: lastMove,
+                        checkedSquare: checked,
+                      ),
+                    ),
+                if (arrows.isNotEmpty)
+                  Positioned.fill(
+                    child: IgnorePointer(
+                      child: CustomPaint(
+                        painter: _CoachArrowPainter(
+                          arrows: arrows,
+                          boardPadding: boardPadding,
+                          squareSize: squareSize,
+                          flipped: widget.flipped,
+                        ),
+                      ),
                     ),
                   ),
-              if (widget.onToggleOrientation != null)
-                Positioned(
-                  top: 4,
-                  right: 4,
-                  child: _OrientationButton(
-                    onPressed: widget.onToggleOrientation!,
+                if (widget.onToggleOrientation != null)
+                  Positioned(
+                    top: 4,
+                    right: 4,
+                    child: _OrientationButton(
+                      onPressed: widget.onToggleOrientation!,
+                    ),
                   ),
-                ),
-              if (_promotion != null)
-                Positioned.fill(
-                  child: _PromotionChooser(
-                    pending: _promotion!,
-                    squareSize: squareSize,
-                    onSelect: _commitPromotion,
-                    onCancel: () => setState(() => _promotion = null),
+                if (_promotion != null)
+                  Positioned.fill(
+                    child: _PromotionChooser(
+                      pending: _promotion!,
+                      squareSize: squareSize,
+                      onSelect: _commitPromotion,
+                      onCancel: () => setState(() => _promotion = null),
+                    ),
                   ),
-                ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -588,12 +666,13 @@ class _CoachBoardState extends State<CoachBoard> {
                         shownPiece,
                         squareSize * (capture ? 0.72 : 0.94),
                       ),
-                    CoachSquareLabels(
-                      file: file,
-                      fenRank: fenRank,
-                      flipped: widget.flipped,
-                      squareSize: squareSize,
-                    ),
+                    if (widget.showCoordinates)
+                      CoachSquareLabels(
+                        file: file,
+                        fenRank: fenRank,
+                        flipped: widget.flipped,
+                        squareSize: squareSize,
+                      ),
                   ],
                 ),
               ),
@@ -746,4 +825,83 @@ String _promotionLabel(Role role) {
     Role.knight => 'At',
     _ => 'Terfi',
   };
+}
+
+class _CoachArrowPainter extends CustomPainter {
+  const _CoachArrowPainter({
+    required this.arrows,
+    required this.boardPadding,
+    required this.squareSize,
+    required this.flipped,
+  });
+
+  final List<CoachArrow> arrows;
+  final double boardPadding;
+  final double squareSize;
+  final bool flipped;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    for (final arrow in arrows) {
+      final from = coachSquareCenter(
+        arrow.from,
+        boardPadding: boardPadding,
+        squareSize: squareSize,
+        flipped: flipped,
+      );
+      final to = coachSquareCenter(
+        arrow.to,
+        boardPadding: boardPadding,
+        squareSize: squareSize,
+        flipped: flipped,
+      );
+      if (from == null || to == null || from == to) {
+        continue;
+      }
+      final delta = to - from;
+      final length = delta.distance;
+      if (length <= 0) {
+        continue;
+      }
+      final direction = delta / length;
+      final start = from + direction * (squareSize * 0.16);
+      final tip = to - direction * (squareSize * 0.18);
+      final headLength = math.min(squareSize * 0.36, length * 0.36);
+      final headWidth = math.min(squareSize * 0.32, length * 0.34);
+      final shaftEnd = tip - direction * headLength;
+      final perpendicular = Offset(-direction.dy, direction.dx);
+      final color = arrow.color.withValues(alpha: 0.86);
+      final shaftPaint = Paint()
+        ..color = color
+        ..strokeWidth = math.max(3, squareSize * 0.105)
+        ..strokeCap = StrokeCap.round
+        ..style = PaintingStyle.stroke;
+      canvas.drawLine(start, shaftEnd, shaftPaint);
+      final head = Path()
+        ..moveTo(tip.dx, tip.dy)
+        ..lineTo(
+          shaftEnd.dx + (perpendicular.dx * headWidth / 2),
+          shaftEnd.dy + (perpendicular.dy * headWidth / 2),
+        )
+        ..lineTo(
+          shaftEnd.dx - (perpendicular.dx * headWidth / 2),
+          shaftEnd.dy - (perpendicular.dy * headWidth / 2),
+        )
+        ..close();
+      canvas.drawPath(
+        head,
+        Paint()
+          ..color = color
+          ..style = PaintingStyle.fill,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _CoachArrowPainter oldDelegate) {
+    return oldDelegate.arrows != arrows ||
+        oldDelegate.boardPadding != boardPadding ||
+        oldDelegate.squareSize != squareSize ||
+        oldDelegate.flipped != flipped;
+  }
 }

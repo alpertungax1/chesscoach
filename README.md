@@ -13,6 +13,9 @@ Offline Flutter tabanli satranc analiz uygulamasi.
 - Hata etiketleme
 - Yerel koçluk ozeti
 - Drift tabanli analiz gecmisi
+- Tahtada oynat/duraklat, 0.5x-3x hiz, ply kaydirici, fare tekerlegi ve
+  klavye ile geri/ileri sarma
+- Son hamle oku, koordinat gostergesi ve tahta yonu
 
 ## Calistirma
 

@@ -9,6 +9,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:chesscoach/application/controllers/analysis_controller.dart';
 import 'package:chesscoach/application/providers.dart';
 import 'package:chesscoach/application/state/analysis_state.dart';
+import 'package:chesscoach/application/state/replay_timing.dart';
 import 'package:chesscoach/domain/models/analysis_models.dart';
 import 'package:chesscoach/ui/coach_board.dart';
 import 'package:chesscoach/ui/notation_utils.dart';
@@ -38,9 +39,11 @@ class _AnalysisPageState extends ConsumerState<AnalysisPage> {
   _SeverityFilter _filter = _SeverityFilter.all;
   _AnalysisArchiveFilter _archiveFilter = _AnalysisArchiveFilter.all;
   bool _boardFlipped = false;
+  bool _showCoordinates = true;
 
   @override
   void dispose() {
+    ref.read(analysisProvider.notifier).stopReplay();
     _archiveSearchController.dispose();
     super.dispose();
   }
@@ -346,6 +349,16 @@ class _AnalysisPageState extends ConsumerState<AnalysisPage> {
               onPressed: () => setState(() => _boardFlipped = !_boardFlipped),
             ),
             CommandBarButton(
+              icon: const Icon(FluentIcons.globe),
+              label: Text(
+                _showCoordinates
+                    ? 'Koordinatlari gizle'
+                    : 'Koordinatlari goster',
+              ),
+              onPressed: () =>
+                  setState(() => _showCoordinates = !_showCoordinates),
+            ),
+            CommandBarButton(
               icon: Icon(
                 state.isAnalyzing ? FluentIcons.stop : FluentIcons.processing,
               ),
@@ -371,11 +384,25 @@ class _AnalysisPageState extends ConsumerState<AnalysisPage> {
             } else if (event.logicalKey == LogicalKeyboardKey.arrowLeft) {
               controller.stepBackward();
               return KeyEventResult.handled;
-            } else if (event.logicalKey == LogicalKeyboardKey.arrowUp) {
-              controller.jumpToPly(0);
+            } else if (event.logicalKey == LogicalKeyboardKey.arrowUp ||
+                event.logicalKey == LogicalKeyboardKey.home) {
+              controller.jumpToReplayPly(0);
               return KeyEventResult.handled;
-            } else if (event.logicalKey == LogicalKeyboardKey.arrowDown) {
-              controller.jumpToPly(game?.moves.length ?? 0);
+            } else if (event.logicalKey == LogicalKeyboardKey.arrowDown ||
+                event.logicalKey == LogicalKeyboardKey.end) {
+              controller.jumpToReplayPly(state.replayMaxPly);
+              return KeyEventResult.handled;
+            } else if (event.logicalKey == LogicalKeyboardKey.space) {
+              controller.toggleReplay();
+              return KeyEventResult.handled;
+            } else if (event.logicalKey == LogicalKeyboardKey.escape) {
+              controller.stopReplay();
+              return KeyEventResult.handled;
+            } else if (event.logicalKey == LogicalKeyboardKey.keyC) {
+              setState(() => _showCoordinates = !_showCoordinates);
+              return KeyEventResult.handled;
+            } else if (event.logicalKey == LogicalKeyboardKey.keyF) {
+              setState(() => _boardFlipped = !_boardFlipped);
               return KeyEventResult.handled;
             }
           }
@@ -470,6 +497,7 @@ class _AnalysisPageState extends ConsumerState<AnalysisPage> {
                             state: state,
                             controller: controller,
                             boardFlipped: _boardFlipped,
+                            boardCoordinates: _showCoordinates,
                             onToggleBoardOrientation: () => setState(
                               () => _boardFlipped = !_boardFlipped,
                             ),
@@ -587,23 +615,24 @@ class _AnalysisPageState extends ConsumerState<AnalysisPage> {
                                               flipped: _boardFlipped,
                                               lastMoveUci:
                                                   state.selectedMove?.uci,
+                                              showCoordinates: _showCoordinates,
                                               onMove: controller.playManualMove,
                                               onToggleOrientation: () =>
                                                   setState(() => _boardFlipped =
                                                       !_boardFlipped),
+                                              onStep: (delta) {
+                                                if (delta < 0) {
+                                                  controller.stepBackward();
+                                                } else {
+                                                  controller.stepForward();
+                                                }
+                                              },
                                             ),
                                           ),
                                           const SizedBox(height: 16),
                                           _BoardNavigator(
-                                            currentPly: state.currentPly,
-                                            maxPly: game?.moves.length ?? 0,
-                                            selectedMove: state.selectedMove,
-                                            onStart: () =>
-                                                controller.jumpToPly(0),
-                                            onPrevious: controller.stepBackward,
-                                            onNext: controller.stepForward,
-                                            onEnd: () => controller.jumpToPly(
-                                                game?.moves.length ?? 0),
+                                            state: state,
+                                            controller: controller,
                                           ),
                                         ],
                                       ),
@@ -1629,6 +1658,7 @@ class _AnalysisDesktopLayout extends StatelessWidget {
     required this.state,
     required this.controller,
     required this.boardFlipped,
+    required this.boardCoordinates,
     required this.onToggleBoardOrientation,
     required this.boardFen,
     required this.selectedAnalysis,
@@ -1653,6 +1683,7 @@ class _AnalysisDesktopLayout extends StatelessWidget {
   final AnalysisState state;
   final AnalysisController controller;
   final bool boardFlipped;
+  final bool boardCoordinates;
   final VoidCallback onToggleBoardOrientation;
   final String boardFen;
   final PositionAnalysis? selectedAnalysis;
@@ -1957,8 +1988,8 @@ class _AnalysisDesktopLayout extends StatelessWidget {
             boardConstraints.maxWidth - (horizontalPadding * 2),
           );
           final navigatorHeight = isShortBoard
-              ? 88.0
-              : (boardConstraints.maxWidth < 760 ? 112.0 : 96.0);
+              ? 136.0
+              : (boardConstraints.maxWidth < 760 ? 160.0 : 146.0);
           final verticalGap = isShortBoard ? 8.0 : 10.0;
           final minBoardSize = math.min(
             availableBoardWidth,
@@ -1991,8 +2022,16 @@ class _AnalysisDesktopLayout extends StatelessWidget {
                         fen: state.currentFen,
                         flipped: boardFlipped,
                         lastMoveUci: state.selectedMove?.uci,
+                        showCoordinates: boardCoordinates,
                         onMove: controller.playManualMove,
                         onToggleOrientation: onToggleBoardOrientation,
+                        onStep: (delta) {
+                          if (delta < 0) {
+                            controller.stepBackward();
+                          } else {
+                            controller.stepForward();
+                          }
+                        },
                       ),
                     ),
                   ),
@@ -2000,13 +2039,8 @@ class _AnalysisDesktopLayout extends StatelessWidget {
               ),
               SizedBox(height: verticalGap),
               _BoardNavigator(
-                currentPly: state.currentPly,
-                maxPly: game?.moves.length ?? 0,
-                selectedMove: state.selectedMove,
-                onStart: () => controller.jumpToPly(0),
-                onPrevious: controller.stepBackward,
-                onNext: controller.stepForward,
-                onEnd: () => controller.jumpToPly(game?.moves.length ?? 0),
+                state: state,
+                controller: controller,
               ),
             ],
           );
@@ -2908,30 +2942,23 @@ class _AnimatedReveal extends StatelessWidget {
 
 class _BoardNavigator extends StatelessWidget {
   const _BoardNavigator({
-    required this.currentPly,
-    required this.maxPly,
-    required this.selectedMove,
-    required this.onStart,
-    required this.onPrevious,
-    required this.onNext,
-    required this.onEnd,
+    required this.state,
+    required this.controller,
   });
 
-  final int currentPly;
-  final int maxPly;
-  final ParsedMove? selectedMove;
-  final VoidCallback onStart;
-  final VoidCallback onPrevious;
-  final VoidCallback onNext;
-  final VoidCallback onEnd;
+  final AnalysisState state;
+  final AnalysisController controller;
 
   @override
   Widget build(BuildContext context) {
+    final currentPly = state.replayPly;
+    final maxPly = state.replayMaxPly;
+    final selectedMove = state.selectedMove;
     final moveLabel = selectedMove == null
         ? 'Baslangic pozisyonu'
-        : '${((selectedMove!.ply + 1) ~/ 2)}. ${selectedMove!.san}';
-    final compact = maxPly >= 100 || moveLabel.length > 24;
+        : '${((selectedMove.ply + 1) ~/ 2)}. ${selectedMove.san}';
     final isDark = FluentTheme.of(context).brightness == Brightness.dark;
+    final hasGame = state.game != null && maxPly > 0;
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
@@ -2942,97 +2969,125 @@ class _BoardNavigator extends StatelessWidget {
           color: isDark ? const Color(0xFF404040) : const Color(0xFFD6DAE1),
         ),
       ),
-      child: compact
-          ? Column(
-              children: <Widget>[
-                AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 180),
-                  transitionBuilder: (child, animation) => FadeTransition(
-                    opacity: animation,
-                    child: SlideTransition(
-                      position: Tween<Offset>(
-                        begin: const Offset(0, 0.15),
-                        end: Offset.zero,
-                      ).animate(animation),
-                      child: child,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          Row(
+            children: <Widget>[
+              Expanded(
+                child: Slider(
+                  value: maxPly <= 0 ? 0 : currentPly.toDouble(),
+                  max: maxPly <= 0 ? 1 : maxPly.toDouble(),
+                  onChanged: maxPly <= 0
+                      ? null
+                      : (value) => controller.jumpToReplayPly(value.round()),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Text(
+                '$currentPly/$maxPly',
+                style: FluentTheme.of(context).typography.caption,
+              ),
+            ],
+          ),
+          Wrap(
+            alignment: WrapAlignment.center,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 2,
+            children: <Widget>[
+              ..._buildNavigatorButtons(
+                currentPly: currentPly,
+                maxPly: maxPly,
+                hasGame: hasGame,
+              ),
+              const SizedBox(width: 4),
+              Tooltip(
+                message: 'Oynatma hizi: ${replaySpeedLabel(state.replaySpeed)}',
+                child: Button(
+                  onPressed: controller.cycleReplaySpeed,
+                  style: ButtonStyle(
+                    padding: WidgetStateProperty.all(
+                      const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
                     ),
                   ),
-                  child: Text(
-                    moveLabel,
-                    key: ValueKey<String>(moveLabel),
-                    style: FluentTheme.of(context).typography.bodyStrong,
-                    overflow: TextOverflow.ellipsis,
-                  ),
+                  child: Text(replaySpeedLabel(state.replaySpeed)),
                 ),
-                const SizedBox(height: 8),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: _buildNavigatorButtons(),
-                ),
-              ],
-            )
-          : Row(
-              children: <Widget>[
-                ..._buildNavigatorButtons(),
-                Expanded(
-                  child: Center(
-                    child: AnimatedSwitcher(
-                      duration: const Duration(milliseconds: 180),
-                      transitionBuilder: (child, animation) => FadeTransition(
-                        opacity: animation,
-                        child: SlideTransition(
-                          position: Tween<Offset>(
-                            begin: const Offset(0, 0.12),
-                            end: Offset.zero,
-                          ).animate(animation),
-                          child: child,
-                        ),
-                      ),
-                      child: Text(
-                        moveLabel,
-                        key: ValueKey<String>(moveLabel),
-                        style: FluentTheme.of(context).typography.bodyStrong,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                  ),
-                ),
-              ],
+              ),
+            ],
+          ),
+          const SizedBox(height: 3),
+          AnimatedSwitcher(
+            duration: const Duration(milliseconds: 180),
+            transitionBuilder: (child, animation) => FadeTransition(
+              opacity: animation,
+              child: SlideTransition(
+                position: Tween<Offset>(
+                  begin: const Offset(0, 0.12),
+                  end: Offset.zero,
+                ).animate(animation),
+                child: child,
+              ),
             ),
+            child: Text(
+              state.isAtVariationEnd
+                  ? '$moveLabel  •  varyant sonu'
+                  : moveLabel,
+              key: ValueKey<String>(moveLabel),
+              style: FluentTheme.of(context).typography.bodyStrong,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+        ],
+      ),
     );
   }
 
-  List<Widget> _buildNavigatorButtons() {
+  List<Widget> _buildNavigatorButtons({
+    required int currentPly,
+    required int maxPly,
+    required bool hasGame,
+  }) {
     return <Widget>[
       Tooltip(
         message: 'Basa don',
         child: IconButton(
           icon: const Icon(FluentIcons.previous, size: 14),
-          onPressed: onStart,
+          onPressed: hasGame && currentPly > 0
+              ? () => controller.jumpToReplayPly(0)
+              : null,
         ),
       ),
-      const SizedBox(width: 2),
       Tooltip(
         message: 'Onceki hamle',
         child: IconButton(
           icon: const Icon(FluentIcons.chevron_left, size: 14),
-          onPressed: onPrevious,
+          onPressed: state.canReplayBackward ? controller.stepBackward : null,
         ),
       ),
-      const SizedBox(width: 2),
+      Tooltip(
+        message: state.isReplayPlaying ? 'Duraklat' : 'Oynat (Bosluk)',
+        child: IconButton(
+          icon: Icon(
+            state.isReplayPlaying ? FluentIcons.pause : FluentIcons.play,
+            size: 15,
+          ),
+          onPressed: hasGame ? controller.toggleReplay : null,
+        ),
+      ),
       Tooltip(
         message: 'Sonraki hamle',
         child: IconButton(
           icon: const Icon(FluentIcons.chevron_right, size: 14),
-          onPressed: onNext,
+          onPressed: state.canReplayForward ? controller.stepForward : null,
         ),
       ),
-      const SizedBox(width: 2),
       Tooltip(
         message: 'Sona git',
         child: IconButton(
           icon: const Icon(FluentIcons.next, size: 14),
-          onPressed: onEnd,
+          onPressed: hasGame && currentPly < maxPly
+              ? () => controller.jumpToReplayPly(maxPly)
+              : null,
         ),
       ),
     ];

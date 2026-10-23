@@ -10,6 +10,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:chesscoach/application/controllers/analysis_controller.dart';
 import 'package:chesscoach/application/providers.dart';
 import 'package:chesscoach/application/state/analysis_state.dart';
+import 'package:chesscoach/application/state/replay_timing.dart';
 import 'package:chesscoach/domain/models/analysis_models.dart';
 import 'package:chesscoach/domain/services/training_theme_service.dart';
 import 'package:chesscoach/ui/coach_board.dart';
@@ -38,6 +39,7 @@ class _MobileAnalysisPageState extends ConsumerState<MobileAnalysisPage> {
       TextEditingController();
   _MobileArchiveFilter _archiveFilter = _MobileArchiveFilter.all;
   bool _boardFlipped = false;
+  bool _showCoordinates = true;
 
   Future<void> _importFile() async {
     final outcome = await importChessFile(
@@ -54,6 +56,7 @@ class _MobileAnalysisPageState extends ConsumerState<MobileAnalysisPage> {
 
   @override
   void dispose() {
+    ref.read(analysisProvider.notifier).stopReplay();
     _archiveSearchController.dispose();
     super.dispose();
   }
@@ -332,7 +335,7 @@ class _MobileAnalysisPageState extends ConsumerState<MobileAnalysisPage> {
             (annotations.isEmpty ? null : annotations.first);
     final selectedMoveLabel = state.selectedMove == null
         ? 'Baslangic pozisyonu'
-        : 'Hamle ${_formatHamleValue(state.currentPly)}  ${state.selectedMove!.san}';
+        : 'Hamle ${_formatHamleValue(state.replayPly)}  ${state.selectedMove!.san}';
     final selectedMoveCopyValue =
         state.selectedMove == null ? state.currentFen : state.selectedMove!.san;
     final isVariantEditing = state.manualLine.isNotEmpty;
@@ -474,6 +477,28 @@ class _MobileAnalysisPageState extends ConsumerState<MobileAnalysisPage> {
               _boardFlipped
                   ? Icons.screen_rotation_alt_rounded
                   : Icons.sync_alt_rounded,
+              size: 18,
+            ),
+          ),
+          const SizedBox(width: 4),
+          IconButton(
+            tooltip: _showCoordinates
+                ? 'Koordinatlari gizle'
+                : 'Koordinatlari goster',
+            onPressed: () =>
+                setState(() => _showCoordinates = !_showCoordinates),
+            style: IconButton.styleFrom(
+              backgroundColor: scheme.surfaceContainerHigh,
+              foregroundColor: scheme.onSurface,
+              side: BorderSide(color: scheme.outlineVariant),
+              padding: const EdgeInsets.all(8),
+              visualDensity: VisualDensity.compact,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(8),
+              ),
+            ),
+            icon: Icon(
+              _showCoordinates ? Icons.grid_on_rounded : Icons.grid_off_rounded,
               size: 18,
             ),
           ),
@@ -746,11 +771,19 @@ class _MobileAnalysisPageState extends ConsumerState<MobileAnalysisPage> {
                                           fen: state.currentFen,
                                           flipped: _boardFlipped,
                                           lastMoveUci: state.selectedMove?.uci,
+                                          showCoordinates: _showCoordinates,
                                           onMove: controller.playManualMove,
                                           onToggleOrientation: () => setState(
                                             () =>
                                                 _boardFlipped = !_boardFlipped,
                                           ),
+                                          onStep: (delta) {
+                                            if (delta < 0) {
+                                              controller.stepBackward();
+                                            } else {
+                                              controller.stepForward();
+                                            }
+                                          },
                                         ),
                                       ),
                                     ],
@@ -761,14 +794,8 @@ class _MobileAnalysisPageState extends ConsumerState<MobileAnalysisPage> {
                           ),
                           const SizedBox(height: 10),
                           _BoardNavigationRow(
-                            currentPly: state.currentPly,
-                            maxPly: game?.moves.length ?? 0,
-                            selectedMove: state.selectedMove,
-                            onStart: () => controller.jumpToPly(0),
-                            onPrevious: controller.stepBackward,
-                            onNext: controller.stepForward,
-                            onEnd: () =>
-                                controller.jumpToPly(game?.moves.length ?? 0),
+                            state: state,
+                            controller: controller,
                           ),
                           const SizedBox(height: 10),
                           Text(
@@ -3073,56 +3100,116 @@ class _ErrorBody extends StatelessWidget {
 
 class _BoardNavigationRow extends StatelessWidget {
   const _BoardNavigationRow({
-    required this.currentPly,
-    required this.maxPly,
-    required this.selectedMove,
-    required this.onStart,
-    required this.onPrevious,
-    required this.onNext,
-    required this.onEnd,
+    required this.state,
+    required this.controller,
   });
 
-  final int currentPly;
-  final int maxPly;
-  final ParsedMove? selectedMove;
-  final VoidCallback onStart;
-  final VoidCallback onPrevious;
-  final VoidCallback onNext;
-  final VoidCallback onEnd;
+  final AnalysisState state;
+  final AnalysisController controller;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final currentPly = state.replayPly;
+    final maxPly = state.replayMaxPly;
+    final selectedMove = state.selectedMove;
+    final hasGame = state.game != null && maxPly > 0;
+    final moveLabel = selectedMove == null
+        ? 'Baslangic pozisyonu'
+        : 'Hamle ${_formatHamleValue(currentPly)} • ${selectedMove.san}';
     return Column(
       children: <Widget>[
+        Row(
+          children: <Widget>[
+            Expanded(
+              child: Slider(
+                value: maxPly <= 0 ? 0 : currentPly.toDouble(),
+                max: maxPly <= 0 ? 1 : maxPly.toDouble(),
+                onChanged: maxPly <= 0
+                    ? null
+                    : (value) => controller.jumpToReplayPly(value.round()),
+              ),
+            ),
+            const SizedBox(width: 6),
+            Text(
+              '$currentPly/$maxPly',
+              style: TextStyle(
+                color: scheme.onSurfaceVariant,
+                fontWeight: FontWeight.w700,
+                fontSize: 11,
+              ),
+            ),
+          ],
+        ),
         Wrap(
           alignment: WrapAlignment.center,
+          crossAxisAlignment: WrapCrossAlignment.center,
           spacing: 6,
           runSpacing: 6,
           children: <Widget>[
             _NavButton(
-              onPressed: currentPly > 0 ? onStart : null,
+              tooltip: 'Basa don',
+              onPressed: hasGame && currentPly > 0
+                  ? () => controller.jumpToReplayPly(0)
+                  : null,
               icon: Icons.first_page_rounded,
             ),
             _NavButton(
-              onPressed: currentPly > 0 ? onPrevious : null,
+              tooltip: 'Onceki hamle',
+              onPressed:
+                  state.canReplayBackward ? controller.stepBackward : null,
               icon: Icons.chevron_left_rounded,
             ),
             _NavButton(
-              onPressed: currentPly < maxPly ? onNext : null,
+              tooltip: state.isReplayPlaying ? 'Duraklat' : 'Oynat',
+              onPressed: hasGame ? controller.toggleReplay : null,
+              icon: state.isReplayPlaying
+                  ? Icons.pause_rounded
+                  : Icons.play_arrow_rounded,
+            ),
+            _NavButton(
+              tooltip: 'Sonraki hamle',
+              onPressed: state.canReplayForward ? controller.stepForward : null,
               icon: Icons.chevron_right_rounded,
             ),
             _NavButton(
-              onPressed: currentPly < maxPly ? onEnd : null,
+              tooltip: 'Sona git',
+              onPressed: hasGame && currentPly < maxPly
+                  ? () => controller.jumpToReplayPly(maxPly)
+                  : null,
               icon: Icons.last_page_rounded,
+            ),
+            const SizedBox(width: 2),
+            Tooltip(
+              message: 'Oynatma hizi',
+              child: TextButton(
+                onPressed: controller.cycleReplaySpeed,
+                style: TextButton.styleFrom(
+                  minimumSize: const Size(46, 34),
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  backgroundColor: scheme.surfaceContainerHighest,
+                  foregroundColor: scheme.onSurface,
+                  side: BorderSide(color: scheme.outlineVariant),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  visualDensity: VisualDensity.compact,
+                ),
+                child: Text(
+                  replaySpeedLabel(state.replaySpeed),
+                  style: const TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
             ),
           ],
         ),
         const SizedBox(height: 6),
         Text(
-          selectedMove == null
-              ? 'Baslangic pozisyonu'
-              : 'Hamle ${_formatHamleValue(currentPly)} • ${selectedMove!.san}',
+          state.isAtVariationEnd ? '$moveLabel • varyant sonu' : moveLabel,
+          textAlign: TextAlign.center,
           style: TextStyle(
             color: scheme.onSurfaceVariant,
             fontWeight: FontWeight.w600,
@@ -3139,15 +3226,17 @@ class _NavButton extends StatelessWidget {
   const _NavButton({
     required this.onPressed,
     required this.icon,
+    this.tooltip,
   });
 
   final VoidCallback? onPressed;
   final IconData icon;
+  final String? tooltip;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    return IconButton(
+    final button = IconButton(
       onPressed: onPressed,
       style: IconButton.styleFrom(
         backgroundColor: scheme.surfaceContainerHighest,
@@ -3161,6 +3250,10 @@ class _NavButton extends StatelessWidget {
       ),
       icon: Icon(icon, size: 18),
     );
+    if (tooltip == null) {
+      return button;
+    }
+    return Tooltip(message: tooltip!, child: button);
   }
 }
 
@@ -3171,16 +3264,20 @@ class MobileAnalysisBoard extends StatelessWidget {
     required this.fen,
     this.flipped = false,
     this.lastMoveUci,
+    this.showCoordinates = true,
     this.onMove,
     this.onToggleOrientation,
+    this.onStep,
   });
 
   final double size;
   final String fen;
   final bool flipped;
   final String? lastMoveUci;
+  final bool showCoordinates;
   final void Function(Move)? onMove;
   final VoidCallback? onToggleOrientation;
+  final ValueChanged<int>? onStep;
 
   @override
   Widget build(BuildContext context) {
@@ -3189,8 +3286,10 @@ class MobileAnalysisBoard extends StatelessWidget {
       fen: fen,
       flipped: flipped,
       lastMoveUci: lastMoveUci,
+      showCoordinates: showCoordinates,
       onMove: onMove,
       onToggleOrientation: onToggleOrientation,
+      onStep: onStep,
     );
   }
 }

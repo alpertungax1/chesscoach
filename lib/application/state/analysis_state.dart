@@ -27,6 +27,8 @@ class AnalysisState {
     this.manualLine = const <ParsedMove>[],
     this.moveTree = const <int, List<VariationNode>>{},
     this.currentManualPly = 0,
+    this.isReplayPlaying = false,
+    this.replaySpeed = 1,
     this.livePositionAnalysis,
     this.liveAnalysisSource,
     this.isLiveAnalyzing = false,
@@ -57,6 +59,8 @@ class AnalysisState {
   final List<ParsedMove> manualLine;
   final Map<int, List<VariationNode>> moveTree;
   final int currentManualPly;
+  final bool isReplayPlaying;
+  final double replaySpeed;
   final PositionAnalysis? livePositionAnalysis;
   final String? liveAnalysisSource;
   final bool isLiveAnalyzing;
@@ -92,6 +96,8 @@ class AnalysisState {
     List<ParsedMove>? manualLine,
     Map<int, List<VariationNode>>? moveTree,
     int? currentManualPly,
+    bool? isReplayPlaying,
+    double? replaySpeed,
     PositionAnalysis? livePositionAnalysis,
     String? liveAnalysisSource,
     bool? isLiveAnalyzing,
@@ -145,6 +151,8 @@ class AnalysisState {
       manualLine: manualLine ?? this.manualLine,
       moveTree: moveTree ?? this.moveTree,
       currentManualPly: currentManualPly ?? this.currentManualPly,
+      isReplayPlaying: isReplayPlaying ?? this.isReplayPlaying,
+      replaySpeed: replaySpeed ?? this.replaySpeed,
       livePositionAnalysis: clearLiveAnalysis
           ? null
           : livePositionAnalysis ?? this.livePositionAnalysis,
@@ -171,6 +179,44 @@ class AnalysisState {
       return null;
     }
     return currentGame.moves[currentPly - 1];
+  }
+
+  /// Effective ply shown on the board. When a variation is being played,
+  /// [currentPly] anchors the branch and [currentManualPly] advances inside it.
+  int get replayPly => currentPly + currentManualPly;
+
+  /// Last selectable position for the current line. A variation can extend
+  /// beyond the end of the main game, so both ends have to be considered.
+  int get replayMaxPly {
+    final lineEnd = currentPly + manualLine.length;
+    final gameEnd = game?.moves.length ?? 0;
+    return lineEnd > gameEnd ? lineEnd : gameEnd;
+  }
+
+  bool get canReplayBackward => replayPly > 0;
+
+  bool get canReplayForward {
+    if (manualLine.isNotEmpty && currentManualPly >= manualLine.length) {
+      return false;
+    }
+    return replayPly < (game?.moves.length ?? 0);
+  }
+
+  bool get isAtVariationEnd =>
+      manualLine.isNotEmpty && currentManualPly >= manualLine.length;
+
+  double get replayProgress {
+    if (replayMaxPly <= 0) {
+      return 0;
+    }
+    final progress = replayPly / replayMaxPly;
+    if (progress < 0) {
+      return 0;
+    }
+    if (progress > 1) {
+      return 1;
+    }
+    return progress;
   }
 
   String get currentFen {

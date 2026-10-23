@@ -8,6 +8,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:chesscoach/application/state/analysis_state.dart';
+import 'package:chesscoach/application/state/replay_timing.dart';
 import 'package:chesscoach/data/repositories/analysis_repository.dart';
 import 'package:chesscoach/domain/models/analysis_models.dart';
 import 'package:chesscoach/domain/services/cbh_catalog.dart';
@@ -65,9 +66,16 @@ class AnalysisController extends StateNotifier<AnalysisState> {
   final CoachService coachService;
   final Future<void> Function() onLibraryChanged;
   int _analysisSequence = 0;
+  Timer? _replayTimer;
 
   bool get hasCbhBrowser => state.cbhBrowser != null;
   int _liveAnalysisSequence = 0;
+
+  @override
+  void dispose() {
+    _cancelReplayTimer();
+    super.dispose();
+  }
 
   Future<void> stopActiveAnalysis() async {
     _analysisSequence++;
@@ -277,6 +285,7 @@ class AnalysisController extends StateNotifier<AnalysisState> {
     String blackPlayer = 'Siyah',
     String initialFen = kStartFen,
   }) async {
+    stopReplay();
     final trimmedFen =
         initialFen.trim().isEmpty ? kStartFen : initialFen.trim();
     final headers = <String, String>{
@@ -554,6 +563,7 @@ class AnalysisController extends StateNotifier<AnalysisState> {
     bool preserveBatchSession = false,
     int? batchSelectedIndex,
   }) async {
+    stopReplay();
     final game = await _resolveStoredGame(storedGame);
     var analyses = const <PositionAnalysis>[];
     var annotations = const <MoveAnnotation>[];
@@ -589,6 +599,7 @@ class AnalysisController extends StateNotifier<AnalysisState> {
   }
 
   Future<void> analyzeCurrentGame({int depth = 18, int multiPv = 3}) async {
+    stopReplay();
     var game = state.game;
     final shouldKeepAnalysisEphemeral =
         state.manualLine.isNotEmpty || _isUnsavedManualGame(game);
@@ -1165,15 +1176,131 @@ class AnalysisController extends StateNotifier<AnalysisState> {
   }
 
   void jumpToPly(int ply) {
+    stopReplay();
+    final maxPly = state.game?.moves.length ?? 0;
+    final target = math.min(math.max(ply, 0), maxPly);
     state = state.copyWith(
-      currentPly: ply,
+      currentPly: target,
+      manualLine: const <ParsedMove>[],
+      currentManualPly: 0,
+      isReplayPlaying: false,
+      clearLiveAnalysis: true,
+    );
+  }
+
+  void jumpToReplayPly(int ply) {
+    stopReplay();
+    _applyReplayPly(ply);
+  }
+
+  void _applyReplayPly(int ply) {
+    final target = math.min(math.max(ply, 0), state.replayMaxPly);
+    final lineEnd = state.currentPly + state.manualLine.length;
+    if (state.manualLine.isNotEmpty &&
+        target >= state.currentPly &&
+        target <= lineEnd) {
+      state = state.copyWith(
+        currentManualPly: target - state.currentPly,
+        clearLiveAnalysis: true,
+      );
+      return;
+    }
+    state = state.copyWith(
+      currentPly: target,
       manualLine: const <ParsedMove>[],
       currentManualPly: 0,
       clearLiveAnalysis: true,
     );
   }
 
+  void toggleReplay() {
+    if (state.isReplayPlaying) {
+      stopReplay();
+    } else {
+      startReplay();
+    }
+  }
+
+  void startReplay() {
+    final currentGame = state.game;
+    if (currentGame == null || state.replayMaxPly <= 0) {
+      return;
+    }
+    _cancelReplayTimer();
+    if (state.replayPly >= state.replayMaxPly || state.isAtVariationEnd) {
+      _applyReplayPly(0);
+    }
+    state = state.copyWith(
+      isReplayPlaying: true,
+      clearLiveAnalysis: true,
+    );
+    _scheduleReplayTimer();
+  }
+
+  void stopReplay() {
+    _cancelReplayTimer();
+    if (state.isReplayPlaying) {
+      state = state.copyWith(isReplayPlaying: false);
+    }
+  }
+
+  void setReplaySpeed(double speed) {
+    final normalized =
+        speed.isFinite && speed > 0 ? speed.clamp(0.25, 4.0).toDouble() : 1.0;
+    state = state.copyWith(replaySpeed: normalized);
+    if (state.isReplayPlaying) {
+      _scheduleReplayTimer();
+    }
+  }
+
+  void cycleReplaySpeed() {
+    setReplaySpeed(nextReplaySpeed(state.replaySpeed));
+  }
+
+  void _cancelReplayTimer() {
+    _replayTimer?.cancel();
+    _replayTimer = null;
+  }
+
+  void _scheduleReplayTimer() {
+    _cancelReplayTimer();
+    _replayTimer = Timer.periodic(
+      replayIntervalForSpeed(state.replaySpeed),
+      (timer) {
+        if (!state.isReplayPlaying) {
+          _cancelReplayTimer();
+          return;
+        }
+        _advanceReplay();
+        if (!state.canReplayForward || state.replayPly >= state.replayMaxPly) {
+          stopReplay();
+        }
+      },
+    );
+  }
+
+  void _advanceReplay() {
+    if (state.manualLine.isNotEmpty) {
+      if (state.currentManualPly < state.manualLine.length) {
+        state = state.copyWith(
+          currentManualPly: state.currentManualPly + 1,
+          clearLiveAnalysis: true,
+        );
+      }
+      return;
+    }
+    final currentGame = state.game;
+    if (currentGame != null && state.currentPly < currentGame.moves.length) {
+      state = state.copyWith(
+        currentPly: state.currentPly + 1,
+        currentManualPly: 0,
+        clearLiveAnalysis: true,
+      );
+    }
+  }
+
   void playManualMove(Move move) {
+    stopReplay();
     var rootPly = state.currentPly;
     var fen = state.currentFen;
     var truncatedLine = state.manualLine.sublist(0, state.currentManualPly);
@@ -1307,6 +1434,7 @@ class AnalysisController extends StateNotifier<AnalysisState> {
     String? gameNote,
     String result = '*',
   }) async {
+    stopReplay();
     final built = _buildSavableGameFromCurrentState(
       whitePlayer: whitePlayer,
       blackPlayer: blackPlayer,
@@ -1388,6 +1516,7 @@ class AnalysisController extends StateNotifier<AnalysisState> {
   }
 
   void deleteVariation(int rootPly) {
+    stopReplay();
     // Tüm ağacı veya özel bir dalı silmek için öncelikle rootPly'deki ağacı kaldıralım.
     // Chess.com da olduğu gibi sağ tıklandığında varyasyonu bütünüyle temizlemeye yarayacak.
     final updatedTree = Map<int, List<VariationNode>>.from(state.moveTree);
@@ -1403,6 +1532,7 @@ class AnalysisController extends StateNotifier<AnalysisState> {
   }
 
   void jumpToManualPath(List<ParsedMove> path, int manualPly) {
+    stopReplay();
     if (manualPly >= 0 && manualPly <= path.length) {
       state = state.copyWith(
         manualLine: path,
@@ -1413,6 +1543,7 @@ class AnalysisController extends StateNotifier<AnalysisState> {
   }
 
   void jumpToVariation(int rootPly, List<ParsedMove> path, int manualPly) {
+    stopReplay();
     state = state.copyWith(
       currentPly: rootPly,
       manualLine: path,
@@ -1426,32 +1557,20 @@ class AnalysisController extends StateNotifier<AnalysisState> {
   }
 
   void stepBackward() {
+    stopReplay();
     if (state.currentManualPly > 0) {
       state = state.copyWith(
         currentManualPly: state.currentManualPly - 1,
         clearLiveAnalysis: true,
       );
     } else if (state.currentPly > 0) {
-      jumpToPly(state.currentPly - 1);
+      _applyReplayPly(state.currentPly - 1);
     }
   }
 
   void stepForward() {
-    if (state.currentManualPly < state.manualLine.length) {
-      state = state.copyWith(
-        currentManualPly: state.currentManualPly + 1,
-        clearLiveAnalysis: true,
-      );
-    } else {
-      // Ana oyunda ileri git (manualLine bitmişse ve manualLine ana çizgigden devam etmiyorsa!)
-      // Fakat bir sorunumuz var: Manuel varyantların bir listesi var, eğer manuel varyantta ilerleyeceksek
-      // belki manualLine'i seçili ilk tree düğümü ile doldurmalıyız.
-      // Şimdilik ana oyunda devam ediyoruz.
-      final currentGame = state.game;
-      if (currentGame != null && state.currentPly < currentGame.moves.length) {
-        jumpToPly(state.currentPly + 1);
-      }
-    }
+    stopReplay();
+    _advanceReplay();
   }
 
   List<MoveAnnotation> _buildAnnotations(
@@ -1988,6 +2107,7 @@ class AnalysisController extends StateNotifier<AnalysisState> {
   }
 
   Future<void> openCbhBrowserGame(int index) async {
+    stopReplay();
     final session = state.cbhBrowser;
     if (session == null) {
       return;
@@ -2024,8 +2144,7 @@ class AnalysisController extends StateNotifier<AnalysisState> {
         clearCbhBrowser: true,
         clearLiveAnalysis: true,
         clearAnalysisProgress: true,
-        importMessage:
-            '${saved.localizedTitle} acildi ve kutuphaneye eklendi.',
+        importMessage: '${saved.localizedTitle} acildi ve kutuphaneye eklendi.',
         clearError: true,
       );
     } catch (error) {
@@ -2130,7 +2249,8 @@ class AnalysisController extends StateNotifier<AnalysisState> {
     }
     final page = session.page;
     state = state.copyWith(
-      cbhBrowser: session.copyWith(isBusy: true, status: 'Eslesen oyunlar araniyor'),
+      cbhBrowser:
+          session.copyWith(isBusy: true, status: 'Eslesen oyunlar araniyor'),
     );
     try {
       final indexes = await cbhImportService.findCatalogIndexes(

@@ -20,6 +20,54 @@ void main() {
     expect(coachShowsRankLabel(file: 7, flipped: true), isTrue);
   });
 
+  test('arrow endpoints follow board orientation', () {
+    expect(
+      coachSquareCenter(
+        'a8',
+        boardPadding: 0,
+        squareSize: 10,
+        flipped: false,
+      ),
+      const Offset(5, 5),
+    );
+    expect(
+      coachSquareCenter(
+        'h1',
+        boardPadding: 0,
+        squareSize: 10,
+        flipped: false,
+      ),
+      const Offset(75, 75),
+    );
+    expect(
+      coachSquareCenter(
+        'a8',
+        boardPadding: 0,
+        squareSize: 10,
+        flipped: true,
+      ),
+      const Offset(75, 75),
+    );
+    expect(
+      coachSquareCenter(
+        'h1',
+        boardPadding: 0,
+        squareSize: 10,
+        flipped: true,
+      ),
+      const Offset(5, 5),
+    );
+    expect(
+      coachSquareCenter(
+        'not-a-square',
+        boardPadding: 0,
+        squareSize: 10,
+        flipped: false,
+      ),
+      isNull,
+    );
+  });
+
   test('legal targets stay on the side to move', () {
     final position = coachPosition(startFen);
     expect(position, isNotNull);
