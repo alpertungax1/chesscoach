@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:chesscoach/application/providers.dart';
 import 'package:chesscoach/ui/pages/desktop_shell_page.dart';
+import 'package:chesscoach/util/user_facing_error.dart';
 
 class AuthGatePage extends ConsumerStatefulWidget {
   const AuthGatePage({super.key});
@@ -38,7 +39,7 @@ class _AuthGatePageState extends ConsumerState<AuthGatePage> {
         return _buildLoginView(context);
       },
       error: (error, _) =>
-          _buildLoginView(context, errorText: error.toString()),
+          _buildLoginView(context, errorText: describeAuthError(error)),
       loading: () => const ScaffoldPage(
         content: Center(child: ProgressRing()),
       ),

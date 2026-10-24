@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:chesscoach/application/providers.dart';
 import 'package:chesscoach/ui/pages/my_home_page.dart';
+import 'package:chesscoach/util/user_facing_error.dart';
 
 class MobileAuthGatePage extends ConsumerStatefulWidget {
   const MobileAuthGatePage({super.key});
@@ -50,7 +51,10 @@ class _MobileAuthGatePageState extends ConsumerState<MobileAuthGatePage> {
         pages: <Page<void>>[
           MaterialPage<void>(
             key: const ValueKey<String>('mobile-auth-error'),
-            child: _buildLoginView(context, errorText: error.toString()),
+            child: _buildLoginView(
+              context,
+              errorText: describeAuthError(error),
+            ),
           ),
         ],
         onDidRemovePage: (page) {},

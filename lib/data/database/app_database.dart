@@ -1,4 +1,4 @@
-﻿import 'dart:math' as math;
+import 'dart:math' as math;
 import 'dart:convert';
 
 import 'package:drift/drift.dart';
@@ -9,7 +9,20 @@ import 'package:chesscoach/util/password_hasher.dart';
 import 'package:chesscoach/util/text_encoding_utils.dart';
 
 class AppDatabase {
-  AppDatabase() : _executor = driftDatabase(name: 'chesscoach');
+  AppDatabase()
+      : _executor = driftDatabase(
+          name: 'chesscoach',
+          native: DriftNativeOptions(
+            // SQLite fails immediately with SQLITE_BUSY when another
+            // connection holds the write lock. That lock can come from a
+            // second ChessCoach window, a backup tool or an antivirus scan,
+            // so wait for it instead of surfacing "database is locked" on the
+            // login screen.
+            setup: (database) {
+              database.select('PRAGMA busy_timeout = 5000');
+            },
+          ),
+        );
 
   final QueryExecutor _executor;
   final PasswordHasher _passwordHasher = const PasswordHasher();
@@ -33,6 +46,17 @@ class AppDatabase {
     try {
       await _executor.ensureOpen(_DbUser());
       await _executor.runCustom('PRAGMA foreign_keys = ON');
+      try {
+        // WAL lets readers continue while a writer holds the database. The
+        // switch itself needs a short exclusive lock, so ignore a transient
+        // failure and keep the previous journal mode.
+        await _executor.runSelect(
+          'PRAGMA journal_mode = WAL',
+          const <Object?>[],
+        );
+      } catch (_) {
+        // Retried on the next start; correctness does not depend on WAL.
+      }
 
       await _executor.runCustom('''
       CREATE TABLE IF NOT EXISTS profiles (
@@ -1243,7 +1267,8 @@ class AppDatabase {
     await init();
     final activeProfileId = await _currentProfileId();
     if (activeProfileId == null) {
-      throw StateError('Ayni oyunlari temizlemek icin once profile giris yapin.');
+      throw StateError(
+          'Ayni oyunlari temizlemek icin once profile giris yapin.');
     }
 
     final rows = await _executor.runSelect(
@@ -1253,7 +1278,9 @@ class AppDatabase {
     final games = rows.map(_mapGameRow).toList(growable: false);
     final grouped = <String, List<StoredGame>>{};
     for (final game in games) {
-      grouped.putIfAbsent(_gameFingerprint(game), () => <StoredGame>[]).add(game);
+      grouped
+          .putIfAbsent(_gameFingerprint(game), () => <StoredGame>[])
+          .add(game);
     }
 
     var removedCount = 0;
@@ -1281,8 +1308,7 @@ class AppDatabase {
     await init();
     final activeProfileId = await _currentProfileId();
     if (activeProfileId == null) {
-      throw StateError(
-          'Karakter duzeltmesi icin once profile giris yapin.');
+      throw StateError('Karakter duzeltmesi icin once profile giris yapin.');
     }
 
     final rows = await _executor.runSelect(
@@ -1872,30 +1898,29 @@ class AppDatabase {
 
   StoredGame _preferredDuplicateGame(List<StoredGame> games) {
     final sorted = [...games]..sort((left, right) {
-      final leftAnalyzed = left.summary != null ? 1 : 0;
-      final rightAnalyzed = right.summary != null ? 1 : 0;
-      if (leftAnalyzed != rightAnalyzed) {
-        return rightAnalyzed.compareTo(leftAnalyzed);
-      }
-      final leftCreated =
-          left.createdAt?.millisecondsSinceEpoch ?? left.id ?? 0;
-      final rightCreated =
-          right.createdAt?.millisecondsSinceEpoch ?? right.id ?? 0;
-      return leftCreated.compareTo(rightCreated);
-    });
+        final leftAnalyzed = left.summary != null ? 1 : 0;
+        final rightAnalyzed = right.summary != null ? 1 : 0;
+        if (leftAnalyzed != rightAnalyzed) {
+          return rightAnalyzed.compareTo(leftAnalyzed);
+        }
+        final leftCreated =
+            left.createdAt?.millisecondsSinceEpoch ?? left.id ?? 0;
+        final rightCreated =
+            right.createdAt?.millisecondsSinceEpoch ?? right.id ?? 0;
+        return leftCreated.compareTo(rightCreated);
+      });
     return sorted.first;
   }
 
   String _gameFingerprint(StoredGame game) {
     String normalize(String? value) {
-      final collapsed = (value ?? '')
-          .trim()
-          .toLowerCase()
-          .replaceAll(RegExp(r'\s+'), ' ');
+      final collapsed =
+          (value ?? '').trim().toLowerCase().replaceAll(RegExp(r'\s+'), ' ');
       return collapsed;
     }
 
-    final moveKey = game.moves.map((move) => move.uci.trim().toLowerCase()).join(' ');
+    final moveKey =
+        game.moves.map((move) => move.uci.trim().toLowerCase()).join(' ');
     return [
       normalize(game.whitePlayer),
       normalize(game.blackPlayer),
@@ -1940,8 +1965,9 @@ class AppDatabase {
       pgn: normalizedPgn,
       moves: const <ParsedMove>[],
       headers: normalizedHeaders,
-      result:
-          row['result'] == null ? null : repairChessText(row['result'] as String),
+      result: row['result'] == null
+          ? null
+          : repairChessText(row['result'] as String),
       opening: row['opening_json'] == null
           ? null
           : OpeningMatch.fromJson(
@@ -2294,10 +2320,3 @@ class _DbUser implements QueryExecutorUser {
     OpeningDetails details,
   ) async {}
 }
-
-
-
-
-
-
-
