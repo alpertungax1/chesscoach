@@ -22,6 +22,7 @@ import 'package:chesscoach/ui/notation_utils.dart';
 import 'package:chesscoach/ui/cbh/cbh_browser_outcome.dart';
 import 'package:chesscoach/ui/cbh/show_cbh_browser.dart';
 import 'package:chesscoach/ui/pages/analysis_page.dart';
+import 'package:chesscoach/ui/replay_bar.dart';
 
 enum _ShellSection {
   dashboard,
@@ -3390,6 +3391,7 @@ class _AnalysisWorkspaceState extends ConsumerState<_AnalysisWorkspace> {
   int _tabIndex = 0;
   bool _autoLoadAttempted = false;
   bool _boardFlipped = false;
+  bool _showCoordinates = true;
   _ArchiveFilter _archiveFilter = _ArchiveFilter.all;
 
   @override
@@ -3443,7 +3445,7 @@ class _AnalysisWorkspaceState extends ConsumerState<_AnalysisWorkspace> {
     }
 
     final controller = ref.read(analysisProvider.notifier);
-    final maxPly = widget.analysisState.game?.moves.length ?? 0;
+    final maxPly = widget.analysisState.replayMaxPly;
 
     if (event.logicalKey == LogicalKeyboardKey.arrowLeft) {
       controller.stepBackward();
@@ -3453,12 +3455,30 @@ class _AnalysisWorkspaceState extends ConsumerState<_AnalysisWorkspace> {
       controller.stepForward();
       return KeyEventResult.handled;
     }
-    if (event.logicalKey == LogicalKeyboardKey.home) {
-      controller.jumpToPly(0);
+    if (event.logicalKey == LogicalKeyboardKey.home ||
+        event.logicalKey == LogicalKeyboardKey.arrowUp) {
+      controller.jumpToReplayPly(0);
       return KeyEventResult.handled;
     }
-    if (event.logicalKey == LogicalKeyboardKey.end) {
-      controller.jumpToPly(maxPly);
+    if (event.logicalKey == LogicalKeyboardKey.end ||
+        event.logicalKey == LogicalKeyboardKey.arrowDown) {
+      controller.jumpToReplayPly(maxPly);
+      return KeyEventResult.handled;
+    }
+    if (event.logicalKey == LogicalKeyboardKey.space) {
+      controller.toggleReplay();
+      return KeyEventResult.handled;
+    }
+    if (event.logicalKey == LogicalKeyboardKey.escape) {
+      controller.stopReplay();
+      return KeyEventResult.handled;
+    }
+    if (event.logicalKey == LogicalKeyboardKey.keyC) {
+      setState(() => _showCoordinates = !_showCoordinates);
+      return KeyEventResult.handled;
+    }
+    if (event.logicalKey == LogicalKeyboardKey.keyF) {
+      setState(() => _boardFlipped = !_boardFlipped);
       return KeyEventResult.handled;
     }
 
@@ -3556,7 +3576,6 @@ class _AnalysisWorkspaceState extends ConsumerState<_AnalysisWorkspace> {
     final annotations = analysisState.annotations.take(12).toList();
     final topNotes = analysisState.summary?.trainingFocus ?? const <String>[];
     final boardFen = analysisState.currentFen;
-    final maxPly = game?.moves.length ?? 0;
     final quickStats = <({String label, String value})>[
       (
         label: 'Secili hamle',
@@ -3617,14 +3636,7 @@ class _AnalysisWorkspaceState extends ConsumerState<_AnalysisWorkspace> {
                                   trainingDataSnapshot?.rootPath,
                               topNotes: topNotes,
                               latestGame: latestGame,
-                              currentPly: analysisState.currentPly,
-                              maxPly: maxPly,
-                              selectedMove: analysisState.selectedMove,
                               previewMaxSize: isShort ? 280 : 360,
-                              onStart: () => controller.jumpToPly(0),
-                              onPrevious: controller.stepBackward,
-                              onNext: controller.stepForward,
-                              onEnd: () => controller.jumpToPly(maxPly),
                             ),
                           ),
                           const SizedBox(width: 12),
@@ -3664,14 +3676,7 @@ class _AnalysisWorkspaceState extends ConsumerState<_AnalysisWorkspace> {
                                       trainingDataSnapshot?.rootPath,
                                   topNotes: topNotes,
                                   latestGame: latestGame,
-                                  currentPly: analysisState.currentPly,
-                                  maxPly: maxPly,
-                                  selectedMove: analysisState.selectedMove,
                                   previewMaxSize: isShort ? 260 : 340,
-                                  onStart: () => controller.jumpToPly(0),
-                                  onPrevious: controller.stepBackward,
-                                  onNext: controller.stepForward,
-                                  onEnd: () => controller.jumpToPly(maxPly),
                                 ),
                               ),
                               const SizedBox(height: 12),
@@ -3711,14 +3716,7 @@ class _AnalysisWorkspaceState extends ConsumerState<_AnalysisWorkspace> {
                                         trainingDataSnapshot?.rootPath,
                                     topNotes: topNotes,
                                     latestGame: latestGame,
-                                    currentPly: analysisState.currentPly,
-                                    maxPly: maxPly,
-                                    selectedMove: analysisState.selectedMove,
                                     previewMaxSize: isShort ? 300 : 360,
-                                    onStart: () => controller.jumpToPly(0),
-                                    onPrevious: controller.stepBackward,
-                                    onNext: controller.stepForward,
-                                    onEnd: () => controller.jumpToPly(maxPly),
                                   ),
                                 ),
                                 const SizedBox(height: 12),
@@ -3760,19 +3758,14 @@ class _AnalysisWorkspaceState extends ConsumerState<_AnalysisWorkspace> {
     required String? trainingDataRootPath,
     required List<String> topNotes,
     required StoredGame? latestGame,
-    required int currentPly,
-    required int maxPly,
-    required ParsedMove? selectedMove,
     required double previewMaxSize,
-    required VoidCallback onStart,
-    required VoidCallback onPrevious,
-    required VoidCallback onNext,
-    required VoidCallback onEnd,
   }) {
     final panelTitle = game == null
         ? 'Gecerli pozisyon'
         : 'Beyaz: ${game.whitePlayer}  •  Siyah: ${game.blackPlayer}';
     final isDark = FluentTheme.of(context).brightness == Brightness.dark;
+    final analysis = widget.analysisState;
+    final controller = ref.read(analysisProvider.notifier);
     return _PanelCard(
       title: panelTitle,
       child: Column(
@@ -3792,22 +3785,49 @@ class _AnalysisWorkspaceState extends ConsumerState<_AnalysisWorkspace> {
                       );
                       return Column(
                         children: [
-                          Align(
-                            alignment: Alignment.centerRight,
-                            child: Button(
-                              onPressed: () => setState(
-                                  () => _boardFlipped = !_boardFlipped),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  const Icon(FluentIcons.sync, size: 14),
-                                  const SizedBox(width: 8),
-                                  Text(flipped
-                                      ? 'Normal gorunum'
-                                      : 'Tahtayi dondur'),
-                                ],
+                          Wrap(
+                            alignment: WrapAlignment.end,
+                            spacing: 8,
+                            runSpacing: 6,
+                            children: [
+                              Button(
+                                onPressed: () => setState(
+                                  () => _showCoordinates = !_showCoordinates,
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(
+                                      _showCoordinates
+                                          ? FluentIcons.map_layers
+                                          : FluentIcons.boards,
+                                      size: 14,
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Text(
+                                      _showCoordinates
+                                          ? 'Koordinatlari gizle'
+                                          : 'Koordinatlari goster',
+                                    ),
+                                  ],
+                                ),
                               ),
-                            ),
+                              Button(
+                                onPressed: () => setState(
+                                  () => _boardFlipped = !_boardFlipped,
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    const Icon(FluentIcons.sync, size: 14),
+                                    const SizedBox(width: 8),
+                                    Text(flipped
+                                        ? 'Normal gorunum'
+                                        : 'Tahtayi dondur'),
+                                  ],
+                                ),
+                              ),
+                            ],
                           ),
                           const SizedBox(height: 8),
                           Center(
@@ -3817,10 +3837,18 @@ class _AnalysisWorkspaceState extends ConsumerState<_AnalysisWorkspace> {
                                 size: boardSize,
                                 fen: boardFen,
                                 flipped: flipped,
-                                lastMoveUci: selectedMove?.uci,
+                                lastMoveUci: analysis.selectedMove?.uci,
+                                showCoordinates: _showCoordinates,
                                 onToggleOrientation: () => setState(
                                   () => _boardFlipped = !_boardFlipped,
                                 ),
+                                onStep: (delta) {
+                                  if (delta < 0) {
+                                    controller.stepBackward();
+                                  } else {
+                                    controller.stepForward();
+                                  }
+                                },
                               ),
                             ),
                           ),
@@ -3828,15 +3856,13 @@ class _AnalysisWorkspaceState extends ConsumerState<_AnalysisWorkspace> {
                       );
                     },
                   ),
-                  _buildNavigatorBar(
-                    context,
-                    currentPly: currentPly,
-                    maxPly: maxPly,
-                    selectedMove: selectedMove,
-                    onStart: onStart,
-                    onPrevious: onPrevious,
-                    onNext: onNext,
-                    onEnd: onEnd,
+                  ReplayBar(
+                    state: analysis,
+                    onJumpToPly: controller.jumpToReplayPly,
+                    onStepBackward: controller.stepBackward,
+                    onStepForward: controller.stepForward,
+                    onToggleReplay: controller.toggleReplay,
+                    onCycleSpeed: controller.cycleReplaySpeed,
                   ),
                   const SizedBox(height: 10),
                   SizedBox(
@@ -3846,9 +3872,9 @@ class _AnalysisWorkspaceState extends ConsumerState<_AnalysisWorkspace> {
                       children: <Widget>[
                         Text(
                           [
-                            'Secili hamle: ${selectedMove?.san ?? 'Baslangic pozisyonu'}',
-                            'Hamle: ${_formatMoveStepValue(currentPly)}',
-                            'Durum: ${widget.analysisState.isAnalyzing ? 'Analiz calisiyor' : 'Hazir'}',
+                            'Secili hamle: ${analysis.selectedMove?.san ?? 'Baslangic pozisyonu'}',
+                            'Hamle: ${_formatMoveStepValue(analysis.replayPly)}',
+                            'Durum: ${analysis.isAnalyzing ? 'Analiz calisiyor' : 'Hazir'}',
                           ].join('  •  '),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
@@ -4735,63 +4761,6 @@ class _AnalysisWorkspaceState extends ConsumerState<_AnalysisWorkspace> {
                 ),
               ],
             ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildNavigatorBar(
-    BuildContext context, {
-    required int currentPly,
-    required int maxPly,
-    required ParsedMove? selectedMove,
-    required VoidCallback onStart,
-    required VoidCallback onPrevious,
-    required VoidCallback onNext,
-    required VoidCallback onEnd,
-  }) {
-    final moveLabel = selectedMove == null
-        ? 'Baslangic pozisyonu'
-        : '${((selectedMove.ply + 1) ~/ 2)}. ${selectedMove.san}';
-    final isDark = FluentTheme.of(context).brightness == Brightness.dark;
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-      decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF2A2A2A) : const Color(0xFFF8FAFC),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: isDark ? const Color(0xFF404040) : const Color(0xFFD6DAE1),
-        ),
-      ),
-      child: Row(
-        children: [
-          IconButton(
-            icon: const Icon(FluentIcons.previous, size: 14),
-            onPressed: currentPly == 0 ? null : onStart,
-          ),
-          IconButton(
-            icon: const Icon(FluentIcons.chevron_left, size: 14),
-            onPressed: currentPly == 0 ? null : onPrevious,
-          ),
-          Expanded(
-            child: Center(
-              child: Text(
-                moveLabel,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: FluentTheme.of(context).typography.bodyStrong,
-              ),
-            ),
-          ),
-          IconButton(
-            icon: const Icon(FluentIcons.chevron_right, size: 14),
-            onPressed: currentPly >= maxPly ? null : onNext,
-          ),
-          IconButton(
-            icon: const Icon(FluentIcons.next, size: 14),
-            onPressed: currentPly >= maxPly ? null : onEnd,
           ),
         ],
       ),

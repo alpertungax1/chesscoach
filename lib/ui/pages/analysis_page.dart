@@ -9,7 +9,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:chesscoach/application/controllers/analysis_controller.dart';
 import 'package:chesscoach/application/providers.dart';
 import 'package:chesscoach/application/state/analysis_state.dart';
-import 'package:chesscoach/application/state/replay_timing.dart';
+import 'package:chesscoach/ui/replay_bar.dart';
 import 'package:chesscoach/domain/models/analysis_models.dart';
 import 'package:chesscoach/ui/coach_board.dart';
 import 'package:chesscoach/ui/notation_utils.dart';
@@ -630,9 +630,18 @@ class _AnalysisPageState extends ConsumerState<AnalysisPage> {
                                             ),
                                           ),
                                           const SizedBox(height: 16),
-                                          _BoardNavigator(
+                                          ReplayBar(
                                             state: state,
-                                            controller: controller,
+                                            onJumpToPly:
+                                                controller.jumpToReplayPly,
+                                            onStepBackward:
+                                                controller.stepBackward,
+                                            onStepForward:
+                                                controller.stepForward,
+                                            onToggleReplay:
+                                                controller.toggleReplay,
+                                            onCycleSpeed:
+                                                controller.cycleReplaySpeed,
                                           ),
                                         ],
                                       ),
@@ -1978,39 +1987,26 @@ class _AnalysisDesktopLayout extends StatelessWidget {
     return _SectionCard(
       title: boardTitle,
       fillChild: true,
-      child: LayoutBuilder(
-        builder: (context, boardConstraints) {
-          final isCompactBoard = boardConstraints.maxWidth < 920;
-          final isShortBoard = boardConstraints.maxHeight < 620;
-          final horizontalPadding = isCompactBoard ? 6.0 : 10.0;
-          final availableBoardWidth = math.max(
-            180.0,
-            boardConstraints.maxWidth - (horizontalPadding * 2),
-          );
-          final navigatorHeight = isShortBoard
-              ? 136.0
-              : (boardConstraints.maxWidth < 760 ? 160.0 : 146.0);
-          final verticalGap = isShortBoard ? 8.0 : 10.0;
-          final minBoardSize = math.min(
-            availableBoardWidth,
-            boardConstraints.maxWidth < 680 ? 200.0 : 232.0,
-          );
-          final maxBoardHeight = math.max(
-            minBoardSize,
-            boardConstraints.maxHeight - navigatorHeight - verticalGap,
-          );
-          final fittedBoardSize = math.max(
-            minBoardSize,
-            math.min(
-              availableBoardWidth,
-              maxBoardHeight,
-            ),
-          );
+      child: Column(
+        children: <Widget>[
+          Expanded(
+            child: LayoutBuilder(
+              builder: (context, boardConstraints) {
+                final horizontalPadding =
+                    boardConstraints.maxWidth < 920 ? 6.0 : 10.0;
+                final availableBoardWidth = math.max(
+                  180.0,
+                  boardConstraints.maxWidth - (horizontalPadding * 2),
+                );
+                // The board may only use what the replay bar leaves over, so
+                // measure the remaining space instead of guessing the bar
+                // height: a taller bar must never clip its own controls.
+                final fittedBoardSize = math.max(
+                  120.0,
+                  math.min(availableBoardWidth, boardConstraints.maxHeight),
+                );
 
-          return Column(
-            children: <Widget>[
-              Expanded(
-                child: Center(
+                return Center(
                   child: Padding(
                     padding:
                         EdgeInsets.symmetric(horizontal: horizontalPadding),
@@ -2035,16 +2031,20 @@ class _AnalysisDesktopLayout extends StatelessWidget {
                       ),
                     ),
                   ),
-                ),
-              ),
-              SizedBox(height: verticalGap),
-              _BoardNavigator(
-                state: state,
-                controller: controller,
-              ),
-            ],
-          );
-        },
+                );
+              },
+            ),
+          ),
+          const SizedBox(height: 10),
+          ReplayBar(
+            state: state,
+            onJumpToPly: controller.jumpToReplayPly,
+            onStepBackward: controller.stepBackward,
+            onStepForward: controller.stepForward,
+            onToggleReplay: controller.toggleReplay,
+            onCycleSpeed: controller.cycleReplaySpeed,
+          ),
+        ],
       ),
     );
   }
@@ -2937,160 +2937,6 @@ class _AnimatedReveal extends StatelessWidget {
       },
       child: child,
     );
-  }
-}
-
-class _BoardNavigator extends StatelessWidget {
-  const _BoardNavigator({
-    required this.state,
-    required this.controller,
-  });
-
-  final AnalysisState state;
-  final AnalysisController controller;
-
-  @override
-  Widget build(BuildContext context) {
-    final currentPly = state.replayPly;
-    final maxPly = state.replayMaxPly;
-    final selectedMove = state.selectedMove;
-    final moveLabel = selectedMove == null
-        ? 'Baslangic pozisyonu'
-        : '${((selectedMove.ply + 1) ~/ 2)}. ${selectedMove.san}';
-    final isDark = FluentTheme.of(context).brightness == Brightness.dark;
-    final hasGame = state.game != null && maxPly > 0;
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-      decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF2A2A2A) : const Color(0xFFF8FAFC),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: isDark ? const Color(0xFF404040) : const Color(0xFFD6DAE1),
-        ),
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: <Widget>[
-          Row(
-            children: <Widget>[
-              Expanded(
-                child: Slider(
-                  value: maxPly <= 0 ? 0 : currentPly.toDouble(),
-                  max: maxPly <= 0 ? 1 : maxPly.toDouble(),
-                  onChanged: maxPly <= 0
-                      ? null
-                      : (value) => controller.jumpToReplayPly(value.round()),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Text(
-                '$currentPly/$maxPly',
-                style: FluentTheme.of(context).typography.caption,
-              ),
-            ],
-          ),
-          Wrap(
-            alignment: WrapAlignment.center,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            spacing: 2,
-            children: <Widget>[
-              ..._buildNavigatorButtons(
-                currentPly: currentPly,
-                maxPly: maxPly,
-                hasGame: hasGame,
-              ),
-              const SizedBox(width: 4),
-              Tooltip(
-                message: 'Oynatma hizi: ${replaySpeedLabel(state.replaySpeed)}',
-                child: Button(
-                  onPressed: controller.cycleReplaySpeed,
-                  style: ButtonStyle(
-                    padding: WidgetStateProperty.all(
-                      const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-                    ),
-                  ),
-                  child: Text(replaySpeedLabel(state.replaySpeed)),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 3),
-          AnimatedSwitcher(
-            duration: const Duration(milliseconds: 180),
-            transitionBuilder: (child, animation) => FadeTransition(
-              opacity: animation,
-              child: SlideTransition(
-                position: Tween<Offset>(
-                  begin: const Offset(0, 0.12),
-                  end: Offset.zero,
-                ).animate(animation),
-                child: child,
-              ),
-            ),
-            child: Text(
-              state.isAtVariationEnd
-                  ? '$moveLabel  •  varyant sonu'
-                  : moveLabel,
-              key: ValueKey<String>(moveLabel),
-              style: FluentTheme.of(context).typography.bodyStrong,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  List<Widget> _buildNavigatorButtons({
-    required int currentPly,
-    required int maxPly,
-    required bool hasGame,
-  }) {
-    return <Widget>[
-      Tooltip(
-        message: 'Basa don',
-        child: IconButton(
-          icon: const Icon(FluentIcons.previous, size: 14),
-          onPressed: hasGame && currentPly > 0
-              ? () => controller.jumpToReplayPly(0)
-              : null,
-        ),
-      ),
-      Tooltip(
-        message: 'Onceki hamle',
-        child: IconButton(
-          icon: const Icon(FluentIcons.chevron_left, size: 14),
-          onPressed: state.canReplayBackward ? controller.stepBackward : null,
-        ),
-      ),
-      Tooltip(
-        message: state.isReplayPlaying ? 'Duraklat' : 'Oynat (Bosluk)',
-        child: IconButton(
-          icon: Icon(
-            state.isReplayPlaying ? FluentIcons.pause : FluentIcons.play,
-            size: 15,
-          ),
-          onPressed: hasGame ? controller.toggleReplay : null,
-        ),
-      ),
-      Tooltip(
-        message: 'Sonraki hamle',
-        child: IconButton(
-          icon: const Icon(FluentIcons.chevron_right, size: 14),
-          onPressed: state.canReplayForward ? controller.stepForward : null,
-        ),
-      ),
-      Tooltip(
-        message: 'Sona git',
-        child: IconButton(
-          icon: const Icon(FluentIcons.next, size: 14),
-          onPressed: hasGame && currentPly < maxPly
-              ? () => controller.jumpToReplayPly(maxPly)
-              : null,
-        ),
-      ),
-    ];
   }
 }
 
