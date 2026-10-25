@@ -55,6 +55,18 @@ flutter test
 flutter analyze
 ```
 
+## Tahta, replay ve veritabani
+
+Tahta iki yuzeyde de ayni `ReplayBar` bilesenini kullanir; panel, cubugun
+yuksekligini tahmin etmek yerine kalan alani olcer. Oynatma hizlari, klavye
+kisayollari, fare tekerlegi ve varyant davranisi ile `database is locked`
+hatasinin kok nedeni ve duzeltmesi:
+[docs/BOARD-REPLAY.md](docs/BOARD-REPLAY.md).
+
+Tek ornek kurali: ayni anda yalnizca bir `chesscoach.exe` calisir; ikinci
+baslatma mevcut pencereyi one getirir. Veritabani `busy_timeout = 5000` ve
+mumkun oldugunda WAL ile acilir.
+
 Bilinen sinirlar: `.cba` yorumlari yalnizca metin olarak cikarilir (hamleye
 baglanmaz); `.cbj/.cbtt/.cko` alanlari cozulmez; Chess960 blogu statik olarak
 dogrulandi ancak ornek veritabaninda gercek Chess960 oyunu yok.
